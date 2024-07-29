@@ -1,43 +1,47 @@
 import 'package:pov/models/user.dart';
-
 class Comment {
   int? pk;
-  final String text; 
+  final String text;
   final int vision_pk;
   final User user;
-  int likes; 
+  final int likesCount;
   final DateTime created_at;
-  //final int? initial_comment;
+  final Comment? initial_comment;
   bool? uploaded;
-  //String? reply_user;
 
-  Comment({ this.pk, required this.text, required this.vision_pk, required this.user, required this.likes, required this.created_at, this.uploaded = true});
-  
+  Comment({
+    this.pk,
+    required this.text,
+    required this.vision_pk,
+    required this.user,
+    required this.likesCount,
+    required this.created_at,
+    this.initial_comment,
+    this.uploaded = true,
+  });
+
   @override
-  String toString(){
+  String toString() {
     return 'Comment(pk: $pk, text: $text)';
   }
 
-
-  factory Comment.fromJson(Map<String, dynamic> data){
+  factory Comment.fromJson(Map<String, dynamic> data) {
     return Comment(
       pk: data['pk'],
-      text: data['text'], 
+      text: data['text'],
       vision_pk: data['vision'],
       user: User(
-        username: data['user']['username'], 
+        username: data['user']['username'],
         token: '',
         profilePicUrl: data['user']['profile_picture_url'],
-        bio: ''
+        bio: '', signInMethod: '',
       ),
-      likes: data['likes'],
+      likesCount: data['likesCount'],
       created_at: DateTime.parse(data['created_at']),
+      initial_comment: data['initial_comment'] != null
+          ? Comment.fromJson(data['initial_comment'])
+          : null,
       uploaded: true,
-      //initial_comment: data['initial_comment'],
-      //reply_user: data['reply_user']
-
     );
   }
 }
-
-

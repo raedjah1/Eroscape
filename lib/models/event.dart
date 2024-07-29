@@ -1,3 +1,4 @@
+import 'package:pov/models/creator.dart';
 import 'package:pov/models/user.dart';
 import 'package:pov/models/visions.dart';
 
@@ -8,13 +9,14 @@ class Event{
   Creator? creator;
   Vision? vision;
   List <int>? remind_me_list;
+
   Event({
     required this.pk,
     required this.start_time, 
     required this.title, 
     required this.description,
     this.remind_me_list,
-    this.creator, 
+    this.creator,
     this.vision
   });
 

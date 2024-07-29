@@ -39,6 +39,18 @@ end
 
 post_install do |installer|
   installer.pods_project.targets.each do |target|
+    if target.name == 'video_360'
+      target.build_phases.each do |build_phase|
+        if build_phase.is_a?(Xcodeproj::Project::Object::PBXSourcesBuildPhase)
+          build_phase.files.each do |build_file|
+            if build_file.file_ref.path.end_with?('Swifty360Player-Info.plist')
+              build_phase.remove_build_file(build_file)
+            end
+          end
+        end
+      end
+    end
+
     flutter_additional_ios_build_settings(target)
   end
 end

@@ -1,38 +1,69 @@
+import 'package:pov/models/creator.dart';
 import 'package:pov/models/user.dart';
 
 class Vision {
   int pk;
   String title;
   String thumbnail;
+  String description;
   int views;
   String url;
-
-  int likes;
   Creator? creator;
-  String? description;
-  DateTime? created_at;
-  bool? live;
+  int likes;
+  List<String>? interests;
+  bool live;
   String? aspectRatio;
-  //DateTime updated_at;
+  DateTime createdAt;
+  String? stereoMapping;
+  bool isLocked;
 
-  Vision({required this.pk, required this.title, required this.thumbnail, required this.views, required this.url, this.likes = 0, this.creator, this.description, this.created_at, this.live = false, this.aspectRatio}); 
+  Vision({
+    required this.pk,
+    required this.title,
+    required this.thumbnail,
+    required this.description,
+    required this.views,
+    required this.url,
+    this.creator,
+    this.likes = 0,
+    this.interests,
+    this.live = false,
+    this.aspectRatio,
+    required this.createdAt,
+    this.stereoMapping,
+    this.isLocked = false,
+  });
 
-  factory Vision.fromJson(Map<String, dynamic> response){
+  factory Vision.fromJson(Map<String, dynamic> response) {
     return Vision(
       pk: response['pk'],
-      title: response['title'], 
-      thumbnail: response['thumbnail'], 
-      views: response['views'], 
-      likes: response['likes'], 
-      url: (response['url'] == null)? '' : response['url'],
+      title: response['title'],
+      thumbnail: response['thumbnail'],
       description: response['description'],
-      live: response['live'],
-      aspectRatio: response['aspectRatio'],
-      creator: Creator.fromJsonWithoutStats(response['creator']),
-      created_at: DateTime.parse(response['created_at'])
+      views: response['views'],
+      url: response['url'] ?? '',
+      creator: response['creator'] != null
+          ? Creator.fromJsonWithoutStats(response['creator'])
+          : null,
+      likes: response['likes'] ?? 0,
+      interests: response['interests'] != null
+          ? List<String>.from(response['interests'])
+          : null,
+      live: response['live'] ?? false,
+      aspectRatio: response['aspect_ratio'],
+      createdAt: DateTime.parse(response['created_at']),
+      stereoMapping: response['stereo_mapping'],
+      isLocked: response['is_locked'] ?? false,
     );
   }
 }
 
-Vision genericVision = Vision(pk: 0, title: 'Find Peace With Me POV', thumbnail: 'assets/images/Vader.jpg', views: 100, url: '');
-List <Vision> visions = List<Vision>.generate(10, (index) => genericVision);
+Vision genericVision = Vision(
+    pk: 0,
+    title: 'Find Peace With Me POV',
+    thumbnail: 'assets/images/Vader.jpg',
+    views: 100,
+    url: '',
+    description: '',
+    createdAt: DateTime.now());
+List<Vision> visions = List<Vision>.generate(10, (index) => genericVision);
