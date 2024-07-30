@@ -1,22 +1,23 @@
 import 'package:pov/models/user.dart';
+
 class Comment {
   int? pk;
   final String text;
-  final int vision_pk;
+  final int visionPk;
   final User user;
-  final int likesCount;
-  final DateTime created_at;
-  final Comment? initial_comment;
+  int likesCount;  // Remove final modifier
+  final DateTime createdAt;
+  final Comment? initialComment;
   bool? uploaded;
 
   Comment({
     this.pk,
     required this.text,
-    required this.vision_pk,
+    required this.visionPk,
     required this.user,
     required this.likesCount,
-    required this.created_at,
-    this.initial_comment,
+    required this.createdAt,
+    this.initialComment,
     this.uploaded = true,
   });
 
@@ -29,16 +30,17 @@ class Comment {
     return Comment(
       pk: data['pk'],
       text: data['text'],
-      vision_pk: data['vision'],
+      visionPk: data['vision'],
       user: User(
         username: data['user']['username'],
         token: '',
         profilePicUrl: data['user']['profile_picture_url'],
-        bio: '', signInMethod: '',
+        bio: '',
+        signInMethod: '',
       ),
-      likesCount: data['likesCount'],
-      created_at: DateTime.parse(data['created_at']),
-      initial_comment: data['initial_comment'] != null
+      likesCount: data['likes_count'], // Ensure the key matches the API response
+      createdAt: DateTime.parse(data['created_at']),
+      initialComment: data['initial_comment'] != null
           ? Comment.fromJson(data['initial_comment'])
           : null,
       uploaded: true,
