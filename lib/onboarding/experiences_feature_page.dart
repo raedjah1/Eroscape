@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:pov/onboarding/engage_feature_page.dart';
-import 'package:pov/widgets/buttons/CustomBouncableButton.dart';
+import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
 import 'package:video_360/video_360.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bounceable/flutter_bounceable.dart';
+import 'package:pov/themes/app_fonts.dart';
 
 class CustomBounceableButton extends StatelessWidget {
   final String text;
@@ -11,15 +12,15 @@ class CustomBounceableButton extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   const CustomBounceableButton({
-    Key? key,
+    super.key,
     required this.text,
     required this.onTap,
     this.backgroundColor = const Color(0xFFA4D33B),
     this.textColor = Colors.white,
     this.fontSize = 20,
-    this.fontFamily = 'GilroyBold',
+    this.fontFamily = AppFonts.gilroyBold,
     this.padding = const EdgeInsets.symmetric(horizontal: 30.0, vertical: 10.0),
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:pov/utils/FadePageRoute.dart';
-import 'package:pov/widgets/buttons/CustomBouncableButton.dart';
+import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
 import 'experiences_feature_page.dart';
 
 class WelcomePage extends StatelessWidget {
@@ -49,7 +49,7 @@ class WelcomePage extends StatelessWidget {
               onTap: () {
                 Navigator.pushReplacement(
                   context,
-                  FadePageRoute(ExperiencesFeaturePage()),
+                  FadePageRoute(const ExperiencesFeaturePage()),
                 );
               },
               backgroundColor: const Color(0xFFA4D33B),

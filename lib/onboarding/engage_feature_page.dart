@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pov/onboarding/personalized_feature_page.dart';
-import 'package:pov/widgets/buttons/CustomBouncableButton.dart';
+import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
 import 'package:chewie/chewie.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:video_player/video_player.dart';

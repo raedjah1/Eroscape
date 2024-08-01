@@ -1,6 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/spectator.dart';
+enum SubscriptionType {
+  free,
+  paid,
+}
 
 class Subscription {
   final Spectator spectator;
@@ -9,6 +13,7 @@ class Subscription {
   DateTime? endDate;
   String? stripeSubscriptionId;
   String? stripeSubscriptionItemId;
+  final SubscriptionType subscriptionType;
 
   Subscription({
     required this.spectator,
@@ -17,6 +22,7 @@ class Subscription {
     this.endDate,
     this.stripeSubscriptionId,
     this.stripeSubscriptionItemId,
+    required this.subscriptionType,
   });
 
   factory Subscription.fromJson(Map<String, dynamic> json) {
@@ -27,6 +33,7 @@ class Subscription {
       endDate: json['end_date'] != null ? DateTime.parse(json['end_date']) : null,
       stripeSubscriptionId: json['stripe_subscription_id'],
       stripeSubscriptionItemId: json['stripe_subscription_item_id'],
+      subscriptionType: SubscriptionType.values.firstWhere((e) => e.toString() == 'SubscriptionType.${json['subscription_type']}'),
     );
   }
 }
