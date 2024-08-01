@@ -55,7 +55,7 @@ class _InitialScreenState extends State<InitialScreen> {
     if (_isFirstTime) {
       return WelcomePage();
     } else {
-      return WelcomePage();
+      return LoginScreen();
     }
   }
 }

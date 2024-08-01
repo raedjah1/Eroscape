@@ -12,7 +12,7 @@ class PastTipCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dateFormat = DateFormat('yyyy/MM/dd h:mm a');
-    final formattedDate = dateFormat.format(tip.comment!.created_at);
+    final formattedDate = dateFormat.format(tip.comment!.createdAt);
 
     return Card(
       color: theme.colorScheme.surface,
