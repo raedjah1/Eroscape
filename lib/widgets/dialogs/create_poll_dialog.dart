@@ -4,7 +4,7 @@ import 'package:pov/themes/constants.dart';
 class CreatePollDialog extends StatefulWidget {
   final Function(String question, List<String> options) onCreatePoll;
 
-  const CreatePollDialog({Key? key, required this.onCreatePoll}) : super(key: key);
+  const CreatePollDialog({super.key, required this.onCreatePoll});
 
   @override
   _CreatePollDialogState createState() => _CreatePollDialogState();
@@ -21,6 +21,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Dialog(
       backgroundColor: Colors.transparent,
       child: Container(
@@ -38,7 +39,7 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
               children: [
                 Text(
                   'Poll Question:',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: textTheme.titleMedium,
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -48,8 +49,10 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
             ),
             TextField(
               controller: _questionController,
+              style: textTheme.bodyLarge,
               decoration: InputDecoration(
                 hintText: 'Type your Question',
+                hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
                 filled: true,
                 fillColor: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
                 border: OutlineInputBorder(
@@ -61,10 +64,10 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
             const SizedBox(height: 16),
             Text(
               'Options:',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            ...List.generate(4, (index) => _buildOptionField(index)),
+            ...List.generate(4, (index) => _buildOptionField(index, textTheme)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _createPoll,
@@ -74,8 +77,12 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
+                minimumSize: const Size.fromHeight(48),
               ),
-              child: const Text('Create Poll'),
+              child: Text(
+                'Create Poll',
+                style: textTheme.labelLarge?.copyWith(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -83,34 +90,24 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
     );
   }
 
-  Widget _buildOptionField(int index) {
+  Widget _buildOptionField(int index, TextTheme textTheme) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: TextField(
         controller: _optionControllers[index],
+        style: textTheme.bodyLarge,
         decoration: InputDecoration(
-          hintText: 'Option ${index + 1}',
+          hintText: index > 1 ? 'Option ${index + 1} (Optional)' : 'Option ${index + 1}',
+          hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
           filled: true,
           fillColor: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
-          suffixIcon: index > 1
-              ? IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => _removeOption(index),
-                )
-              : null,
         ),
       ),
     );
-  }
-
-  void _removeOption(int index) {
-    setState(() {
-      _optionControllers.removeAt(index);
-    });
   }
 
   void _createPoll() {
@@ -126,8 +123,14 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
     } else {
       // Show an error message
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a question and at least 2 options.'),
+        SnackBar(
+          backgroundColor: Theme.of(context).colorScheme.error,
+          showCloseIcon: true,
+          closeIconColor: Colors.white,
+          content: Text(
+            'Please enter a question and at least 2 options.',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white),
+          ),
         ),
       );
     }

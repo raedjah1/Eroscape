@@ -4,11 +4,13 @@ class PollItem {
   final String text;
   final int votes;
   final double percentage;
+  bool selected;
 
   PollItem({
     required this.text,
     required this.votes,
     required this.percentage,
+    this.selected = false,
   });
 }
 
@@ -29,6 +31,7 @@ class Poll {
         text: item['text'],
         votes: item['votes'],
         percentage: item['percentage'],
+        selected: item['selected'] ?? false, // Handle the 'selected' field
       );
     }).toList();
 

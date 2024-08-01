@@ -49,7 +49,7 @@ class ActivityCard extends StatelessWidget {
                                   Flexible(
                                     child: Text(
                                       activity.creator.username ?? '',
-                                      style: theme.textTheme.titleMedium
+                                      style: theme.textTheme.titleSmall
                                           ?.copyWith(
                                               color:
                                                   theme.colorScheme.onSurface),
@@ -65,6 +65,7 @@ class ActivityCard extends StatelessWidget {
                                     ),
                                 ],
                               ),
+                              const SizedBox(height: 4),
                               Row(
                                 children: [
                                   SvgPicture.asset(

@@ -52,7 +52,7 @@ class CreatorHeader extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: theme.scaffoldBackgroundColor, width: 4),
+                      color: Colors.white, width: 4),
                 ),
                 child: CircleAvatar(
                   radius: 50,
@@ -66,7 +66,7 @@ class CreatorHeader extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 60),
+        const SizedBox(height: 72),
         // Creator name and crown icon
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -101,7 +101,7 @@ class CreatorHeader extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
         // Creator bio
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
