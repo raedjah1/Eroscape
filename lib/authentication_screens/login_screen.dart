@@ -1,11 +1,42 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
+import 'package:pov/services/api/auth_service.dart'; // Import AuthService
+import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
+  @override
+  _LoginScreenState createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final AuthService _authService = AuthService(APIIntegrationService());
+  bool _obscureText = true;
+
+  void _login() async {
+    final response = await _authService.login(
+      _emailController.text,
+      _passwordController.text,
+    );
+
+    if (response.containsKey('error')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(response['message'])),
+      );
+    } else {
+      // Navigate to a blank success screen
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => SuccessScreen()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final Color onSurface = Theme.of(context).colorScheme.onSurface;
+    final Color surface = Theme.of(context).colorScheme.surface;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
@@ -21,18 +52,24 @@ class LoginScreen extends StatelessWidget {
                   width: 288,
                   height: 207,
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 10),
                 Text(
                   'Welcome',
-                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
+                  style: TextStyle(
+                    fontFamily: 'GilroyBold',
+                    fontSize: 25,
+                    fontWeight: FontWeight.bold,
+                    color: onSurface,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   'Let\'s Get Started with Login',
-                  style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
+                  style: TextStyle(
+                    fontFamily: 'GilroyMedium',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: onSurface,
                   ),
                 ),
                 const SizedBox(height: 40),
@@ -40,8 +77,11 @@ class LoginScreen extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Email',
-                    style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                      color: const Color(0xFFE6E6E6),
+                    style: TextStyle(
+                      fontFamily: 'GilroyMedium',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: onSurface,
                     ),
                   ),
                 ),
@@ -53,14 +93,19 @@ class LoginScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: TextField(
+                    controller: _emailController,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                       border: InputBorder.none,
                       hintText: 'Enter your Email here',
-                      hintStyle: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                      hintStyle: TextStyle(
+                        fontFamily: 'GilroyMedium',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white.withOpacity(0.45),
                       ),
                     ),
+                    style: const TextStyle(color: Colors.white),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -68,8 +113,11 @@ class LoginScreen extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Password',
-                    style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                      color: const Color(0xFFE6E6E6),
+                    style: TextStyle(
+                      fontFamily: 'GilroyMedium',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: onSurface,
                     ),
                   ),
                 ),
@@ -81,24 +129,31 @@ class LoginScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: TextField(
-                    obscureText: true,
+                    controller: _passwordController,
+                    obscureText: _obscureText,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                       border: InputBorder.none,
                       hintText: 'Enter Password here',
-                      hintStyle: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                      hintStyle: TextStyle(
+                        fontFamily: 'GilroyMedium',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white.withOpacity(0.45),
                       ),
                       suffixIcon: GestureDetector(
                         onTap: () {
-                          // Add toggle visibility functionality
+                          setState(() {
+                            _obscureText = !_obscureText;
+                          });
                         },
                         child: Icon(
-                          Icons.visibility,
+                          _obscureText ? Icons.visibility : Icons.visibility_off,
                           color: Colors.white.withOpacity(0.7),
                         ),
                       ),
                     ),
+                    style: TextStyle(color: Colors.white),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -106,23 +161,24 @@ class LoginScreen extends StatelessWidget {
                   onTap: () {
                     // Navigate to Forgot Password screen
                   },
-                  child: Center(
+                  child: const Center(
                     child: Text(
                       'Forgot Password',
-                      style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                      style: TextStyle(
+                        fontFamily: 'GilroyMedium',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
                         color: primaryColorLight,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   height: 62,
                   child: ElevatedButton(
-                    onPressed: () {
-                      // Add login functionality here
-                    },
+                    onPressed: _login,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryColorLight,
                       shape: RoundedRectangleBorder(
@@ -132,23 +188,29 @@ class LoginScreen extends StatelessWidget {
                       shadowColor: Colors.black.withOpacity(0.25),
                       elevation: 4,
                     ),
-                    child: Text(
+                    child: const Text(
                       'Login',
-                      style: Theme.of(context).textTheme.headlineSmall!.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimary,
+                      style: TextStyle(
+                        fontFamily: 'GilroyBold',
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 20),
                 Text(
                   'or continue with',
-                  style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
+                  style: TextStyle(
+                    fontFamily: 'GilroySemiBold',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: onSurface,
                   ),
                 ),
                 const SizedBox(height: 20),
-                // Add social login buttons
+                // Add social login buttons here
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
@@ -164,15 +226,19 @@ class LoginScreen extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          minimumSize: const Size(160, 80), // Updated height
                         ),
                         icon: Image.asset(
                           'assets/images/google_icon.png',
                           height: 24,
                         ),
-                        label: Text(
+                        label: const Text(
                           'Google',
-                          style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                          style: TextStyle(
+                            fontFamily: 'GilroyMedium',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
                             color: Colors.black,
                           ),
                         ),
@@ -187,15 +253,19 @@ class LoginScreen extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          minimumSize: const Size(160, 80), // Updated height
                         ),
                         icon: Image.asset(
                           'assets/images/facebook_icon.jpg',
                           height: 24,
                         ),
-                        label: Text(
+                        label: const Text(
                           'Facebook',
-                          style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                          style: TextStyle(
+                            fontFamily: 'GilroyMedium',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
                             color: Colors.white,
                           ),
                         ),
@@ -203,22 +273,29 @@ class LoginScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 20),
                 Column(
                   children: [
                     Text(
                       'Don’t have an account ?',
-                      style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
+                      style: TextStyle(
+                        fontFamily: 'GilroyMedium',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: onSurface,
                       ),
                     ),
+                    const SizedBox(height: 10),
                     GestureDetector(
                       onTap: () {
                         // Navigate to Sign Up screen
                       },
-                      child: Text(
+                      child: const Text(
                         'Sign Up',
-                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                        style: TextStyle(
+                          fontFamily: 'GilroyMedium',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
                           color: primaryColorLight,
                         ),
                         textAlign: TextAlign.center,
@@ -230,7 +307,25 @@ class LoginScreen extends StatelessWidget {
               ],
             ),
           ),
-        )
+        ),
+      ),
+    );
+  }
+}
+class SuccessScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Text(
+          'Login Successful!',
+          style: TextStyle(
+            fontFamily: 'GilroyBold',
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
       ),
     );
   }
