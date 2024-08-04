@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding/welcome_page.dart';
-import 'authentication_screens/login_screen.dart';
+import 'screens/authentication_screens/login_screen.dart';
 import 'themes/dark_theme.dart';
 import 'themes/light_theme.dart';
 

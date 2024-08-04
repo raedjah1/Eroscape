@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pov/screens/authentication_screens/register_screen.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
 import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
@@ -153,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    style: TextStyle(color: Colors.white),
+                    style: const TextStyle(color: Colors.white),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -227,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                          minimumSize: const Size(160, 80), // Updated height
+                          minimumSize: const Size(160, 100), // Updated height
                         ),
                         icon: Image.asset(
                           'assets/images/google_icon.png',
@@ -254,7 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                          minimumSize: const Size(160, 80), // Updated height
+                          minimumSize: const Size(160, 100), // Updated height
                         ),
                         icon: Image.asset(
                           'assets/images/facebook_icon.jpg',
@@ -288,6 +289,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 10),
                     GestureDetector(
                       onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                        );
                         // Navigate to Sign Up screen
                       },
                       child: const Text(
@@ -323,7 +328,7 @@ class SuccessScreen extends StatelessWidget {
             fontFamily: 'GilroyBold',
             fontSize: 25,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: Colors.green,
           ),
         ),
       ),

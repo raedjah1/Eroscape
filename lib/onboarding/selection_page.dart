@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:pov/authentication_screens/login_screen.dart';
+import 'package:pov/screens/authentication_screens/login_screen.dart';
 import 'package:flutter_bounceable/flutter_bounceable.dart';
 
 class SelectionPage extends StatelessWidget {
