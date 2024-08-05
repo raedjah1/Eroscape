@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 enum CardType { visa, mastercard, other }
 
-class PaymentMethod {
+class UserPaymentMethod {
+  final String id; 
   final String lastFourDigits;
   final String name;
   final CardType cardType;
   final bool isSelected;
 
-  PaymentMethod({
+  UserPaymentMethod({
+    required this.id,
     required this.lastFourDigits,
     required this.name,
     required this.cardType,

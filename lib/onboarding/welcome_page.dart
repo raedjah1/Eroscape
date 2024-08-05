@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:pov/utils/FadePageRoute.dart';
+import 'package:pov/utils/fade_page_route.dart';
 import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
 import 'experiences_feature_page.dart';
 

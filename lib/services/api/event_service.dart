@@ -1,84 +1,156 @@
-//Handles Event related functions
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:pov/themes/constants.dart';
 import 'api_integration_service.dart';
 
 class EventService {
   final APIIntegrationService apiService;
-
   EventService(this.apiService);
+  final String baseUrl = '${apiBaseUrl}events';
 
-  final String baseUrl = 'https://pov-a5977ac860ee.herokuapp.com';
-
-  Future<Map<String, dynamic>> createEvent(String title, String description, List<int> hashtags, DateTime startTime) async {
+  Future<Map<String, dynamic>> getEvents() async {
     try {
-      final payload = {
-        'title': title,
-        'description': description,
-        'interests': hashtags,
-        'start_time': startTime.toIso8601String(),
-      };
-      final request = await http.post(
-        Uri.parse('$baseUrl/events/events/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode(payload),
+      final response = await http.get(
+        Uri.parse('$baseUrl/events/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
       );
-      final Map<String, dynamic> response = jsonDecode(request.body);
-      return response;
+      return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': 'Error fetching events: $error'};
     }
   }
 
-  Future<Map<String, dynamic>> getEventsByCreator(int creatorPk) async {
+  Future<Map<String, dynamic>> createEvent(String title, String description, List<int> interests, DateTime startTime, {String? thumbnailPath}) async {
     try {
-      final request = await http.get(
-        Uri.parse('$baseUrl/events/events-by-creator/$creatorPk/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-      );
-      final Map<String, dynamic> response = jsonDecode(request.body);
-      return response;
+      var request = http.MultipartRequest('POST', Uri.parse('$baseUrl/events/'));
+      request.headers['Authorization'] = 'Token ${apiService.token}';
+      request.fields['title'] = title;
+      request.fields['description'] = description;
+      request.fields['interests'] = interests.join(',');
+      request.fields['start_time'] = startTime.toIso8601String();
+
+      if (thumbnailPath != null) {
+        request.files.add(await http.MultipartFile.fromPath('thumbnail', thumbnailPath));
+      }
+
+      var streamedResponse = await request.send();
+      var response = await http.Response.fromStream(streamedResponse);
+      return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': 'Error creating event: $error'};
     }
   }
 
-  Future<Map<String, dynamic>> addOrRemoveFromRemindMe(int spectatorPk, int eventPk) async {
+  Future<Map<String, dynamic>> editEvent(int eventId, Map<String, dynamic> updatedData) async {
     try {
-      final request = await http.post(
-        Uri.parse('$baseUrl/events/remind-me/$eventPk/$spectatorPk/'),
+      final response = await http.put(
+        Uri.parse('$baseUrl/edit-delete-event/$eventId/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
         },
+        body: jsonEncode(updatedData),
       );
-      final Map<String, dynamic> response = jsonDecode(request.body);
-      return response;
+      return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': 'Error editing event: $error'};
     }
   }
 
-  Future<Map<String, dynamic>> getEventsBySubscription(int spectatorPk) async {
+  Future<Map<String, dynamic>> deleteEvent(int eventId) async {
     try {
-      final request = await http.get(
-        Uri.parse('$baseUrl/events/events-from-subscriptions/$spectatorPk/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
+      final response = await http.delete(
+        Uri.parse('$baseUrl/edit-delete-event/$eventId/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
       );
-      final Map<String, dynamic> response = jsonDecode(request.body);
-      return response;
+      return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': 'Error deleting event: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> activateEventLivestream(int eventId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/activate-event-livestream/$eventId/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error activating event livestream: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getEventsByCreator(int creatorId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/events-by-creator/$creatorId/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching events by creator: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getUpcomingEventsByInterests(List<String> interests) async {
+    try {
+      final queryParams = interests.map((interest) => 'interests=$interest').join('&');
+      final response = await http.get(
+        Uri.parse('$baseUrl/upcoming-events-by-interests/?$queryParams'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching upcoming events by interests: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> addOrRemoveFromRemindMe(int eventId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/remind-me/$eventId/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error updating remind me list: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getEventsFromSubscriptions() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/events-from-subscriptions/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching events from subscriptions: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getRecommendedEvents() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/recommended/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching recommended events: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getUpcomingEvents() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/upcoming/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching upcoming events: $error'};
     }
   }
 }

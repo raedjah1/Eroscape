@@ -56,6 +56,25 @@ class Vision {
       isLocked: response['is_locked'] ?? false,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'pk': pk,
+      'title': title,
+      'thumbnail': thumbnail,
+      'description': description,
+      'views': views,
+      'url': url,
+      'creator': creator?.toJson(),
+      'likes': likes,
+      'interests': interests,
+      'live': live,
+      'aspect_ratio': aspectRatio,
+      'created_at': createdAt.toIso8601String(),
+      'stereo_mapping': stereoMapping,
+      'is_locked': isLocked,
+    };
+  }
 }
 
 Vision genericVision = Vision(

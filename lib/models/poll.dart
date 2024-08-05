@@ -15,11 +15,13 @@ class PollItem {
 }
 
 class Poll {
+  final int pk;
   final String question;
   final List<PollItem> items;
   final int totalVotes;
 
   Poll({
+    required this.pk,
     required this.question,
     required this.items,
     required this.totalVotes,
@@ -36,6 +38,7 @@ class Poll {
     }).toList();
 
     return Poll(
+      pk: json['pk'],
       question: json['question'],
       items: pollItems,
       totalVotes: json['totalVotes'],

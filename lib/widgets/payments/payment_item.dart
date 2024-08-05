@@ -3,7 +3,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:pov/models/payment_method.dart';
 
 class PaymentItem extends StatelessWidget {
-  final PaymentMethod paymentMethod;
+  final UserPaymentMethod paymentMethod;
   final VoidCallback onDelete;
 
   const PaymentItem({
@@ -19,19 +19,16 @@ class PaymentItem extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: paymentMethod.isSelected 
-            ? theme.colorScheme.primary 
-            : null,
+        color: paymentMethod.isSelected ? theme.colorScheme.primary : null,
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(8), 
-          topRight: Radius.circular(8)),
+            topLeft: Radius.circular(8), topRight: Radius.circular(8)),
       ),
       child: Row(
         children: [
           Icon(
-            paymentMethod.cardIcon, 
-            color: paymentMethod.isSelected 
-                ? theme.colorScheme.onPrimary 
+            paymentMethod.cardIcon,
+            color: paymentMethod.isSelected
+                ? theme.colorScheme.onPrimary
                 : theme.colorScheme.onSurface,
           ),
           const SizedBox(width: 16),
@@ -42,17 +39,16 @@ class PaymentItem extends StatelessWidget {
                 Text(
                   '•••• ${paymentMethod.lastFourDigits}',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: paymentMethod.isSelected 
-                        ? theme.colorScheme.onPrimary 
-                        : theme.colorScheme.onSurface
-                  ),
+                      color: paymentMethod.isSelected
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onSurface),
                 ),
                 Text(
                   paymentMethod.name,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: (paymentMethod.isSelected 
-                        ? theme.colorScheme.onPrimary 
-                        : theme.colorScheme.onSurface)
+                    color: (paymentMethod.isSelected
+                            ? theme.colorScheme.onPrimary
+                            : theme.colorScheme.onSurface)
                         .withOpacity(0.7),
                   ),
                 ),
@@ -60,10 +56,10 @@ class PaymentItem extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon:  SvgPicture.asset(
+            icon: SvgPicture.asset(
               'assets/icons/trash.svg',
-              color: paymentMethod.isSelected 
-                  ? theme.colorScheme.onPrimary 
+              color: paymentMethod.isSelected
+                  ? theme.colorScheme.onPrimary
                   : theme.colorScheme.onSurface,
               width: 24,
               height: 24,

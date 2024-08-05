@@ -1,13 +1,57 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pov/providers/AuthProvider.dart';
+import 'package:pov/providers/CommentProvider.dart';
+import 'package:pov/providers/EventProvider.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
+import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/providers/SubscriptionProvider.dart';
+import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/services/api/auth_service.dart';
+import 'package:pov/services/api/comment_service.dart';
+import 'package:pov/services/api/event_service.dart';
+import 'package:pov/services/api/payments_service.dart';
+import 'package:pov/services/api/profile_service.dart';
+import 'package:pov/services/api/subscription_service.dart';
+import 'package:pov/services/api/vision_service.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding/welcome_page.dart';
 import 'authentication_screens/login_screen.dart';
 import 'themes/dark_theme.dart';
 import 'themes/light_theme.dart';
 
-void main() {
-  runApp(MyApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Create a GlobalKey for ScaffoldMessengerState
+  final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+  
+  // Initialize services
+  final apiService = APIIntegrationService();
+  final authService = AuthService(apiService);
+  final commentService = CommentService(apiService);
+  final eventService = EventService(apiService);
+  final paymentsService = PaymentService(apiService);
+  final profileService = ProfileService(apiService);
+  final subscriptionService = SubscriptionsService(apiService);
+  final visionService = VisionService(apiService);
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider(authService, scaffoldMessengerKey)),
+        ChangeNotifierProvider(create: (_) => CommentProvider(commentService)),
+        ChangeNotifierProvider(create: (_) => EventProvider(eventService)),
+        ChangeNotifierProvider(create: (_) => PaymentsProvider(paymentsService)),
+        ChangeNotifierProvider(create: (_) => ProfileProvider(profileService)),
+        ChangeNotifierProvider(create: (_) => SubscriptionProvider(subscriptionService)),
+        ChangeNotifierProvider(create: (_) => VisionProvider(visionService)),
+      ],
+      child: MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -40,11 +84,9 @@ class _InitialScreenState extends State<InitialScreen> {
   Future<void> _checkFirstTime() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool isFirstTime = prefs.getBool('isFirstTime') ?? true;
-
     if (isFirstTime) {
       await prefs.setBool('isFirstTime', false);
     }
-
     setState(() {
       _isFirstTime = isFirstTime;
     });
@@ -59,4 +101,3 @@ class _InitialScreenState extends State<InitialScreen> {
     }
   }
 }
-

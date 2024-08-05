@@ -3,7 +3,7 @@ import 'package:pov/models/payment_method.dart';
 import 'package:pov/widgets/payments/payment_item.dart';
 
 class PaymentCard extends StatelessWidget {
-  final List<PaymentMethod> paymentMethods;
+  final List<UserPaymentMethod> paymentMethods;
   final VoidCallback onAddPaymentMethod;
   final VoidCallback onDeletePaymentMethod;
 
@@ -22,12 +22,12 @@ class PaymentCard extends StatelessWidget {
       child: Column(
         children: [
           ...paymentMethods.map((method) => Padding(
-            padding: const EdgeInsets.all(0),
-            child: PaymentItem(
-              paymentMethod: method,
-              onDelete: onDeletePaymentMethod,
-            ),
-          )),
+                padding: const EdgeInsets.all(0),
+                child: PaymentItem(
+                  paymentMethod: method,
+                  onDelete: onDeletePaymentMethod,
+                ),
+              )),
           ListTile(
             leading: const Icon(Icons.add_card),
             title: Text(
@@ -36,7 +36,10 @@ class PaymentCard extends StatelessWidget {
             ),
             subtitle: Text(
               'Add new card',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: Colors.grey),
             ),
             trailing: const Icon(Icons.add),
             onTap: onAddPaymentMethod,

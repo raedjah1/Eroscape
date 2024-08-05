@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 String rtmpStreamBaseUrl = 'rtmp://global-live.mux.com:5222/app'; //add the stream key to this.
 String liveStreamPlaybackUrl = 'https://stream.mux.com/'; //add your playbaack id.m3u8
-
+String apiBaseUrl = 'https://pov-a5977ac860ee.herokuapp.com/';
 
 const primaryColorLight = Color(0xFF9ccc65);
 const primaryColorDark = Color(0xFF9ccc65);

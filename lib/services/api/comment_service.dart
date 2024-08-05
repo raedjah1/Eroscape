@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:pov/themes/constants.dart';
 import 'api_integration_service.dart';
 
 class CommentService {
@@ -9,7 +10,7 @@ class CommentService {
 
   CommentService(this.apiService);
 
-  final String baseUrl = 'https://pov-a5977ac860ee.herokuapp.com';
+  final String baseUrl = apiBaseUrl;
 
   Future<Map<String, dynamic>> postComment(int visionId, String text, [int? initialComment, String? replyUser]) async {
     try {

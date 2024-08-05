@@ -33,9 +33,11 @@ class EventsBlock extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final colorScheme = theme.colorScheme;
-    final formattedDateTime = DateFormat('EEE dd MMM yyyy').format(event.start_time).toUpperCase();
-    final spectatorPk = context.read<EventProvider>().apiService.apiService.spectator!.pk;
-    final isInRemindMe = event.remind_me_list!.contains(spectatorPk);
+    final formattedDateTime =
+        DateFormat('EEE dd MMM yyyy').format(event.startTime).toUpperCase();
+    final spectatorPk =
+        context.read<EventProvider>().eventService.apiService.spectator!.pk;
+    final isInRemindMe = event.isInRemindMeList;
 
     return Stack(
       alignment: Alignment.centerLeft,
@@ -54,17 +56,20 @@ class EventsBlock extends StatelessWidget {
               children: [
                 Text(
                   'Time: $formattedDateTime',
-                  style: textTheme.bodySmall!.copyWith(color: colorScheme.onSurface.withOpacity(0.6)),
+                  style: textTheme.bodySmall!
+                      .copyWith(color: colorScheme.onSurface.withOpacity(0.6)),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   event.title,
-                  style: textTheme.headlineSmall!.copyWith(color: colorScheme.onSurface),
+                  style: textTheme.headlineSmall!
+                      .copyWith(color: colorScheme.onSurface),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   event.description,
-                  style: textTheme.bodySmall!.copyWith(color: colorScheme.onSurface.withOpacity(0.6)),
+                  style: textTheme.bodySmall!
+                      .copyWith(color: colorScheme.onSurface.withOpacity(0.6)),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 2,
                 ),
@@ -80,7 +85,9 @@ class EventsBlock extends StatelessWidget {
                   GenericButton(
                     action: () async {
                       if (reminder) {
-                        await context.read<EventProvider>().toggleReminder(event, spectatorPk);
+                        await context
+                            .read<EventProvider>()
+                            .toggleReminder(event, spectatorPk);
                       }
                     },
                     width: 242,
@@ -90,7 +97,8 @@ class EventsBlock extends StatelessWidget {
                         reminder
                             ? (isInRemindMe ? 'Added!' : 'Remind me')
                             : buttonText!,
-                        style: textTheme.labelLarge!.copyWith(color: Colors.white),
+                        style:
+                            textTheme.labelLarge!.copyWith(color: Colors.white),
                       ),
                     ),
                   )
@@ -98,7 +106,9 @@ class EventsBlock extends StatelessWidget {
                   GenericButtonInverted(
                     action: () async {
                       if (reminder) {
-                        await context.read<EventProvider>().toggleReminder(event, spectatorPk);
+                        await context
+                            .read<EventProvider>()
+                            .toggleReminder(event, spectatorPk);
                       }
                     },
                     width: 242,
@@ -108,7 +118,8 @@ class EventsBlock extends StatelessWidget {
                         reminder
                             ? (isInRemindMe ? 'Added!' : 'Remind me')
                             : buttonText!,
-                        style: textTheme.labelLarge!.copyWith(color: theme.primaryColor),
+                        style: textTheme.labelLarge!
+                            .copyWith(color: theme.primaryColor),
                       ),
                     ),
                   ),

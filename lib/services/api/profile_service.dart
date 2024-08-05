@@ -1,17 +1,17 @@
-//Handles profile-related actions
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
+import 'package:pov/themes/constants.dart';
 import '../../models/spectator.dart';
+import '../../models/creator.dart';
+import '../../models/hashtag.dart';
+import '../../models/user_badge.dart';
 import 'api_integration_service.dart';
 
 class ProfileService {
   final APIIntegrationService apiService;
-
   ProfileService(this.apiService);
-
-  final String baseUrl = 'https://pov-a5977ac860ee.herokuapp.com';
+  final String baseUrl = apiBaseUrl;
 
   Future<void> updateProfilePicture(String picturePath) async {
     try {
@@ -19,7 +19,7 @@ class ProfileService {
       final file = await MultipartFile.fromPath('profile_picture', picturePath);
       request.files.add(file);
       request.headers.addAll({'Authorization': 'Token ${apiService.token}'});
-
+      
       request.send().then((response) {
         http.Response.fromStream(response).then((value) {
           final response = jsonDecode(value.body);
@@ -45,6 +45,201 @@ class ProfileService {
       return {'data': apiService.spectator};
     } catch (e) {
       return {'error': true, 'message': 'There was an error!'};
+    }
+  }
+
+  Future<List<HashTag>> getInterests() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/interest/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      final data = jsonDecode(response.body);
+      return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
+    } catch (e) {
+      print('Error fetching interests: $e');
+      return [];
+    }
+  }
+
+  Future<bool> addRemoveInterest(List<String> interests) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/add-remove-interest/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'interests': interests}),
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error adding/removing interest: $e');
+      return false;
+    }
+  }
+
+  Future<List<HashTag>> searchInterests(String query) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/search-interests/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'search_text': query}),
+      );
+      final data = jsonDecode(response.body);
+      return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
+    } catch (e) {
+      print('Error searching interests: $e');
+      return [];
+    }
+  }
+
+  Future<List<HashTag>> getOrCreateInterests(List<String> interests) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/get-create-interests/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'interests': interests}),
+      );
+      final data = jsonDecode(response.body);
+      return (data['interests'] as List).map((i) => HashTag.fromJson(i)).toList();
+    } catch (e) {
+      print('Error getting or creating interests: $e');
+      return [];
+    }
+  }
+
+  Future<Creator?> createCreatorAccount(double subscriptionPrice) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/create-creator-account/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'subscription_price': subscriptionPrice}),
+      );
+      final data = jsonDecode(response.body);
+      return Creator.fromJson(data['data']);
+    } catch (e) {
+      print('Error creating creator account: $e');
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> getCreatorAccount() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/creator-account/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      print('Error fetching creator account: $e');
+      return {'error': true, 'message': 'Failed to fetch creator account'};
+    }
+  }
+
+  Future<List<Creator>> getPopularCreators() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/popular-creators/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      final data = jsonDecode(response.body);
+      return (data['results'] as List).map((c) => Creator.fromJson(c)).toList();
+    } catch (e) {
+      print('Error fetching popular creators: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> updateUserDetails(String username, String firstName, String lastName) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/users/update-user-details/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'username': username,
+          'first_name': firstName,
+          'last_name': lastName,
+        }),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      print('Error updating user details: $e');
+      return {'error': true, 'message': 'Failed to update user details'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getCreatorLiveStatus(int creatorId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/creator-live-status/$creatorId/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      print('Error fetching creator live status: $e');
+      return {'error': true, 'message': 'Failed to fetch creator live status'};
+    }
+  }
+
+  Future<List<Creator>> searchCreators(String query, {String? interest}) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/creators/search/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'search_text': query,
+          if (interest != null) 'interest': interest,
+        }),
+      );
+      final data = jsonDecode(response.body);
+      return (data['results'] as List).map((c) => Creator.fromJson(c)).toList();
+    } catch (e) {
+      print('Error searching creators: $e');
+      return [];
+    }
+  }
+
+  Future<List<UserBadge>> getAllBadges() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/badges/all/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      final data = jsonDecode(response.body);
+      return (data as List).map((b) => UserBadge.fromJson(b)).toList();
+    } catch (e) {
+      print('Error fetching all badges: $e');
+      return [];
+    }
+  }
+
+  Future<List<UserBadge>> getUserBadges() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/badges/user/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      final data = jsonDecode(response.body);
+      return (data as List).map((b) => UserBadge.fromJson(b)).toList();
+    } catch (e) {
+      print('Error fetching user badges: $e');
+      return [];
     }
   }
 }

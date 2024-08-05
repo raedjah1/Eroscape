@@ -1,0 +1,126 @@
+import 'package:flutter/foundation.dart';
+import 'package:pov/models/creator.dart';
+import 'package:pov/models/promotion.dart';
+import 'package:pov/services/api/subscription_service.dart';
+
+class SubscriptionProvider with ChangeNotifier {
+  final SubscriptionsService _subscriptionsService;
+
+  SubscriptionProvider(this._subscriptionsService);
+
+  List<Creator> _subscriptions = [];
+  List<Creator> _subscribedCreators = [];
+  Map<int, bool> _subscriptionStatus = {};
+  Promotion? _currentPromotion;
+  bool _isLoading = false;
+
+  List<Creator> get subscriptions => _subscriptions;
+  List<Creator> get subscribedCreators => _subscribedCreators;
+  Promotion? get currentPromotion => _currentPromotion;
+  bool get isLoading => _isLoading;
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  Future<bool> subscribe(int creatorId) async {
+    _setLoading(true);
+    final result = await _subscriptionsService.subscribe(creatorId);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      await fetchSubscriptions();
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> fetchSubscriptions() async {
+    _setLoading(true);
+    _subscriptions = await _subscriptionsService.getSubscriptions();
+    _setLoading(false);
+    notifyListeners();
+  }
+
+  Future<bool> updateCreatorPrice(double newPrice) async {
+    _setLoading(true);
+    final result = await _subscriptionsService.updateCreatorPrice(newPrice);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      // You might want to update some local state here if needed
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> fetchSubscribedCreators() async {
+    _setLoading(true);
+    _subscribedCreators = await _subscriptionsService.getSubscribedCreators();
+    _setLoading(false);
+    notifyListeners();
+  }
+
+  Future<bool> checkSubscriptionStatus(int creatorId) async {
+    if (!_subscriptionStatus.containsKey(creatorId)) {
+      _setLoading(true);
+      final result = await _subscriptionsService.checkSubscriptionStatus(creatorId);
+      _setLoading(false);
+      if (!result.containsKey('error')) {
+        _subscriptionStatus[creatorId] = result['is_subscribed'];
+        notifyListeners();
+      }
+    }
+    return _subscriptionStatus[creatorId] ?? false;
+  }
+
+  Future<bool> unsubscribe(int creatorId) async {
+    _setLoading(true);
+    final result = await _subscriptionsService.unsubscribe(creatorId);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      _subscriptions.removeWhere((creator) => creator.pk == creatorId);
+      _subscribedCreators.removeWhere((creator) => creator.pk == creatorId);
+      _subscriptionStatus[creatorId] = false;
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> createPromotion(Map<String, dynamic> promotionData) async {
+    _setLoading(true);
+    try {
+      _currentPromotion = await _subscriptionsService.createPromotion(promotionData);
+      _setLoading(false);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _setLoading(false);
+      print('Error creating promotion: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deletePromotion(int promotionId) async {
+    _setLoading(true);
+    final result = await _subscriptionsService.deletePromotion(promotionId);
+    _setLoading(false);
+    if (result) {
+      _currentPromotion = null;
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  // Method to manually trigger a refresh of all data
+  Future<void> refreshAllData() async {
+    _setLoading(true);
+    await Future.wait([
+      fetchSubscriptions(),
+      fetchSubscribedCreators(),
+    ]);
+    _setLoading(false);
+  }
+}

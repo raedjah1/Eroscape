@@ -1,74 +1,136 @@
-// Handles authentication-related actions.
-
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:crypto/crypto.dart';
+import 'package:pov/themes/constants.dart';
 import 'api_integration_service.dart';
 
 class AuthService {
   final APIIntegrationService apiService;
-
   AuthService(this.apiService);
+  final String baseUrl = apiBaseUrl;
 
-  final String baseUrl = 'https://pov-a5977ac860ee.herokuapp.com';
+  String _hashPassword(String password) {
+    var bytes = utf8.encode(password);
+    var digest = sha256.convert(bytes);
+    return digest.toString();
+  }
 
   Future<Map<String, dynamic>> register(String username, String firstname, String lastname, String email, String password) async {
     try {
+      final hashedPassword = _hashPassword(password);
       final payload = {
         'username': username.trim(),
         'firstname': firstname,
         'lastname': lastname,
         'email': email,
-        'password': password.trim(),
+        'password': hashedPassword,
       };
-      final request = await http.post(
+
+      final response = await http.post(
         Uri.parse('$baseUrl/users/register/'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode(payload),
       );
 
-      final Map<String, dynamic> response = jsonDecode(request.body);
-      if (response.containsKey('error')) {
-        return {'error': true, 'message': 'Password or Username is wrong'};
-      }
-      apiService.token = response['token'];
-      apiService.id = response['user']['pk'].toString();
-      apiService.profilePicUrl = response['user']['profile_picture_url'];
-      await apiService.profileService.getSpectator();
-      await apiService.box.write('username', username);
-      await apiService.box.write('password', password);
-      apiService.notifyListeners();
-      return response;
+      return _handleAuthResponse(response, username, password);
     } catch (error) {
-      return {'error': true, 'message': 'There was a problem logging you in'};
+      return {'error': true, 'message': 'There was a problem registering the user'};
     }
   }
 
-  Future<Map<String, dynamic>> login(String username, String password) async {
+  Future<Map<String, dynamic>> signIn(String username, String password) async {
     try {
+      final hashedPassword = _hashPassword(password);
       final payload = {
         'username': username.trim(),
-        'password': password.trim(),
+        'password': hashedPassword,
       };
-      final request = await http.post(
-        Uri.parse('$baseUrl/users/login/'),
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/sign-in/'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode(payload),
       );
-      final Map<String, dynamic> response = jsonDecode(request.body);
-      await apiService.box.write('username', username);
-      await apiService.box.write('password', password);
-      if (response.containsKey('error')) {
-        return response;
-      }
-      apiService.token = response['token'];
-      apiService.id = response['user']['pk'].toString();
-      apiService.profilePicUrl = response['user']['profile_picture_url'];
-      apiService.notifyListeners();
-      return response;
+      return _handleAuthResponse(response, username, password);
     } catch (error) {
-      return {'error': true, 'message': 'There was a problem logging you in'};
+      return {'error': true, 'message': 'There was a problem signing in'};
+    }
+  }
+
+  Future<Map<String, dynamic>> signInGoogle(String credential) async {
+    try {
+      final payload = {'credential': credential};
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/sign-in-google/'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode(payload),
+      );
+      return _handleAuthResponse(response);
+    } catch (error) {
+      return {'error': true, 'message': 'There was a problem signing in with Google'};
+    }
+  }
+
+  Future<Map<String, dynamic>> signInFacebook(String accessToken) async {
+    try {
+      final payload = {'access_token': accessToken};
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/sign-in-facebook/'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode(payload),
+      );
+      return _handleAuthResponse(response);
+    } catch (error) {
+      return {'error': true, 'message': 'There was a problem signing in with Facebook'};
+    }
+  }
+
+  Future<Map<String, dynamic>> signInApple(String accessToken, {String? refreshToken}) async {
+    try {
+      final payload = {
+        'access_token': accessToken,
+        if (refreshToken != null) 'refresh_token': refreshToken,
+      };
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/sign-in-apple/'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode(payload),
+      );
+      return _handleAuthResponse(response);
+    } catch (error) {
+      return {'error': true, 'message': 'There was a problem signing in with Apple'};
+    }
+  }
+
+  //TODO: 
+  Future<Map<String, dynamic>> checkSignInStatus(String code) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/auth/check-signin-status/?code=$code'),
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'There was a problem checking the sign-in status'};
+    }
+  }
+
+  Future<Map<String, dynamic>> _handleAuthResponse(http.Response response, [String? username, String? password]) async {
+    final Map<String, dynamic> responseData = jsonDecode(response.body);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      apiService.token = responseData['token'];
+      apiService.id = responseData['user_id'].toString();
+      apiService.profilePicUrl = responseData['profile_picture_url'];
+      apiService.coverPicUrl = responseData['cover_picture_url'];
+      
+      if (username != null && password != null) {
+        await apiService.box.write('username', username);
+        await apiService.box.write('password', password);
+      }
+
+      await apiService.profileService.getSpectator();
+      apiService.notifyListeners();
+      return responseData;
+    } else {
+      return {'error': true, 'message': responseData['error'] ?? 'Authentication failed'};
     }
   }
 }
-

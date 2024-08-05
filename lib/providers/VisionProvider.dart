@@ -1,0 +1,278 @@
+import 'package:flutter/foundation.dart';
+import 'package:pov/models/visions.dart';
+import 'package:pov/services/api/vision_service.dart';
+import 'package:pov/models/comment.dart';
+import 'package:pov/models/poll.dart';
+
+class VisionProvider with ChangeNotifier {
+  final VisionService _visionService;
+
+  VisionProvider(this._visionService);
+
+  final Map<int, List<Vision>> _recommendedVisions = {};
+  final Map<int, List<Vision>> _trendingVisions = {};
+  final Map<int, List<Vision>> _subscriptionVisions = {};
+  final Map<int, Map<int, List<Vision>>> _creatorVisions = {};
+  final Map<String, Map<int, List<Vision>>> _interestVisions = {};
+  final Map<int, Map<int, List<Comment>>> _visionComments = {};
+  final Map<int, Poll> _polls = {};
+
+  bool _isLoading = false;
+
+  bool get isLoading => _isLoading;
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> uploadVision(String videoPath, String thumbnailPath, String title, String description, List<int> hashtags, [bool isHighlight = false]) async {
+    _setLoading(true);
+    final result = await _visionService.uploadVision(videoPath, thumbnailPath, title, description, hashtags, isHighlight);
+    _setLoading(false);
+    return result;
+  }
+
+  Future<Map<String, dynamic>> createLiveVision(String title, String description, List<int> interests, String thumbnailPath) async {
+    _setLoading(true);
+    final result = await _visionService.createLiveVision(title, description, interests, thumbnailPath);
+    _setLoading(false);
+    return result;
+  }
+
+  Future<Map<String, dynamic>> uploadThumbnail(String thumbnailPath, int visionPk) async {
+    _setLoading(true);
+    final result = await _visionService.uploadThumbnail(thumbnailPath, visionPk);
+    _setLoading(false);
+    return result;
+  }
+
+  Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
+    _setLoading(true);
+    final result = await _visionService.updateVisionInfo(vision);
+    _setLoading(false);
+    return result;
+  }
+
+  Future<Map<String, dynamic>> getVisionInfo(int visionPk) async {
+    _setLoading(true);
+    final result = await _visionService.getVisionInfo(visionPk);
+    _setLoading(false);
+    return result;
+  }
+
+  Future<List<Vision>> getRecommendedVisions({int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getRecommendedVisions(page: page);
+    if (!result.containsKey('error')) {
+      _recommendedVisions[page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    _setLoading(false);
+    return _recommendedVisions[page] ?? [];
+  }
+
+  Future<List<Vision>> getVisionsByCreator(int creatorId, {int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getVisionsByCreator(creatorId, page: page);
+    if (!result.containsKey('error')) {
+      _creatorVisions[creatorId] ??= {};
+      _creatorVisions[creatorId]![page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    _setLoading(false);
+    return _creatorVisions[creatorId]?[page] ?? [];
+  }
+
+  Future<List<Vision>> getVisionsByInterest(List<String> interests, {int page = 1}) async {
+    String interestKey = interests.join(',');
+    _setLoading(true);
+    final result = await _visionService.getVisionsByInterest(interests, page: page);
+    if (!result.containsKey('error')) {
+      _interestVisions[interestKey] ??= {};
+      _interestVisions[interestKey]![page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    _setLoading(false);
+    return _interestVisions[interestKey]?[page] ?? [];
+  }
+
+  Future<Map<String, dynamic>> likeOrDislikeVision(int visionPk) async {
+    final result = await _visionService.likeOrDislikeVision(visionPk);
+    if (!result.containsKey('error')) {
+      _updateVisionInLists(visionPk, (vision) {
+        vision.likes = result['likes'];
+        return vision;
+      });
+    }
+    return result;
+  }
+
+  Future<List<Vision>> getSubscriptionVisions({int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getSubscriptionVisions(page: page);
+    if (!result.containsKey('error')) {
+      _subscriptionVisions[page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    _setLoading(false);
+    return _subscriptionVisions[page] ?? [];
+  }
+
+  Future<List<Vision>> getTrendingVisions({int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getTrendingVisions(page: page);
+    if (!result.containsKey('error')) {
+      _trendingVisions[page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    _setLoading(false);
+    return _trendingVisions[page] ?? [];
+  }
+
+  Future<bool> addToWatchHistory(int visionId) async {
+    return await _visionService.addToWatchHistory(visionId);
+  }
+
+  Future<List<Vision>> getVisionsByCreatorCategory(int creatorId, String category, {int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getVisionsByCreatorCategory(creatorId, category, page: page);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      return (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    return [];
+  }
+
+  Future<bool> endLiveVision(int visionPk) async {
+    _setLoading(true);
+    final result = await _visionService.endLiveVision(visionPk);
+    if (result) {
+      _updateVisionInLists(visionPk, (vision) {
+        vision.live = false;
+        return vision;
+      });
+    }
+    _setLoading(false);
+    return result;
+  }
+
+  Future<bool> likeComment(int commentPk) async {
+    final result = await _visionService.likeComment(commentPk);
+    if (result) {
+      _updateCommentInLists(commentPk, (comment) {
+        comment.likesCount += 1;
+        return comment;
+      });
+    }
+    return result;
+  }
+
+  Future<bool> unlikeComment(int commentPk) async {
+    final result = await _visionService.unlikeComment(commentPk);
+    if (result) {
+      _updateCommentInLists(commentPk, (comment) {
+        comment.likesCount = comment.likesCount > 0 ? comment.likesCount - 1 : 0;
+        return comment;
+      });
+    }
+    return result;
+  }
+
+  Future<List<Vision>> searchVisions(String query, {String? interest, int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.searchVisions(query, interest: interest, page: page);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      return (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    return [];
+  }
+
+  Future<List<Comment>> getVisionComments(int visionId, {int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getVisionComments(visionId, page: page);
+    if (!result.containsKey('error')) {
+      _visionComments[visionId] ??= {};
+      _visionComments[visionId]![page] = (result['results'] as List).map((c) => Comment.fromJson(c)).toList();
+    }
+    _setLoading(false);
+    return _visionComments[visionId]?[page] ?? [];
+  }
+
+  Future<List<Comment>> getCommentReplies(int commentId, {int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getCommentReplies(commentId, page: page);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      return (result['results'] as List).map((c) => Comment.fromJson(c)).toList();
+    }
+    return [];
+  }
+
+  Future<Poll?> createPoll(int visionId, String question, List<String> options) async {
+    _setLoading(true);
+    final poll = await _visionService.createPoll(visionId, question, options);
+    if (poll != null) {
+      _polls[poll.pk] = poll;
+    }
+    _setLoading(false);
+    return poll;
+  }
+
+  Future<Poll?> getPollDetails(int pollId) async {
+    if (!_polls.containsKey(pollId)) {
+      _setLoading(true);
+      final poll = await _visionService.getPollDetails(pollId);
+      if (poll != null) {
+        _polls[pollId] = poll;
+      }
+      _setLoading(false);
+    }
+    return _polls[pollId];
+  }
+
+  Future<bool> submitPollVote(int pollItemId) async {
+    _setLoading(true);
+    final result = await _visionService.submitPollVote(pollItemId);
+    _setLoading(false);
+    return result;
+  }
+
+  void _updateVisionInLists(int visionPk, Vision Function(Vision) updateFunction) {
+    void updateInMap(Map<int, List<Vision>> map) {
+      map.forEach((key, list) {
+        final index = list.indexWhere((v) => v.pk == visionPk);
+        if (index != -1) {
+          list[index] = updateFunction(list[index]);
+        }
+      });
+    }
+
+    updateInMap(_recommendedVisions);
+    updateInMap(_trendingVisions);
+    updateInMap(_subscriptionVisions);
+    _creatorVisions.values.forEach(updateInMap);
+    _interestVisions.values.forEach(updateInMap);
+
+    notifyListeners();
+  }
+
+  void _updateCommentInLists(int commentPk, Comment Function(Comment) updateFunction) {
+    _visionComments.forEach((visionId, pageMap) {
+      pageMap.forEach((page, comments) {
+        final index = comments.indexWhere((c) => c.pk == commentPk);
+        if (index != -1) {
+          comments[index] = updateFunction(comments[index]);
+        }
+      });
+    });
+
+    notifyListeners();
+  }
+
+  Future<void> refreshAllData() async {
+    _setLoading(true);
+    await Future.wait([
+      getRecommendedVisions(page: 1),
+      getTrendingVisions(page: 1),
+      getSubscriptionVisions(page: 1),
+    ]);
+    _setLoading(false);
+  }
+}
