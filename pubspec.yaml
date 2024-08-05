@@ -57,6 +57,8 @@ dependencies:
   numeral: ^3.0.0
   crypto: ^3.0.3
   stripe_sdk: ^5.0.0
+  email_validator: ^3.0.0
+
 
 dev_dependencies:
   flutter_test:

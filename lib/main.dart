@@ -18,7 +18,7 @@ import 'package:pov/services/api/vision_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding/welcome_page.dart';
-import 'authentication_screens/login_screen.dart';
+import 'screens/authentication_screens/login_screen.dart';
 import 'themes/dark_theme.dart';
 import 'themes/light_theme.dart';
 
@@ -49,12 +49,14 @@ void main() async {
         ChangeNotifierProvider(create: (_) => SubscriptionProvider(subscriptionService)),
         ChangeNotifierProvider(create: (_) => VisionProvider(visionService)),
       ],
-      child: MyApp(),
+      child: const MyApp(),
     ),
   );
 }
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -62,12 +64,14 @@ class MyApp extends StatelessWidget {
       theme: lightTheme, // Apply light theme
       darkTheme: darkTheme, // Apply dark theme
       themeMode: ThemeMode.system, // Use system theme mode
-      home: InitialScreen(),
+      home: const InitialScreen(),
     );
   }
 }
 
 class InitialScreen extends StatefulWidget {
+  const InitialScreen({super.key});
+
   @override
   _InitialScreenState createState() => _InitialScreenState();
 }
@@ -95,7 +99,7 @@ class _InitialScreenState extends State<InitialScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isFirstTime) {
-      return WelcomePage();
+      return const WelcomePage();
     } else {
       return LoginScreen();
     }

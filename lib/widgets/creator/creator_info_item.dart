@@ -1,3 +1,8 @@
+/// A sub-widget for displaying the creator info of a vision block.
+/// This widget includes the creator's profile picture, username,
+/// and subscriber count, and handles navigation to the profile screen.
+//Displays: Creator’s profile picture, username, verification status, and subscriber count.
+// Uses: Theme data for styling, and SVG for the user icon.
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:numeral/numeral.dart';
@@ -20,10 +25,19 @@ class CreatorInfoItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircleAvatar(
-          radius: 24,
-          backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
-          backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+        GestureDetector(
+          onTap: () {
+            // if (!isHost) {
+            //   Navigator.push(context, MaterialPageRoute(
+            //     builder: (_) => ProfileScreen(creator: creator),
+            //   ));
+            // }
+          },
+          child: CircleAvatar(
+            radius: 24,
+            backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
+            backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+          ),
         ),
         const SizedBox(width: 12),
         Column(
@@ -59,7 +73,7 @@ class CreatorInfoItem extends StatelessWidget {
                 Text(
                   '${creator.subscribers.numeral()} Subscriber${creator.subscribers != 1 ? 's' : ''}',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
               ],

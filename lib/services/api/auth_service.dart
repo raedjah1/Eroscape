@@ -17,13 +17,15 @@ class AuthService {
 
   Future<Map<String, dynamic>> register(String username, String firstname, String lastname, String email, String password) async {
     try {
-      final hashedPassword = _hashPassword(password);
+      final hashedPassword = _hashPassword(password.trim());
       final payload = {
         'username': username.trim(),
-        'firstname': firstname,
-        'lastname': lastname,
-        'email': email,
+        'firstname': firstname.trim(),
+        'lastname': lastname.trim(),
+        'email': email.trim(),
         'password': hashedPassword,
+        'first_name': firstname.trim(),
+        'last_name': lastname.trim(),
       };
 
       final response = await http.post(
@@ -32,9 +34,14 @@ class AuthService {
         body: jsonEncode(payload),
       );
 
+      print("Request payload: $payload");
+      print("Response status: ${response.statusCode}");
+      print("Response body: ${response.body}");
+
       return _handleAuthResponse(response, username, password);
     } catch (error) {
-      return {'error': true, 'message': 'There was a problem registering the user'};
+      print("Error: $error");
+      return {'error': true, 'message': 'There was a problem registering you'};
     }
   }
 
