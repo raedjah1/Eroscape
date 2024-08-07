@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pov/screens/authentication_screens/register_screen.dart';
+import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
 import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
@@ -21,15 +22,19 @@ class _LoginScreenState extends State<LoginScreen> {
       _passwordController.text,
     );
 
+    if (!mounted) return; // Check if the widget is still mounted
+
     if (response.containsKey('error')) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(response['message'])),
       );
     } else {
-      // Navigate to a blank success screen
+      final String token = response['token'];
+      final apiService = APIIntegrationService(token: token);
+
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => SuccessScreen()),
+        MaterialPageRoute(builder: (context) => HashtagScreen(apiService: apiService)),
       );
     }
   }

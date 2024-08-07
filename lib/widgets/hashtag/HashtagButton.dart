@@ -1,4 +1,3 @@
-//This widget will display a hashtag inside a pill-shaped button.
 import 'package:flutter/material.dart';
 
 class HashtagButton extends StatelessWidget {
@@ -22,11 +21,22 @@ class HashtagButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), // Add a border
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              spreadRadius: 1,
+              blurRadius: 1,
+            ),
+          ],
         ),
         child: Text(
           '#$hashtag',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color:  Theme.of(context).colorScheme.onSurface,
+            color:Theme.of(context).colorScheme.onSurface, // Use a contrasting color for text
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -34,3 +44,4 @@ class HashtagButton extends StatelessWidget {
     );
   }
 }
+

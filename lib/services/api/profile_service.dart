@@ -55,9 +55,37 @@ class ProfileService {
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
       final data = jsonDecode(response.body);
-      return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
+      if (data['data'] != null) {
+        return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
+      } else {
+        print('No data found in response');
+        return [];
+      }
     } catch (e) {
       print('Error fetching interests: $e');
+      return [];
+    }
+  }
+
+  Future<List<HashTag>> searchInterests(String query) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/search-interests/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'search_text': query}),
+      );
+      final data = jsonDecode(response.body);
+      if (data['data'] != null) {
+        return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
+      } else {
+        print('No data found in response');
+        return [];
+      }
+    } catch (e) {
+      print('Error searching interests: $e');
       return [];
     }
   }
@@ -79,24 +107,6 @@ class ProfileService {
     }
   }
 
-  Future<List<HashTag>> searchInterests(String query) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/users/search-interests/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({'search_text': query}),
-      );
-      final data = jsonDecode(response.body);
-      return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
-    } catch (e) {
-      print('Error searching interests: $e');
-      return [];
-    }
-  }
-
   Future<List<HashTag>> getOrCreateInterests(List<String> interests) async {
     try {
       final response = await http.post(
@@ -108,7 +118,9 @@ class ProfileService {
         body: jsonEncode({'interests': interests}),
       );
       final data = jsonDecode(response.body);
-      return (data['interests'] as List).map((i) => HashTag.fromJson(i)).toList();
+      return (data['interests'] as List)
+          .map((i) => HashTag.fromJson(i))
+          .toList();
     } catch (e) {
       print('Error getting or creating interests: $e');
       return [];
