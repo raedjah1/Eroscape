@@ -34,6 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _lastNameController.text,
         _emailController.text,
         _passwordController.text,
+        _confirmPasswordController.text,
       );
 
       if (response.containsKey('error')) {

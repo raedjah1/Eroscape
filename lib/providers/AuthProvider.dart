@@ -41,8 +41,8 @@ class AuthProvider with ChangeNotifier {
     await prefs.setString('coverPicUrl', _coverPicUrl);
   }
 
-  Future<bool> register(String username, String firstname, String lastname, String email, String password) async {
-    final response = await authService.register(username, firstname, lastname, email, password);
+  Future<bool> register(String username, String firstname, String lastname, String email, String password, String confirmPassword) async {
+    final response = await authService.register(username, firstname, lastname, email, password,confirmPassword);
     return _handleAuthResponse(response);
   }
 

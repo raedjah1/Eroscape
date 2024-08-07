@@ -15,17 +15,19 @@ class AuthService {
     return digest.toString();
   }
 
-  Future<Map<String, dynamic>> register(String username, String firstname, String lastname, String email, String password) async {
+  Future<Map<String, dynamic>> register(String username, String firstname, String lastname, String email, String password, String passwordConfirmation) async {
     try {
-      final hashedPassword = _hashPassword(password.trim());
+      if (password != passwordConfirmation) {
+        return {'error': true, 'message': 'Passwords do not match'};
+      }
+
       final payload = {
         'username': username.trim(),
         'firstname': firstname.trim(),
         'lastname': lastname.trim(),
         'email': email.trim(),
-        'password': hashedPassword,
-        'first_name': firstname.trim(),
-        'last_name': lastname.trim(),
+        'password': password.trim(),
+        'password_confirmation': passwordConfirmation.trim(),
       };
 
       final response = await http.post(
@@ -38,12 +40,20 @@ class AuthService {
       print("Response status: ${response.statusCode}");
       print("Response body: ${response.body}");
 
-      return _handleAuthResponse(response, username, password);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return _handleAuthResponse(response, username, password);
+      } else if (response.statusCode == 400) {
+        final responseData = jsonDecode(response.body);
+        return {'error': true, 'message': responseData['error']};
+      } else {
+        return {'error': true, 'message': 'An unexpected error occurred. Please try again later.'};
+      }
     } catch (error) {
       print("Error: $error");
       return {'error': true, 'message': 'There was a problem registering you'};
     }
   }
+
 
   Future<Map<String, dynamic>> signIn(String username, String password) async {
     try {
