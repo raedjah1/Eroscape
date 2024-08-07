@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding/welcome_page.dart';
 import 'screens/authentication_screens/login_screen.dart';
+import 'screens/authentication_screens/HashTagScreen.dart';
 import 'themes/dark_theme.dart';
 import 'themes/light_theme.dart';
 
@@ -53,7 +54,7 @@ class _InitialScreenState extends State<InitialScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isFirstTime) {
-      return WelcomePage();
+      return const WelcomePage();
     } else {
       return LoginScreen();
     }
