@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'onboarding/welcome_page.dart';
 import 'screens/authentication_screens/login_screen.dart';
+import 'screens/authentication_screens/HashTagScreen.dart';
 import 'themes/dark_theme.dart';
 import 'themes/light_theme.dart';
 

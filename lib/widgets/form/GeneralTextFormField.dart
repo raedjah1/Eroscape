@@ -7,11 +7,8 @@
 // Optional background color.
 // Optional callback function (action) for specific actions on editing completion.
 // Multi-line text support.
-
 import 'package:flutter/material.dart';
-import 'package:pov/models/hashtag.dart';
 import '../box/curved_box.dart';
-import 'package:provider/provider.dart';
 
 class GeneralTextFormField extends StatefulWidget {
   GeneralTextFormField({
@@ -26,6 +23,7 @@ class GeneralTextFormField extends StatefulWidget {
     this.maxLines = 1,
     this.color,
     this.hashtags,
+    this.onHashtagEntered, // Add a new callback for hashtag entered
   }) : super(key: key);
 
   final TextEditingController TextController;
@@ -38,6 +36,7 @@ class GeneralTextFormField extends StatefulWidget {
   final int maxLines;
   final Color? color;
   final List<String>? hashtags;
+  final Function(String)? onHashtagEntered; // Callback function
 
   @override
   State<GeneralTextFormField> createState() => _GeneralTextFormFieldState();
@@ -51,6 +50,27 @@ class _GeneralTextFormFieldState extends State<GeneralTextFormField> {
     super.initState();
     if (widget.hashtags != null) {
       hashtags = widget.hashtags!;
+    }
+  }
+
+  void _onEditingComplete() {
+    if (widget.addHashtagPrefixWidgets) {
+      String text = widget.TextController.text.trim();
+      if (text.isNotEmpty) {
+        if (text[0] == '#') text = text.substring(1);
+        if (!hashtags.contains(text)) {
+          setState(() {
+            hashtags.add(text);
+            widget.hashtags?.add(text);
+            widget.TextController.clear();
+          });
+          if (widget.onHashtagEntered != null) {
+            widget.onHashtagEntered!(text); // Call the callback with the entered hashtag
+          }
+        }
+      }
+    } else if (widget.action != null) {
+      widget.action!.call(widget.TextController.text);
     }
   }
 
@@ -122,21 +142,7 @@ class _GeneralTextFormFieldState extends State<GeneralTextFormField> {
           }
           return null;
         },
-        onEditingComplete: () {
-          if (widget.addHashtagPrefixWidgets) {
-            String text = widget.TextController.text.trim();
-            if (text.isNotEmpty) {
-              if (text[0] == '#') text = text.substring(1);
-              setState(() {
-                hashtags.add(text);
-                widget.hashtags?.add(text);
-                widget.TextController.clear();
-              });
-            }
-          } else if (widget.action != null) {
-            widget.action!.call(widget.TextController.text);
-          }
-        },
+        onEditingComplete: _onEditingComplete,
       ),
     );
   }

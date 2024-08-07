@@ -56,7 +56,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final Color surface = Theme.of(context).colorScheme.surface;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -66,13 +66,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const SizedBox(height: 50),
+                  const SizedBox(height: 0),
                   Image.asset(
                     'assets/images/logo.png',
                     width: 288,
                     height: 207,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 0),
                   Text(
                     'Welcome!',
                     style: TextStyle(
