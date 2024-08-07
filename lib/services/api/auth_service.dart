@@ -47,19 +47,35 @@ class AuthService {
 
   Future<Map<String, dynamic>> signIn(String username, String password) async {
     try {
-      final hashedPassword = _hashPassword(password);
       final payload = {
         'username': username.trim(),
-        'password': hashedPassword,
+        'password': password.trim(),  // Send plaintext password
       };
       final response = await http.post(
         Uri.parse('$baseUrl/users/sign-in/'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode(payload),
       );
-      return _handleAuthResponse(response, username, password);
+
+      print("Request payload: $payload");
+      print("Response status: ${response.statusCode}");
+      print("Response body: ${response.body}");
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return _handleAuthResponse(response, username, password);
+      } else if (response.statusCode == 400) {
+        print('Invalid credentials. Please try again.');
+        return {'error': true, 'message': 'Invalid credentials. Please try again.'};
+      } else if (response.statusCode == 404) {
+        print('Endpoint not found. Please check the URL.');
+        return {'error': true, 'message': 'Endpoint not found. Please check the URL.'};
+      } else {
+        print('An unexpected error occurred. Please try again later.');
+        return {'error': true, 'message': 'An unexpected error occurred. Please try again later.'};
+      }
     } catch (error) {
-      return {'error': true, 'message': 'There was a problem signing in'};
+      print("Error: $error");
+      return {'error': true, 'message': 'There was a problem signing you in'};
     }
   }
 
@@ -108,7 +124,6 @@ class AuthService {
     }
   }
 
-  //TODO: 
   Future<Map<String, dynamic>> checkSignInStatus(String code) async {
     try {
       final response = await http.get(
@@ -121,23 +136,30 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>> _handleAuthResponse(http.Response response, [String? username, String? password]) async {
-    final Map<String, dynamic> responseData = jsonDecode(response.body);
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      apiService.token = responseData['token'];
-      apiService.id = responseData['user_id'].toString();
-      apiService.profilePicUrl = responseData['profile_picture_url'];
-      apiService.coverPicUrl = responseData['cover_picture_url'];
-      
-      if (username != null && password != null) {
-        await apiService.box.write('username', username);
-        await apiService.box.write('password', password);
-      }
+    try {
+      final Map<String, dynamic> responseData = jsonDecode(response.body);
 
-      await apiService.profileService.getSpectator();
-      apiService.notifyListeners();
-      return responseData;
-    } else {
-      return {'error': true, 'message': responseData['error'] ?? 'Authentication failed'};
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        apiService.token = responseData['token'];
+        apiService.id = responseData['user_id'].toString();
+        apiService.profilePicUrl = responseData['profile_picture_url'] ?? '';
+        apiService.coverPicUrl = responseData['cover_picture_url'] ?? '';
+
+        if (username != null && password != null) {
+          await apiService.box.write('username', username);
+          await apiService.box.write('password', password);
+        }
+
+        await apiService.profileService.getSpectator();
+        apiService.notifyListeners();
+        return responseData;
+      } else {
+        return {'error': true, 'message': responseData['error'] ?? 'Authentication failed'};
+      }
+    } catch (e) {
+      print("Error: $e");
+      return {'error': true, 'message': 'There was a problem processing the response'};
     }
   }
 }
+
