@@ -43,7 +43,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     setState(() {});
   }
 
-  // Fetch trending hashtags
   Future<void> fetchTrendingHashtags() async {
     try {
       List<HashTag> fetchedInterests = await profileService.getInterests();
@@ -55,7 +54,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     }
   }
 
-  // Handle search input changes with debouncing
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
@@ -63,7 +61,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     });
   }
 
-  // Search for interests based on user input
   Future<void> searchInterests(String query) async {
     if (query.isEmpty) {
       setState(() {
@@ -81,10 +78,16 @@ class _HashtagScreenState extends State<HashtagScreen> {
     }
   }
 
-  // Update user's interests on the backend
   Future<void> updateInterests() async {
     try {
-      bool success = await profileService.addRemoveInterest(_selectedHashtags);
+      print("Selected hashtags: $_selectedHashtags"); // Debugging
+      // Create the payload with selected hashtags to add and remove
+      Map<String, dynamic> payload = {
+        'add_interests': _selectedHashtags,
+        'remove_interests': [] // Add logic to handle removed interests if needed
+      };
+
+      bool success = await profileService.addRemoveInterest(payload);
       if (success) {
         print("Interests updated successfully");
         // Navigate to the next screen or show a success message
@@ -96,7 +99,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     }
   }
 
-  // Toggle selection of a hashtag
   void _toggleHashtag(String hashtag) {
     setState(() {
       if (_selectedHashtags.contains(hashtag)) {
@@ -108,7 +110,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     });
   }
 
-  // Add a hashtag and update trending if necessary
   void _addHashtag(String hashtag) {
     setState(() {
       if (!_selectedHashtags.contains(hashtag)) {
@@ -121,7 +122,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     });
   }
 
-  // Proceed to the next screen if the minimum number of hashtags is selected
   void _continue() {
     if (_selectedHashtags.length >= 4) {
       updateInterests();
@@ -238,7 +238,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 240),
+                const SizedBox(height: 220),
                 Center(
                   child: SizedBox(
                     width: double.infinity,

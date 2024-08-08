@@ -61,13 +61,14 @@ class ProfileProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> addRemoveInterest(List<String> interests) async {
-    final result = await _profileService.addRemoveInterest(interests);
+  Future<bool> addRemoveInterest(Map<String, dynamic> interestsPayload) async {
+    final result = await _profileService.addRemoveInterest(interestsPayload);
     if (result) {
       await loadInterests();
     }
     return result;
   }
+
 
   Future<List<HashTag>> searchInterests(String query) async {
     return await _profileService.searchInterests(query);

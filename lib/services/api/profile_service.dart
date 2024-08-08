@@ -90,7 +90,7 @@ class ProfileService {
     }
   }
 
-  Future<bool> addRemoveInterest(List<String> interests) async {
+  Future<bool> addRemoveInterest(Map<String, dynamic> interestsPayload) async {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/users/add-remove-interest/'),
@@ -98,7 +98,7 @@ class ProfileService {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'interests': interests}),
+        body: jsonEncode(interestsPayload),
       );
       return response.statusCode == 200;
     } catch (e) {
@@ -106,6 +106,21 @@ class ProfileService {
       return false;
     }
   }
+
+  Future<List<HashTag>> getUserInterests() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/get-user-interests/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      final data = jsonDecode(response.body);
+      return (data as List).map((i) => HashTag.fromJson(i)).toList();
+    } catch (e) {
+      print('Error fetching interests: $e');
+      return [];
+    }
+  }
+
 
   Future<List<HashTag>> getOrCreateInterests(List<String> interests) async {
     try {
