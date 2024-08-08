@@ -2,10 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:pov/services/api/profile_service.dart';
 import 'package:pov/widgets/hashtag/HashtagButton.dart';
-import 'package:pov/widgets/buttons/GenericButton.dart';
 import '../../models/hashtag.dart';
 import '../../services/api/api_integration_service.dart';
-import 'package:pov/widgets/buttons/buttons_styles.dart'; // Import button styles
 
 class HashtagScreen extends StatefulWidget {
   final APIIntegrationService apiService;
@@ -18,17 +16,31 @@ class HashtagScreen extends StatefulWidget {
 
 class _HashtagScreenState extends State<HashtagScreen> {
   final TextEditingController _hashtagController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
   final List<String> _selectedHashtags = [];
   List<HashTag> _trendingHashtags = [];
   List<HashTag> _searchResults = [];
   late ProfileService profileService;
   Timer? _debounce;
+  bool _showError = false;
 
   @override
   void initState() {
     super.initState();
     profileService = widget.apiService.profileService;
     fetchTrendingHashtags();
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_handleFocusChange);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleFocusChange() {
+    setState(() {});
   }
 
   // Fetch trending hashtags
@@ -92,6 +104,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
       } else {
         _selectedHashtags.add(hashtag);
       }
+      _showError = false;
     });
   }
 
@@ -104,6 +117,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
       if (_trendingHashtags.every((element) => element.name != hashtag)) {
         _trendingHashtags.add(HashTag(name: hashtag));
       }
+      _showError = false;
     });
   }
 
@@ -113,8 +127,12 @@ class _HashtagScreenState extends State<HashtagScreen> {
       updateInterests();
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => NextScreen()), // Replace with the next screen
+        MaterialPageRoute(builder: (context) => const NextScreen()), // Replace with the next screen
       );
+    } else {
+      setState(() {
+        _showError = true;
+      });
     }
   }
 
@@ -124,111 +142,137 @@ class _HashtagScreenState extends State<HashtagScreen> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 50),
-              Center(
-                child: Text(
-                  'Choose Your Interests',
-                  style: theme.textTheme.headlineMedium?.copyWith(
+        child: SingleChildScrollView( // Use SingleChildScrollView to avoid RenderFlex issues
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 50),
+                Center(
+                  child: Text(
+                    'Choose Your Interests',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: Text(
+                    'Select at least 4 hashtags to get personalized recommendations',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: 30),
+                TextField(
+                  controller: _hashtagController,
+                  focusNode: _focusNode,
+                  onChanged: _onSearchChanged,
+                  decoration: InputDecoration(
+                    hintText: 'Search Hashtags',
+                    filled: true,
+                    fillColor: theme.colorScheme.surface,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: _focusNode.hasFocus ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (_searchResults.isNotEmpty)
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: _searchResults.map((interest) {
+                      final isSelected = _selectedHashtags.contains(interest.name);
+                      return HashtagButton(
+                        hashtag: interest.name,
+                        onPressed: () => _addHashtag(interest.name),
+                        color: isSelected
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.surface,
+                      );
+                    }).toList(),
+                  ),
+                const SizedBox(height: 20),
+                Text(
+                  'Popular Hashtags',
+                  style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Center(
-                child: Text(
-                  'Select at least 4 hashtags to get personalized recommendations',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: 30),
-              TextField(
-                controller: _hashtagController,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search Hashtags',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (_searchResults.isNotEmpty)
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
-                  children: _searchResults.map((interest) {
+                  children: _trendingHashtags.map((interest) {
                     final isSelected = _selectedHashtags.contains(interest.name);
                     return HashtagButton(
                       hashtag: interest.name,
-                      onPressed: () => _addHashtag(interest.name),
+                      onPressed: () => _toggleHashtag(interest.name),
                       color: isSelected
                           ? theme.colorScheme.primary
                           : theme.colorScheme.surface,
                     );
                   }).toList(),
                 ),
-              const SizedBox(height: 20),
-              Text(
-                'Trending Hashtags',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: _trendingHashtags.map((interest) {
-                  final isSelected = _selectedHashtags.contains(interest.name);
-                  return HashtagButton(
-                    hashtag: interest.name,
-                    onPressed: () => _toggleHashtag(interest.name),
-                    color: isSelected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.surface,
-                  );
-                }).toList(),
-              ),
-              const Spacer(),
-              Center(
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 62,
-                  child: ElevatedButton(
-                    onPressed: _selectedHashtags.length >= 4 ? _continue : () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shadowColor: Colors.black.withOpacity(0.25),
-                      elevation: 4,
-                    ),
+                const SizedBox(height: 20),
+                if (_showError)
+                  Center(
                     child: Text(
-                      'Continue',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: Colors.white,
-                        fontFamily: 'GilroyBold',
-                        fontSize: 16,
+                      'Please select at least 4 hashtags',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: Colors.red,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
+                const SizedBox(height: 240),
+                Center(
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 62,
+                    child: ElevatedButton(
+                      onPressed: _selectedHashtags.length >= 4 ? _continue : () {
+                        setState(() {
+                          _showError = true;
+                        });
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shadowColor: Colors.black.withOpacity(0.25),
+                        elevation: 4,
+                      ),
+                      child: Text(
+                        'Continue',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: Colors.white,
+                          fontFamily: 'GilroyBold',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-            ],
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),
@@ -246,4 +290,3 @@ class NextScreen extends StatelessWidget {
     );
   }
 }
-
