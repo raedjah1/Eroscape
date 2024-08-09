@@ -1,0 +1,95 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+
+class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final VoidCallback onSearchTap;
+  final VoidCallback onNotificationsTap;
+  final VoidCallback onProfileTap;
+
+  const TopNavigationBar({
+    super.key,
+    required this.title,
+    required this.onSearchTap,
+    required this.onNotificationsTap,
+    required this.onProfileTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppBar(
+      backgroundColor: theme.colorScheme.surface.withOpacity(0.5),
+      elevation: 4,
+      shadowColor: Colors.black.withOpacity(0.1),
+      title: Text(
+        title,
+        style: theme.textTheme.headlineMedium?.copyWith(
+          color: theme.colorScheme.onSurface,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      flexibleSpace: ClipRRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            color: theme.colorScheme.surface.withOpacity(0.5),
+          ),
+        ),
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.search),
+          onPressed: onSearchTap,
+          tooltip: 'Search',
+        ),
+        Stack(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.notifications),
+              onPressed: onNotificationsTap,
+              tooltip: 'Notifications',
+            ),
+            Positioned(
+              right: 11,
+              top: 11,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                constraints: const BoxConstraints(
+                  minWidth: 16,
+                  minHeight: 16,
+                ),
+                child: const Text(
+                  '3', // Example badge count
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        ),
+        IconButton(
+          icon: const CircleAvatar(
+            backgroundImage: AssetImage('assets/images/Influencers.png'), // Replace with your mock user image asset path
+            radius: 16,
+          ),
+          onPressed: onProfileTap,
+          tooltip: 'Profile',
+        ),
+      ],
+      iconTheme: IconThemeData(
+        color: theme.colorScheme.onSurface,
+      ),
+    );
+  }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}

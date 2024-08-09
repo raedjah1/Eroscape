@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:pov/screens/authentication_screens/register_screen.dart';
-import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
+import 'package:pov/screens/authentication_screens/HashTagScreen.dart';//testing
+import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';//testing
+import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
 import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
@@ -34,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => HashtagScreen(apiService: apiService)),
+        MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
       );
     }
   }

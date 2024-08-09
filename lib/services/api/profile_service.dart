@@ -15,18 +15,24 @@ class ProfileService {
 
   Future<void> updateProfilePicture(String picturePath) async {
     try {
-      final request = http.MultipartRequest("POST", Uri.parse('$baseUrl/users/update-profile-picture/'));
+      final request = http.MultipartRequest(
+          "POST",
+          Uri.parse('$baseUrl/users/update-profile-picture/')
+      );
       final file = await MultipartFile.fromPath('profile_picture', picturePath);
       request.files.add(file);
       request.headers.addAll({'Authorization': 'Token ${apiService.token}'});
-      
-      request.send().then((response) {
-        http.Response.fromStream(response).then((value) {
-          final response = jsonDecode(value.body);
-          apiService.profilePicUrl = response['profile_picture'];
-          apiService.notifyListeners();
-        });
-      });
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        apiService.profilePicUrl = responseData['profile_picture'];
+        apiService.notifyListeners();
+      } else {
+        throw Exception('Failed to upload profile picture');
+      }
     } catch (error) {
       print('Error updating profile picture: $error');
     }

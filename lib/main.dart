@@ -28,7 +28,7 @@ void main() async {
 
   // Create a GlobalKey for ScaffoldMessengerState
   final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
-  
+
   // Initialize services
   final apiService = APIIntegrationService();
   final authService = AuthService(apiService);
@@ -42,6 +42,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => apiService), // Add APIIntegrationService here
         ChangeNotifierProvider(create: (_) => AuthProvider(authService, scaffoldMessengerKey)),
         ChangeNotifierProvider(create: (_) => CommentProvider(commentService)),
         ChangeNotifierProvider(create: (_) => EventProvider(eventService)),
@@ -54,6 +55,7 @@ void main() async {
     ),
   );
 }
+
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
