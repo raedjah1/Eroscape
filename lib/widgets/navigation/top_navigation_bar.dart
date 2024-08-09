@@ -6,6 +6,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onSearchTap;
   final VoidCallback onNotificationsTap;
   final VoidCallback onProfileTap;
+  final String? profileImageUrl; // Add profileImageUrl parameter
 
   const TopNavigationBar({
     super.key,
@@ -13,6 +14,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onSearchTap,
     required this.onNotificationsTap,
     required this.onProfileTap,
+    this.profileImageUrl, // Add profileImageUrl to the constructor
   });
 
   @override
@@ -76,8 +78,10 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
           ],
         ),
         IconButton(
-          icon: const CircleAvatar(
-            backgroundImage: AssetImage('assets/images/Influencers.png'), // Replace with your mock user image asset path
+          icon: CircleAvatar(
+            backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty
+                ? NetworkImage(profileImageUrl!)
+                : const AssetImage('assets/images/Influencers.png') as ImageProvider,
             radius: 16,
           ),
           onPressed: onProfileTap,

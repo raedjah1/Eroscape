@@ -31,6 +31,17 @@ void main() async {
 
   // Initialize services
   final apiService = APIIntegrationService();
+
+  // Retrieve token from SharedPreferences
+  final prefs = await SharedPreferences.getInstance();
+  final storedToken = prefs.getString('authToken');
+
+  // If a token exists, set it in the API service
+  if (storedToken != null && storedToken.isNotEmpty) {
+    apiService.token = storedToken;
+  }
+
+  // Initialize other services with the API service
   final authService = AuthService(apiService);
   final commentService = CommentService(apiService);
   final eventService = EventService(apiService);
@@ -55,6 +66,7 @@ void main() async {
     ),
   );
 }
+
 
 
 class MyApp extends StatelessWidget {

@@ -56,6 +56,18 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
         try {
           final apiService = Provider.of<APIIntegrationService>(context, listen: false);
           await apiService.profileService.updateProfilePicture(croppedFile.path);
+
+          // Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Profile picture uploaded successfully!')),
+          );
+
+          // Optionally, navigate to another screen
+          // Navigator.pushReplacement(
+          //   context,
+          //   MaterialPageRoute(builder: (context) => NextScreen()),
+          // );
+
         } catch (error) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Error uploading profile picture: $error')),
@@ -68,6 +80,7 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
       }
     }
   }
+
 
   @override
   Widget build(BuildContext context) {

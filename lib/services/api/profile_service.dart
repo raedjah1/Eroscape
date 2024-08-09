@@ -12,16 +12,18 @@ class ProfileService {
   final APIIntegrationService apiService;
   ProfileService(this.apiService);
   final String baseUrl = apiBaseUrl;
-
   Future<void> updateProfilePicture(String picturePath) async {
     try {
+      print('Token: ${apiService.token}');
+      print('Request URL: $baseUrl/users/update-profile-picture/');
+
       final request = http.MultipartRequest(
-          "POST",
-          Uri.parse('$baseUrl/users/update-profile-picture/')
-      );
+          "POST", Uri.parse('$baseUrl/users/update-profile-picture/'));
       final file = await MultipartFile.fromPath('profile_picture', picturePath);
       request.files.add(file);
-      request.headers.addAll({'Authorization': 'Token ${apiService.token}'});
+      request.headers.addAll({
+        'Authorization': 'Token ${apiService.token}',
+      });
 
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
@@ -31,6 +33,8 @@ class ProfileService {
         apiService.profilePicUrl = responseData['profile_picture'];
         apiService.notifyListeners();
       } else {
+        print('Failed to upload profile picture: ${response.statusCode}');
+        print('Response body: ${response.body}');
         throw Exception('Failed to upload profile picture');
       }
     } catch (error) {

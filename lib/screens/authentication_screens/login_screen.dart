@@ -5,7 +5,9 @@ import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
-import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
+import 'package:pov/services/api/api_integration_service.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // Import APIIntegrationService
 
 class LoginScreen extends StatefulWidget {
   @override
@@ -32,11 +34,19 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } else {
       final String token = response['token'];
-      final apiService = APIIntegrationService(token: token);
+      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
 
+      // Save token to SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('authToken', token);
+
+      // Update the API service with the new token
+      apiService.token = token;
+
+      // Navigate to the next screen
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+        MaterialPageRoute(builder: (context) => HomeScreen()),
       );
     }
   }
