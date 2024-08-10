@@ -1,20 +1,21 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:pov/screens/profile_screens/profile_screen.dart'; // Import the ProfileScreen
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final VoidCallback onSearchTap;
   final VoidCallback onNotificationsTap;
-  final VoidCallback onProfileTap;
-  final String? profileImageUrl; // Add profileImageUrl parameter
+  final String? profileImageUrl;
 
   const TopNavigationBar({
     super.key,
     required this.title,
     required this.onSearchTap,
     required this.onNotificationsTap,
-    required this.onProfileTap,
-    this.profileImageUrl, // Add profileImageUrl to the constructor
+    this.profileImageUrl,
   });
 
   @override
@@ -84,7 +85,17 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
                 : const AssetImage('assets/images/Influencers.png') as ImageProvider,
             radius: 16,
           ),
-          onPressed: onProfileTap,
+          onPressed: () async {
+            final prefs = await SharedPreferences.getInstance();
+            final profilePicUrl = prefs.getString('profile_picture_url') ?? '';
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProfileScreen(),
+              ),
+            );
+          },
           tooltip: 'Profile',
         ),
       ],

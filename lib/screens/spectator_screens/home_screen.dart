@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
 
@@ -23,8 +22,8 @@ class _HomeScreenState extends State<HomeScreen> {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     setState(() {
       _profileImageUrl = prefs.getString('profile_picture_url');
-      print(prefs.getString('profile_picture_url'));
     });
+    print('Profile Image URL: $_profileImageUrl'); // Debug print to check URL
   }
 
   void _onTabSelected(int index) {
@@ -44,10 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onNotificationsTap: () {
           // Handle notifications action
         },
-        onProfileTap: () {
-          // Handle profile action
-        },
-        profileImageUrl: _profileImageUrl, // Pass the profile image URL
+        profileImageUrl: _profileImageUrl,
       ),
       body: _getBody(_currentIndex),
       bottomNavigationBar: BottomNavBar(

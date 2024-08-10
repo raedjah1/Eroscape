@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/spectator.dart';
 import '../../models/creator.dart';
 import '../../models/hashtag.dart';
@@ -265,6 +266,32 @@ class ProfileService {
       return [];
     }
   }
+  Future<Map<String, dynamic>> getUserProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/get_user_profile/'),
+        headers: {
+          'Authorization': 'Token $token',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data;
+      } else {
+        throw Exception('Failed to load user profile');
+      }
+    } catch (e) {
+      print('Error fetching profile data: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+
+
 
   Future<List<UserBadge>> getUserBadges() async {
     try {
