@@ -271,12 +271,21 @@ class ProfileService {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
 
+      if (token.isEmpty) {
+        throw Exception('Token is missing');
+      }
+
+      print('Fetching user profile with token: $token'); // Debugging line
+
       final response = await http.get(
         Uri.parse('$baseUrl/users/get_user_profile/'),
         headers: {
           'Authorization': 'Token $token',
         },
       );
+
+      print('User profile response status: ${response.statusCode}'); // Debugging line
+      print('User profile response body: ${response.body}'); // Debugging line
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -289,7 +298,6 @@ class ProfileService {
       return {'error': true, 'message': e.toString()};
     }
   }
-
 
 
 
