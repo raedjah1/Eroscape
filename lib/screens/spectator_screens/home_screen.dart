@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
-import 'package:pov/services/api/api_integration_service.dart'; // Ensure this import is added
+import 'package:pov/services/api/api_integration_service.dart';
+
+
+import '../../models/hashtag.dart';
+import '../../widgets/hashtag/HashtagButton.dart';
+
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -12,18 +17,19 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   String? _profileImageUrl;
-  APIIntegrationService? apiService; // Reference to APIIntegrationService
+  List<HashTag> _hashtags = [];
+  APIIntegrationService? apiService;
 
   @override
   void initState() {
     super.initState();
     _initializeServices();
-    _fetchUserProfile(); // Fetch the user profile on init
+    _fetchUserProfile();
+    _fetchUserInterests();
   }
 
   void _initializeServices() {
-    // Initialize your APIIntegrationService here
-    apiService = APIIntegrationService(); // Replace with correct initialization if needed
+    apiService = APIIntegrationService();
   }
 
   Future<void> _fetchUserProfile() async {
@@ -31,7 +37,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (apiService != null) {
       final profileData = await apiService!.profileService.getUserProfile();
       if (profileData.containsKey('profile_picture_url')) {
-        // Save profile picture URL to SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('profile_picture_url', profileData['profile_picture_url']);
 
@@ -43,6 +48,19 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         print('Failed to fetch profile picture URL.');
       }
+    } else {
+      print('APIIntegrationService is not initialized.');
+    }
+  }
+
+  Future<void> _fetchUserInterests() async {
+    print('Fetching user interests...');
+    if (apiService != null) {
+      final interests = await apiService!.profileService.getUserInterests();
+      setState(() {
+        _hashtags = interests;
+      });
+      print('User interests fetched: ${_hashtags.map((e) => e.name).toList()}');
     } else {
       print('APIIntegrationService is not initialized.');
     }
@@ -60,19 +78,51 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: TopNavigationBar(
         title: 'Home',
         onSearchTap: () {
-          // Handle search action
           print('Search tapped');
         },
         onNotificationsTap: () {
-          // Handle notifications action
           print('Notifications tapped');
         },
         profileImageUrl: _profileImageUrl,
       ),
-      body: _getBody(_currentIndex),
+      body: Column(
+        children: [
+          _buildHashtagSection(),
+          Expanded(child: _getBody(_currentIndex)),
+        ],
+      ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: _currentIndex,
         onTabSelected: _onTabSelected,
+      ),
+    );
+  }
+
+  Widget _buildHashtagSection() {
+    if (_hashtags.isEmpty) {
+      return Container(
+        height: 50,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return Container(
+      height: 50,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: _hashtags.length,
+        itemBuilder: (context, index) {
+          final hashtag = _hashtags[index];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: HashtagButton(
+              hashtag: hashtag.name,
+              onPressed: () {
+                print('Hashtag selected: ${hashtag.name}');
+              },
+              color: Colors.grey.shade200,
+            ),
+          );
+        },
       ),
     );
   }

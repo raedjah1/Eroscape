@@ -22,7 +22,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppBar(
-      backgroundColor: theme.colorScheme.surface.withOpacity(0.5),
+      backgroundColor: theme.colorScheme.surface,
       elevation: 4,
       shadowColor: Colors.black.withOpacity(0.1),
       title: Text(
@@ -82,7 +82,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
           icon: CircleAvatar(
             backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty
                 ? NetworkImage(profileImageUrl!)
-                : const AssetImage('assets/images/Influencers.png') as ImageProvider,
+                : const AssetImage('assets/images/profileIcon.PNG') as ImageProvider,
             radius: 16,
           ),
           onPressed: () async {

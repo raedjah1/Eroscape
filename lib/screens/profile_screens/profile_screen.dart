@@ -51,7 +51,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   radius: 60,
                   backgroundImage: _profileImageUrl != null && _profileImageUrl!.isNotEmpty
                       ? NetworkImage(_profileImageUrl!)
-                      : const AssetImage('assets/images/Creator.png') as ImageProvider,
+                      : const AssetImage('assets/images/profileIcon.png') as ImageProvider,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -140,7 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildProfileOption(ThemeData theme, IconData icon, String title, VoidCallback onTap,
       {bool isPrimary = false}) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: 0),
       child: ListTile(
         leading: Icon(icon, color: isPrimary ? theme.colorScheme.primary : theme.colorScheme.onSurface),
         title: Text(

@@ -34,11 +34,14 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } else {
       final String token = response['token'];
-      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+      final String username = response['username']; // Get the username
+      final apiService = Provider.of<APIIntegrationService>(
+          context, listen: false);
 
-      // Save token to SharedPreferences
+      // Save token and username to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_token', token);
+      await prefs.setString('authToken', token);
+      await prefs.setString('username', username); // Save the username
 
       // Update the API service with the new token
       apiService.token = token;

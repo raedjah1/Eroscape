@@ -120,12 +120,40 @@ class ProfileService {
 
   Future<List<HashTag>> getUserInterests() async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      if (token.isEmpty) {
+        print('Error fetching interests: Token is missing');
+        return [];
+      }
+
+      final url = '$baseUrl/users/get_user_interests/';
+      print('Request URL: $url'); // Debugging line
+      print('Request Headers: Authorization: Token $token'); // Debugging line
+
       final response = await http.get(
-        Uri.parse('$baseUrl/users/get-user-interests/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        Uri.parse(url),
+        headers: {'Authorization': 'Token $token'},
       );
-      final data = jsonDecode(response.body);
-      return (data as List).map((i) => HashTag.fromJson(i)).toList();
+
+      print('Response Status Code: ${response.statusCode}'); // Debugging line
+      print('Response Body: ${response.body}'); // Debugging line
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['interests'] != null) {
+          return (data['interests'] as List)
+              .map((i) => HashTag.fromJson(i))
+              .toList();
+        } else {
+          print('No interests data found in response');
+          return [];
+        }
+      } else {
+        print('Error fetching interests: ${response.statusCode} - ${response.body}');
+        return [];
+      }
     } catch (e) {
       print('Error fetching interests: $e');
       return [];
