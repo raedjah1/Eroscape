@@ -3,11 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
 import 'package:pov/services/api/api_integration_service.dart';
-
-
 import '../../models/hashtag.dart';
-import '../../widgets/hashtag/HashtagButton.dart';
-
+import '../../widgets/hashtag/HomeHashtagButton.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -18,6 +15,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   String? _profileImageUrl;
   List<HashTag> _hashtags = [];
+  Set<int> _selectedHashtags = {}; // To track selected hashtags
   APIIntegrationService? apiService;
 
   @override
@@ -72,6 +70,16 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _toggleHashtagSelection(int index) {
+    setState(() {
+      if (_selectedHashtags.contains(index)) {
+        _selectedHashtags.remove(index);
+      } else {
+        _selectedHashtags.add(index);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -105,21 +113,25 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
+
     return Container(
-      height: 50,
+      height: 35,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: _hashtags.length,
         itemBuilder: (context, index) {
           final hashtag = _hashtags[index];
+          final isSelected = _selectedHashtags.contains(index);
+
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: HashtagButton(
+            child: HomeHashtagButton(
               hashtag: hashtag.name,
+              isSelected: isSelected,
               onPressed: () {
+                _toggleHashtagSelection(index);
                 print('Hashtag selected: ${hashtag.name}');
               },
-              color: Colors.grey.shade200,
             ),
           );
         },
@@ -150,3 +162,4 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 }
+

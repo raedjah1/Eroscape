@@ -128,12 +128,8 @@ class ProfileService {
         return [];
       }
 
-      final url = '$baseUrl/users/get_user_interests/';
-      print('Request URL: $url'); // Debugging line
-      print('Request Headers: Authorization: Token $token'); // Debugging line
-
       final response = await http.get(
-        Uri.parse(url),
+        Uri.parse('$baseUrl/users/get-user-interests/'),
         headers: {'Authorization': 'Token $token'},
       );
 
