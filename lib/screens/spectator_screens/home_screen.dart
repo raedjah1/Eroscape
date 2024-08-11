@@ -5,6 +5,7 @@ import 'package:pov/widgets/navigation/top_navigation_bar.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import '../../models/hashtag.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
+import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -108,34 +109,74 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHashtagSection() {
     if (_hashtags.isEmpty) {
-      return Container(
-        height: 50,
-        child: Center(child: CircularProgressIndicator()),
+      // Display placeholder hashtags with a fade-in and fade-out effect
+      return Column(
+        children: [
+          const SizedBox(height: 8), // Add a small gap
+          Container(
+            height: 35,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: 5, // Number of placeholder hashtags
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: _buildAnimatedPlaceholder(),
+                );
+              },
+            ),
+          ),
+        ],
       );
     }
 
-    return Container(
-      height: 35,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: _hashtags.length,
-        itemBuilder: (context, index) {
-          final hashtag = _hashtags[index];
-          final isSelected = _selectedHashtags.contains(index);
+    // Display actual hashtags once loaded
+    return Column(
+      children: [
+        const SizedBox(height: 8), // Add a small gap
+        Container(
+          height: 35,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: _hashtags.length,
+            itemBuilder: (context, index) {
+              final hashtag = _hashtags[index];
+              final isSelected = _selectedHashtags.contains(index);
 
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: HomeHashtagButton(
-              hashtag: hashtag.name,
-              isSelected: isSelected,
-              onPressed: () {
-                _toggleHashtagSelection(index);
-                print('Hashtag selected: ${hashtag.name}');
-              },
-            ),
-          );
-        },
-      ),
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                child: HomeHashtagButton(
+                  hashtag: hashtag.name,
+                  isSelected: isSelected,
+                  onPressed: () {
+                    _toggleHashtagSelection(index);
+                    print('Hashtag selected: ${hashtag.name}');
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnimatedPlaceholder() {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.5, end: 1.0),
+      duration: const Duration(seconds: 1),
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: PlaceholderHashtagButton(),
+        );
+      },
+      onEnd: () {
+        // Reverse the animation to create a fade-in and fade-out loop
+        Future.delayed(const Duration(milliseconds: 500), () {
+          setState(() {});
+        });
+      },
     );
   }
 

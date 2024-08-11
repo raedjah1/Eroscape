@@ -48,7 +48,7 @@ class HomeHashtagButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: isSelected
               ? LinearGradient(
-            colors: [theme.colorScheme.primary, theme.colorScheme.secondary],
+            colors: [theme.colorScheme.primary, theme.colorScheme.primary],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           )
@@ -58,12 +58,12 @@ class HomeHashtagButton extends StatelessWidget {
           border: isSelected
               ? null
               : Border.all(
-            color: theme.colorScheme.onSurface.withOpacity(0.2),
+            color: theme.colorScheme.primary.withOpacity(0.2),
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: theme.colorScheme.surface.withOpacity(0.1),
               spreadRadius: shadowSpreadRadius,
               blurRadius: shadowBlurRadius,
               offset: shadowOffset,
