@@ -51,9 +51,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   radius: 60,
                   backgroundImage: _profileImageUrl != null && _profileImageUrl!.isNotEmpty
                       ? NetworkImage(_profileImageUrl!)
-                      : const AssetImage('assets/images/profileIcon.png') as ImageProvider,
+                      : const AssetImage('assets/images/profileIcon.PNG') as ImageProvider,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 Text(
                   _username,
                   style: theme.textTheme.headlineSmall?.copyWith(
