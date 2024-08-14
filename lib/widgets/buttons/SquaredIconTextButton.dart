@@ -7,6 +7,7 @@
 
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bounceable/flutter_bounceable.dart';
 
 class SquareIconTextButton extends StatelessWidget {
   final IconData icon;
@@ -20,13 +21,13 @@ class SquareIconTextButton extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.onPressed,
-    this.size = 50.0,
-    this.color = Colors.blue,
+    this.size = 72.0,
+    this.color = const Color(0x33FFFFFF),
   });
-
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Bounceable(
+      scaleFactor: 0.7,
       onTap: onPressed,
       child: Container(
         width: size,

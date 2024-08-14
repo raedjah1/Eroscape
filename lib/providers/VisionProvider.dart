@@ -33,7 +33,7 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  Future<Map<String, dynamic>> createLiveVision(String title, String description, List<int> interests, String thumbnailPath) async {
+  Future<Map<String, dynamic>> createLiveVision(String title, String description, List<String> interests, String thumbnailPath) async {
     _setLoading(true);
     final result = await _visionService.createLiveVision(title, description, interests, thumbnailPath);
     _setLoading(false);

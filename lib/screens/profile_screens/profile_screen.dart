@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pov/screens/creator/creator_main_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart'; // Import the screen for uploading profile pictures
 
@@ -48,24 +49,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.all(16.0),
             child: Column(
               children: [
-                GestureDetector(
-                  onTap: () {
-                    // Navigate to the UploadProfilePictureScreen when the user clicks the profile image
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => UploadProfilePictureScreen(),
-                      ),
-                    );
-                  },
-                  child: CircleAvatar(
-                    radius: 60,
-                    backgroundImage: _profileImageUrl != null && _profileImageUrl!.isNotEmpty
-                        ? NetworkImage(_profileImageUrl!)
-                        : const AssetImage('assets/images/profileIcon.PNG') as ImageProvider,
-                  ),
+                CircleAvatar(
+                  radius: 60,
+                  backgroundImage: _profileImageUrl != null && _profileImageUrl!.isNotEmpty
+                      ? NetworkImage(_profileImageUrl!)
+                      : const AssetImage('assets/images/Creator.png') as ImageProvider,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 16),
                 Text(
                   _username,
                   style: theme.textTheme.headlineSmall?.copyWith(
@@ -86,7 +76,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Icons.create_rounded,
                   'Switch To Creator Mode',
                       () {
-                    // Handle Switch to Creator Mode
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CreatorMainScreen(),
+                      ),
+                    );
                   },
                   isPrimary: true,
                 ),
@@ -152,7 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildProfileOption(ThemeData theme, IconData icon, String title, VoidCallback onTap,
       {bool isPrimary = false}) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 0),
+      margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
         leading: Icon(icon, color: isPrimary ? theme.colorScheme.primary : theme.colorScheme.onSurface),
         title: Text(

@@ -7,6 +7,7 @@ import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/services/api/auth_service.dart';
 import 'package:pov/services/api/comment_service.dart';
@@ -67,8 +68,6 @@ void main() async {
   );
 }
 
-
-
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -116,7 +115,7 @@ class _InitialScreenState extends State<InitialScreen> {
     if (_isFirstTime) {
       return const WelcomePage();
     } else {
-      return LoginScreen();
+      return HomeScreen();
     }
   }
 }

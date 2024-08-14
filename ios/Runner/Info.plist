@@ -52,10 +52,14 @@
 </dict>
 <!-- Permissions for Camera and Photo Library Access -->
 <key>NSPhotoLibraryUsageDescription</key>
-<string>We need access to your photo library to upload profile pictures.</string>
+<string>We need access to your photo library to upload videos and pictures.</string>
 <key>NSCameraUsageDescription</key>
 <string>We need access to your camera to take profile pictures.</string>
 <key>NSPhotoLibraryAddUsageDescription</key>
 <string>We need permission to save photos to your photo library.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>We need permission to enable microphone access when recording video</string>
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>We need permission to enable location for Visions</string>
 </dict>
 </plist>

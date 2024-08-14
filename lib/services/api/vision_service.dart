@@ -8,7 +8,7 @@ import 'api_integration_service.dart';
 
 class VisionService {
   final APIIntegrationService apiService;
-  final String baseUrl = '${apiBaseUrl}videos';
+  final String baseUrl = '${apiBaseUrl}visions';
 
   VisionService(this.apiService);
 
@@ -76,7 +76,7 @@ class VisionService {
 
   // URL: /create-live-vision/
   Future<Map<String, dynamic>> createLiveVision(String title,
-      String description, List<int> interests, String thumbnailPath) async {
+      String description, List<String> interests, String thumbnailPath) async {
     try {
       final request = http.MultipartRequest(
           "POST", Uri.parse('$baseUrl/create-live-vision/'));

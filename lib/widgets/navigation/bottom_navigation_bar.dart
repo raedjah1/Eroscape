@@ -6,16 +6,17 @@ class BottomNavBar extends StatelessWidget {
   final Function(int) onTabSelected;
 
   const BottomNavBar({
-    Key? key,
+    super.key,
     required this.currentIndex,
     required this.onTabSelected,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Container(
+      height: 128,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withOpacity(0.5), // Synchronize with top nav bar
         boxShadow: [
@@ -92,10 +93,14 @@ class BottomNavBar extends StatelessWidget {
               size: isSelected ? 28 : 24,
             ),
           if (svgIcon != null)
-            SvgPicture.asset(
-              svgIcon,
-              color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.6),
+            AnimatedContainer(
+              duration: Duration(milliseconds: 200),
               height: isSelected ? 28 : 24,
+              child: SvgPicture.asset(
+                svgIcon,
+                color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.6),
+                fit: BoxFit.contain,
+              ),
             ),
           const SizedBox(height: 4),
           Text(
@@ -106,19 +111,19 @@ class BottomNavBar extends StatelessWidget {
               fontSize: isSelected ? 14 : 12,
             ),
           ),
-          if (isSelected)
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              height: 4,
-              width: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
-                borderRadius: BorderRadius.circular(2),
-              ),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            margin: const EdgeInsets.only(top: 4),
+            height: isSelected ? 4 : 0,
+            width: isSelected ? 4 : 0,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary,
+              borderRadius: BorderRadius.circular(2),
             ),
+          ),
         ],
       ),
     );
   }
 }
-

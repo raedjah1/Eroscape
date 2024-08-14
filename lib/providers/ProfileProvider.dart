@@ -90,7 +90,7 @@ class ProfileProvider with ChangeNotifier {
 
   Future<void> loadCreatorAccount() async {
     final result = await _profileService.getCreatorAccount();
-    if (!result.containsKey('error')) {
+    if (!result.containsKey('error') && result['data']) {
       _creator = Creator.fromJson(result['data']);
       notifyListeners();
     }

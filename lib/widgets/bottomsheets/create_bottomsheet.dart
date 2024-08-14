@@ -4,11 +4,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 class CreateBottomSheet extends StatelessWidget {
   final VoidCallback onCreateVision;
   final VoidCallback onCreateEvent;
+  final VoidCallback onCreateInteractiveVision;
 
   const CreateBottomSheet({
     super.key,
     required this.onCreateVision,
     required this.onCreateEvent,
+    required this.onCreateInteractiveVision,
   });
 
   @override
@@ -35,6 +37,19 @@ class CreateBottomSheet extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           _buildOption(
+            icon: 'assets/icons/creator/create_vision_interactive.svg',
+            label: 'Interactive Vision',
+            onTap: onCreateInteractiveVision,
+            theme: theme,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Container(
+              height: 0.5,
+              color: theme.colorScheme.onSurface.withOpacity(0.2),
+            ),
+          ),
+          _buildOption(
             icon: 'assets/icons/creator/create_vision_glasses.svg',
             label: 'Vision',
             onTap: onCreateVision,
@@ -51,6 +66,19 @@ class CreateBottomSheet extends StatelessWidget {
             icon: 'assets/icons/creator/create_event_calendar.svg',
             label: 'Event',
             onTap: onCreateEvent,
+            theme: theme,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Container(
+              height: 0.5,
+              color: theme.colorScheme.onSurface.withOpacity(0.2),
+            ),
+          ),
+          _buildOption(
+            icon: 'assets/icons/creator/create_event_calendar.svg',
+            label: 'Live',
+            onTap: onCreateVision,
             theme: theme,
           ),
           const SizedBox(height: 16),

@@ -36,7 +36,7 @@ dependencies:
   image_cropper: ^8.0.1
   image_picker: ^1.1.2
   ffmpeg_kit_flutter: ^4.5.1
-  path_provider: ^2.0.13
+  path_provider: ^2.1.4
   shared_preferences: ^2.3.1
   get_storage: ^2.1.1
   font_awesome_flutter: ^10.7.0
@@ -60,6 +60,14 @@ dependencies:
   email_validator: ^3.0.0
   dio: ^5.5.0+1
   permission_handler: ^11.3.1
+  camerawesome: ^2.0.1
+  carousel_slider_plus: ^6.0.0
+  photo_gallery: ^2.2.1
+  transparent_image: ^2.0.0
+  graphview: ^1.2.0
+  video_thumbnail: ^0.5.3
+  textfield_tags: ^3.0.1
+  apivideo_live_stream: ^1.2.0
 
 
 
@@ -103,6 +111,7 @@ flutter:
     - assets/icons/creator/camera_off.svg
     - assets/icons/creator/create_event_calendar.svg
     - assets/icons/creator/create_vision_glasses.svg
+    - assets/icons/creator/create_vision_interactive.svg
     - assets/icons/creator/filter.svg
     - assets/icons/creator/gift_outline.svg
     - assets/icons/creator/mic_off.svg
