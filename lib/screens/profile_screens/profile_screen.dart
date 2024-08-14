@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'upload_profile_picture_screen.dart'; // Import the screen for uploading profile pictures
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -47,11 +48,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.all(16.0),
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: 60,
-                  backgroundImage: _profileImageUrl != null && _profileImageUrl!.isNotEmpty
-                      ? NetworkImage(_profileImageUrl!)
-                      : const AssetImage('assets/images/profileIcon.PNG') as ImageProvider,
+                GestureDetector(
+                  onTap: () {
+                    // Navigate to the UploadProfilePictureScreen when the user clicks the profile image
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => UploadProfilePictureScreen(),
+                      ),
+                    );
+                  },
+                  child: CircleAvatar(
+                    radius: 60,
+                    backgroundImage: _profileImageUrl != null && _profileImageUrl!.isNotEmpty
+                        ? NetworkImage(_profileImageUrl!)
+                        : const AssetImage('assets/images/profileIcon.PNG') as ImageProvider,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
