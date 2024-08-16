@@ -28,6 +28,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   bool _isStreaming = false;
   bool _isLoading = false;
   String _streamName = '';
+  String rtmpLink = 'rtmp://10.10.153.2:1935/stream4k/';
+  String rtmpStreamKey = 'rtytijukfgjdfhyjktktu';
   String _description = '';
   List<String> _interests = [];
   File? _thumbnail;
@@ -41,7 +43,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     super.initState();
     _controller = ApiVideoLiveStreamController(
       initialAudioConfig: AudioConfig(bitrate: 128000),
-      initialVideoConfig: VideoConfig(bitrate: 2000000),
+      initialVideoConfig: VideoConfig(bitrate: 35000000),
       onConnectionSuccess: () => print('Connection succeeded'),
       onConnectionFailed: (error) {
         print('Connection failed: $error');
@@ -65,7 +67,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
 
     // Show the dialog when the screen is initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showStreamDetailsDialog();
+      final visionsProvider =
+          Provider.of<VisionProvider>(context, listen: false);
+      // _showStreamDetailsDialog(visionsProvider);
     });
   }
 
@@ -93,6 +97,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
+      resizeToAvoidBottomInset: false,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(0),
         child: AppBar(
@@ -103,7 +108,10 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       ),
       body: Stack(
         children: [
-          ApiVideoCameraPreview(controller: _controller),
+          ApiVideoCameraPreview(
+            controller: _controller,
+            fit: BoxFit.cover,
+          ),
           Column(
             children: [
               _buildHeader(creator, () {
@@ -235,103 +243,140 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   }
 
   Widget _buildBottomButtons() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-      child: Row(
-        children: [
-          Expanded(
-            child: ElevatedButton(
-              onPressed: () {
-                // Implement camera connection logic here
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4A4A4A),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                minimumSize: const Size.fromHeight(64),
-              ),
-              child: const Text(
-                'Connect Camera',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontFamily: AppFonts.gilroySemiBold,
-                ),
-              ),
-            ),
+    return OrientationBuilder(
+      builder: (context, orientation) {
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: orientation == Orientation.portrait ? 16 : 20,
+            vertical: orientation == Orientation.portrait ? 20 : 16,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: _isLoading ? null : _goLive,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF9CCC65),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          child: orientation == Orientation.portrait
+              ? Row(
+                  children: _buildButtonList(),
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: _buildButtonList(),
                 ),
-                minimumSize: const Size.fromHeight(64),
-              ),
-              child: _isLoading
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : Text(
-                      _isStreaming ? 'Stop Streaming' : 'Go Live!',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontFamily: AppFonts.gilroySemiBold,
-                      ),
-                    ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  void _showStreamDetailsDialog() {
+  List<Widget> _buildButtonList() {
+    return [
+      Expanded(
+        child: ElevatedButton(
+          onPressed: () {
+            // Implement camera connection logic here
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF4A4A4A),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            minimumSize: const Size.fromHeight(64),
+          ),
+          child: const Text(
+            'Connect Camera',
+            style: TextStyle(
+              fontSize: 16,
+              fontFamily: AppFonts.gilroySemiBold,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 12, height: 12),
+      Expanded(
+        child: ElevatedButton(
+          onPressed: _isLoading ? null : _goLive,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _isStreaming
+                ? Theme.of(context).colorScheme.error
+                : Theme.of(context).colorScheme.primary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            minimumSize: const Size.fromHeight(64),
+          ),
+          child: _isLoading
+              ? const CircularProgressIndicator(color: Colors.white)
+              : Text(
+                  _isStreaming ? 'Stop Streaming' : 'Go Live!',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontFamily: AppFonts.gilroySemiBold,
+                  ),
+                ),
+        ),
+      ),
+    ];
+  }
+
+  void _showStreamDetailsDialog(VisionProvider visionsProvider) {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Stream Details'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(labelText: 'Stream Name'),
-                  onChanged: (value) => _streamName = value,
-                ),
-                TextField(
-                  controller: _descriptionController,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                  maxLines: 3,
-                  onChanged: (value) => _description = value,
-                ),
-                const SizedBox(height: 16),
-                InterestsAutoCompleteTags(),
-                const SizedBox(height: 16),
-                UploadImageItem(
-                  label: 'Thumbnail',
-                  onImageSelected: (File? image) {
-                    setState(() => _thumbnail = image);
-                  },
-                ),
-              ],
+        return Dialog(
+          insetPadding: EdgeInsets.all(24),
+          child: Container(
+            width: MediaQuery.of(context).size.width,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.max,
+                children: [
+                  TextField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(labelText: 'Stream Name'),
+                    onChanged: (value) => _streamName = value,
+                  ),
+                  TextField(
+                    controller: _descriptionController,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                    maxLines: 3,
+                    onChanged: (value) => _description = value,
+                  ),
+                  const SizedBox(height: 16),
+                  InterestsAutoCompleteTags(),
+                  const SizedBox(height: 16),
+                  UploadImageItem(
+                    label: 'Thumbnail',
+                    onImageSelected: (File? image) {
+                      setState(() => _thumbnail = image);
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  TextButton(
+                    child: const Text('Start Stream'),
+                    onPressed: () async {
+                      _interests =
+                          _interestsController.getTags?.cast<String>() ?? [];
+
+                      final response = await visionsProvider.createLiveVision(
+                        _streamName,
+                        _description,
+                        _interests,
+                        _thumbnail!.path,
+                      );
+
+                      print(response);
+
+                      setState(() {
+                        rtmpLink = response['rtmp_stream_link'];
+                        rtmpStreamKey = response['rtmp_stream_key'];
+                      });
+
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
-          actions: <Widget>[
-            TextButton(
-              child: const Text('Start Stream'),
-              onPressed: () {
-                _interests = _interestsController.getTags?.cast<String>() ?? [];
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
         );
       },
     );
@@ -342,36 +387,40 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       await _controller.stopStreaming();
       setIsStreaming(false);
     } else {
-      if (_streamName.isEmpty ||
-          _description.isEmpty ||
-          _interests.isEmpty ||
-          _thumbnail == null) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Please fill all fields and select a thumbnail')));
-        return;
-      }
+      // if (_streamName.isEmpty ||
+      //     _description.isEmpty ||
+      //     _interests.isEmpty ||
+      //     _thumbnail == null) {
+      //   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      //       content: Text('Please fill all fields and select a thumbnail')));
+      //   return;
+      // }
 
       setState(() => _isLoading = true);
 
       try {
-        final visionProvider =
-            Provider.of<VisionProvider>(context, listen: false);
+        await _controller.startStreaming(
+            streamKey: rtmpStreamKey, url: rtmpLink);
+        setIsStreaming(true);
 
-        final result = await visionProvider.createLiveVision(
-          _streamName,
-          _description,
-          _interests,
-          _thumbnail!.path,
-        );
+        // final visionProvider =
+        //     Provider.of<VisionProvider>(context, listen: false);
 
-        if (result.containsKey('vision') &&
-            result.containsKey('rtmp_stream_link')) {
-          final rtmpStreamLink = result['rtmp_stream_link'];
-          await _controller.startStreaming(streamKey: '', url: rtmpStreamLink);
-          setIsStreaming(true);
-        } else {
-          throw Exception('Invalid response from server');
-        }
+        // final result = await visionProvider.createLiveVision(
+        //   _streamName,
+        //   _description,
+        //   _interests,
+        //   _thumbnail!.path,
+        // );
+
+        // if (result.containsKey('vision') &&
+        //     result.containsKey('rtmp_stream_link')) {
+        //   final rtmpStreamLink = result['rtmp_stream_link'];
+        //   await _controller.startStreaming(streamKey: '', url: rtmpStreamLink);
+        //   setIsStreaming(true);
+        // } else {
+        //   throw Exception('Invalid response from server');
+        // }
       } catch (e) {
         _showErrorDialog('Error', 'Failed to start live stream: $e');
       } finally {

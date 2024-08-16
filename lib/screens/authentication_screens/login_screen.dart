@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pov/screens/authentication_screens/register_screen.dart';
 import 'package:pov/screens/authentication_screens/HashTagScreen.dart';//testing
 import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';//testing
@@ -47,6 +49,60 @@ class _LoginScreenState extends State<LoginScreen> {
       apiService.token = token;
 
       // Navigate to the next screen
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => HomeScreen()),
+      );
+    }
+  }
+
+  void _loginGoogle(String token) async {
+    final response = await _authService.signInGoogle(token);
+
+    if (!mounted) return;
+
+    if (response.containsKey('error')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(response['message'])),
+      );
+    } else {
+      final String token = response['token'];
+      final String username = response['username'];
+      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('authToken', token);
+      await prefs.setString('username', username);
+
+      apiService.token = token;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => HomeScreen()),
+      );
+    }
+  }
+
+  void _loginFacebook(String token) async {
+    final response = await _authService.signInFacebook(token);
+
+    if (!mounted) return;
+
+    if (response.containsKey('error')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(response['message'])),
+      );
+    } else {
+      final String token = response['token'];
+      final String username = response['username'];
+      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('authToken', token);
+      await prefs.setString('username', username);
+
+      apiService.token = token;
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => HomeScreen()),
@@ -238,8 +294,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       ElevatedButton.icon(
-                        onPressed: () {
-                          // Add Google login functionality here
+                        onPressed: () async {
+                          final GoogleSignIn googleSignIn = GoogleSignIn();
+                          
+                          try {
+                            final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+                            if (googleUser != null) {
+                              final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+                              final String? token = googleAuth.idToken;
+                              if (token != null) {
+                                _loginGoogle(token);
+                              } else {
+                                // Handle the case when token is null
+                                print('Failed to get Google sign-in token');
+                              }
+                            }
+                          } catch (error) {
+                            print('Error during Google sign-in: $error');
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           foregroundColor: Colors.black,
@@ -266,8 +338,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(width: 20),
                       ElevatedButton.icon(
-                        onPressed: () {
-                          // Add Facebook login functionality here
+                        onPressed: () async {
+                          final LoginResult result = await FacebookAuth.instance.login();
+                          if (result.status == LoginStatus.success) {
+                            final AccessToken accessToken = result.accessToken!;
+                            final String token = accessToken.tokenString;
+                            _loginFacebook(token);
+                          } else {
+                            print('Facebook login failed: ${result.message}');
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue,

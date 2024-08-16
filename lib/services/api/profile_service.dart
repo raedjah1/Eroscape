@@ -45,6 +45,8 @@ class ProfileService {
 
   Future<Map<String, dynamic>> getSpectator() async {
     try {
+      print("Token: " + apiService.token);
+      
       final request = await http.get(
         Uri.parse('$baseUrl/users/spectator-account/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
@@ -147,7 +149,8 @@ class ProfileService {
           return [];
         }
       } else {
-        print('Error fetching interests: ${response.statusCode} - ${response.body}');
+        print(
+            'Error fetching interests: ${response.statusCode} - ${response.body}');
         return [];
       }
     } catch (e) {
@@ -155,7 +158,6 @@ class ProfileService {
       return [];
     }
   }
-
 
   Future<List<HashTag>> getOrCreateInterests(List<String> interests) async {
     try {
@@ -222,7 +224,8 @@ class ProfileService {
     }
   }
 
-  Future<Map<String, dynamic>> updateUserDetails(String username, String firstName, String lastName) async {
+  Future<Map<String, dynamic>> updateUserDetails(
+      String username, String firstName, String lastName) async {
     try {
       final response = await http.put(
         Uri.parse('$baseUrl/users/update-user-details/'),
@@ -290,6 +293,7 @@ class ProfileService {
       return [];
     }
   }
+
   Future<Map<String, dynamic>> getUserProfile() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -308,7 +312,8 @@ class ProfileService {
         },
       );
 
-      print('User profile response status: ${response.statusCode}'); // Debugging line
+      print(
+          'User profile response status: ${response.statusCode}'); // Debugging line
       print('User profile response body: ${response.body}'); // Debugging line
 
       if (response.statusCode == 200) {
@@ -322,8 +327,6 @@ class ProfileService {
       return {'error': true, 'message': e.toString()};
     }
   }
-
-
 
   Future<List<UserBadge>> getUserBadges() async {
     try {

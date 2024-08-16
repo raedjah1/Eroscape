@@ -29,6 +29,13 @@ class AuthProvider with ChangeNotifier {
     _username = prefs.getString('username') ?? '';
     _profilePicUrl = prefs.getString('profilePicUrl') ?? '';
     _coverPicUrl = prefs.getString('coverPicUrl') ?? '';
+    
+    print('isAuthenticated: $_isAuthenticated');
+    print('userId: $_userId');
+    print('username: $_username');
+    print('profilePicUrl: $_profilePicUrl');
+    print('coverPicUrl: $_coverPicUrl');
+
     notifyListeners();
   }
 

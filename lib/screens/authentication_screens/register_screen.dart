@@ -1,5 +1,6 @@
 import 'dart:developer';
 import 'package:flutter/material.dart';
+import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
 import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
@@ -45,7 +46,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         // Navigate to a success screen or login screen
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const SuccessScreen()),
+          MaterialPageRoute(builder: (context) => HomeScreen()),
         );
       }
     }

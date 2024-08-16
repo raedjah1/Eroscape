@@ -83,7 +83,7 @@ class _UploadImageItemState extends State<UploadImageItem> {
                     child: Image.file(
                       _selectedImage!,
                       fit: BoxFit.cover,
-                      width: double.infinity,
+                      width: MediaQuery.of(context).size.width - 32,
                     ),
                   ),
                   Positioned(

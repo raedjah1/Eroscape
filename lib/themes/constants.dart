@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 String rtmpStreamBaseUrl = 'rtmp://global-live.mux.com:5222/app'; //add the stream key to this.
 String liveStreamPlaybackUrl = 'https://stream.mux.com/'; //add your playbaack id.m3u8
-String apiBaseUrl = 'http://127.0.0.1:8000/';
+// String apiBaseUrl = 'http://127.0.0.1:8000/';
+String apiBaseUrl = 'https://9695-50-144-69-94.ngrok-free.app/';
 
 // https://pov-a5977ac860ee.herokuapp.com/
 

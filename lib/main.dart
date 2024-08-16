@@ -1,5 +1,7 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pov/firebase_options.dart';
 import 'package:pov/providers/AuthProvider.dart';
 import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/providers/EventProvider.dart';
@@ -26,9 +28,14 @@ import 'themes/light_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   // Create a GlobalKey for ScaffoldMessengerState
-  final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+  final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
 
   // Initialize services
   final apiService = APIIntegrationService();
@@ -54,13 +61,17 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => apiService), // Add APIIntegrationService here
-        ChangeNotifierProvider(create: (_) => AuthProvider(authService, scaffoldMessengerKey)),
+        ChangeNotifierProvider(
+            create: (_) => apiService), // Add APIIntegrationService here
+        ChangeNotifierProvider(
+            create: (_) => AuthProvider(authService, scaffoldMessengerKey)),
         ChangeNotifierProvider(create: (_) => CommentProvider(commentService)),
         ChangeNotifierProvider(create: (_) => EventProvider(eventService)),
-        ChangeNotifierProvider(create: (_) => PaymentsProvider(paymentsService)),
+        ChangeNotifierProvider(
+            create: (_) => PaymentsProvider(paymentsService)),
         ChangeNotifierProvider(create: (_) => ProfileProvider(profileService)),
-        ChangeNotifierProvider(create: (_) => SubscriptionProvider(subscriptionService)),
+        ChangeNotifierProvider(
+            create: (_) => SubscriptionProvider(subscriptionService)),
         ChangeNotifierProvider(create: (_) => VisionProvider(visionService)),
       ],
       child: const MyApp(),
@@ -115,7 +126,21 @@ class _InitialScreenState extends State<InitialScreen> {
     if (_isFirstTime) {
       return const WelcomePage();
     } else {
-      return HomeScreen();
+      return FutureBuilder<SharedPreferences>(
+        future: SharedPreferences.getInstance(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done) {
+            final prefs = snapshot.data!;
+            final authToken = prefs.getString('authToken');
+            if (authToken != null && authToken.isNotEmpty) {
+              return HomeScreen();
+            } else {
+              return LoginScreen();
+            }
+          }
+          return const CircularProgressIndicator();
+        },
+      );
     }
   }
 }
