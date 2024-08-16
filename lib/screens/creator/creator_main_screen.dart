@@ -92,10 +92,10 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                   // Handle create POV action
                   print('Creating POV');
                   // Navigate to CreatorPOVScreen with a demo creator
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => CreatorPOVScreen(
+                  // Navigator.push(
+                  //   context,
+                    // MaterialPageRoute(
+                    //   builder: (context) => CreatorPOVScreen(
                         // creator: Creator(
                         //   pk: 1,
                         //   username: "Mothuso Malunga",
@@ -109,9 +109,9 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                         //   subscriptionPrice: 9.99,
                         //   isVerified: true,
                         // ),
-                      ),
-                    ),
-                  );
+                    //   ),
+                    // ),
+                  // );
                 },
                 onCreateInteractiveVision: () {
                   // Handle create vision action

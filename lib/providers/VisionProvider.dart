@@ -47,12 +47,12 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
-    _setLoading(true);
-    final result = await _visionService.updateVisionInfo(vision);
-    _setLoading(false);
-    return result;
-  }
+  // Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
+  //   _setLoading(true);
+  //   final result = await _visionService.updateVisionInfo(vision);
+  //   _setLoading(false);
+  //   return result;
+  // }
 
   Future<Map<String, dynamic>> getVisionInfo(int visionPk) async {
     _setLoading(true);

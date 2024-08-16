@@ -118,21 +118,21 @@ class VisionService {
   }
 
   // URL: /vision-info/{vision_pk}/
-  Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
-    try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/vision-info/${vision.pk}/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode(vision.toJson()),
-      );
-      return jsonDecode(response.body);
-    } catch (error) {
-      return {'error': true, 'message': 'Error updating vision info: $error'};
-    }
-  }
+  // Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
+  //   try {
+  //     final response = await http.put(
+  //       Uri.parse('$baseUrl/vision-info/${vision.pk}/'),
+  //       headers: {
+  //         'Authorization': 'Token ${apiService.token}',
+  //         'Content-Type': 'application/json; charset=UTF-8',
+  //       },
+  //       body: jsonEncode(vision.toJson()),
+  //     );
+  //     return jsonDecode(response.body);
+  //   } catch (error) {
+  //     return {'error': true, 'message': 'Error updating vision info: $error'};
+  //   }
+  // }
 
   // URL: /vision-info/{vision_pk}/
   Future<Map<String, dynamic>> getVisionInfo(int visionPk) async {

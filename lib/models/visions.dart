@@ -1,5 +1,4 @@
-import 'package:pov/models/creator.dart';
-import 'package:pov/models/user.dart';
+import 'creator.dart';
 
 class Vision {
   int pk;
@@ -37,52 +36,23 @@ class Vision {
   factory Vision.fromJson(Map<String, dynamic> response) {
     return Vision(
       pk: response['pk'],
-      title: response['title'],
-      thumbnail: response['thumbnail'],
-      description: response['description'],
-      views: response['views'],
+      title: response['title'] ?? 'Untitled Vision',
+      thumbnail: response['thumbnail'] ?? '',
+      description: response['description'] ?? 'No description provided',
+      views: response['views'] ?? 0,
       url: response['url'] ?? '',
       creator: response['creator'] != null
           ? Creator.fromJsonWithoutStats(response['creator'])
           : null,
       likes: response['likes'] ?? 0,
-      interests: response['interests'] != null
-          ? List<String>.from(response['interests'])
-          : null,
+      interests: (response['interests'] as List<dynamic>?)
+          ?.map((item) => item.toString())
+          .toList(),
       live: response['live'] ?? false,
-      aspectRatio: response['aspect_ratio'],
+      aspectRatio: response['aspect_ratio']?.toString(),
       createdAt: DateTime.parse(response['created_at']),
-      stereoMapping: response['stereo_mapping'],
+      stereoMapping: response['stereo_mapping']?.toString(),
       isLocked: response['is_locked'] ?? false,
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'pk': pk,
-      'title': title,
-      'thumbnail': thumbnail,
-      'description': description,
-      'views': views,
-      'url': url,
-      'creator': creator?.toJson(),
-      'likes': likes,
-      'interests': interests,
-      'live': live,
-      'aspect_ratio': aspectRatio,
-      'created_at': createdAt.toIso8601String(),
-      'stereo_mapping': stereoMapping,
-      'is_locked': isLocked,
-    };
-  }
 }
-
-Vision genericVision = Vision(
-    pk: 0,
-    title: 'Find Peace With Me POV',
-    thumbnail: 'assets/images/Vader.jpg',
-    views: 100,
-    url: '',
-    description: '',
-    createdAt: DateTime.now());
-List<Vision> visions = List<Vision>.generate(10, (index) => genericVision);

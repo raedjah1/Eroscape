@@ -67,7 +67,7 @@ dependencies:
   graphview: ^1.2.0
   video_thumbnail: ^0.5.3
   textfield_tags: ^3.0.1
-  apivideo_live_stream: ^1.2.0
+#  apivideo_live_stream: ^1.2.0
 
 
 

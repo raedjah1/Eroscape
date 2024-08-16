@@ -4,8 +4,10 @@ import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import '../../models/hashtag.dart';
+import '../../widgets/events/EventCard.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
+import '../../models/event.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -16,6 +18,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   String? _profileImageUrl;
   List<HashTag> _hashtags = [];
+  List<Event> _recommendedEvents = [];
   Set<int> _selectedHashtags = {}; // To track selected hashtags
   APIIntegrationService? apiService;
 
@@ -25,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _initializeServices();
     _fetchUserProfile();
     _fetchUserInterests();
+    _fetchRecommendedEvents(); // Fetch recommended events on initialization
   }
 
   void _initializeServices() {
@@ -32,36 +36,39 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _fetchUserProfile() async {
-    print('Fetching user profile...');
     if (apiService != null) {
       final profileData = await apiService!.profileService.getUserProfile();
       if (profileData.containsKey('profile_picture_url')) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('profile_picture_url', profileData['profile_picture_url']);
-
         setState(() {
           _profileImageUrl = profileData['profile_picture_url'];
         });
-
-        print('Profile Image URL fetched and saved: $_profileImageUrl');
-      } else {
-        print('Failed to fetch profile picture URL.');
       }
-    } else {
-      print('APIIntegrationService is not initialized.');
     }
   }
 
   Future<void> _fetchUserInterests() async {
-    print('Fetching user interests...');
     if (apiService != null) {
       final interests = await apiService!.profileService.getUserInterests();
       setState(() {
         _hashtags = interests;
       });
-      print('User interests fetched: ${_hashtags.map((e) => e.name).toList()}');
-    } else {
-      print('APIIntegrationService is not initialized.');
+    }
+  }
+
+  Future<void> _fetchRecommendedEvents() async {
+    if (apiService != null) {
+      try {
+        final response = await apiService!.eventService.getRecommendedEvents();
+        if (response.containsKey('results')) {
+          setState(() {
+            _recommendedEvents = (response['results'] as List)
+                .map((data) => Event.fromJson(data))
+                .toList();
+          });
+        }
+      } catch (error) {
+        print('Error fetching recommended events: $error');
+      }
     }
   }
 
@@ -86,19 +93,22 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: TopNavigationBar(
         title: 'Home',
-        onSearchTap: () {
-          print('Search tapped');
-        },
-        onNotificationsTap: () {
-          print('Notifications tapped');
-        },
+        onSearchTap: () {},
+        onNotificationsTap: () {},
         profileImageUrl: _profileImageUrl,
       ),
-      body: Column(
-        children: [
-          _buildHashtagSection(),
-          Expanded(child: _getBody(_currentIndex)),
-        ],
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0), // Add horizontal padding for better UI
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 16.0), // Space between top navigation and hashtags
+            _buildHashtagSection(),
+            SizedBox(height: 16.0), // Space between hashtags and events
+            _buildRecommendedEventsSection(),
+            Expanded(child: _getBody(_currentIndex)),
+          ],
+        ),
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: _currentIndex,
@@ -109,98 +119,82 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHashtagSection() {
     if (_hashtags.isEmpty) {
-      // Display placeholder hashtags with a fade-in and fade-out effect
-      return Column(
-        children: [
-          const SizedBox(height: 8), // Add a small gap
-          Container(
-            height: 35,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: 5, // Number of placeholder hashtags
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                  child: _buildAnimatedPlaceholder(),
-                );
+      return _buildLoadingIndicator();
+    }
+    return _buildHashtagList();
+  }
+
+  Widget _buildLoadingIndicator() {
+    return const Center(child: CircularProgressIndicator());
+  }
+
+  Widget _buildHashtagList() {
+    return Container(
+      height: 35,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: _hashtags.length,
+        itemBuilder: (context, index) {
+          final hashtag = _hashtags[index];
+          final isSelected = _selectedHashtags.contains(index);
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: HomeHashtagButton(
+              hashtag: hashtag.name,
+              isSelected: isSelected,
+              onPressed: () {
+                _toggleHashtagSelection(index);
               },
             ),
-          ),
-        ],
-      );
-    }
-
-    // Display actual hashtags once loaded
-    return Column(
-      children: [
-        const SizedBox(height: 8), // Add a small gap
-        Container(
-          height: 35,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _hashtags.length,
-            itemBuilder: (context, index) {
-              final hashtag = _hashtags[index];
-              final isSelected = _selectedHashtags.contains(index);
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: HomeHashtagButton(
-                  hashtag: hashtag.name,
-                  isSelected: isSelected,
-                  onPressed: () {
-                    _toggleHashtagSelection(index);
-                    print('Hashtag selected: ${hashtag.name}');
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildAnimatedPlaceholder() {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.5, end: 1.0),
-      duration: const Duration(seconds: 1),
-      builder: (context, value, child) {
-        return Opacity(
-          opacity: value,
-          child: PlaceholderHashtagButton(),
-        );
-      },
-      onEnd: () {
-        // Reverse the animation to create a fade-in and fade-out loop
-        Future.delayed(const Duration(milliseconds: 500), () {
-          setState(() {});
-        });
-      },
+  Widget _buildRecommendedEventsSection() {
+    if (_recommendedEvents.isEmpty) {
+      return _buildLoadingIndicator();
+    }
+
+    return SizedBox(
+      height: 250.0, // Adjust height based on the card size
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: _recommendedEvents.length,
+        itemBuilder: (context, index) {
+          final event = _recommendedEvents[index];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: EventCard(
+              event: event,
+              onTap: () {
+                print('Event tapped: ${event.description}');
+              },
+              onToggleReminder: () {
+                print('Reminder toggled for event: ${event.description}');
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 
   Widget _getBody(int index) {
     switch (index) {
       case 0:
-        print('Home tab selected');
         return Center(child: Text('Home Screen Content'));
       case 1:
-        print('Discover tab selected');
         return Center(child: Text('Discover Content'));
       case 2:
-        print('POV Highlights tab selected');
         return Center(child: Text('POV Highlights Content'));
       case 3:
-        print('Subscriptions tab selected');
         return Center(child: Text('Subscriptions Content'));
       case 4:
-        print('Events tab selected');
         return Center(child: Text('Events Content'));
       default:
-        print('Default tab selected');
         return Center(child: Text('Home Screen Content'));
     }
   }
 }
-
