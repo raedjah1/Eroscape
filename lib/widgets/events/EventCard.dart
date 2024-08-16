@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // For date formatting
 import 'package:pov/models/event.dart';
 
-class EventCard extends StatelessWidget {
+class EventCard extends StatefulWidget {
   final Event event;
   final VoidCallback onTap;
   final VoidCallback onToggleReminder;
@@ -15,14 +15,34 @@ class EventCard extends StatelessWidget {
   }) : super(key: key);
 
   @override
+  _EventCardState createState() => _EventCardState();
+}
+
+class _EventCardState extends State<EventCard> {
+  bool _isReminded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isReminded = widget.event.isInRemindMeList;
+  }
+
+  void _toggleReminder() {
+    setState(() {
+      _isReminded = !_isReminded;
+    });
+    widget.onToggleReminder();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     // Format the start time
-    final String formattedStartTime = DateFormat('MMM dd, yyyy - HH:mm').format(event.startTime);
+    final String formattedStartTime = DateFormat('MMM dd, yyyy - HH:mm').format(widget.event.startTime);
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: SizedBox(
         width: 200, // Fixed width for horizontal list
         child: Card(
@@ -37,16 +57,16 @@ class EventCard extends StatelessWidget {
               // Thumbnail or Image
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(16.0)),
-                child: event.thumbnail != null && event.thumbnail!.isNotEmpty
+                child: widget.event.thumbnail != null && widget.event.thumbnail!.isNotEmpty
                     ? Image.network(
-                  event.thumbnail!,
+                  widget.event.thumbnail!,
                   height: 90.0, // Reduced height to free up space
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
                     return Image.asset(
                       'assets/images/spectate.jpeg',
-                      height: 130.0, // Reduced height to free up space
+                      height: 120.0, // Reduced height to free up space
                       width: double.infinity,
                       fit: BoxFit.cover,
                     );
@@ -66,7 +86,7 @@ class EventCard extends StatelessWidget {
                   children: [
                     // Event title
                     Text(
-                      event.title.isNotEmpty ? event.title : 'Untitled Event',
+                      widget.event.title.isNotEmpty ? widget.event.title : 'Untitled Event',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: 14.0, // Reduced font size
@@ -96,7 +116,7 @@ class EventCard extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            if (event.vision?.live == true)
+                            if (widget.event.vision?.live == true)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
                                 decoration: BoxDecoration(
@@ -108,7 +128,7 @@ class EventCard extends StatelessWidget {
                                   style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
                                 ),
                               ),
-                            if (event.vision?.aspectRatio == 'VR180' || event.vision?.aspectRatio == 'VR360')
+                            if (widget.event.vision?.aspectRatio == 'VR180' || widget.event.vision?.aspectRatio == 'VR360')
                               Container(
                                 margin: const EdgeInsets.only(left: 6.0),
                                 padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
@@ -125,11 +145,11 @@ class EventCard extends StatelessWidget {
                         ),
                         IconButton(
                           icon: Icon(
-                            event.isInRemindMeList ? Icons.notifications : Icons.notifications_none,
-                            color: theme.colorScheme.primary,
+                            _isReminded ? Icons.notifications : Icons.notifications_none,
+                            color: _isReminded ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.7),
                             size: 20.0, // Slightly reduced size
                           ),
-                          onPressed: onToggleReminder,
+                          onPressed: _toggleReminder,
                         ),
                       ],
                     ),

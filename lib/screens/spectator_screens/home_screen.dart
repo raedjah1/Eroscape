@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:shimmer/shimmer.dart'; // For shimmer effect
 import '../../models/hashtag.dart';
 import '../../widgets/events/EventCard.dart';
+import '../../widgets/events/ShimmerEventCard.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../models/event.dart';
@@ -105,6 +107,8 @@ class _HomeScreenState extends State<HomeScreen> {
             SizedBox(height: 16.0), // Space between top navigation and hashtags
             _buildHashtagSection(),
             SizedBox(height: 16.0), // Space between hashtags and events
+            _buildSectionTitle('Recommended Events'), // Add section title
+            SizedBox(height: 8.0), // Space between title and events
             _buildRecommendedEventsSection(),
             Expanded(child: _getBody(_currentIndex)),
           ],
@@ -119,13 +123,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHashtagSection() {
     if (_hashtags.isEmpty) {
-      return _buildLoadingIndicator();
+      return _buildHashtagLoadingIndicator();
     }
     return _buildHashtagList();
   }
 
-  Widget _buildLoadingIndicator() {
-    return const Center(child: CircularProgressIndicator());
+  Widget _buildHashtagLoadingIndicator() {
+    return SizedBox(
+      height: 35,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: 5, // Number of placeholder hashtags
+        itemBuilder: (context, index) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: PlaceholderHashtagButton(), // Use PlaceholderHashtagButton for loading state
+          );
+        },
+      ),
+    );
   }
 
   Widget _buildHashtagList() {
@@ -154,7 +170,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildRecommendedEventsSection() {
     if (_recommendedEvents.isEmpty) {
-      return _buildLoadingIndicator();
+      return SizedBox(
+        height: 250.0, // Adjust height based on the card size
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemCount: 5, // Show 5 placeholders
+          itemBuilder: (context, index) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: ShimmerEventCard(), // Use the updated ShimmerEventCard
+            );
+          },
+        ),
+      );
     }
 
     return SizedBox(
@@ -177,6 +205,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   }
