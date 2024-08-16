@@ -94,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: TopNavigationBar(
-        title: 'Home',
+        title: 'POV',
         onSearchTap: () {},
         onNotificationsTap: () {},
         profileImageUrl: _profileImageUrl,
