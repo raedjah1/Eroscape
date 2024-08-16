@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
 import 'package:pov/services/api/api_integration_service.dart';
-import 'package:shimmer/shimmer.dart'; // For shimmer effect
 import '../../models/hashtag.dart';
+import '../../models/visions.dart';
 import '../../widgets/events/EventCard.dart';
 import '../../widgets/events/ShimmerEventCard.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../models/event.dart';
+import '../../widgets/visions/VisionCard.dart';
+import 'events_screen.dart';
+import 'highlights_screen.dart';
+import 'discover_screen.dart';
+import 'subscriptions_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -21,8 +27,13 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _profileImageUrl;
   List<HashTag> _hashtags = [];
   List<Event> _recommendedEvents = [];
+  List<Vision> _recommendedVisions = []; // List to store recommended visions
   Set<int> _selectedHashtags = {}; // To track selected hashtags
   APIIntegrationService? apiService;
+  bool _isLoadingMoreVisions = false;
+  int _currentPage = 1;
+  late ScrollController _scrollController;
+  bool _showHashtags = true;
 
   @override
   void initState() {
@@ -31,10 +42,30 @@ class _HomeScreenState extends State<HomeScreen> {
     _fetchUserProfile();
     _fetchUserInterests();
     _fetchRecommendedEvents(); // Fetch recommended events on initialization
+    _fetchRecommendedVisions(); // Fetch recommended visions on initialization
+
+    _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
   }
 
   void _initializeServices() {
     apiService = APIIntegrationService();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.userScrollDirection == ScrollDirection.forward) {
+      // User is scrolling up
+      setState(() {
+        _showHashtags = true;
+      });
+    } else if (_scrollController.position.userScrollDirection == ScrollDirection.reverse) {
+      // User is scrolling down
+      if (_scrollController.offset > 200) { // Adjust this value based on when you want the hashtags to hide
+        setState(() {
+          _showHashtags = false;
+        });
+      }
+    }
   }
 
   Future<void> _fetchUserProfile() async {
@@ -74,19 +105,63 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _fetchRecommendedVisions() async {
+    if (_isLoadingMoreVisions) return;
+
+    setState(() {
+      _isLoadingMoreVisions = true;
+    });
+
+    if (apiService != null) {
+      try {
+        final response = await apiService!.visionService.getRecommendedVisions(page: _currentPage);
+
+        // Check if response is null or doesn't contain the expected keys
+        if (response == null || !response.containsKey('results')) {
+          throw Exception('Invalid response format or empty response.');
+        }
+
+        final List<dynamic> results = response['results'];
+
+        // Check if the 'results' key contains a list and the list is not empty
+        if (results.isEmpty) {
+          setState(() {
+            _isLoadingMoreVisions = false; // Stop loading more if no more data
+          });
+          return;
+        }
+
+        // Parse and add the visions to the list
+        setState(() {
+          _recommendedVisions.addAll(
+            results.map((data) => Vision.fromJson(data)).toList(),
+          );
+          _currentPage++; // Increment the page count for the next fetch
+        });
+      } catch (error) {
+        // Handle errors more gracefully by showing an error message or retry option
+        print('Error fetching recommended visions: $error');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to load visions. Please try again.'),
+          ),
+        );
+      } finally {
+        setState(() {
+          _isLoadingMoreVisions = false; // Ensure the loading flag is reset
+        });
+      }
+    } else {
+      setState(() {
+        _isLoadingMoreVisions = false; // Reset the loading flag if API service is null
+      });
+      print('API service is not initialized.');
+    }
+  }
+
   void _onTabSelected(int index) {
     setState(() {
       _currentIndex = index;
-    });
-  }
-
-  void _toggleHashtagSelection(int index) {
-    setState(() {
-      if (_selectedHashtags.contains(index)) {
-        _selectedHashtags.remove(index);
-      } else {
-        _selectedHashtags.add(index);
-      }
     });
   }
 
@@ -99,25 +174,56 @@ class _HomeScreenState extends State<HomeScreen> {
         onNotificationsTap: () {},
         profileImageUrl: _profileImageUrl,
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0), // Add horizontal padding for better UI
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 16.0), // Space between top navigation and hashtags
-            _buildHashtagSection(),
-            SizedBox(height: 16.0), // Space between hashtags and events
-            _buildSectionTitle('Recommended Events'), // Add section title
-            SizedBox(height: 8.0), // Space between title and events
-            _buildRecommendedEventsSection(),
-            Expanded(child: _getBody(_currentIndex)),
-          ],
-        ),
-      ),
+      body: _getBody(_currentIndex),
       bottomNavigationBar: BottomNavBar(
         currentIndex: _currentIndex,
         onTabSelected: _onTabSelected,
       ),
+    );
+  }
+
+  Widget _getBody(int index) {
+    switch (index) {
+      case 0:
+        return _buildHomeContent(); // The current home content you have in this file
+      case 1:
+        return DiscoverScreen(); // Replace with your DiscoverScreen widget
+      case 2:
+        return HighlightsScreen(); // Replace with your HighlightsScreen widget
+      case 3:
+        return SubscriptionsScreen(); // Replace with your SubscriptionsScreen widget
+      case 4:
+        return EventsScreen(); // Replace with your EventsScreen widget
+      default:
+        return _buildHomeContent(); // Default to home content
+    }
+  }
+
+  Widget _buildHomeContent() {
+    return CustomScrollView(
+      controller: _scrollController,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 16.0),
+              _showHashtags ? _buildHashtagSection() : Container(), // Conditionally show hashtags
+              const SizedBox(height: 16.0),
+              _buildSectionTitle('Recommended Events'), // Add section title
+              const SizedBox(height: 8.0), // Space between title and events
+              _buildRecommendedEventsSection(),
+              const SizedBox(height: 16.0),
+              _buildSectionTitle('Recommended Visions'), // Add section title for visions
+              const SizedBox(height: 8.0),
+            ],
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: true,
+          child: _buildRecommendedVisionsSection(),
+        ),
+      ],
     );
   }
 
@@ -135,13 +241,23 @@ class _HomeScreenState extends State<HomeScreen> {
         scrollDirection: Axis.horizontal,
         itemCount: 5, // Number of placeholder hashtags
         itemBuilder: (context, index) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+          return const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.0),
             child: PlaceholderHashtagButton(), // Use PlaceholderHashtagButton for loading state
           );
         },
       ),
     );
+  }
+
+  void _toggleHashtagSelection(int index) {
+    setState(() {
+      if (_selectedHashtags.contains(index)) {
+        _selectedHashtags.remove(index);
+      } else {
+        _selectedHashtags.add(index);
+      }
+    });
   }
 
   Widget _buildHashtagList() {
@@ -209,6 +325,38 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildRecommendedVisionsSection() {
+    if (_recommendedVisions.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: (ScrollNotification scrollInfo) {
+        if (scrollInfo.metrics.pixels ==
+            scrollInfo.metrics.maxScrollExtent &&
+            !_isLoadingMoreVisions) {
+          _fetchRecommendedVisions(); // Load more visions when reaching the bottom
+        }
+        return false;
+      },
+      child: ListView.builder(
+        itemCount: _recommendedVisions.length,
+        itemBuilder: (context, index) {
+          final vision = _recommendedVisions[index];
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            child: VisionCard(
+              vision: vision,
+              onPressed: () {
+                // Handle card tap
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
@@ -218,21 +366,5 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  Widget _getBody(int index) {
-    switch (index) {
-      case 0:
-        return Center(child: Text('Home Screen Content'));
-      case 1:
-        return Center(child: Text('Discover Content'));
-      case 2:
-        return Center(child: Text('POV Highlights Content'));
-      case 3:
-        return Center(child: Text('Subscriptions Content'));
-      case 4:
-        return Center(child: Text('Events Content'));
-      default:
-        return Center(child: Text('Home Screen Content'));
-    }
-  }
 }
+

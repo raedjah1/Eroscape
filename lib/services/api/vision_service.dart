@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/visions.dart';
 import '../../models/poll.dart';
 import 'api_integration_service.dart';
@@ -150,14 +151,37 @@ class VisionService {
   // URL: /recommended-visions/
   Future<Map<String, dynamic>> getRecommendedVisions({int page = 1}) async {
     try {
+      // Directly retrieve the token from SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      if (token.isEmpty) {
+        return {'error': true, 'message': 'Token is missing'};
+      }
+
       final response = await http.get(
         Uri.parse('$baseUrl/recommended-visions/?page=$page'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
       );
-      return jsonDecode(response.body);
+
+      print('Request headers: ${response.request?.headers}');
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch recommended visions. Status code: ${response.statusCode}, Message: ${response.body}',
+        };
+      }
     } catch (error) {
       print('Error getting recommended visions: $error');
-      return {'error': true, 'message': 'Error getting recommended visions'};
+      return {'error': true, 'message': 'Error getting recommended visions: $error'};
     }
   }
 

@@ -5,8 +5,8 @@ String apiBaseUrl = 'http://127.0.0.1:8000/';
 
 // https://pov-a5977ac860ee.herokuapp.com/
 
-const primaryColorLight = Color(0xFF9ccc65);
-const primaryColorDark = Color(0xFF9ccc65);
+const primaryColorLight = Color(0xff5be2e8); // A bright, eye-catching teal
+const primaryColorDark = Color(0xff3caea3);  // A deeper, richer teal
 const secondaryColorLight = Color(0xFFE0E0E0);
 const secondaryColorDark = Color(0xFF424242);
 const backgroundColorLight = Color(0xFFEFEFEF);
