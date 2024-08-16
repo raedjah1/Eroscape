@@ -12,6 +12,7 @@ import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../models/event.dart';
 import '../../widgets/visions/VisionCard.dart';
+import '../../widgets/visions/ShimmerVisionCard.dart'; // Import the ShimmerVisionCard
 import 'events_screen.dart';
 import 'highlights_screen.dart';
 import 'discover_screen.dart';
@@ -327,7 +328,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildRecommendedVisionsSection() {
     if (_recommendedVisions.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView.builder(
+        itemCount: 5, // Show 5 placeholders while loading
+        itemBuilder: (context, index) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8.0),
+            child: ShimmerVisionCard(), // Use ShimmerVisionCard while loading
+          );
+        },
+      );
     }
 
     return NotificationListener<ScrollNotification>(
@@ -367,4 +376,5 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+
 

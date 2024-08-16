@@ -24,18 +24,24 @@ class _VisionCardState extends State<VisionCard> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.network(widget.vision.url as String)
-      ..initialize().then((_) {
-        setState(() {
-          _isInitialized = true;
+
+    if (widget.vision.url.isEmpty || !Uri.parse(widget.vision.url).isAbsolute) {
+      // Handle invalid URL scenario by skipping video initialization
+      print('Invalid or empty video URL');
+    } else {
+      _controller = VideoPlayerController.network(widget.vision.url)
+        ..initialize().then((_) {
+          setState(() {
+            _isInitialized = true;
+          });
+        }).catchError((error) {
+          // Handle error in video loading
+          setState(() {
+            _isInitialized = false;
+          });
+          print('Error initializing video: $error');
         });
-      }).catchError((error) {
-        // Handle error in video loading
-        setState(() {
-          _isInitialized = false;
-        });
-        print('Error initializing video: $error');
-      });
+    }
   }
 
   @override
@@ -121,7 +127,7 @@ class _VisionCardState extends State<VisionCard> {
               CircleAvatar(
                 backgroundImage: widget.vision.creator?.profilePicUrl != null
                     ? NetworkImage(widget.vision.creator!.profilePicUrl!)
-                    : AssetImage('assets/images/feature_highlight.png') as ImageProvider,
+                    : const AssetImage('assets/images/feature_highlight.png') as ImageProvider,
                 radius: 12,
               ),
               const SizedBox(width: 8),

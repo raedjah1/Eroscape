@@ -35,24 +35,25 @@ class Vision {
 
   factory Vision.fromJson(Map<String, dynamic> response) {
     return Vision(
-      pk: response['pk'],
-      title: response['title'] ?? 'Untitled Vision',
-      thumbnail: response['thumbnail'] ?? '',
-      description: response['description'] ?? 'No description provided',
-      views: response['views'] ?? 0,
-      url: response['url'] ?? '',
+      pk: response['pk'] as int,
+      title: response['title'] as String? ?? 'Untitled Vision',
+      thumbnail: response['thumbnail'] as String? ?? '',
+      description: response['description'] as String? ?? 'No description provided',
+      views: response['views'] as int? ?? 0,
+      url: response['url'] as String? ?? '',
       creator: response['creator'] != null
-          ? Creator.fromJsonWithoutStats(response['creator'])
+          ? Creator.fromJsonWithoutStats(response['creator'] as Map<String, dynamic>)
           : null,
-      likes: response['likes'] ?? 0,
+      likes: response['likes'] as int? ?? 0,
       interests: (response['interests'] as List<dynamic>?)
           ?.map((item) => item.toString())
           .toList(),
-      live: response['live'] ?? false,
+      live: response['live'] as bool? ?? false,
       aspectRatio: response['aspect_ratio']?.toString(),
-      createdAt: DateTime.parse(response['created_at']),
+      createdAt: DateTime.tryParse(response['created_at'] as String) ?? DateTime.now(),
       stereoMapping: response['stereo_mapping']?.toString(),
-      isLocked: response['is_locked'] ?? false,
+      isLocked: response['is_locked'] as bool? ?? false,
     );
   }
 }
+
