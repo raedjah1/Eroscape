@@ -40,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       // Save token and username to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('authToken', token);
+      await prefs.setString('auth_token', token);
       await prefs.setString('username', username); // Save the username
 
       // Update the API service with the new token

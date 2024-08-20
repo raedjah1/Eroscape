@@ -131,16 +131,29 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> getRecommendedEvents() async {
+  Future<Map<String, dynamic>> getRecommendedEvents({int cacheDurationMinutes = 30}) async {
     try {
-      // Directly retrieve the token from SharedPreferences
+      // Retrieve the SharedPreferences instance
       final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token') ?? '';
 
+      // Fetch the token from SharedPreferences
+      final token = prefs.getString('auth_token') ?? '';
       if (token.isEmpty) {
         return {'error': true, 'message': 'Token is missing'};
       }
 
+      // Check if cached data exists and is still valid
+      final cachedData = prefs.getString('recommended_events_cache');
+      final cachedTimestamp = prefs.getInt('recommended_events_cache_timestamp') ?? 0;
+      final currentTime = DateTime.now().millisecondsSinceEpoch;
+      final cacheExpiry = cacheDurationMinutes * 60 * 1000;
+
+      if (cachedData != null && (currentTime - cachedTimestamp) < cacheExpiry) {
+        print('Returning cached recommended events');
+        return jsonDecode(cachedData);
+      }
+
+      // If cache is expired or doesn't exist, fetch from the API
       final response = await http.get(
         Uri.parse('$baseUrl/recommended/'),
         headers: {
@@ -154,6 +167,10 @@ class EventService {
       print('Response body: ${response.body}');
 
       if (response.statusCode == 200) {
+        // Cache the response
+        prefs.setString('recommended_events_cache', response.body);
+        prefs.setInt('recommended_events_cache_timestamp', currentTime);
+
         return jsonDecode(response.body);
       } else {
         return {

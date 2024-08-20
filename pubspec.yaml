@@ -92,6 +92,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/motorbike.jpg
+    - assets/images/trending.jpg
     - assets/images/logo.png
     - assets/images/feature_highlight.png
     - assets/images/engage_interact.png

@@ -208,14 +208,46 @@ class ProfileService {
     }
   }
 
+  List<Creator>? _cachedPopularCreators; // In-memory cache for popular creators
+
   Future<List<Creator>> getPopularCreators() async {
+    // Return cached data if available
+    if (_cachedPopularCreators != null) {
+      return _cachedPopularCreators!;
+    }
+
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      if (token.isEmpty) {
+        print('Error fetching popular creators: Token is missing');
+        return [];
+      }
+
       final response = await http.get(
         Uri.parse('$baseUrl/users/popular-creators/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {'Authorization': 'Token $token'},
       );
-      final data = jsonDecode(response.body);
-      return (data['results'] as List).map((c) => Creator.fromJson(c)).toList();
+
+      print('Response Status Code: ${response.statusCode}');
+      print('Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['results'] != null) {
+          _cachedPopularCreators = (data['results'] as List)
+              .map((c) => Creator.fromJson(c))
+              .toList();
+          return _cachedPopularCreators!;
+        } else {
+          print('No popular creators data found in response');
+          return [];
+        }
+      } else {
+        print('Error fetching popular creators: ${response.statusCode} - ${response.body}');
+        return [];
+      }
     } catch (e) {
       print('Error fetching popular creators: $e');
       return [];
