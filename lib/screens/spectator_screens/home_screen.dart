@@ -205,6 +205,8 @@ class _HomeScreenState extends State<HomeScreen> {
       controller: _scrollController,
       slivers: [
         SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -219,6 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 8.0),
             ],
           ),
+          )
         ),
         SliverFillRemaining(
           hasScrollBody: true,

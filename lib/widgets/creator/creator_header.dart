@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:numeral/numeral.dart';
 import 'package:pov/models/creator.dart';
 
@@ -10,144 +9,155 @@ class CreatorHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return CreatorProfileHeader(
+      coverImageUrl: creator.coverPicUrl,
+      profileImageUrl: creator.profilePicUrl,
+      creatorName: creator.username,
+      subscriberCount: '${creator.subscribers.numeral()} Subscribers',
+      isVerified: creator.isVerified,
+      onSubscribe: () {
+        // TODO: Implement subscribe functionality
+        print('Subscribed to ${creator.username}');
+      },
+    );
+  }
+}
 
-    return Column(
+class CreatorProfileHeader extends StatelessWidget {
+  final String? coverImageUrl;
+  final String? profileImageUrl;
+  final String? creatorName;
+  final String? subscriberCount;
+  final bool isVerified;
+  final VoidCallback onSubscribe;
+
+  const CreatorProfileHeader({
+    Key? key,
+    this.coverImageUrl,
+    this.profileImageUrl,
+    this.creatorName,
+    this.subscriberCount,
+    this.isVerified = false,
+    required this.onSubscribe,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+
+    return Stack(
       children: [
-        // Background image and profile picture
-        Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
-          children: [
-            // Cover image
-            creator.coverPicUrl != null
-                ? Image.network(
-                    creator.coverPicUrl!,
-                    width: double.infinity,
-                    height: 200,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: double.infinity,
-                        height: 200,
-                        color: theme.colorScheme.secondary,
-                        child: Center(
-                          child: Icon(Icons.error,
-                              color: theme.colorScheme.onSecondary),
-                        ),
-                      );
-                    },
-                  )
-                : Container(
-                    width: double.infinity,
-                    height: 200,
-                    color: theme.colorScheme.secondary,
-                  ),
-            // Profile picture
-            Positioned(
-              bottom: -50,
-              child: Container(
-                width: 116,
-                height: 116,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: Colors.white, width: 4),
-                ),
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
-                  onBackgroundImageError: (exception, stackTrace) {
-                    // Fallback to a default avatar icon if the image fails to load
-                    return;
-                  },
-                ),
+        // Cover Image or Default Image
+        Container(
+          height: 200,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            image: DecorationImage(
+              image: NetworkImage(coverImageUrl ?? ''),
+              fit: BoxFit.cover,
+              onError: (error, stackTrace) {
+                // Error handling for image loading
+                print('Error loading cover image: $error');
+              },
+            ),
+            color: isDarkMode ? Colors.black12 : Colors.grey[200],
+          ),
+          child: coverImageUrl == null || coverImageUrl!.isEmpty
+              ? Image.asset(
+            'assets/images/default_cover.jpg', // Default cover image
+            height: 200,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          )
+              : null,
+        ),
+        // Gradient Overlay
+        Positioned.fill(
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  isDarkMode ? Colors.black54 : Colors.white70,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 72),
-        // Creator name and crown icon
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              creator.username ?? '',
-              style: theme.textTheme.headlineSmall
-                  ?.copyWith(color: theme.colorScheme.onSurface),
-            ),
-            const SizedBox(width: 5),
-            if (creator.isVerified)
-              Icon(Icons.verified, color: theme.colorScheme.primary, size: 20),
-          ],
-        ),
-        const SizedBox(height: 5),
-        // Subscriber count
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SvgPicture.asset(
-              'assets/icons/user.svg',
-              color: theme.colorScheme.onSurface.withOpacity(0.7),
-              width: 16,
-              height: 16,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '${creator.subscribers.numeral()} Subscriber${creator.subscribers != 1 ? 's' : ''}',
-              style: theme.textTheme.bodyLarge
-                  ?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.7)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Creator bio
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(
-            creator.bio ?? '',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface,
-              fontFamily: 'GilroyRegular',
-            ),
           ),
         ),
-        const SizedBox(height: 20),
-        // Subscribe button
-        ElevatedButton(
-          onPressed: () {
-            // TODO: Implement subscribe functionality
-          },
-          style: theme.elevatedButtonTheme.style?.copyWith(
-            minimumSize: WidgetStateProperty.all(const Size(200, 45)),
-            shape: WidgetStateProperty.all(RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(25),
-            )),
-          ),
-          child: Text(
-            'SUBSCRIBE',
-            style: theme.textTheme.labelLarge?.copyWith(
-                fontFamily: 'GilroySemibold',
-                fontSize: 16,
-                color: Colors.white),
-          ),
-        ),
-        const SizedBox(height: 20),
-        // Tab bar
-        DefaultTabController(
-          length: 3,
-          child: TabBar(
-            tabs: const [
-              Tab(text: 'Saved Visions'),
-              Tab(text: 'POV Highlights'),
-              Tab(text: 'Upcoming Events'),
+        // Content Section
+        Positioned(
+          bottom: 16,
+          left: 16,
+          right: 16,
+          child: Row(
+            children: [
+              // Profile Image with Fallback
+              CircleAvatar(
+                radius: 40,
+                backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty
+                    ? NetworkImage(profileImageUrl!)
+                    : const AssetImage('assets/images/default_avatar.png') as ImageProvider,
+                onBackgroundImageError: (error, stackTrace) {
+                  // Error handling for profile image
+                  print('Error loading profile image: $error');
+                },
+              ),
+              const SizedBox(width: 16),
+              // Creator Name and Subscriber Count
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            creatorName ?? 'Unknown Creator',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isDarkMode ? Colors.white : theme.colorScheme.onSurface,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        if (isVerified)
+                          const SizedBox(width: 8),
+                        if (isVerified)
+                          Icon(
+                            Icons.check_circle,
+                            color: theme.colorScheme.primary,
+                            size: 24,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      subscriberCount ?? '0 Subscribers',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: isDarkMode ? Colors.white70 : theme.colorScheme.onSurface.withOpacity(0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Subscribe Button
+              ElevatedButton(
+                onPressed: onSubscribe,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), backgroundColor: theme.colorScheme.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  'Subscribe',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
             ],
-            labelStyle: theme.textTheme.labelMedium,
-            labelColor: theme.colorScheme.primary,
-            unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.6),
-            indicatorColor: theme.colorScheme.primary,
           ),
         ),
       ],

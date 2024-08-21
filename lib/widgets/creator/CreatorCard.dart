@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/creator.dart';
+import 'package:pov/screens/creator_screens/creator_profile_screen.dart'; // Import the CreatorProfileScreen
 
 class CreatorCard extends StatelessWidget {
   final Creator creator;
@@ -30,7 +31,15 @@ class CreatorCard extends StatelessWidget {
     final isDarkMode = theme.brightness == Brightness.dark;
 
     return GestureDetector(
-      onTap: onSubscribe,
+      onTap: () {
+        // Navigate to the CreatorProfileScreen when the card is tapped
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CreatorProfileScreen(creator: creator),
+          ),
+        );
+      },
       child: SizedBox(
         width: 180, // Width adjusted to match the design
         child: Container(
