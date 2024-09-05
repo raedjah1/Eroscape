@@ -33,9 +33,10 @@ class Vision {
     this.isLocked = false,
   });
 
+  // Factory method to create a Vision object from JSON
   factory Vision.fromJson(Map<String, dynamic> response) {
     return Vision(
-      pk: response['pk'] as int,
+      pk: response['pk'] as int? ?? 0, // Default to 0 if pk is missing
       title: response['title'] as String? ?? 'Untitled Vision',
       thumbnail: response['thumbnail'] as String? ?? '',
       description: response['description'] as String? ?? 'No description provided',
@@ -50,10 +51,29 @@ class Vision {
           .toList(),
       live: response['live'] as bool? ?? false,
       aspectRatio: response['aspect_ratio']?.toString(),
-      createdAt: DateTime.tryParse(response['created_at'] as String) ?? DateTime.now(),
+      createdAt: DateTime.tryParse(response['created_at'] as String? ?? '') ?? DateTime.now(),
       stereoMapping: response['stereo_mapping']?.toString(),
       isLocked: response['is_locked'] as bool? ?? false,
     );
   }
-}
 
+  // Convert the Vision object to JSON format
+  Map<String, dynamic> toJson() {
+    return {
+      'pk': pk,
+      'title': title,
+      'thumbnail': thumbnail,
+      'description': description,
+      'views': views,
+      'url': url,
+      'creator': creator?.toJson(), // Safely convert creator to JSON
+      'likes': likes,
+      'interests': interests,
+      'live': live,
+      'aspect_ratio': aspectRatio,
+      'created_at': createdAt.toIso8601String(),
+      'stereo_mapping': stereoMapping,
+      'is_locked': isLocked,
+    };
+  }
+}

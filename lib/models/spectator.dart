@@ -3,7 +3,7 @@ import 'package:pov/models/creator.dart';
 import 'package:pov/models/hashtag.dart';
 import 'package:pov/models/visions.dart';
 
-class Spectator{
+class Spectator {
   int pk;
   List<Creator> subscriptions;
   List<Vision> likedVisions;
@@ -22,47 +22,64 @@ class Spectator{
     required this.watchHistory,
     required this.watchLater,
     this.stripeCustomerId,
-  });  
+  });
 
-  factory Spectator.fromJson(Map<String, dynamic> data){
-    List <HashTag> interests  = [];
-    List <Vision> likedVisions = [];
-    List <Vision> watchHistory = [];
-    List <Vision> watchLater = [];
-    List <Comment> liked_comments = [];
+  // Factory method to create a Spectator object from JSON with error handling
+  factory Spectator.fromJson(Map<String, dynamic> data) {
+    // Safely parse lists, ensuring no null errors
+    List<HashTag> interests = (data['interests'] as List?)
+        ?.map((interest) => HashTag(name: interest))
+        .toList() ??
+        [];
 
-    for (var pk in data['liked_comments']){
-      liked_comments.add(pk);
-    }
+    List<Vision> likedVisions = (data['liked_visions'] as List?)
+        ?.map((visionData) => Vision.fromJson(visionData))
+        .toList() ??
+        [];
 
-    for (var pk in data['liked_visions']){
-      likedVisions.add(pk);
-    }
-    
-    for (var pk in data['watch_history']){
-      watchHistory.add(pk);
-    }
-    
-    for (var pk in data['watch_later']){
-      watchLater.add(pk);
-    }
+    List<Vision> watchHistory = (data['watch_history'] as List?)
+        ?.map((historyData) => Vision.fromJson(historyData))
+        .toList() ??
+        [];
 
-    for(var interest in data['interests']){
-      interests.add(HashTag(name: interest));
-    }
+    List<Vision> watchLater = (data['watch_later'] as List?)
+        ?.map((laterData) => Vision.fromJson(laterData))
+        .toList() ??
+        [];
 
-    List <Creator> subs = [];
-    for(var sub in data['subscriptions']){
-      subs.add(Creator.fromJsonWithoutStats(sub));
-    }
+    List<Comment> likedComments = (data['liked_comments'] as List?)
+        ?.map((commentData) => Comment.fromJson(commentData))
+        .toList() ??
+        [];
+
+    List<Creator> subs = (data['subscriptions'] as List?)
+        ?.map((subData) => Creator.fromJsonWithoutStats(subData))
+        .toList() ??
+        [];
+
     return Spectator(
-      pk: data['pk'],
+      pk: data['pk'] ?? 0, // Default to 0 if pk is missing
       interests: interests,
-      subscriptions: subs, 
+      subscriptions: subs,
       likedVisions: likedVisions,
-      likedComments: liked_comments, 
+      likedComments: likedComments,
       watchHistory: watchHistory,
-      watchLater: watchLater
+      watchLater: watchLater,
+      stripeCustomerId: data['stripe_customer_id'], // Can be null
     );
+  }
+
+  // Convert the Spectator object to JSON format
+  Map<String, dynamic> toJson() {
+    return {
+      'pk': pk,
+      'subscriptions': subscriptions.map((sub) => sub.toJson()).toList(),
+      'liked_visions': likedVisions.map((vision) => vision.toJson()).toList(),
+      'watch_history': watchHistory.map((vision) => vision.toJson()).toList(),
+      'watch_later': watchLater.map((vision) => vision.toJson()).toList(),
+      'liked_comments': likedComments.map((comment) => comment.toJson()).toList(),
+      'interests': interests.map((interest) => interest.name).toList(),
+      'stripe_customer_id': stripeCustomerId,
+    };
   }
 }

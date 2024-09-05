@@ -14,7 +14,7 @@ import 'package:pov/services/api/comment_service.dart';
 import 'package:pov/services/api/event_service.dart';
 import 'package:pov/services/api/payments_service.dart';
 import 'package:pov/services/api/profile_service.dart';
-import 'package:pov/services/api/subscription_service.dart';
+import 'package:pov/services/api/subscriptions_service.dart';
 import 'package:pov/services/api/vision_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';

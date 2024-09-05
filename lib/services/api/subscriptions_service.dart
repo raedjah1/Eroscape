@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:pov/themes/constants.dart';
+import 'package:pov/themes/constants.dart'; // Ensure this is correctly pointing to your constants
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api_integration_service.dart';
 import '../../models/creator.dart';
 import '../../models/promotion.dart';
@@ -8,6 +9,8 @@ import '../../models/promotion.dart';
 class SubscriptionsService {
   final APIIntegrationService apiService;
   SubscriptionsService(this.apiService);
+
+  // Assuming apiBaseUrl is like "https://example.com/api/"
   final String baseUrl = '${apiBaseUrl}subscriptions';
 
   Future<Map<String, dynamic>> subscribe(int creatorId) async {
@@ -28,7 +31,7 @@ class SubscriptionsService {
   Future<List<Creator>> getSubscriptions() async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/subscriptions/'),
+        Uri.parse(baseUrl), // No need to append "/subscriptions/"
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
       final data = jsonDecode(response.body);
@@ -54,21 +57,57 @@ class SubscriptionsService {
       return {'error': true, 'message': 'Error updating creator price: $error'};
     }
   }
-
-  Future<List<Creator>> getSubscribedCreators() async {
+  Future<List<Creator>> getSubscribedCreators({int page = 1, int perPage = 10}) async {
     try {
+      // Retrieve the token from SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      // Check if token is available, if not return an empty list
+      if (token.isEmpty) {
+        print('Token is missing');
+        return [];
+      }
+
+      // Make the API call with pagination
       final response = await http.get(
-        Uri.parse('$baseUrl/subscribed-creators/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        Uri.parse('$baseUrl/subscribed-creators/?page=$page&per_page=$perPage'),
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
       );
-      final data = jsonDecode(response.body);
-      return (data['results'] as List).map((c) => Creator.fromJson(c)).toList();
-    } catch (error) {
-      print('Error getting subscribed creators: $error');
+
+      // Log request details for debugging
+      print('Request URL: ${response.request?.url}');
+      print('Request headers: ${response.request?.headers}');
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      // Check if the response is successful (status code 200)
+      if (response.statusCode == 200) {
+        final decodedData = jsonDecode(response.body) as Map<String, dynamic>;
+
+        // Extract the list from 'results' and return the list of Creator objects
+        final data = decodedData['results'] as List<dynamic>?;
+
+        if (data == null || data.isEmpty) {
+          print('No subscribed creators found.');
+          return [];
+        }
+
+        return data.map((c) => Creator.fromJson(c as Map<String, dynamic>)).toList();
+      } else {
+        // If the response code is not 200, print error message
+        print('Failed to fetch subscribed creators. Status code: ${response.statusCode}, Message: ${response.body}');
+        return [];
+      }
+    } catch (error, stackTrace) {
+      // Log error and stack trace for better debugging
+      print('Error getting subscribed creators: $error\n$stackTrace');
       return [];
     }
   }
-
   Future<Map<String, dynamic>> checkSubscriptionStatus(int creatorId) async {
     try {
       final response = await http.get(

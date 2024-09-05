@@ -266,7 +266,7 @@ class VisionService {
       final currentTime = DateTime.now().millisecondsSinceEpoch;
       final cacheExpiry = cacheDurationMinutes * 60 * 1000;
 
-      if (cachedData != null && (currentTime - cachedTimestamp) < cacheExpiry) {
+      if (cachedData != null && (currentTime  - cachedTimestamp) < cacheExpiry) {
         print('Returning cached trending visions');
         return jsonDecode(cachedData);
       }

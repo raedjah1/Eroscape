@@ -12,7 +12,7 @@ class SubscriptionBottomSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.only(
+        borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(20.0),
           topRight: Radius.circular(20.0),
         ),
@@ -45,7 +45,7 @@ class SubscriptionBottomSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          PlanOption(
+          const PlanOption(
             title: "Free Plan",
             price: "\$0",
             features: [
@@ -149,7 +149,7 @@ class PlanOption extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               foregroundColor: isPremium ? Colors.white : theme.colorScheme.onSurface,
               backgroundColor: isPremium ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.1),
-              minimumSize: Size(double.infinity, 50),
+              minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),
               ),

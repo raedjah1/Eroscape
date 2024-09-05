@@ -16,7 +16,7 @@ import '../../widgets/visions/ShimmerVisionCard.dart'; // Import the ShimmerVisi
 import 'events_screen.dart';
 import 'highlights_screen.dart';
 import 'discover_screen.dart';
-import 'subscriptions_screen.dart';
+import 'subscription_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -192,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 2:
         return HighlightsScreen(); // Replace with your HighlightsScreen widget
       case 3:
-        return SubscriptionsScreen(); // Replace with your SubscriptionsScreen widget
+        return SubscriptionsScreen(); // Correctly reference your SubscriptionsScreen widget
       case 4:
         return EventsScreen(); // Replace with your EventsScreen widget
       default:
