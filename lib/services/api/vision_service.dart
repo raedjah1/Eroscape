@@ -186,19 +186,47 @@ class VisionService {
   }
 
   // URL: /visions-by-creator/{pk}/
-  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId,
-      {int page = 1}) async {
+  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1}) async {
     try {
+      // Retrieve the authentication token from SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      if (token.isEmpty) {
+        return {'error': true, 'message': 'Authentication token is missing'};
+      }
+
+      // Make the GET request to fetch visions for the specific creator
       final response = await http.get(
-        Uri.parse('$baseUrl/visions-by-creator/$creatorId/?page=$page'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        Uri.parse('$baseUrl/creator-visions/$creatorId/?page=$page'),
+        headers: {
+          'Authorization': 'Token $token',  // Token for authenticated requests
+          'Content-Type': 'application/json',
+        },
       );
-      return jsonDecode(response.body);
+
+      // Debugging: Print request headers, status, and body
+      print('Request headers: ${response.request?.headers}');
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      // Check if the response is successful
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);  // Return parsed JSON data
+      } else {
+        // Handle unsuccessful response
+        return {
+          'error': true,
+          'message': 'Failed to fetch visions for creator. Status code: ${response.statusCode}, Message: ${response.body}',
+        };
+      }
     } catch (error) {
-      print('Error getting visions by creator: $error');
-      return {'error': true, 'message': 'Error getting visions by creator'};
+      // Catch and log any errors during the request
+      print('Error fetching visions for creator $creatorId: $error');
+      return {'error': true, 'message': 'Error fetching visions for creator $creatorId: $error'};
     }
   }
+
 
   // URL: /visions-by-interest/
   Future<Map<String, dynamic>> getVisionsByInterest(List<String> interests,

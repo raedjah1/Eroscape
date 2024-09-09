@@ -11,6 +11,7 @@ import '../../widgets/events/ShimmerEventCard.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../models/event.dart';
+import '../../widgets/searching/SearchBarOverlay.dart';
 import '../../widgets/visions/VisionCard.dart';
 import '../../widgets/visions/ShimmerVisionCard.dart'; // Import the ShimmerVisionCard
 import 'events_screen.dart';
@@ -35,6 +36,20 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentPage = 1;
   late ScrollController _scrollController;
   bool _showHashtags = true;
+  bool _isSearching = false; // Track search overlay state
+
+  void _openSearch() {
+    setState(() {
+      _isSearching = true;
+    });
+  }
+
+  void _closeSearch() {
+    setState(() {
+      _isSearching = false;
+    });
+  }
+
 
   @override
   void initState() {
@@ -118,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final response = await apiService!.visionService.getRecommendedVisions(page: _currentPage);
 
         // Check if response is null or doesn't contain the expected keys
-        if (response == null || !response.containsKey('results')) {
+        if (!response.containsKey('results')) {
           throw Exception('Invalid response format or empty response.');
         }
 
@@ -143,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // Handle errors more gracefully by showing an error message or retry option
         print('Error fetching recommended visions: $error');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('Failed to load visions. Please try again.'),
           ),
         );
@@ -168,21 +183,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: TopNavigationBar(
-        title: 'POV',
-        onSearchTap: () {},
-        onNotificationsTap: () {},
-        profileImageUrl: _profileImageUrl,
-      ),
-      body: _getBody(_currentIndex),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTabSelected: _onTabSelected,
-      ),
+    return Stack(
+      children: [
+        Scaffold(
+          appBar: TopNavigationBar(
+            title: 'POV',
+            onSearchTap: _openSearch, // Link to your search functionality
+            onNotificationsTap: () {}, // Handle notifications
+            profileImageUrl: _profileImageUrl, // Pass profile image URL
+          ),
+          body: _getBody(_currentIndex),
+          bottomNavigationBar: BottomNavBar(
+            currentIndex: _currentIndex,
+            onTabSelected: _onTabSelected,
+          ),
+        ),
+        if (_isSearching) SearchBarOverlay(onClose: _closeSearch), // Show search overlay
+      ],
     );
   }
-
   Widget _getBody(int index) {
     switch (index) {
       case 0:
