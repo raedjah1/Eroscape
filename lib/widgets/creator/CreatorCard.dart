@@ -3,11 +3,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart'; // Import the CreatorProfileScreen
 
-import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:pov/models/creator.dart';
-import 'package:pov/screens/creator_screens/creator_profile_screen.dart'; // Import the CreatorProfileScreen
-
 class CreatorCard extends StatelessWidget {
   final Creator creator;
   final VoidCallback onSubscribe;
@@ -90,22 +85,7 @@ class CreatorCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                // Gradient Overlay (simplified to avoid shadow-like effects)
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.transparent,
-                          isDarkMode ? Colors.black54 : Colors.white70,
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                    ),
-                  ),
-                ),
-                // Content Section
+                // Content Section (Clear without gradient overlay)
                 Positioned(
                   bottom: 0,
                   left: 0,

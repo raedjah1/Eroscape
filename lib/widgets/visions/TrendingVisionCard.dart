@@ -125,7 +125,7 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                       children: [
                         Text(
                           widget.vision.title,
-                          style: theme.textTheme.headlineSmall?.copyWith(
+                          style: theme.textTheme.titleSmall?.copyWith(
                             color: isDarkMode ? Colors.white : colorScheme.onSurface,
                             fontWeight: FontWeight.bold,
                           ),

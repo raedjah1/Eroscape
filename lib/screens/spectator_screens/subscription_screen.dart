@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../models/creator.dart';
+import '../../models/visions.dart';
 import '../../services/api/api_integration_service.dart';
 import '../../widgets/subscriptions/MiniSubscribtionCard.dart';
+import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
+import '../../widgets/visions/TrendingVisionCard.dart'; // Assuming this widget exists
 
 class SubscriptionsScreen extends StatefulWidget {
   @override
@@ -12,6 +15,7 @@ class SubscriptionsScreen extends StatefulWidget {
 
 class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   List<Creator> _subscribedCreators = [];
+  Map<int, List<Vision>> _creatorVisions = {}; // Visions for each creator
   bool _isLoading = true;
   bool _isLoadingMore = false;
   int _currentPage = 1;
@@ -36,6 +40,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         _isLoading = false;
         _isLoadingMore = false;
       });
+      // Fetch visions for each creator after fetching creators
+      for (var creator in _subscribedCreators) {
+        await _fetchVisionsByCreator(creator.pk);
+      }
     } catch (e) {
       print('Error fetching subscribed creators: $e');
       setState(() {
@@ -45,56 +53,131 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
   }
 
+  Future<void> _fetchVisionsByCreator(int creatorId) async {
+    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    try {
+      final response = await apiService.visionService.getVisionsByCreator(creatorId);
+      if (response != null && response.containsKey('results')) {
+        List<Vision> visions = (response['results'] as List).map((data) => Vision.fromJson(data)).toList();
+        setState(() {
+          _creatorVisions[creatorId] = visions;
+        });
+      } else {
+        print('No visions found for creator $creatorId');
+      }
+    } catch (e) {
+      print('Error fetching visions for creator $creatorId: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return _isLoading
         ? _buildShimmerLoading()
-        : _subscribedCreators.isNotEmpty
-        ? Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle('Subscribed Creators'),
-        SizedBox(
-          height: 120,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (ScrollNotification scrollInfo) {
-              if (!_isLoadingMore && scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
-                setState(() {
-                  _isLoadingMore = true;
-                  _currentPage++;
-                });
-                _fetchSubscribedCreators(page: _currentPage);
-                return true;
-              }
-              return false;
-            },
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _subscribedCreators.length + (_isLoadingMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _subscribedCreators.length) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8.0),
-                    child: CircularProgressIndicator(),
-                  );
-                }
-                final creator = _subscribedCreators[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                  child: MiniSubscriptionCard(
-                    creator: creator,
-                    onUnsubscribe: () {
-                      print('Unsubscribed from: ${creator.username}');
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
+        : SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionTitle('Subscribed Creators'),
+          _buildSubscribedCreators(),
+          _buildFeaturedVisions(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubscribedCreators() {
+    return SizedBox(
+      height: 120,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (ScrollNotification scrollInfo) {
+          if (!_isLoadingMore && scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
+            setState(() {
+              _isLoadingMore = true;
+              _currentPage++;
+            });
+            _fetchSubscribedCreators(page: _currentPage);
+            return true;
+          }
+          return false;
+        },
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemCount: _subscribedCreators.length + (_isLoadingMore ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index == _subscribedCreators.length) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.0),
+                child: CircularProgressIndicator(),
+              );
+            }
+            final creator = _subscribedCreators[index];
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: MiniSubscriptionCard(
+                creator: creator,
+                onUnsubscribe: () {
+                  print('Unsubscribed from: ${creator.username}');
+                },
+              ),
+            );
+          },
         ),
-      ],
-    )
-        : _buildEmptyState();
+      ),
+    );
+  }
+
+  Widget _buildFeaturedVisions() {
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _subscribedCreators.length,
+      itemBuilder: (context, index) {
+        final creator = _subscribedCreators[index];
+        final visions = _creatorVisions[creator.pk] ?? [];
+        return visions.isNotEmpty
+            ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 8.0, top: 8.0),
+              child: CircleAvatar(
+                backgroundImage: creator.profilePicUrl != null && creator.profilePicUrl!.isNotEmpty
+                    ? NetworkImage(creator.profilePicUrl!)
+                    : const AssetImage('assets/images/default_profile.png') as ImageProvider,
+                radius: 16, // Small profile picture
+                onBackgroundImageError: (error, stackTrace) {
+                  print('Error loading profile picture: $error');
+                },
+              ),
+            ),
+            SizedBox(
+              height: 200, // Height for horizontal scroll visions
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: visions.length,
+                itemBuilder: (context, visionIndex) {
+                  final vision = visions[visionIndex];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: TrendingVisionCard(
+                      vision: vision,
+                      onPressed: () {
+                        print('Vision selected: ${vision.title}');
+                      },
+                      onShare: () {
+                        // Handle share action
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        )
+            : const SizedBox.shrink();
+      },
+    );
   }
 
   Widget _buildShimmerLoading() {
@@ -113,27 +196,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Text(
-            'You haven\'t subscribed to any creators yet.',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: () {
-              // Action to explore creators or suggestions
-            },
-            child: const Text('Explore Creators'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.all(8.0),
@@ -143,43 +205,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           fontWeight: FontWeight.bold,
           color: Theme.of(context).colorScheme.onSurface,
         ),
-      ),
-    );
-  }
-}
-
-// Shimmer loading state for MiniSubscriptionCard
-class ShimmerMiniSubscriptionCard extends StatelessWidget {
-  const ShimmerMiniSubscriptionCard({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5),
-      highlightColor: theme.cardColor.withOpacity(0.3),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10.0,
-            height: 70.0,
-            decoration: BoxDecoration(
-              color: theme.cardColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(height: 8.0),
-          Container(
-            width: 24.0,
-            height: 24.0,
-            decoration: BoxDecoration(
-              color: theme.cardColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
       ),
     );
   }

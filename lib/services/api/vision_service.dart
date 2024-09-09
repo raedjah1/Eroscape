@@ -198,7 +198,8 @@ class VisionService {
 
       // Make the GET request to fetch visions for the specific creator
       final response = await http.get(
-        Uri.parse('$baseUrl/creator-visions/$creatorId/?page=$page'),
+        Uri.parse('$baseUrl/visions-by-creator/$creatorId/?page=$page'),
+
         headers: {
           'Authorization': 'Token $token',  // Token for authenticated requests
           'Content-Type': 'application/json',
@@ -212,7 +213,26 @@ class VisionService {
 
       // Check if the response is successful
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);  // Return parsed JSON data
+        try {
+          // Ensure that the response is a valid JSON
+          return jsonDecode(response.body);  // Return parsed JSON data
+        } catch (jsonError) {
+          print('Error parsing JSON response: $jsonError');
+          return {
+            'error': true,
+            'message': 'Error parsing JSON response',
+          };
+        }
+      } else if (response.statusCode == 404) {
+        return {
+          'error': true,
+          'message': 'Creator not found. Status code: 404',
+        };
+      } else if (response.statusCode == 500) {
+        return {
+          'error': true,
+          'message': 'Internal server error. Status code: 500',
+        };
       } else {
         // Handle unsuccessful response
         return {
