@@ -4,9 +4,11 @@ import 'package:flutter_bounceable/flutter_bounceable.dart';
 import 'package:graphview/graphview.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
+import 'package:pov/utils/google_drive_picker.dart';
+import 'package:pov/widgets/dialogs/create_interactive_poll_dialog.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:pov/themes/constants.dart';
+import 'package:pov/screens/creator/vision_upload_form.dart'; // Add this import
 
 class StoryTreePage extends StatefulWidget {
   @override
@@ -103,10 +105,12 @@ class _StoryTreePageState extends State<StoryTreePage> {
   void _playInteractiveStory() {
     List<StoryNode> storyNodes = _convertGraphToStoryNodes();
     if (storyNodes.isNotEmpty) {
+      storyNodes = storyNodes.where((node) => node.videoUrl.isNotEmpty).toList();
+      
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => InteractiveStoryPage(storyNodes: storyNodes),
+          builder: (context) => InteractiveVisionStoryPage(storyNodes: storyNodes),
         ),
       );
     } else {
@@ -150,6 +154,47 @@ class _StoryTreePageState extends State<StoryTreePage> {
           },
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          if (graph.nodeCount() < 3) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Please add at least 3 nodes and a branch to your story.'),
+              ),
+            );
+          } else {
+            List<StoryNode> storyNodes = _convertGraphToStoryNodes();
+            if (storyNodes.isNotEmpty && storyNodes.any((node) => node.options.isNotEmpty)) {
+              showDialog(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    title: Text('No Story Options'),
+                    content: Text('Your story tree has no branching story options. Interactive visions require at least one video node with a branch.'),
+                    actions: <Widget>[
+                      TextButton(
+                        child: Text('OK'),
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                    ],
+                  );
+                },
+              );
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => VisionUploadForm(storyNodes: storyNodes)),
+              );
+            }
+          }
+        },
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.upload),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -363,11 +408,58 @@ class _StoryTreePageState extends State<StoryTreePage> {
                   _addVideo(node, ImageSource.camera);
                 },
               ),
+              ListTile(
+                leading: const Icon(Icons.add_to_drive),
+                title: const Text('Google Drive'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _addDriveVideo(node);
+                },
+              ),
             ],
           ),
         );
       },
     );
+  }
+
+  Future<void> _addDriveVideo(Node node) async {
+    final fileInfo = await GoogleDrivePicker.pickFileAndGetDownloadUrl(context);
+    print("File info: $fileInfo");
+    
+    if (fileInfo != null) {
+      try {
+        // Use the URL directly
+        final String videoUrl = fileInfo['downloadUrl']!;
+
+        // Generate thumbnail
+        final thumbnailPath = await _generateThumbnail(videoUrl);
+        
+        if (thumbnailPath != null) {
+          setState(() {
+            videoThumbnails[node.key!.value] = thumbnailPath;
+            videoPaths[node.key!.value] = videoUrl;
+            isVideoNode[node.key!.value] = true;
+
+            // Remove any existing poll options for this node
+            pollOptions.remove(node.key!.value);
+            pollQuestions.remove(node.key!.value);
+
+            final newPlusNodeId = graph.nodeCount();
+            final newPlusNode = Node.Id(newPlusNodeId);
+            graph.addEdge(node, newPlusNode);
+            isVideoNode[newPlusNodeId] = false;
+          });
+        } else {
+          print("Failed to generate thumbnail");
+        }
+      } catch (e) {
+        print("Error adding video from Google Drive: $e");
+        // Optionally show an error message to the user
+      }
+    } else {
+      print("No video selected from Google Drive");
+    }
   }
 
   Future<void> _addVideo(Node node,
@@ -440,7 +532,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
     await showDialog(
       context: context,
       builder: (BuildContext context) {
-        return CreatePollDialog(
+        return CreateInteractivePollDialog(
           onCreatePoll: (question, options) {
             setState(() {
               // Remove existing child nodes
@@ -472,156 +564,5 @@ class _StoryTreePageState extends State<StoryTreePage> {
         );
       },
     );
-  }
-}
-
-class CreatePollDialog extends StatefulWidget {
-  final Function(String question, List<String> options) onCreatePoll;
-
-  const CreatePollDialog({Key? key, required this.onCreatePoll})
-      : super(key: key);
-
-  @override
-  _CreatePollDialogState createState() => _CreatePollDialogState();
-}
-
-class _CreatePollDialogState extends State<CreatePollDialog> {
-  final TextEditingController _questionController = TextEditingController();
-  final List<TextEditingController> _optionControllers = [
-    TextEditingController(),
-    TextEditingController(),
-    TextEditingController(),
-    TextEditingController(),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Story Prompt:',
-                  style: textTheme.titleMedium,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            TextField(
-              controller: _questionController,
-              style: textTheme.bodyLarge,
-              decoration: InputDecoration(
-                hintText: 'Type your Prompt',
-                hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
-                filled: true,
-                fillColor:
-                    Theme.of(context).colorScheme.secondary.withOpacity(0.1),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Options:',
-              style: textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            ...List.generate(3, (index) => _buildOptionField(index, textTheme)),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _createPoll,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColorLight,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                minimumSize: const Size.fromHeight(48),
-              ),
-              child: Text(
-                'Create Branch',
-                style: textTheme.labelLarge?.copyWith(color: Colors.white),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOptionField(int index, TextTheme textTheme) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: TextField(
-        controller: _optionControllers[index],
-        style: textTheme.bodyLarge,
-        decoration: InputDecoration(
-          hintText: index > 1
-              ? 'Option ${index + 1} (Optional)'
-              : 'Option ${index + 1}',
-          hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
-          filled: true,
-          fillColor: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _createPoll() {
-    final question = _questionController.text.trim();
-    final options = _optionControllers
-        .map((controller) => controller.text.trim())
-        .where((option) => option.isNotEmpty)
-        .toList();
-
-    if (question.isNotEmpty && options.length >= 2) {
-      widget.onCreatePoll(question, options);
-      Navigator.of(context).pop();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Theme.of(context).colorScheme.error,
-          showCloseIcon: true,
-          closeIconColor: Colors.white,
-          content: Text(
-            'Please enter a question and at least 2 options.',
-            style: Theme.of(context)
-                .textTheme
-                .labelMedium
-                ?.copyWith(color: Colors.white),
-          ),
-        ),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _questionController.dispose();
-    for (var controller in _optionControllers) {
-      controller.dispose();
-    }
-    super.dispose();
   }
 }

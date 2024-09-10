@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
+import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/constants.dart';
 import '../../models/visions.dart';
 import '../../models/poll.dart';
@@ -19,7 +21,8 @@ class VisionService {
       String title,
       String description,
       List<int> hashtags,
-      [bool is_highlight = false]) async {
+      bool isHighlight,
+      Function(double) onProgress) async {
     try {
       final payload = {
         'title': title,
@@ -28,7 +31,7 @@ class VisionService {
             'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
         'interests': hashtags,
         'views': 0,
-        'is_highlight': is_highlight,
+        'is_highlight': isHighlight,
       };
       final request = await http.post(
         Uri.parse('$baseUrl/create-vision/'),
@@ -60,6 +63,16 @@ class VisionService {
 
       visionRequest.files.add(vision);
       final streamedResponse = await visionRequest.send();
+
+      // Implement progress tracking
+      int totalBytes = vision.length;
+      int bytesSent = 0;
+      streamedResponse.stream.listen((List<int> chunk) {
+        bytesSent += chunk.length;
+        double progress = bytesSent / totalBytes;
+        onProgress(progress);
+      });
+
       var visionResponse = await http.Response.fromStream(streamedResponse);
 
       if (visionResponse.statusCode != 204) {
@@ -96,6 +109,61 @@ class VisionService {
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error creating live vision: $error'};
+    }
+  }
+
+  // URL: /create-interactive-story/
+  Future<Map<String, dynamic>> createInteractiveStory(
+    String title,
+    String description,
+    List<String> hashtags,
+    List<StoryNode> storyNodes,
+  ) async {
+    try {
+      final request = http.MultipartRequest(
+        "POST",
+        Uri.parse('$baseUrl/create-interactive-story/'),
+      );
+
+      request.fields['title'] = title;
+      request.fields['description'] = description;
+      request.fields['hashtags'] = hashtags.join(',');
+
+      // Convert StoryNodes to JSON
+      List<Map<String, dynamic>> nodesJson = storyNodes.map((StoryNode node) {
+        return {
+          'video_url': node.videoUrl,
+          'is_local_video': node.isLocalVideo,
+          'question': node.question,
+          'options': node.options.map((option) {
+            return {
+              'text': option.text,
+              'video_url': option.videoUrl,
+              'is_local_video': option.isLocalVideo,
+            };
+          }).toList(),
+        };
+      }).toList();
+
+      request.fields['story_nodes'] = jsonEncode(nodesJson);
+
+      request.headers['Authorization'] = 'Token ${apiService.token}';
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Error creating interactive story: ${response.body}',
+        };
+      }
+    } catch (error) {
+      return {
+        'error': true,
+        'message': 'Error creating interactive story: $error',
+      };
     }
   }
 
@@ -430,6 +498,78 @@ class VisionService {
     } catch (error) {
       print('Error submitting poll vote: $error');
       return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> uploadVisionFromGoogleDrive(
+      String title,
+      String description,
+      List<String> hashtags,
+      String thumbnailPath,
+      Map<String, dynamic> googleDriveFileInfo, bool isHighlight,
+      Function(double) onProgress) async {
+    try {
+      final payload = {
+        'title': title,
+        'description': description,
+        'thumbnail':
+            'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
+        'interests': hashtags,
+        'views': 0,
+        'google_drive_file_id': googleDriveFileInfo['id'],
+        'google_drive_access_token': googleDriveFileInfo['accessToken'],
+      };
+
+      final request = await http.post(
+        Uri.parse('$baseUrl/create-vision-from-google-drive/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode(payload),
+      );
+
+      return jsonDecode(request.body);
+    } catch (error) {
+      return {
+        'error': true,
+        'message': 'Error uploading vision from Google Drive: $error'
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> createLiveVisionFromGoogleDrive(
+      String title,
+      String description,
+      List<String> interests,
+      String thumbnailPath,
+      Map<String, dynamic> googleDriveFileInfo) async {
+    try {
+      final request = http.MultipartRequest(
+          "POST", Uri.parse('$baseUrl/create-live-vision-from-google-drive/'));
+
+      request.fields['title'] = title;
+      request.fields['description'] = description;
+      request.fields['interests'] = interests.join(',');
+      request.fields['google_drive_file_id'] = googleDriveFileInfo['id'];
+      request.fields['google_drive_access_token'] =
+          googleDriveFileInfo['accessToken'];
+
+      if (thumbnailPath.isNotEmpty) {
+        final thumbnailFile =
+            await MultipartFile.fromPath('thumbnail', thumbnailPath);
+        request.files.add(thumbnailFile);
+      }
+
+      request.headers['Authorization'] = 'Token ${apiService.token}';
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {
+        'error': true,
+        'message': 'Error creating live vision from Google Drive: $error'
+      };
     }
   }
 }

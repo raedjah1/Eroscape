@@ -35,7 +35,6 @@ dependencies:
   provider: ^6.0.3
   image_cropper: ^8.0.1
   image_picker: ^1.1.2
-  ffmpeg_kit_flutter: ^4.5.1
   path_provider: ^2.1.4
   shared_preferences: ^2.3.1
   get_storage: ^2.1.1
@@ -60,7 +59,9 @@ dependencies:
   email_validator: ^3.0.0
   dio: ^5.5.0+1
   permission_handler: ^11.3.1
-  camerawesome: ^2.0.1
+  camerawesome:
+    git:
+      url: https://github.com/mnm967/CamerAwesome
   carousel_slider_plus: ^6.0.0
   photo_gallery: ^2.2.1
   transparent_image: ^2.0.0
@@ -71,6 +72,27 @@ dependencies:
   google_sign_in: ^6.2.1
   flutter_facebook_auth: ^7.0.1
   firebase_core: ^3.3.0
+  haishin_kit: ^0.13.0
+  cloud_firestore: ^5.2.1
+  live_file_publisher: ^0.1.0
+  googleapis: ^11.2.0
+  googleapis_auth: ^1.4.1
+  http: ^1.1.0
+  preload_page_view: ^0.2.0
+  flick_video_player: ^0.9.0
+  better_player: ^0.0.84
+  shelf: ^1.4.1
+  indexed: ^0.0.8
+  quiver: ^3.2.1
+  just_audio: ^0.9.40
+  video_player_extra: ^2.2.11+4
+  file_picker: ^8.0.7
+  gauge_indicator: ^0.4.3
+  super_tag_editor: ^0.3.0
+  sensors_plus: ^6.0.1
+  keyboard_detection: ^0.7.3
+  # ffmpeg_kit_flutter: ^6.0.3
+  # video_trimmer: ^3.0.1
 
 
 
@@ -107,7 +129,8 @@ flutter:
     - assets/images/onboarding_2_background.png
     - assets/images/onboarding_1_background.png
     - assets/videos/onboarding_2.mp4
-
+    - assets/images/video_preview_phone.svg
+    
     #Icons
     - assets/icons/creator/add_user.svg
     - assets/icons/creator/calendar_plus.svg

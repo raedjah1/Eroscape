@@ -1,13 +1,22 @@
+import 'dart:io';
+
+import 'package:camerawesome/camerawesome_plugin.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/services/api/vision_service.dart';
 import 'package:pov/models/comment.dart';
 import 'package:pov/models/poll.dart';
+import 'package:pov/services/firestore_service.dart';
+import 'package:pov/services/vision_upload_queue_service.dart';
 
 class VisionProvider with ChangeNotifier {
   final VisionService _visionService;
+  final FirestoreService _firestoreService = FirestoreService();
+  late final VisionUploadQueueService _uploadQueueService;
 
-  VisionProvider(this._visionService);
+  VisionProvider(this._visionService) {
+    _uploadQueueService = VisionUploadQueueService(_visionService);
+  }
 
   final Map<int, List<Vision>> _recommendedVisions = {};
   final Map<int, List<Vision>> _trendingVisions = {};
@@ -26,23 +35,35 @@ class VisionProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Map<String, dynamic>> uploadVision(String videoPath, String thumbnailPath, String title, String description, List<int> hashtags, [bool isHighlight = false]) async {
+  Future<Map<String, dynamic>> uploadVision(
+      String videoPath,
+      String thumbnailPath,
+      String title,
+      String description,
+      List<int> hashtags,
+      Function(double) onProgress,
+      [bool isHighlight = false]) async {
     _setLoading(true);
-    final result = await _visionService.uploadVision(videoPath, thumbnailPath, title, description, hashtags, isHighlight);
+    final result = await _visionService.uploadVision(
+        videoPath, thumbnailPath, title, description, hashtags, isHighlight, onProgress);
     _setLoading(false);
     return result;
   }
 
-  Future<Map<String, dynamic>> createLiveVision(String title, String description, List<String> interests, String thumbnailPath) async {
+  Future<Map<String, dynamic>> createLiveVision(String title,
+      String description, List<String> interests, String thumbnailPath) async {
     _setLoading(true);
-    final result = await _visionService.createLiveVision(title, description, interests, thumbnailPath);
+    final result = await _visionService.createLiveVision(
+        title, description, interests, thumbnailPath);
     _setLoading(false);
     return result;
   }
 
-  Future<Map<String, dynamic>> uploadThumbnail(String thumbnailPath, int visionPk) async {
+  Future<Map<String, dynamic>> uploadThumbnail(
+      String thumbnailPath, int visionPk) async {
     _setLoading(true);
-    final result = await _visionService.uploadThumbnail(thumbnailPath, visionPk);
+    final result =
+        await _visionService.uploadThumbnail(thumbnailPath, visionPk);
     _setLoading(false);
     return result;
   }
@@ -65,30 +86,37 @@ class VisionProvider with ChangeNotifier {
     _setLoading(true);
     final result = await _visionService.getRecommendedVisions(page: page);
     if (!result.containsKey('error')) {
-      _recommendedVisions[page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      _recommendedVisions[page] =
+          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
     }
     _setLoading(false);
     return _recommendedVisions[page] ?? [];
   }
 
-  Future<List<Vision>> getVisionsByCreator(int creatorId, {int page = 1}) async {
+  Future<List<Vision>> getVisionsByCreator(int creatorId,
+      {int page = 1}) async {
     _setLoading(true);
-    final result = await _visionService.getVisionsByCreator(creatorId, page: page);
+    final result =
+        await _visionService.getVisionsByCreator(creatorId, page: page);
     if (!result.containsKey('error')) {
       _creatorVisions[creatorId] ??= {};
-      _creatorVisions[creatorId]![page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      _creatorVisions[creatorId]![page] =
+          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
     }
     _setLoading(false);
     return _creatorVisions[creatorId]?[page] ?? [];
   }
 
-  Future<List<Vision>> getVisionsByInterest(List<String> interests, {int page = 1}) async {
+  Future<List<Vision>> getVisionsByInterest(List<String> interests,
+      {int page = 1}) async {
     String interestKey = interests.join(',');
     _setLoading(true);
-    final result = await _visionService.getVisionsByInterest(interests, page: page);
+    final result =
+        await _visionService.getVisionsByInterest(interests, page: page);
     if (!result.containsKey('error')) {
       _interestVisions[interestKey] ??= {};
-      _interestVisions[interestKey]![page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      _interestVisions[interestKey]![page] =
+          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
     }
     _setLoading(false);
     return _interestVisions[interestKey]?[page] ?? [];
@@ -109,7 +137,8 @@ class VisionProvider with ChangeNotifier {
     _setLoading(true);
     final result = await _visionService.getSubscriptionVisions(page: page);
     if (!result.containsKey('error')) {
-      _subscriptionVisions[page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      _subscriptionVisions[page] =
+          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
     }
     _setLoading(false);
     return _subscriptionVisions[page] ?? [];
@@ -119,7 +148,8 @@ class VisionProvider with ChangeNotifier {
     _setLoading(true);
     final result = await _visionService.getTrendingVisions(page: page);
     if (!result.containsKey('error')) {
-      _trendingVisions[page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      _trendingVisions[page] =
+          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
     }
     _setLoading(false);
     return _trendingVisions[page] ?? [];
@@ -129,12 +159,17 @@ class VisionProvider with ChangeNotifier {
     return await _visionService.addToWatchHistory(visionId);
   }
 
-  Future<List<Vision>> getVisionsByCreatorCategory(int creatorId, String category, {int page = 1}) async {
+  Future<List<Vision>> getVisionsByCreatorCategory(
+      int creatorId, String category,
+      {int page = 1}) async {
     _setLoading(true);
-    final result = await _visionService.getVisionsByCreatorCategory(creatorId, category, page: page);
+    final result = await _visionService
+        .getVisionsByCreatorCategory(creatorId, category, page: page);
     _setLoading(false);
     if (!result.containsKey('error')) {
-      return (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      return (result['results'] as List)
+          .map((v) => Vision.fromJson(v))
+          .toList();
     }
     return [];
   }
@@ -167,19 +202,24 @@ class VisionProvider with ChangeNotifier {
     final result = await _visionService.unlikeComment(commentPk);
     if (result) {
       _updateCommentInLists(commentPk, (comment) {
-        comment.likesCount = comment.likesCount > 0 ? comment.likesCount - 1 : 0;
+        comment.likesCount =
+            comment.likesCount > 0 ? comment.likesCount - 1 : 0;
         return comment;
       });
     }
     return result;
   }
 
-  Future<List<Vision>> searchVisions(String query, {String? interest, int page = 1}) async {
+  Future<List<Vision>> searchVisions(String query,
+      {String? interest, int page = 1}) async {
     _setLoading(true);
-    final result = await _visionService.searchVisions(query, interest: interest, page: page);
+    final result = await _visionService.searchVisions(query,
+        interest: interest, page: page);
     _setLoading(false);
     if (!result.containsKey('error')) {
-      return (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      return (result['results'] as List)
+          .map((v) => Vision.fromJson(v))
+          .toList();
     }
     return [];
   }
@@ -189,7 +229,8 @@ class VisionProvider with ChangeNotifier {
     final result = await _visionService.getVisionComments(visionId, page: page);
     if (!result.containsKey('error')) {
       _visionComments[visionId] ??= {};
-      _visionComments[visionId]![page] = (result['results'] as List).map((c) => Comment.fromJson(c)).toList();
+      _visionComments[visionId]![page] =
+          (result['results'] as List).map((c) => Comment.fromJson(c)).toList();
     }
     _setLoading(false);
     return _visionComments[visionId]?[page] ?? [];
@@ -197,15 +238,19 @@ class VisionProvider with ChangeNotifier {
 
   Future<List<Comment>> getCommentReplies(int commentId, {int page = 1}) async {
     _setLoading(true);
-    final result = await _visionService.getCommentReplies(commentId, page: page);
+    final result =
+        await _visionService.getCommentReplies(commentId, page: page);
     _setLoading(false);
     if (!result.containsKey('error')) {
-      return (result['results'] as List).map((c) => Comment.fromJson(c)).toList();
+      return (result['results'] as List)
+          .map((c) => Comment.fromJson(c))
+          .toList();
     }
     return [];
   }
 
-  Future<Poll?> createPoll(int visionId, String question, List<String> options) async {
+  Future<Poll?> createPoll(
+      int visionId, String question, List<String> options) async {
     _setLoading(true);
     final poll = await _visionService.createPoll(visionId, question, options);
     if (poll != null) {
@@ -234,7 +279,8 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  void _updateVisionInLists(int visionPk, Vision Function(Vision) updateFunction) {
+  void _updateVisionInLists(
+      int visionPk, Vision Function(Vision) updateFunction) {
     void updateInMap(Map<int, List<Vision>> map) {
       map.forEach((key, list) {
         final index = list.indexWhere((v) => v.pk == visionPk);
@@ -253,7 +299,8 @@ class VisionProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void _updateCommentInLists(int commentPk, Comment Function(Comment) updateFunction) {
+  void _updateCommentInLists(
+      int commentPk, Comment Function(Comment) updateFunction) {
     _visionComments.forEach((visionId, pageMap) {
       pageMap.forEach((page, comments) {
         final index = comments.indexWhere((c) => c.pk == commentPk);
@@ -266,13 +313,79 @@ class VisionProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Stream<Poll> getPollStream(int pollId) {
+    return _firestoreService.getPollStream(pollId);
+  }
+
   Future<void> refreshAllData() async {
     _setLoading(true);
+
     await Future.wait([
       getRecommendedVisions(page: 1),
       getTrendingVisions(page: 1),
       getSubscriptionVisions(page: 1),
     ]);
+
     _setLoading(false);
   }
+
+  Future<void> queueVisionUpload({
+    File? videoFile,
+    File? thumbnailFile,
+    required String title,
+    required String description,
+    required List<String> hashtags,
+    Map<String, dynamic>? googleDriveFileInfo,
+    bool isHighlight = false,
+  }) async {
+    final task = VisionUploadTask(
+      videoFile: videoFile,
+      thumbnailFile: thumbnailFile,
+      title: title,
+      description: description,
+      hashtags: hashtags,
+      googleDriveFileInfo: googleDriveFileInfo,
+      isHighlight: isHighlight, id: '',
+    );
+    await _uploadQueueService.addToQueue(task);
+    notifyListeners();
+  }
+
+  // Add this new method to queue a live vision creation (handles both local and Google Drive files)
+  // Future<void> queueLiveVisionCreation({
+  //   File? videoFile,
+  //   File? thumbnailFile,
+  //   required String title,
+  //   required String description,
+  //   required List<String> interests,
+  //   Map<String, dynamic>? googleDriveFileInfo,
+  // }) async {
+  //   final task = VisionUploadTask(
+  //     videoFile: videoFile,
+  //     thumbnailFile: thumbnailFile,
+  //     title: title,
+  //     description: description,
+  //     hashtags: [], // Live visions don't use hashtags in this context
+  //     isLive: true,
+  //     interests: interests,
+  //     googleDriveFileInfo: googleDriveFileInfo, id: '',
+  //   );
+  //   await _uploadQueueService.addToQueue(task);
+  //   notifyListeners();
+  // }
+
+  // // Add this method to get the upload progress stream
+  // Stream<VisionUploadTask> get uploadProgressStream => _uploadQueueService.progressStream;
+
+  // // Add this method to cancel an upload task
+  // Future<void> cancelUpload(VisionUploadTask task) async {
+  //   await _uploadQueueService.cancelUpload(task);
+  //   notifyListeners();
+  // }
+
+  // // Add this method to retry a failed upload
+  // Future<void> retryUpload(VisionUploadTask task) async {
+  //   await _uploadQueueService.retryUpload(task);
+  //   notifyListeners();
+  // }
 }

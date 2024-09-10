@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pov/models/creator.dart';
+import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
@@ -6,6 +8,8 @@ import 'package:pov/services/api/api_integration_service.dart';
 import '../../models/hashtag.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
+import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
+import 'package:pov/models/visions.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -18,6 +22,33 @@ class _HomeScreenState extends State<HomeScreen> {
   List<HashTag> _hashtags = [];
   Set<int> _selectedHashtags = {}; // To track selected hashtags
   APIIntegrationService? apiService;
+  Vision dummyVision = Vision(
+    pk: 999,
+    title: 'Dummy VR Vision',
+    thumbnail: 'https://images.pexels.com/photos/10125984/pexels-photo-10125984.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1',
+    description: 'This is a dummy VR vision for testing purposes.',
+    views: 0,
+    url: 'https://streams.bitmovin.com/cpoq8td100s5p8qimkog/manifest.m3u8',
+    creator: Creator(
+      pk: 1,
+      subscriptionPrice: 0,
+      totalLikes: 0,
+      totalViews: 0,
+      subscribers: 0,
+      profilePicUrl: 'https://images.pexels.com/photos/3183143/pexels-photo-3183143.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1',
+      coverPicUrl: 'https://images.pexels.com/photos/3183143/pexels-photo-3183143.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1',
+      username: 'testcreator',
+      bio: null,
+      isVerified: false,
+    ),
+    likes: 0,
+    interests: ['VR', 'Test'],
+    live: false,
+    aspectRatio: 'VR360',
+    createdAt: DateTime.now(),
+    stereoMapping: 'normal',
+    isLocked: false,
+  );
 
   @override
   void initState() {
@@ -37,7 +68,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final profileData = await apiService!.profileService.getUserProfile();
       if (profileData.containsKey('profile_picture_url')) {
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('profile_picture_url', profileData['profile_picture_url']);
+        await prefs.setString(
+            'profile_picture_url', profileData['profile_picture_url']);
 
         setState(() {
           _profileImageUrl = profileData['profile_picture_url'];
@@ -59,6 +91,17 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _hashtags = interests;
       });
+
+      // if (_hashtags.isEmpty) {
+      //   Navigator.of(context).pushReplacement(
+      //     MaterialPageRoute(
+      //       builder: (context) => HashtagScreen(
+      //         apiService: apiService!,
+      //       ),
+      //     ),
+      //   );
+      // }
+
       print('User interests fetched: ${_hashtags.map((e) => e.name).toList()}');
     } else {
       print('APIIntegrationService is not initialized.');
@@ -103,6 +146,21 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: BottomNavBar(
         currentIndex: _currentIndex,
         onTabSelected: _onTabSelected,
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => WatchVisionScreen(
+                singleVision: dummyVision,
+                enableRecommendations: false,
+              ),
+            ),
+          );
+        },
+        child: Icon(Icons.play_arrow),
+        tooltip: 'Test Watch Vision Screen',
       ),
     );
   }
@@ -203,4 +261,3 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 }
-

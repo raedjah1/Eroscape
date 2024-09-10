@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:pov/models/creator.dart';
-import 'package:pov/screens/creator/creator_pov_screen.dart';
-import 'package:pov/screens/creator/creator_story_tree_page.dart';
+import 'package:gauge_indicator/gauge_indicator.dart';
+import 'package:pov/screens/creator/pov_screen.dart';
+import 'package:pov/screens/creator/schedule_event_form.dart';
+import 'package:pov/screens/creator/upload_vision.dart';
 import 'package:pov/screens/creator_screens/analytics_screen.dart';
 import 'package:pov/screens/creator_screens/dashboard_screen.dart';
 import 'package:pov/screens/creator_screens/my_calendar_screen.dart';
@@ -9,7 +10,10 @@ import 'package:pov/widgets/bottomsheets/create_bottomsheet.dart';
 import 'package:pov/widgets/navigation/creator_bottom_navigation_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
-import 'package:pov/services/api/api_integration_service.dart'; // Ensure this import is added
+import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/services/vision_upload_queue_service.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/widgets/bottomsheets/uploadqueue_bottomsheet.dart';
 
 class CreatorMainScreen extends StatefulWidget {
   @override
@@ -19,19 +23,17 @@ class CreatorMainScreen extends StatefulWidget {
 class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   int _currentIndex = 0;
   String? _profileImageUrl;
-  APIIntegrationService? apiService; // Reference to APIIntegrationService
+  APIIntegrationService? apiService;
 
   @override
   void initState() {
     super.initState();
     _initializeServices();
-    _fetchUserProfile(); // Fetch the user profile on init
+    _fetchUserProfile();
   }
 
   void _initializeServices() {
-    // Initialize your APIIntegrationService here
-    apiService =
-        APIIntegrationService(); // Replace with correct initialization if needed
+    apiService = APIIntegrationService();
   }
 
   Future<void> _fetchUserProfile() async {
@@ -39,7 +41,6 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
     if (apiService != null) {
       final profileData = await apiService!.profileService.getUserProfile();
       if (profileData.containsKey('profile_picture_url')) {
-        // Save profile picture URL to SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
             'profile_picture_url', profileData['profile_picture_url']);
@@ -69,11 +70,9 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
       appBar: TopNavigationBar(
         title: 'Home',
         onSearchTap: () {
-          // Handle search action
           print('Search tapped');
         },
         onNotificationsTap: () {
-          // Handle notifications action
           print('Notifications tapped');
         },
         profileImageUrl: _profileImageUrl,
@@ -89,51 +88,87 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
             builder: (BuildContext context) {
               return CreateBottomSheet(
                 onCreateVision: () {
-                  // Handle create POV action
                   print('Creating POV');
-                  // Navigate to CreatorPOVScreen with a demo creator
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => CreatorPOVScreen(
-                        // creator: Creator(
-                        //   pk: 1,
-                        //   username: "Mothuso Malunga",
-                        //   profilePicUrl:
-                        //       "https://images.pexels.com/photos/247322/pexels-photo-247322.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-                        //   coverPicUrl:
-                        //       "https://images.pexels.com/photos/14824329/pexels-photo-14824329.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-                        //   bio:
-                        //       "A professional DESIGNER/DEVELOPER with over 3 years of experience.",
-                        //   subscribers: 1000000,
-                        //   subscriptionPrice: 9.99,
-                        //   isVerified: true,
-                        // ),
-                      ),
+                      builder: (context) => const CreatorPOVScreen(),
                     ),
                   );
                 },
                 onCreateInteractiveVision: () {
-                  // Handle create vision action
                   print('Creating Vision');
                   Navigator.pop(context);
 
                   Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => StoryTreePage(),
-                      ),
-                    );
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CreatorUploadVisionScreen(),
+                    ),
+                  );
                 },
                 onCreateEvent: () {
-                  // Handle create event action
                   print('Creating Event');
                   Navigator.pop(context);
-                  // Navigate to Event creation screen or show another bottom sheet
+                  
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ScheduleEventForm(),
+                    ),
+                  );
                 },
               );
             },
           );
+        },
+      ),
+      floatingActionButton: Consumer<VisionUploadQueueService>(
+        builder: (context, uploadService, child) {
+          if (!uploadService.uploadQueue.isNotEmpty) {
+            // final progress = uploadService.uploadQueue.first.progress;
+            final progress = 50;
+            return Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              child: AnimatedRadialGauge(
+                duration: const Duration(milliseconds: 500),
+                value: progress.toDouble(),
+                axis: GaugeAxis(
+                  min: 0,
+                  max: 100,
+                  degrees: 360,
+                  style: const GaugeAxisStyle(
+                    thickness: 8,
+                    background: Color(0xFFD9DEEB),
+                    segmentSpacing: 1,
+                  ),
+                  progressBar: const GaugeProgressBar.rounded(
+                    color: Colors.blue,
+                  ),
+                  pointer: null
+                ),
+                builder: (context, child, value) => FloatingActionButton(
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (context) => UploadQueueBottomSheet(),
+                    );
+                  },
+                  child: Icon(Icons.upload),
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                ),
+              ),
+            );
+          }
+          return SizedBox.shrink();
         },
       ),
     );
@@ -146,7 +181,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
         return DashboardScreen();
       case 1:
         print('Analytics tab selected');
-        return Center(child: Text('Analytics Content'));
+        return AnalyticsScreen();
       case 2:
         print('POVs tab selected');
         return Center(child: Text('POVs Content'));

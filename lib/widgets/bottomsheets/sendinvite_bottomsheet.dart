@@ -1,38 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 
 class SendInviteBottomSheet extends StatefulWidget {
-  final List<Creator> creators;
   final Function(Creator) onInvite;
 
   const SendInviteBottomSheet({
-    super.key,
-    required this.creators,
+    Key? key,
     required this.onInvite,
-  });
+  }) : super(key: key);
 
   @override
   _SendInviteBottomSheetState createState() => _SendInviteBottomSheetState();
 }
 
 class _SendInviteBottomSheetState extends State<SendInviteBottomSheet> {
-  late List<Creator> _filteredCreators;
   final TextEditingController _searchController = TextEditingController();
+  List<Creator> _searchResults = [];
+  bool _isSearching = false;
 
   @override
   void initState() {
     super.initState();
-    _filteredCreators = widget.creators;
-    _searchController.addListener(_filterCreators);
+    _searchController.addListener(_onSearchChanged);
   }
 
-  void _filterCreators() {
+  void _onSearchChanged() {
+    if (_searchController.text.isNotEmpty) {
+      _performSearch();
+    } else {
+      setState(() {
+        _searchResults = [];
+        _isSearching = false;
+      });
+    }
+  }
+
+  void _performSearch() {
     setState(() {
-      _filteredCreators = widget.creators
-          .where((creator) => creator.username!.toLowerCase().contains(_searchController.text.toLowerCase()))
-          .toList();
+      _isSearching = true;
+    });
+    
+    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    profileProvider.searchCreators(_searchController.text).then((results) {
+      setState(() {
+        _searchResults = results;
+        _isSearching = false;
+      });
     });
   }
 
@@ -54,14 +71,9 @@ class _SendInviteBottomSheetState extends State<SendInviteBottomSheet> {
           _buildSearchField(theme),
           const SizedBox(height: 16),
           Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              itemCount: _filteredCreators.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return _buildCreatorItem(_filteredCreators[index], theme);
-              },
-            ),
+            child: _isSearching
+                ? const Center(child: CircularProgressIndicator())
+                : _buildCreatorList(theme),
           ),
         ],
       ),
@@ -111,6 +123,17 @@ class _SendInviteBottomSheetState extends State<SendInviteBottomSheet> {
     );
   }
 
+  Widget _buildCreatorList(ThemeData theme) {
+    return ListView.separated(
+      shrinkWrap: true,
+      itemCount: _searchResults.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        return _buildCreatorItem(_searchResults[index], theme);
+      },
+    );
+  }
+
   Widget _buildCreatorItem(Creator creator, ThemeData theme) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -128,23 +151,23 @@ class _SendInviteBottomSheetState extends State<SendInviteBottomSheet> {
           SizedBox(
             width: 96,
             child: ElevatedButton(
-            onPressed: () => widget.onInvite(creator),
-            style: ElevatedButton.styleFrom(
-              elevation: 0,
-              backgroundColor: theme.colorScheme.primary,
-              foregroundColor: theme.colorScheme.onPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+              onPressed: () => widget.onInvite(creator),
+              style: ElevatedButton.styleFrom(
+                elevation: 0,
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(
+                'Invite',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontFamily: AppFonts.gilroyRegular,
+                  color: Colors.white,
+                ),
               ),
             ),
-            child: Text(
-              'Invite',
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontFamily: AppFonts.gilroyRegular,
-                color: Colors.white
-              ),
-            ),
-          ),
           )
         ],
       ),
@@ -153,6 +176,7 @@ class _SendInviteBottomSheetState extends State<SendInviteBottomSheet> {
 
   @override
   void dispose() {
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pov/screens/authentication_screens/register_screen.dart';
-import 'package:pov/screens/authentication_screens/HashTagScreen.dart';//testing
-import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';//testing
+import 'package:pov/screens/authentication_screens/HashTagScreen.dart'; //testing
+import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart'; //testing
 import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
@@ -37,12 +37,12 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       final String token = response['token'];
       final String username = response['username']; // Get the username
-      final apiService = Provider.of<APIIntegrationService>(
-          context, listen: false);
+      final apiService =
+          Provider.of<APIIntegrationService>(context, listen: false);
 
       // Save token and username to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('authToken', token);
+      await prefs.setString('auth_token', token);
       await prefs.setString('username', username); // Save the username
 
       // Update the API service with the new token
@@ -67,24 +67,36 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } else {
       final String token = response['token'];
-      final String username = response['username'];
-      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+      final apiService =
+          Provider.of<APIIntegrationService>(context, listen: false);
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('authToken', token);
-      await prefs.setString('username', username);
+      await prefs.setString('auth_token', token);
 
       apiService.token = token;
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => HomeScreen()),
-      );
+      if (response.containsKey('username') && !response['username'].contains('@')) {
+        final String username = response['username'];
+        await prefs.setString('username', username);
+        
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => HomeScreen()),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+        );
+      }
     }
   }
 
-  void _loginFacebook(String token) async {
-    final response = await _authService.signInFacebook(token);
+  void _loginFacebook(Map<String, dynamic> userData) async {
+    final response = await _authService.signInFacebook(userData);
+
+    print('Facebook:');
+    print(response);
 
     if (!mounted) return;
 
@@ -94,19 +106,28 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } else {
       final String token = response['token'];
-      final String username = response['username'];
-      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+      final apiService =
+          Provider.of<APIIntegrationService>(context, listen: false);
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('authToken', token);
-      await prefs.setString('username', username);
+      await prefs.setString('auth_token', token);
 
       apiService.token = token;
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => HomeScreen()),
-      );
+      if (response.containsKey('username') && !response['username'].contains('@')) {
+        final String username = response['username'];
+        await prefs.setString('username', username);
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => HomeScreen()),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+        );
+      }
     }
   }
 
@@ -115,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
     final Color surface = Theme.of(context).colorScheme.surface;
     return Scaffold(
-      backgroundColor:surface,
+      backgroundColor: surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -172,7 +193,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: TextField(
                     controller: _emailController,
                     decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 20),
                       border: InputBorder.none,
                       hintText: 'Enter your Email here',
                       hintStyle: TextStyle(
@@ -209,7 +231,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _passwordController,
                     obscureText: _obscureText,
                     decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 20),
                       border: InputBorder.none,
                       hintText: 'Enter Password here',
                       hintStyle: TextStyle(
@@ -225,7 +248,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           });
                         },
                         child: Icon(
-                          _obscureText ? Icons.visibility : Icons.visibility_off,
+                          _obscureText
+                              ? Icons.visibility
+                              : Icons.visibility_off,
                           color: Colors.white.withOpacity(0.7),
                         ),
                       ),
@@ -296,11 +321,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       ElevatedButton.icon(
                         onPressed: () async {
                           final GoogleSignIn googleSignIn = GoogleSignIn();
-                          
+
                           try {
-                            final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+                            final GoogleSignInAccount? googleUser =
+                                await googleSignIn.signIn();
                             if (googleUser != null) {
-                              final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+                              final GoogleSignInAuthentication googleAuth =
+                                  await googleUser.authentication;
                               final String? token = googleAuth.idToken;
                               if (token != null) {
                                 _loginGoogle(token);
@@ -319,7 +346,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 16),
                           minimumSize: const Size(160, 100), // Updated height
                         ),
                         icon: Image.asset(
@@ -339,11 +367,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(width: 20),
                       ElevatedButton.icon(
                         onPressed: () async {
-                          final LoginResult result = await FacebookAuth.instance.login();
+                          final LoginResult result = await FacebookAuth.instance
+                              .login(
+                                  permissions: ['email', 'public_profile'],
+                                  loginTracking: LoginTracking.enabled);
+
                           if (result.status == LoginStatus.success) {
-                            final AccessToken accessToken = result.accessToken!;
-                            final String token = accessToken.tokenString;
-                            _loginFacebook(token);
+                            final userData = await FacebookAuth.instance.getUserData();
+                            _loginFacebook(userData);
                           } else {
                             print('Facebook login failed: ${result.message}');
                           }
@@ -353,7 +384,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 16),
                           minimumSize: const Size(160, 100), // Updated height
                         ),
                         icon: Image.asset(
@@ -390,7 +422,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                          MaterialPageRoute(
+                              builder: (context) => const RegisterScreen()),
                         );
                         // Navigate to Sign Up screen
                       },
@@ -416,6 +449,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
 class SuccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -434,4 +468,3 @@ class SuccessScreen extends StatelessWidget {
     );
   }
 }
-

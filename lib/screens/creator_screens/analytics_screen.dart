@@ -1,9 +1,9 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:pov/models/visions.dart';
-import 'package:pov/widgets/analytics/analytics_chart_card.dart.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:pov/themes/app_fonts.dart';
+import 'package:pov/widgets/analytics/analytics_chart_card.dart.dart';
 import 'package:pov/widgets/analytics/dashboard_analytics_card.dart';
-import 'package:pov/widgets/visions/VisionCard.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   @override
@@ -13,6 +13,7 @@ class AnalyticsScreen extends StatefulWidget {
 class _AnalyticsScreenState extends State<AnalyticsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  int _currentPage = 0;
 
   @override
   void initState() {
@@ -21,54 +22,39 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   }
 
   @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildOverviewTab(),
-                  _buildAudienceTab(),
-                ],
-              ),
-            ),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: const Text(
+          'Analytics',
+          style:
+              TextStyle(color: Colors.white, fontFamily: AppFonts.gilroyBold),
+        ),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: [
+            const Tab(text: 'Overview'),
+            const Tab(text: 'Audience'),
           ],
+          indicatorColor: const Color(0xFF9CCC65),
+          labelColor: const Color(0xFF9CCC65),
+          unselectedLabelColor: Colors.white,
         ),
       ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      body: TabBarView(
+        controller: _tabController,
         children: [
-          Text(
-            'Analytics',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontFamily: AppFonts.gilroyBold,
-            ),
-          ),
-          const SizedBox(height: 16),
-          TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(text: 'Overview'),
-              Tab(text: 'Audience'),
-            ],
-            indicatorColor: const Color(0xFF9CCC65),
-            labelColor: const Color(0xFF9CCC65),
-            unselectedLabelColor: Colors.grey,
-          ),
+          _buildOverviewTab(),
+          _buildAudienceTab(),
         ],
       ),
     );
@@ -76,116 +62,70 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
 
   Widget _buildOverviewTab() {
     return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16.0),
+            child: Text(
               'Summary',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontFamily: AppFonts.gilroyBold,
-              ),
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontFamily: AppFonts.gilroyBold),
             ),
-            const SizedBox(height: 16),
-            AnalyticsChartCard(
-              title: 'Views',
-              timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
-              onTimeRangeChanged: (String newRange) {
-                // Handle time range change
+          ),
+          Container(
+            height: 356,
+            child: PageView.builder(
+              itemCount: 7,
+              onPageChanged: (int page) {
+                setState(() {
+                  _currentPage = page;
+                });
               },
-              spots: [
-                // Add your data points here
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                        color: const Color(0xFF9CCC65),
-                        shape: BoxShape.circle)),
-                const SizedBox(width: 8),
-                Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                        color: Colors.grey, shape: BoxShape.circle)),
-                const SizedBox(width: 8),
-                Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                        color: Colors.grey, shape: BoxShape.circle)),
-                const SizedBox(width: 8),
-                Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                        color: Colors.grey, shape: BoxShape.circle)),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Top POVs',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontFamily: AppFonts.gilroyBold,
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: AnalyticsChartCard(
+                    title: 'Total Subscriptions',
+                    spots: _generateRandomSpots(),
+                    timeRanges: ['Last 30 days', 'Last 7 days', 'Today'],
+                    onTimeRangeChanged: (String newRange) {
+                      // Handle time range change
+                    },
                   ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    // Handle See more button tap
-                  },
-                  child: Text(
-                    'See more',
-                    style: TextStyle(
-                        color: const Color(0xFF9CCC65),
-                        fontFamily: AppFonts.gilroyMedium),
-                  ),
-                ),
-              ],
+                );
+              },
             ),
-            const SizedBox(height: 16),
-            // VisionCard(
-            //   vision: Vision(
-            //     title: 'The Search for SpongeBob',
-            //     views: 798000,
-            //     timeAgo: 'Last week',
-            //     thumbnail: 'assets/images/spongebob_search.jpg',
-            //     moneyEarned: 95.00,
-            //     likes: 125,
-            //     comments: 879,
-            //   ),
-            //   onPressed: () {
-            //     // Handle vision card tap
-            //   },
-            // ),
-            // const SizedBox(height: 16),
-            // VisionCard(
-            //   vision: Vision(
-            //     title: 'The Search for SpongeBob',
-            //     views: 798000,
-            //     timeAgo: 'Last week',
-            //     thumbnail: 'assets/images/spongebob_search.jpg',
-            //     moneyEarned: 95.00,
-            //     likes: 125,
-            //     comments: 879,
-            //   ),
-            //   onPressed: () {
-            //     // Handle vision card tap
-            //   },
-            // ),
-          ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            child: _buildPageIndicator(),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: _buildTopPOVs(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPageIndicator() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(
+        7,
+        (index) => Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color:
+                _currentPage == index ? const Color(0xFF9CCC65) : Colors.grey,
+          ),
         ),
       ),
     );
@@ -198,98 +138,129 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Summary',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontFamily: AppFonts.gilroyBold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            AnalyticsChartCard(
-              title: 'Total Subscriptions',
-              timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
-              onTimeRangeChanged: (String newRange) {
-                // Handle time range change
-              },
-              spots: [
-                // Add your data points here
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                  6,
-                  (index) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                                color: index == 0
-                                    ? const Color(0xFF9CCC65)
-                                    : Colors.grey,
-                                shape: BoxShape.circle)),
-                      )),
-            ),
-            const SizedBox(height: 24),
-            Text(
+            const Text(
               'Insights',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontFamily: AppFonts.gilroyBold,
-              ),
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontFamily: AppFonts.gilroyBold),
             ),
             const SizedBox(height: 16),
-            DashboardAnalyticsCard(
-              items: [
-                DashboardAnalyticsItem(label: '7 - 13 years old', value: '10%'),
-                DashboardAnalyticsItem(
-                    label: '13 - 18 years old', value: '56%'),
-                DashboardAnalyticsItem(
-                    label: '25 - 35 years old', value: '70%'),
-              ],
-              timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
-              onTimeRangeChanged: (String newRange) {
-                // Handle time range change
-              },
-            ),
+            _buildInsightCard('Age', [
+              ['7 - 13 years old', '10%'],
+              ['13 - 18 years old', '54.4%'],
+              ['25 - 35 years old', '35%'],
+            ]),
             const SizedBox(height: 16),
-            DashboardAnalyticsCard(
-              items: [
-                DashboardAnalyticsItem(label: 'Male', value: '10%'),
-                DashboardAnalyticsItem(label: 'Female', value: '56%'),
-                DashboardAnalyticsItem(label: 'Other', value: '70%'),
-              ],
-              timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
-              onTimeRangeChanged: (String newRange) {
-                // Handle time range change
-              },
-            ),
+            _buildInsightCard('Gender', [
+              ['Male', '40%'],
+              ['Female', '54.4%'],
+              ['Other', '5.6%'],
+            ]),
             const SizedBox(height: 16),
-            DashboardAnalyticsCard(
-              items: [
-                DashboardAnalyticsItem(label: 'United States', value: '10%'),
-                DashboardAnalyticsItem(label: 'United Kingdom', value: '56%'),
-                DashboardAnalyticsItem(label: 'Brazil', value: '70%'),
-              ],
-              timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
-              onTimeRangeChanged: (String newRange) {
-                // Handle time range change
-              },
-            ),
+            _buildInsightCard('Geographics', [
+              ['United States', '30%'],
+              ['United Kingdom', '54.4%'],
+              ['Brazil', '15.6%'],
+            ]),
           ],
         ),
       ),
     );
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+  Widget _buildTopPOVs() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Top POVs',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontFamily: AppFonts.gilroyBold),
+            ),
+            TextButton(
+              onPressed: () {
+                // Handle See more
+              },
+              child: const Text(
+                'See more',
+                style: TextStyle(
+                    color: Color(0xFF9CCC65),
+                    fontFamily: AppFonts.gilroyMedium),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _buildPOVItem('The Search for SpongeBob', '8.5K views'),
+        _buildPOVItem('The Search for SpongeBob', '7.2K views'),
+      ],
+    );
+  }
+
+  Widget _buildPOVItem(String title, String views) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        children: [
+          Container(
+            width: 100,
+            height: 60,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              image: const DecorationImage(
+                image: AssetImage('assets/images/spongebob_thumbnail.jpg'),
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                      color: Colors.white, fontFamily: AppFonts.gilroyMedium),
+                ),
+                Text(
+                  views,
+                  style: const TextStyle(
+                      color: Colors.grey, fontFamily: AppFonts.gilroyRegular),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInsightCard(String title, List<List<String>> data) {
+    return DashboardAnalyticsCard(
+      items: data
+          .map((item) => DashboardAnalyticsItem(
+                label: item[0],
+                value: item[1],
+              ))
+          .toList(),
+      timeRanges: ['Last 7 days', 'Last 30 days', 'Last 90 days'],
+      onTimeRangeChanged: (String newRange) {
+        // TODO: Implement time range change functionality
+      },
+    );
+  }
+
+  List<FlSpot> _generateRandomSpots() {
+    final random = Random();
+    return List.generate(30, (index) {
+      return FlSpot(index.toDouble(), 30000 + random.nextInt(30000).toDouble());
+    });
   }
 }

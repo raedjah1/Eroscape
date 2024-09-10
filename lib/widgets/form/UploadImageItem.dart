@@ -1,21 +1,17 @@
-// Label for the image upload section
-// Option to select an image from the gallery or capture a new one using the camera
-// Preview of the uploaded image
-// Ability to remove the selected image
-// Error
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
 class UploadImageItem extends StatefulWidget {
   final String label;
-  final Function(File?) onImageSelected;
+  final Function(File?, String?) onImageSelected;
+  final String? defaultThumbnailUrl;
 
   const UploadImageItem({
     Key? key,
     required this.label,
     required this.onImageSelected,
+    this.defaultThumbnailUrl,
   }) : super(key: key);
 
   @override
@@ -24,6 +20,7 @@ class UploadImageItem extends StatefulWidget {
 
 class _UploadImageItemState extends State<UploadImageItem> {
   File? _selectedImage;
+  String? _selectedThumbnailUrl;
 
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -33,10 +30,12 @@ class _UploadImageItemState extends State<UploadImageItem> {
       setState(() {
         if (pickedFile != null) {
           _selectedImage = File(pickedFile.path);
-          widget.onImageSelected(_selectedImage);
+          _selectedThumbnailUrl = null;
+          widget.onImageSelected(_selectedImage, null);
         } else {
           _selectedImage = null;
-          widget.onImageSelected(null);
+          _selectedThumbnailUrl = null;
+          widget.onImageSelected(null, null);
         }
       });
     } catch (e) {
@@ -47,7 +46,16 @@ class _UploadImageItemState extends State<UploadImageItem> {
   void _removeImage() {
     setState(() {
       _selectedImage = null;
-      widget.onImageSelected(null);
+      _selectedThumbnailUrl = null;
+      widget.onImageSelected(null, null);
+    });
+  }
+
+  void _useDefaultThumbnail() {
+    setState(() {
+      _selectedImage = null;
+      _selectedThumbnailUrl = widget.defaultThumbnailUrl;
+      widget.onImageSelected(null, _selectedThumbnailUrl);
     });
   }
 
@@ -82,6 +90,31 @@ class _UploadImageItemState extends State<UploadImageItem> {
                     borderRadius: BorderRadius.circular(6),
                     child: Image.file(
                       _selectedImage!,
+                      fit: BoxFit.cover,
+                      width: MediaQuery.of(context).size.width - 32,
+                    ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: GestureDetector(
+                      onTap: _removeImage,
+                      child: const Icon(
+                        Icons.remove_circle,
+                        color: Colors.red,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+                  : _selectedThumbnailUrl != null
+                  ? Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.network(
+                      _selectedThumbnailUrl!,
                       fit: BoxFit.cover,
                       width: MediaQuery.of(context).size.width - 32,
                     ),
@@ -137,6 +170,15 @@ class _UploadImageItemState extends State<UploadImageItem> {
                 _pickImage(ImageSource.camera);
               },
             ),
+            if (widget.defaultThumbnailUrl != null)
+              ListTile(
+                leading: const Icon(Icons.link),
+                title: const Text('Use Default Thumbnail'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _useDefaultThumbnail();
+                },
+              ),
           ],
         ),
       ),

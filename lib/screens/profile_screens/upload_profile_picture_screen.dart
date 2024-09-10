@@ -1,33 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 class UploadProfilePictureScreen extends StatefulWidget {
   @override
-  _UploadProfilePictureScreenState createState() => _UploadProfilePictureScreenState();
+  _UploadProfilePictureScreenState createState() =>
+      _UploadProfilePictureScreenState();
 }
 
-class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen> {
+class _UploadProfilePictureScreenState
+    extends State<UploadProfilePictureScreen> {
   bool _isUploading = false;
-  bool _showTooltip = true;
   String? _selectedImagePath;
+  String? _currentProfilePic;
+  APIIntegrationService? apiService;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 4), () {
-      setState(() {
-        _showTooltip = false;
-      });
-    });
+    _initializeServices();
+    _fetchUserProfile();
   }
 
-  Future<void> _pickAndUploadImage() async {
+  void _initializeServices() {
+    apiService = APIIntegrationService();
+  }
+
+  Future<void> _fetchUserProfile() async {
+    print('Fetching user profile...');
+    if (apiService != null) {
+      final profileData = await apiService!.profileService.getUserProfile();
+      if (profileData.containsKey('profile_picture_url')) {
+        apiService?.profilePicUrl = profileData['profile_picture_url'];
+
+        setState(() {
+          _currentProfilePic = profileData['profile_picture_url'];
+        });
+      } else {
+        print('Failed to fetch profile picture URL.');
+      }
+    } else {
+      print('APIIntegrationService is not initialized.');
+    }
+  }
+
+  Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
-    final XFile? pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    final XFile? pickedFile =
+        await picker.pickImage(source: ImageSource.gallery);
 
     if (pickedFile != null) {
       final CroppedFile? croppedFile = await ImageCropper().cropImage(
@@ -49,38 +75,164 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
 
       if (croppedFile != null) {
         setState(() {
-          _isUploading = true;
           _selectedImagePath = croppedFile.path;
         });
-
-        try {
-          final apiService = Provider.of<APIIntegrationService>(context, listen: false);
-          await apiService.profileService.updateProfilePicture(croppedFile.path);
-
-          // Show success message
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Profile picture uploaded successfully!')),
-          );
-
-          // Optionally, navigate to another screen
-          // Navigator.pushReplacement(
-          //   context,
-          //   MaterialPageRoute(builder: (context) => NextScreen()),
-          // );
-
-        } catch (error) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error uploading profile picture: $error')),
-          );
-        } finally {
-          setState(() {
-            _isUploading = false;
-          });
-        }
       }
     }
   }
 
+  Future<void> _uploadUserDetails(String username) async {
+    if (_selectedImagePath != null || _currentProfilePic != null) {
+      setState(() {
+        _isUploading = true;
+      });
+
+      try {
+        final apiService =
+            Provider.of<APIIntegrationService>(context, listen: false);
+
+        await apiService.profileService
+            .updateProfilePicAndUsername(_selectedImagePath, username);
+
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Profile picture uploaded successfully!')),
+        );
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => HomeScreen()),
+        );
+      } catch (error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error uploading profile picture: $error')),
+        );
+      } finally {
+        setState(() {
+          _isUploading = false;
+        });
+      }
+    }
+  }
+
+  final TextEditingController _usernameController = TextEditingController();
+  bool _isUsernameAvailable = false;
+  bool _isCheckingUsername = false;
+
+  Widget _buildUsernameField() {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.onSurface.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: TextFormField(
+            controller: _usernameController,
+            onChanged: _checkUsernameAvailability,
+            decoration: InputDecoration(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              border: InputBorder.none,
+              hintText: 'Pick a Username',
+              hintStyle: TextStyle(
+                fontFamily: 'GilroyMedium',
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: theme.colorScheme.onSurface.withOpacity(0.45),
+              ),
+              suffixIcon: _usernameController.text.isNotEmpty &&
+                      _getUsernameErrorMessage().isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _buildSuffixIcon(),
+                    )
+                  : null,
+            ),
+            style: TextStyle(color: theme.colorScheme.onSurface),
+          ),
+        ),
+        if (_usernameController.text.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 16),
+            child: Text(
+              _getUsernameErrorMessage(),
+              style: const TextStyle(
+                color: Colors.red,
+                fontSize: 12,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSuffixIcon() {
+    if (_isCheckingUsername) {
+      return const SizedBox(
+        height: 8.0,
+        width: 8.0,
+        child: Center(
+            child: CircularProgressIndicator(
+          strokeWidth: 2.0,
+        )),
+      );
+    } else if (_isUsernameAvailable) {
+      return const Icon(Icons.check_circle, color: Colors.green, size: 28);
+    } else {
+      return const Icon(Icons.cancel, color: Colors.red, size: 28);
+    }
+  }
+
+  String _getUsernameErrorMessage() {
+    if (_usernameController.text.length < 4 ||
+        _usernameController.text.length > 25) {
+      return 'Username should be between 4 - 25 characters';
+    } else if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(_usernameController.text)) {
+      return 'Username can only consist of letters, numbers and underscore';
+    } else if (!_isUsernameAvailable) {
+      return 'Username is taken';
+    }
+    return '';
+  }
+
+  Future<void> _checkUsernameAvailability(String username) async {
+    if (username.isEmpty) {
+      setState(() {
+        _isUsernameAvailable = false;
+        _isCheckingUsername = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isCheckingUsername = true;
+    });
+
+    try {
+      final apiService =
+          Provider.of<APIIntegrationService>(context, listen: false);
+      final isAvailable =
+          await apiService.profileService.checkUsernameAvailability(username);
+
+      setState(() {
+        _isUsernameAvailable = isAvailable;
+        _isCheckingUsername = false;
+      });
+    } catch (error) {
+      setState(() {
+        _isUsernameAvailable = false;
+        _isCheckingUsername = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error checking username availability: $error')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,127 +241,157 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "Choose a Profile Picture",
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.normal,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 30),
-            Stack(
-              alignment: Alignment.center,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 24.0, vertical: 48.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 200,
-                  height: 200,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [
-                        theme.colorScheme.primary.withOpacity(0.3),
-                        theme.colorScheme.secondary.withOpacity(0.3),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                Text(
+                  "Set Up Your Profile",
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.normal,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 30),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 200,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            theme.colorScheme.primary.withOpacity(0.3),
+                            theme.colorScheme.secondary.withOpacity(0.3),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 20,
+                            spreadRadius: 5,
+                          ),
+                        ],
+                      ),
+                      child: CircleAvatar(
+                        radius: 80,
+                        backgroundColor: Colors.grey[200],
+                        backgroundImage: _selectedImagePath != null
+                            ? FileImage(File(_selectedImagePath!))
+                            : (_currentProfilePic != null
+                                    ? NetworkImage(_currentProfilePic!)
+                                    : const AssetImage(
+                                        'assets/images/Creator.png'))
+                                as ImageProvider,
+                      ),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 20,
-                        spreadRadius: 5,
+                    Positioned(
+                      bottom: 10,
+                      right: 10,
+                      child: GestureDetector(
+                        onTap: _isUploading ? null : _pickImage,
+                        child: CircleAvatar(
+                          radius: 28,
+                          backgroundColor: theme.colorScheme.primary,
+                          child: const Icon(
+                            Icons.camera_alt,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  "Choose Your Profile Pic",
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 40),
+                if (_isUploading)
+                  Column(
+                    children: [
+                      CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                            theme.colorScheme.primary),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Uploading...',
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: theme.colorScheme.onSurface),
                       ),
                     ],
                   ),
-                  child: CircleAvatar(
-                    radius: 80,
-                    backgroundColor: Colors.grey[200],
-                    backgroundImage: _selectedImagePath != null
-                        ? FileImage(File(_selectedImagePath!))
-                        : (apiService.profilePicUrl.isNotEmpty
-                        ? NetworkImage(apiService.profilePicUrl)
-                        : const AssetImage('assets/images/Creator.png')) as ImageProvider,
-                  ),
-                ),
-                Positioned(
-                  bottom: 10,
-                  right: 10,
-                  child: GestureDetector(
-                    onTap: _isUploading ? null : _pickAndUploadImage,
-                    child: CircleAvatar(
-                      radius: 28,
-                      backgroundColor: theme.colorScheme.primary,
-                      child: const Icon(
-                        Icons.camera_alt,
-                        color: Colors.white,
-                        size: 24,
+                const SizedBox(height: 40),
+                _buildUsernameField(),
+                const SizedBox(height: 8),
+                if (_getUsernameErrorMessage() == '' &&
+                    ((_selectedImagePath != null && _selectedImagePath != '') ||
+                        _currentProfilePic != null) &&
+                    _isUsernameAvailable &&
+                    !_isCheckingUsername)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 64,
+                    child: ElevatedButton(
+                      onPressed: (_isUploading &&
+                              _isUsernameAvailable &&
+                              !_isCheckingUsername)
+                          ? null
+                          : () {
+                              _uploadUserDetails(_usernameController.text);
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shadowColor: Colors.black.withOpacity(0.25),
+                        elevation: 4,
                       ),
+                      child: _isUploading
+                          ? const SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white),
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : const Text(
+                              'Let\'s Go!',
+                              style: TextStyle(
+                                fontFamily: 'GilroyBold',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                   ),
-                ),
               ],
             ),
-            const SizedBox(height: 20),
-            if (_showTooltip)
-              Text(
-                "Tap to upload",
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            const SizedBox(height: 40),
-            if (_isUploading)
-              Column(
-                children: [
-                  CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Uploading...',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 40),
-            SizedBox(
-              width: double.infinity,
-              height: 62,
-              child: ElevatedButton(
-                onPressed: _isUploading ? null : () {
-                  // Optionally confirm the upload
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.colorScheme.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shadowColor: Colors.black.withOpacity(0.25),
-                  elevation: 4,
-                ),
-                child: const Text(
-                  'Confirm Upload',
-                  style: TextStyle(
-                    fontFamily: 'GilroyBold',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
-

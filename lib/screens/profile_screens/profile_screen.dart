@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:pov/screens/creator/creator_main_screen.dart';
+import 'package:pov/screens/creator/main_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart'; // Import the screen for uploading profile pictures
 

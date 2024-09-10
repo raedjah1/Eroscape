@@ -43,11 +43,20 @@ class ProfileProvider with ChangeNotifier {
     _setLoading(false);
   }
 
-  Future<void> loadSpectator() async {
-    final result = await _profileService.getSpectator();
-    if (result.containsKey('data')) {
-      _spectator = result['data'];
-      notifyListeners();
+  Future<bool> loadSpectator() async {
+    try {
+      final result = await _profileService.getSpectator();
+      if (result.containsKey('data')) {
+        _spectator = Spectator.fromJson(result['data']);
+        notifyListeners();
+        return true;
+      } else {
+        print('Error loading spectator: ${result['message']}');
+        return false;
+      }
+    } catch (e) {
+      print('Exception while loading spectator: $e');
+      return false;
     }
   }
 
@@ -56,9 +65,15 @@ class ProfileProvider with ChangeNotifier {
     await loadSpectator();
   }
 
-  Future<void> loadInterests() async {
-    _interests = await _profileService.getInterests();
-    notifyListeners();
+  Future<bool> loadInterests() async {
+    try {
+      _interests = await _profileService.getInterests();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      print('Error loading interests: $e');
+      return false;
+    }
   }
 
   Future<bool> addRemoveInterest(Map<String, dynamic> interestsPayload) async {
@@ -69,7 +84,6 @@ class ProfileProvider with ChangeNotifier {
     return result;
   }
 
-
   Future<List<HashTag>> searchInterests(String query) async {
     return await _profileService.searchInterests(query);
   }
@@ -79,7 +93,8 @@ class ProfileProvider with ChangeNotifier {
   }
 
   Future<bool> createCreatorAccount(double subscriptionPrice) async {
-    final result = await _profileService.createCreatorAccount(subscriptionPrice);
+    final result =
+        await _profileService.createCreatorAccount(subscriptionPrice);
     if (result != null) {
       _creator = result;
       notifyListeners();
@@ -88,11 +103,20 @@ class ProfileProvider with ChangeNotifier {
     return false;
   }
 
-  Future<void> loadCreatorAccount() async {
-    final result = await _profileService.getCreatorAccount();
-    if (!result.containsKey('error') && result['data']) {
-      _creator = Creator.fromJson(result['data']);
-      notifyListeners();
+  Future<bool> loadCreatorAccount() async {
+    try {
+      final result = await _profileService.getCreatorAccount();
+      if (!result.containsKey('error')) {
+        _creator = Creator.fromJson(result['data']);
+        notifyListeners();
+        return true;
+      } else {
+        print('Error loading creator account: ${result['message']}');
+        return false;
+      }
+    } catch (e) {
+      print('Error loading creator account: $e');
+      return false;
     }
   }
 
@@ -100,8 +124,10 @@ class ProfileProvider with ChangeNotifier {
     return await _profileService.getPopularCreators();
   }
 
-  Future<bool> updateUserDetails(String username, String firstName, String lastName) async {
-    final result = await _profileService.updateUserDetails(username, firstName, lastName);
+  Future<bool> updateUserDetails(
+      String username, String firstName, String lastName) async {
+    final result =
+        await _profileService.updateUserDetails(username, firstName, lastName);
     if (!result.containsKey('error')) {
       await loadSpectator();
       return true;
@@ -117,13 +143,50 @@ class ProfileProvider with ChangeNotifier {
     return await _profileService.searchCreators(query, interest: interest);
   }
 
-  Future<void> loadBadges() async {
-    _badges = await _profileService.getUserBadges();
-    notifyListeners();
+  Future<bool> loadBadges() async {
+    try {
+      _badges = await _profileService.getUserBadges();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      print('Error loading badges: $e');
+      return false;
+    }
   }
 
   Future<List<UserBadge>> getAllBadges() async {
     return await _profileService.getAllBadges();
+  }
+
+  Future<bool> sendInvite(Creator creator, int visionId) async {
+    try {
+      final result = await _profileService.sendInvite(creator, visionId);
+      if (!result.containsKey('error')) {
+        notifyListeners();
+        return true;
+      } else {
+        print('Error sending invite: ${result['message']}');
+        return false;
+      }
+    } catch (e) {
+      print('Error sending invite: $e');
+      return false;
+    }
+  }
+  Future<bool> cancelInvite(Creator creator) async {
+    try {
+      final result = await _profileService.cancelInvite(creator);
+      if (!result.containsKey('error')) {
+        notifyListeners();
+        return true;
+      } else {
+        print('Error canceling invite: ${result['message']}');
+        return false;
+      }
+    } catch (e) {
+      print('Error canceling invite: $e');
+      return false;
+    }
   }
 
   // Method to manually trigger a refresh of all data

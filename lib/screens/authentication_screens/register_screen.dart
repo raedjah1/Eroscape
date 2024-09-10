@@ -1,9 +1,10 @@
-import 'dart:developer';
 import 'package:flutter/material.dart';
-import 'package:pov/screens/spectator_screens/home_screen.dart';
+import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
 import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'login_screen.dart'; // Import LoginScreen
 import 'package:email_validator/email_validator.dart'; // Add email validator package
 
@@ -20,33 +21,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   final AuthService _authService = AuthService(APIIntegrationService());
+  bool _isLoading = false;
 
   final _formKey = GlobalKey<FormState>();
 
   void _register() async {
     if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isLoading = true;
+      });
+
       final response = await _authService.register(
-        _usernameController.text,
-        _firstNameController.text,
-        _lastNameController.text,
-        _emailController.text,
-        _passwordController.text,
-        _confirmPasswordController.text,
-      );
+          _firstNameController.text,
+          _lastNameController.text,
+          _emailController.text,
+          _passwordController.text,
+          _confirmPasswordController.text);
+
+      setState(() {
+        _isLoading = false;
+      });
 
       if (response.containsKey('error')) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(response['message'])),
         );
       } else {
-        // Navigate to a success screen or login screen
+        final String token = response['token'];
+        final apiService =
+            Provider.of<APIIntegrationService>(context, listen: false);
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', token);
+
+        apiService.token = token;
+
+        // Navigate to a profile setup
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => HomeScreen()),
+          MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
         );
       }
     }
@@ -95,23 +112,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 30),
-                  _buildTextField('First Name', _firstNameController, surface, Colors.white),
+                  _buildTextField('First Name', _firstNameController, surface,
+                      Colors.white),
                   const SizedBox(height: 20),
-                  _buildTextField('Last Name', _lastNameController, surface, Colors.white),
+                  _buildTextField(
+                      'Last Name', _lastNameController, surface, Colors.white),
                   const SizedBox(height: 20),
-                  _buildTextField('Email Address', _emailController, surface, Colors.white, isEmail: true),
+                  _buildTextField(
+                      'Email Address', _emailController, surface, Colors.white,
+                      isEmail: true),
                   const SizedBox(height: 20),
-                  _buildTextField('Username', _usernameController, surface, Colors.white),
+                  _buildTextField(
+                      'Password', _passwordController, surface, Colors.white,
+                      isPassword: true),
                   const SizedBox(height: 20),
-                  _buildTextField('Password', _passwordController, surface, Colors.white, isPassword: true),
-                  const SizedBox(height: 20),
-                  _buildTextField('Confirm Password', _confirmPasswordController, surface, Colors.white, isPassword: true),
+                  _buildTextField('Confirm Password',
+                      _confirmPasswordController, surface, Colors.white,
+                      isPassword: true),
                   const SizedBox(height: 30),
                   SizedBox(
                     width: double.infinity,
                     height: 62,
                     child: ElevatedButton(
-                      onPressed: _register,
+                      onPressed: _isLoading ? null : _register,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryColorLight,
                         shape: RoundedRectangleBorder(
@@ -121,89 +144,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         shadowColor: Colors.black.withOpacity(0.25),
                         elevation: 4,
                       ),
-                      child: const Text(
-                        'Create your Account',
-                        style: TextStyle(
-                          fontFamily: 'GilroyBold',
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'or continue with',
-                    style: TextStyle(
-                      fontFamily: 'GilroySemiBold',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // Add social login buttons here
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            // Add Google login functionality here
-                          },
-                          style: ElevatedButton.styleFrom(
-                            foregroundColor: Colors.black,
-                            backgroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white),
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : const Text(
+                              'Create your Account',
+                              style: TextStyle(
+                                fontFamily: 'GilroyBold',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                            minimumSize: const Size(160, 100), // Adjusted height
-                          ),
-                          icon: Image.asset(
-                            'assets/images/google_icon.png',
-                            height: 24,
-                          ),
-                          label: const Text(
-                            'Google',
-                            style: TextStyle(
-                              fontFamily: 'GilroyMedium',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 20),
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            // Add Facebook login functionality here
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                            minimumSize: const Size(160, 100), // Adjusted height
-                          ),
-                          icon: Image.asset(
-                            'assets/images/facebook_icon.jpg',
-                            height: 24,
-                          ),
-                          label: const Text(
-                            'Facebook',
-                            style: TextStyle(
-                              fontFamily: 'GilroyMedium',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -259,7 +220,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => LoginScreen()),
+                            MaterialPageRoute(
+                                builder: (context) => LoginScreen()),
                           );
                         },
                         child: const Text(
@@ -285,7 +247,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, Color surface, Color onSurface, {bool isPassword = false, bool isEmail = false}) {
+  Widget _buildTextField(String label, TextEditingController controller,
+      Color surface, Color onSurface,
+      {bool isPassword = false, bool isEmail = false}) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -305,7 +269,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           return null;
         },
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           border: InputBorder.none,
           hintText: label,
           hintStyle: TextStyle(
@@ -320,26 +285,3 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-
-class SuccessScreen extends StatelessWidget {
-  const SuccessScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Text(
-          'Registration Successful!',
-          style: TextStyle(
-            fontFamily: 'GilroyBold',
-            fontSize: 25,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-

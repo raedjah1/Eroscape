@@ -13,6 +13,7 @@ class ProfileService {
   final APIIntegrationService apiService;
   ProfileService(this.apiService);
   final String baseUrl = apiBaseUrl;
+
   Future<void> updateProfilePicture(String picturePath) async {
     try {
       print('Token: ${apiService.token}');
@@ -43,10 +44,81 @@ class ProfileService {
     }
   }
 
+  Future<void> updateProfilePicAndUsername(
+      String? picturePath, String username) async {
+    try {
+      print('Token: ${apiService.token}');
+      print('Request URL: $baseUrl/users/update-profile-picture-username/');
+
+      final request = http.MultipartRequest(
+          "POST", Uri.parse('$baseUrl/users/update-profile-picture-username/'));
+
+      if (picturePath != null) {
+        final file =
+            await MultipartFile.fromPath('profile_picture', picturePath);
+        request.files.add(file);
+      }
+
+      request.fields['username'] = username;
+      request.headers.addAll({
+        'Authorization': 'Token ${apiService.token}',
+      });
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseData = jsonDecode(response.body);
+
+        apiService.username = username;
+        apiService.profilePicUrl = responseData['profile_picture'];
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('username', username);
+
+        apiService.notifyListeners();
+      } else {
+        print('Failed to upload profile picture: ${response.statusCode}');
+        print('Response body: ${response.body}');
+        throw Exception('Failed to upload profile picture');
+      }
+    } catch (error) {
+      print('Error updating profile picture: $error');
+    }
+  }
+
+  Future<bool> checkUsernameAvailability(String username) async {
+    try {
+      print('Token: ${apiService.token}');
+      print('Request URL: $baseUrl/users/check-username-availability/');
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/check-username-availability/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'username': username}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['available'] ?? false;
+      } else {
+        print('Failed to check username availability: ${response.statusCode}');
+        print('Response body: ${response.body}');
+        throw Exception('Failed to check username availability');
+      }
+    } catch (error) {
+      print('Error checking username availability: $error');
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> getSpectator() async {
     try {
       print("Token: " + apiService.token);
-      
+
       final request = await http.get(
         Uri.parse('$baseUrl/users/spectator-account/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
@@ -63,6 +135,8 @@ class ProfileService {
 
   Future<List<HashTag>> getInterests() async {
     try {
+      print("Token: " + apiService.token);
+
       final response = await http.get(
         Uri.parse('$baseUrl/users/interest/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
@@ -81,11 +155,13 @@ class ProfileService {
   }
 
   Future<List<HashTag>> searchInterests(String query) async {
+    print("Token: " + apiService.token);
+
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/users/search-interests/'),
         headers: {
-          'Authorization': 'Token ${apiService.token}',
+          'Authorization': 'Token 8e494faf98c3eb0e2f49104981c8f7316c398c76',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({'search_text': query}),
@@ -108,7 +184,7 @@ class ProfileService {
       final response = await http.post(
         Uri.parse('$baseUrl/users/add-remove-interest/'),
         headers: {
-          'Authorization': 'Token ${apiService.token}',
+          'Authorization': 'Token 8e494faf98c3eb0e2f49104981c8f7316c398c76',
           'Content-Type': 'application/json',
         },
         body: jsonEncode(interestsPayload),
@@ -339,6 +415,56 @@ class ProfileService {
     } catch (e) {
       print('Error fetching user badges: $e');
       return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> sendInvite(
+      Creator creator, int visionId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/send_invite/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'creator_id': creator.pk,
+          'vision_id': visionId,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to send invite');
+      }
+    } catch (e) {
+      print('Error sending invite: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> cancelInvite(Creator creator) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/cancel_invite/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'creator_id': creator.pk,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to cancel invite');
+      }
+    } catch (e) {
+      print('Error canceling invite: $e');
+      return {'error': true, 'message': e.toString()};
     }
   }
 }
