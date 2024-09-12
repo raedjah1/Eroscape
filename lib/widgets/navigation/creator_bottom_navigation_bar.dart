@@ -23,39 +23,52 @@ class CreatorBottomNavBar extends StatelessWidget {
       alignment: Alignment.topCenter,
       children: [
         Container(
-          height: 116,
+          height: 128, // Consistent height with BottomNavBar
           decoration: BoxDecoration(
             color: theme.colorScheme.surface.withOpacity(0.5),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.1),
                 blurRadius: 10,
-                offset: Offset(0, -2),
+                offset: const Offset(0, -2),
               ),
             ],
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(context,
-                  index: 0,
-                  svgIcon: 'assets/icons/creator/nav_dashboard.svg',
-                  label: "Dashboard"),
-              _buildNavItem(context,
-                  index: 1,
-                  svgIcon: 'assets/icons/creator/nav_analytics.svg',
-                  label: "Analytics"),
-              SizedBox(width: 56), // Space for the center button
-              _buildNavItem(context,
-                  index: 2,
-                  svgIcon: 'assets/icons/creator/nav_video_library.svg',
-                  label: "My POVs"),
-              _buildNavItem(context,
-                  index: 3,
-                  svgIcon: 'assets/icons/nav_calendar.svg',
-                  label: "My Calendar"),
-            ],
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildNavItem(
+                    context,
+                    index: 0,
+                    svgIcon: 'assets/icons/creator/nav_dashboard.svg',
+                    label: "Dashboard",
+                  ),
+                  _buildNavItem(
+                    context,
+                    index: 1,
+                    svgIcon: 'assets/icons/creator/nav_analytics.svg',
+                    label: "Analytics",
+                  ),
+                  const SizedBox(width: 56), // Space for the center button
+                  _buildNavItem(
+                    context,
+                    index: 2,
+                    svgIcon: 'assets/icons/creator/nav_video_library.svg',
+                    label: "My POVs",
+                  ),
+                  _buildNavItem(
+                    context,
+                    index: 3,
+                    svgIcon: 'assets/icons/nav_calendar.svg',
+                    label: "My Calendar",
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         Positioned(
@@ -73,7 +86,7 @@ class CreatorBottomNavBar extends StatelessWidget {
                   BoxShadow(
                     color: theme.colorScheme.primary.withOpacity(0.3),
                     blurRadius: 8,
-                    offset: Offset(0, 4),
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
@@ -88,33 +101,33 @@ class CreatorBottomNavBar extends StatelessWidget {
             ),
           )
               .animate(
-                onPlay: (controller) => controller.repeat(period: 5000.ms),
-              )
+            onPlay: (controller) => controller.repeat(period: 5000.ms),
+          )
               .scale(
-                duration: 300.ms,
-                curve: Curves.easeInOut,
-                begin: Offset(1, 1),
-                end: Offset(1.1, 1.1),
-              )
+            duration: 300.ms,
+            curve: Curves.easeInOut,
+            begin: const Offset(1, 1),
+            end: const Offset(1.1, 1.1),
+          )
               .then()
               .scale(
-                duration: 300.ms,
-                curve: Curves.easeInOut,
-                begin: Offset(1.1, 1.1),
-                end: Offset(1, 1),
-              ),
+            duration: 300.ms,
+            curve: Curves.easeInOut,
+            begin: const Offset(1.1, 1.1),
+            end: const Offset(1, 1),
+          ),
         ),
       ],
     );
   }
 
   Widget _buildNavItem(
-    BuildContext context, {
-    required int index,
-    IconData? icon,
-    String? svgIcon,
-    required String label,
-  }) {
+      BuildContext context, {
+        required int index,
+        IconData? icon,
+        String? svgIcon,
+        required String label,
+      }) {
     final theme = Theme.of(context);
     final isSelected = currentIndex == index;
 
@@ -129,12 +142,12 @@ class CreatorBottomNavBar extends StatelessWidget {
               color: isSelected
                   ? theme.colorScheme.primary
                   : theme.colorScheme.onSurface.withOpacity(0.6),
-              size: isSelected ? 28 : 24,
+              size: isSelected ? 28 : 24, // Consistent icon size with BottomNavBar
             ),
           if (svgIcon != null)
             AnimatedContainer(
-              duration: Duration(milliseconds: 200),
-              height: isSelected ? 28 : 24,
+              duration: const Duration(milliseconds: 200),
+              height: isSelected ? 28 : 24, // Consistent SVG icon size with BottomNavBar
               child: SvgPicture.asset(
                 svgIcon,
                 color: isSelected
@@ -144,17 +157,14 @@ class CreatorBottomNavBar extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 4),
-          AnimatedContainer(
-            duration: Duration(milliseconds: 200),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: isSelected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurface.withOpacity(0.6),
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                fontSize: isSelected ? 14 : 12,
-              ),
+          Text(
+            label,
+            style: TextStyle(
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withOpacity(0.6),
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              fontSize: isSelected ? 14 : 12,
             ),
           ),
           AnimatedContainer(
@@ -168,7 +178,6 @@ class CreatorBottomNavBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(height: 16),
         ],
       ),
     );

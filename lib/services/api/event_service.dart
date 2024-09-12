@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:pov/themes/constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api_integration_service.dart';
 
 class EventService {
@@ -128,13 +129,53 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> getRecommendedEvents() async {
+  Future<Map<String, dynamic>> getRecommendedEvents({int cacheDurationMinutes = 30}) async {
     try {
+      // Retrieve the SharedPreferences instance
+      final prefs = await SharedPreferences.getInstance();
+
+      // Fetch the token from SharedPreferences
+      final token = prefs.getString('auth_token') ?? '';
+      if (token.isEmpty) {
+        return {'error': true, 'message': 'Token is missing'};
+      }
+
+      // Check if cached data exists and is still valid
+      final cachedData = prefs.getString('recommended_events_cache');
+      final cachedTimestamp = prefs.getInt('recommended_events_cache_timestamp') ?? 0;
+      final currentTime = DateTime.now().millisecondsSinceEpoch;
+      final cacheExpiry = cacheDurationMinutes * 60 * 1000;
+
+      if (cachedData != null && (currentTime - cachedTimestamp) < cacheExpiry) {
+        print('Returning cached recommended events');
+        return jsonDecode(cachedData);
+      }
+
+      // If cache is expired or doesn't exist, fetch from the API
       final response = await http.get(
         Uri.parse('$baseUrl/recommended/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
       );
-      return jsonDecode(response.body);
+
+      print('Request headers: ${response.request?.headers}');
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        // Cache the response
+        prefs.setString('recommended_events_cache', response.body);
+        prefs.setInt('recommended_events_cache_timestamp', currentTime);
+
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch recommended events. Status code: ${response.statusCode}, Message: ${response.body}',
+        };
+      }
     } catch (error) {
       return {'error': true, 'message': 'Error fetching recommended events: $error'};
     }

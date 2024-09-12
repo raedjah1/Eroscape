@@ -88,6 +88,7 @@ dependencies:
   keyboard_detection: ^0.7.3
   ffmpeg_kit_flutter_full: ^6.0.3
   # video_trimmer: ^3.0.1
+  shimmer: ^3.0.0
 
 
 
@@ -111,6 +112,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/motorbike.jpg
+    - assets/images/trending.jpg
     - assets/images/logo.png
     - assets/images/feature_highlight.png
     - assets/images/engage_interact.png

@@ -6,6 +6,8 @@ import 'package:pov/widgets/analytics/analytics_chart_card.dart.dart';
 import 'package:pov/widgets/analytics/dashboard_analytics_card.dart';
 
 class AnalyticsScreen extends StatefulWidget {
+  const AnalyticsScreen({super.key});
+
   @override
   _AnalyticsScreenState createState() => _AnalyticsScreenState();
 }
@@ -31,22 +33,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: const Text(
-          'Analytics',
-          style:
-              TextStyle(color: Colors.white, fontFamily: AppFonts.gilroyBold),
-        ),
-        bottom: TabBar(
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(64),
+        child: TabBar(
           controller: _tabController,
-          tabs: [
-            const Tab(text: 'Overview'),
-            const Tab(text: 'Audience'),
+          tabs: const [
+            Tab(text: 'Overview', height: 64,),
+            Tab(text: 'Audience', height: 64,),
           ],
-          indicatorColor: const Color(0xFF9CCC65),
-          labelColor: const Color(0xFF9CCC65),
+          indicatorColor: Theme.of(context).colorScheme.primary,
+          labelColor: Theme.of(context).colorScheme.primary,
           unselectedLabelColor: Colors.white,
         ),
       ),
@@ -90,7 +86,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                   child: AnalyticsChartCard(
                     title: 'Total Subscriptions',
                     spots: _generateRandomSpots(),
-                    timeRanges: ['Last 30 days', 'Last 7 days', 'Today'],
+                    timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
                     onTimeRangeChanged: (String newRange) {
                       // Handle time range change
                     },
@@ -250,7 +246,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                 value: item[1],
               ))
           .toList(),
-      timeRanges: ['Last 7 days', 'Last 30 days', 'Last 90 days'],
+      timeRanges: const ['Last 7 days', 'Last 30 days', 'Last 90 days'],
       onTimeRangeChanged: (String newRange) {
         // TODO: Implement time range change functionality
       },

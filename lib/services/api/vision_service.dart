@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/visions.dart';
 import '../../models/poll.dart';
 import 'api_integration_service.dart';
@@ -193,21 +194,21 @@ class VisionService {
   }
 
   // URL: /vision-info/{vision_pk}/
-  Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
-    try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/vision-info/${vision.pk}/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode(vision.toJson()),
-      );
-      return jsonDecode(response.body);
-    } catch (error) {
-      return {'error': true, 'message': 'Error updating vision info: $error'};
-    }
-  }
+  // Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
+  //   try {
+  //     final response = await http.put(
+  //       Uri.parse('$baseUrl/vision-info/${vision.pk}/'),
+  //       headers: {
+  //         'Authorization': 'Token ${apiService.token}',
+  //         'Content-Type': 'application/json; charset=UTF-8',
+  //       },
+  //       body: jsonEncode(vision.toJson()),
+  //     );
+  //     return jsonDecode(response.body);
+  //   } catch (error) {
+  //     return {'error': true, 'message': 'Error updating vision info: $error'};
+  //   }
+  // }
 
   // URL: /vision-info/{vision_pk}/
   Future<Map<String, dynamic>> getVisionInfo(int visionPk) async {
@@ -225,31 +226,102 @@ class VisionService {
   // URL: /recommended-visions/
   Future<Map<String, dynamic>> getRecommendedVisions({int page = 1}) async {
     try {
+      // Directly retrieve the token from SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      if (token.isEmpty) {
+        return {'error': true, 'message': 'Token is missing'};
+      }
+
       final response = await http.get(
         Uri.parse('$baseUrl/recommended-visions/?page=$page'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
       );
-      return jsonDecode(response.body);
+
+      print('Request headers: ${response.request?.headers}');
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch recommended visions. Status code: ${response.statusCode}, Message: ${response.body}',
+        };
+      }
     } catch (error) {
       print('Error getting recommended visions: $error');
-      return {'error': true, 'message': 'Error getting recommended visions'};
+      return {'error': true, 'message': 'Error getting recommended visions: $error'};
     }
   }
 
   // URL: /visions-by-creator/{pk}/
-  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId,
-      {int page = 1}) async {
+  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1}) async {
     try {
+      // Retrieve the authentication token from SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      if (token.isEmpty) {
+        return {'error': true, 'message': 'Authentication token is missing'};
+      }
+
+      // Make the GET request to fetch visions for the specific creator
       final response = await http.get(
         Uri.parse('$baseUrl/visions-by-creator/$creatorId/?page=$page'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+
+        headers: {
+          'Authorization': 'Token $token',  // Token for authenticated requests
+          'Content-Type': 'application/json',
+        },
       );
-      return jsonDecode(response.body);
+
+      // Debugging: Print request headers, status, and body
+      print('Request headers: ${response.request?.headers}');
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      // Check if the response is successful
+      if (response.statusCode == 200) {
+        try {
+          // Ensure that the response is a valid JSON
+          return jsonDecode(response.body);  // Return parsed JSON data
+        } catch (jsonError) {
+          print('Error parsing JSON response: $jsonError');
+          return {
+            'error': true,
+            'message': 'Error parsing JSON response',
+          };
+        }
+      } else if (response.statusCode == 404) {
+        return {
+          'error': true,
+          'message': 'Creator not found. Status code: 404',
+        };
+      } else if (response.statusCode == 500) {
+        return {
+          'error': true,
+          'message': 'Internal server error. Status code: 500',
+        };
+      } else {
+        // Handle unsuccessful response
+        return {
+          'error': true,
+          'message': 'Failed to fetch visions for creator. Status code: ${response.statusCode}, Message: ${response.body}',
+        };
+      }
     } catch (error) {
-      print('Error getting visions by creator: $error');
-      return {'error': true, 'message': 'Error getting visions by creator'};
+      // Catch and log any errors during the request
+      print('Error fetching visions for creator $creatorId: $error');
+      return {'error': true, 'message': 'Error fetching visions for creator $creatorId: $error'};
     }
   }
+
 
   // URL: /visions-by-interest/
   Future<Map<String, dynamic>> getVisionsByInterest(List<String> interests,
@@ -300,19 +372,59 @@ class VisionService {
     }
   }
 
-  // URL: /trending/
-  Future<Map<String, dynamic>> getTrendingVisions({int page = 1}) async {
+  Future<Map<String, dynamic>> getTrendingVisions({int page = 1, int cacheDurationMinutes = 30}) async {
     try {
+      // Retrieve the SharedPreferences instance
+      final prefs = await SharedPreferences.getInstance();
+
+      // Fetch the token from SharedPreferences
+      final token = prefs.getString('auth_token') ?? '';
+      if (token.isEmpty) {
+        return {'error': true, 'message': 'Token is missing'};
+      }
+
+      // Check if cached data exists and is still valid
+      final cachedData = prefs.getString('trending_visions_cache');
+      final cachedTimestamp = prefs.getInt('trending_visions_cache_timestamp') ?? 0;
+      final currentTime = DateTime.now().millisecondsSinceEpoch;
+      final cacheExpiry = cacheDurationMinutes * 60 * 1000;
+
+      if (cachedData != null && (currentTime  - cachedTimestamp) < cacheExpiry) {
+        print('Returning cached trending visions');
+        return jsonDecode(cachedData);
+      }
+
+      // If cache is expired or doesn't exist, fetch from the API
       final response = await http.get(
         Uri.parse('$baseUrl/trending/?page=$page'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
       );
-      return jsonDecode(response.body);
+
+      print('Request headers: ${response.request?.headers}');
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        // Cache the response
+        prefs.setString('trending_visions_cache', response.body);
+        prefs.setInt('trending_visions_cache_timestamp', currentTime);
+
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch trending visions. Status code: ${response.statusCode}, Message: ${response.body}',
+        };
+      }
     } catch (error) {
       print('Error getting trending visions: $error');
-      return {'error': true, 'message': 'Error getting trending visions'};
+      return {'error': true, 'message': 'Error getting trending visions: $error'};
     }
   }
+
 
   // URL: /watch-history/add/
   Future<bool> addToWatchHistory(int visionId) async {

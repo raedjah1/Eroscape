@@ -1,5 +1,4 @@
 import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:pov/screens/profile_screens/profile_screen.dart'; // Import the ProfileScreen
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,11 +49,13 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
+        // Search button
         IconButton(
           icon: const Icon(Icons.search),
-          onPressed: onSearchTap,
+          onPressed: onSearchTap, // Correctly linked to open search overlay
           tooltip: 'Search',
         ),
+        // Notifications button with badge count
         Stack(
           children: [
             IconButton(
@@ -76,7 +77,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
                   minHeight: 16,
                 ),
                 child: const Text(
-                  '3', // Example badge count
+                  '3', // Example badge count, adjust dynamically if needed
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 10,
@@ -87,6 +88,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ],
         ),
+        // Profile button
         IconButton(
           icon: CircleAvatar(
             backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty

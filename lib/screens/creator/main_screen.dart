@@ -27,6 +27,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   int _currentIndex = 0;
   String? _profileImageUrl;
   APIIntegrationService? apiService;
+  String _appBarTitle = 'Dashboard';
 
   @override
   void initState() {
@@ -65,6 +66,22 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   void _onTabSelected(int index) {
     setState(() {
       _currentIndex = index;
+      switch (index) {
+        case 0:
+          _appBarTitle = 'Dashboard';
+          break;
+        case 1:
+          _appBarTitle = 'Analytics';
+          break;
+        case 2:
+          _appBarTitle = 'My POVs';
+          break;
+        case 3:
+          _appBarTitle = 'My Calendar';
+          break;
+        default:
+          _appBarTitle = 'Dashboard';
+      }
     });
   }
 
@@ -72,7 +89,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: TopNavigationBar(
-        title: 'Home',
+        title: _appBarTitle,
         
         onSearchTap: () {
           print('Search tapped');
@@ -199,7 +216,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
         return DashboardScreen();
       case 1:
         print('Analytics tab selected');
-        return AnalyticsScreen();
+        return const AnalyticsScreen();
       case 2:
         print('POVs tab selected');
         return const Center(child: Text('POVs Content'));

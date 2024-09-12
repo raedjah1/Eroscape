@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/promotion.dart';
-import 'package:pov/services/api/subscription_service.dart';
+import 'package:pov/services/api/subscriptions_service.dart';
 
 class SubscriptionProvider with ChangeNotifier {
   final SubscriptionsService _subscriptionsService;

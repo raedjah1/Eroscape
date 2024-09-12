@@ -38,13 +38,20 @@ class _VRVideoPlayerState extends State<VRVideoPlayer> {
   }
 
   void _initializeGyroscope() {
-    _gyroscopeSubscription = gyroscopeEventStream(samplingPeriod: SensorInterval.fastestInterval).listen((GyroscopeEvent event) {
-      if (!_isTouchRotationEnabled) {
-        _updateRotation(event.y, event.x);
-      }
-    });
+    // Check if gyroscope is available
+    gyroscopeEventStream().first.then((_) {
+      // Gyroscope is available, set up the subscription
+      _gyroscopeSubscription = gyroscopeEventStream(samplingPeriod: SensorInterval.fastestInterval).listen((GyroscopeEvent event) {
+        if (!_isTouchRotationEnabled) {
+          _updateRotation(event.y, event.x);
+        }
+      });
 
-    setState(() {});
+      setState(() {});
+    }).catchError((error) {
+      // Gyroscope is not available
+      print('Gyroscope not available: $error');
+    });
   }
 
   void _updateRotation(double gyroY, double gyroX) {
