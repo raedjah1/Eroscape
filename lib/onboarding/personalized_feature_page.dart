@@ -1,26 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:pov/onboarding/selection_page.dart';
+import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
-import 'package:vr_player/vr_player.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:video_player_extra/video_player_extra.dart';
 
-class PersonalizedFeaturePage extends StatelessWidget {
-  late VrPlayerController _vrPlayerController;
+class PersonalizedFeaturePage extends StatefulWidget {
+  const PersonalizedFeaturePage({super.key});
 
-  PersonalizedFeaturePage({super.key});
+  @override
+  _PersonalizedFeaturePageState createState() => _PersonalizedFeaturePageState();
+}
 
-  void onViewPlayerCreated(
-    VrPlayerController controller,
-    VrPlayerObserver observer,
-  ) {
-    _vrPlayerController = controller;
-    _vrPlayerController.loadVideo(
-      videoUrl:
-          'https://streams.bitmovin.com/cpopiml100s5p8qimkkg/manifest.m3u8',
-    );
-    
-    _vrPlayerController.setVolume(0);
-    _vrPlayerController.play();
+class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
+  late VideoPlayerController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeVideo();
+  }
+
+  void _initializeVideo() {
+    try {
+      _controller = VideoPlayerController.asset(
+        'https://streams.bitmovin.com/cpopiml100s5p8qimkkg/manifest.m3u8',
+        videoPlayerOptions: VideoPlayerOptions(
+          mixWithOthers: true,
+          mediaFormat: MediaFormat.VR2D360,
+        ),
+      )..initialize().then((_) {
+        _controller.play();
+        _controller.setLooping(true);
+      }).catchError((error) {
+        print('Error initializing video: $error');
+        // Show error message to user
+      });
+    } catch (e) {
+      print('Exception during video initialization: $e');
+      // Show error message to user
+    }
   }
 
   @override
@@ -28,13 +47,29 @@ class PersonalizedFeaturePage extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          VrPlayer(
-            x: 0,
-            y: 0,
-            onCreated: onViewPlayerCreated,
-            width: MediaQuery.of(context).size.width,
-            height: MediaQuery.of(context).size.height,
-          ),
+          // Background image
+          // Image.asset(
+          //   'assets/images/onboarding_1_background.png',
+          //   fit: BoxFit.cover,
+          //   width: double.infinity,
+          //   height: double.infinity,
+          // ),
+
+          // Video player
+            SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width,
+                  height: MediaQuery.of(context).size.height,
+                  child: VRVideoPlayer(
+                    controller: _controller,
+                    mediaFormat: MediaFormat.VR2D360,
+                  ),
+                ),
+              ),
+            ),
+
           IgnorePointer(
             child: Container(
               width: MediaQuery.of(context).size.width,
@@ -42,6 +77,8 @@ class PersonalizedFeaturePage extends StatelessWidget {
               color: Colors.black.withOpacity(0.2),
             ),
           ),
+
+          // Rest of the UI
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -95,9 +132,7 @@ class PersonalizedFeaturePage extends StatelessWidget {
                               ),
                             ],
                           ),
-                        )
-                            .animate(delay: 800.ms)
-                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        ),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
@@ -123,8 +158,8 @@ class PersonalizedFeaturePage extends StatelessWidget {
                             ],
                           ),
                         )
-                            .animate(delay: 1600.ms)
-                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        .animate(delay: 1800.ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,

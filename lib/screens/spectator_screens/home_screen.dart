@@ -44,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
     likes: 0,
     interests: ['VR', 'Test'],
     live: false,
-    aspectRatio: 'VR360',
+    aspectRatio: '16:9',
     createdAt: DateTime.now(),
     stereoMapping: 'normal',
     isLocked: false,

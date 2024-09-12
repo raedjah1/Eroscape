@@ -20,7 +20,7 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> createEvent(String title, String description, List<int> interests, DateTime startTime, {String? thumbnailPath}) async {
+  Future<Map<String, dynamic>> createEvent(String title, String description, List<String> interests, DateTime startTime, String thumbnailPath, List<String> invitedCreatorIds) async {
     try {
       var request = http.MultipartRequest('POST', Uri.parse('$baseUrl/events/'));
       request.headers['Authorization'] = 'Token ${apiService.token}';
@@ -28,10 +28,8 @@ class EventService {
       request.fields['description'] = description;
       request.fields['interests'] = interests.join(',');
       request.fields['start_time'] = startTime.toIso8601String();
-
-      if (thumbnailPath != null) {
-        request.files.add(await http.MultipartFile.fromPath('thumbnail', thumbnailPath));
-      }
+      request.fields['invited_creator_ids'] = invitedCreatorIds.join(',');
+      request.files.add(await http.MultipartFile.fromPath('thumbnail', thumbnailPath));
 
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);

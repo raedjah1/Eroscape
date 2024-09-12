@@ -61,12 +61,21 @@ class EventProvider with ChangeNotifier {
   }
 
   Future<bool> createEvent(
-      String title, String description, List<int> interests, DateTime startTime,
-      {String? thumbnailPath}) async {
+      String title,
+      String description,
+      List<String> interests,
+      DateTime startTime,
+      String thumbnailPath,
+      List<String> invitedCreatorIds) async {
     _setLoading(true);
     final result = await eventService.createEvent(
-        title, description, interests, startTime,
-        thumbnailPath: thumbnailPath);
+      title,
+      description,
+      interests,
+      startTime,
+      thumbnailPath,
+      invitedCreatorIds
+    );
     _setLoading(false);
     if (!result.containsKey('error')) {
       _events.add(Event.fromJson(result['data']));

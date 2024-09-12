@@ -8,9 +8,8 @@ import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/bottomsheets/sendinvite_bottomsheet.dart';
 import 'package:pov/widgets/dialogs/create_poll_dialog.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
-import 'package:pov/widgets/hashtag/hashtag_autocomplete_textfield.dart';
+import 'package:pov/widgets/hashtag/HashtagSection.dart';
 import 'package:provider/provider.dart';
-import 'package:textfield_tags/textfield_tags.dart';
 import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/poll.dart';
@@ -43,7 +42,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   bool _isCameraVisible = false;
 
   String _streamName = '';
-  String rtmpLink = 'rtmp://10.71.136.231:1935/stream4k/';
+  String rtmpLink = 'rtmp://10.71.160.234:1935/stream4k/';
   String rtmpStreamKey = 'testing123';
   String _description = '';
   List<String> _interests = [];
@@ -109,8 +108,6 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     );
   }
 
-  final TextfieldTagsController _interestsController =
-      TextfieldTagsController();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
 
@@ -123,8 +120,10 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final visionsProvider =
           Provider.of<VisionProvider>(context, listen: false);
+      final profileProvider =
+          Provider.of<ProfileProvider>(context, listen: false);
 
-      _showStreamDetailsDialog(visionsProvider);
+      _showStreamDetailsDialog(visionsProvider, profileProvider);
     });
   }
 
@@ -182,7 +181,6 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     _connection?.dispose();
     _nameController.dispose();
     _descriptionController.dispose();
-    _interestsController.dispose();
     super.dispose();
   }
 
@@ -403,11 +401,11 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   context: context,
                   builder: (BuildContext context) {
                     return AlertDialog(
-                      title: Text('Cancel Invite'),
-                      content: Text('Do you want to cancel the invite?'),
+                      title: const Text('Cancel Invite'),
+                      content: const Text('Do you want to cancel the invite?'),
                       actions: <Widget>[
                         TextButton(
-                          child: Text('No'),
+                          child: const Text('No'),
                           onPressed: () {
                             Navigator.of(context).pop();
                           },
@@ -579,6 +577,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
               ),
+              backgroundColor: Theme.of(context).colorScheme.surface,
               builder: (BuildContext context) {
                 return Padding(
                   padding: const EdgeInsets.all(16),
@@ -594,7 +593,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                             style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           IconButton(
-                            icon: Icon(Icons.close),
+                            icon: const Icon(Icons.close),
                             onPressed: () => Navigator.pop(context),
                           ),
                         ],
@@ -617,15 +616,15 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                                   horizontal: 12, vertical: 8),
                             ),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           ElevatedButton(
-                            child: Text('Copy'),
+                            child: const Text('Copy'),
                             onPressed: () {
                               Clipboard.setData(ClipboardData(
                                   text: rtmpLink + rtmpStreamKey));
                               Navigator.pop(context);
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Copied to Clipboard')),
+                                const SnackBar(content: Text('Copied to Clipboard')),
                               );
                             },
                           ),
@@ -682,33 +681,102 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     ];
   }
 
-  void _showStreamDetailsDialog(VisionProvider visionsProvider) {
+  void _showStreamDetailsDialog(VisionProvider visionsProvider, ProfileProvider profileProvider) {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
         return Dialog(
-          insetPadding: EdgeInsets.all(24),
-          child: Container(
+          insetPadding: const EdgeInsets.all(24),
+          child: SizedBox(
             width: MediaQuery.of(context).size.width,
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.max,
                 children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'What should we call your Vision?',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontFamily: AppFonts.gilroyMedium,
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.close),
+                        onPressed: () => {
+                          Navigator.of(context).pop(),
+                          Navigator.of(context).pop(),
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   TextField(
                     controller: _nameController,
-                    decoration: const InputDecoration(labelText: 'Stream Name'),
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFF1E1E1E),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    ),
+                    style: const TextStyle(color: Colors.white),
                     onChanged: (value) => _streamName = value,
                   ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Describe your Vision',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   TextField(
                     controller: _descriptionController,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                    maxLines: 3,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFF1E1E1E),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      hintText: 'Description (max 200 characters)',
+                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                      counterText: '',
+                    ),
+                    style: const TextStyle(color: Colors.white),
+                    maxLines: 4,
+                    maxLength: 200,
                     onChanged: (value) => _description = value,
                   ),
                   const SizedBox(height: 16),
-                  const InterestsAutoCompleteTags(),
+                  Text(
+                    'Select Interests',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  HashtagSection(
+                    onDelete: (index) {
+                      setState(() {
+                        _interests.removeAt(index);
+                      });
+                    },
+                    onChange: (newValue) {
+                      setState(() {
+                        _interests.add(newValue);
+                      });
+                    },
+                    profileProvider: profileProvider,
+                  ),
                   const SizedBox(height: 16),
                   UploadImageItem(
                     label: 'Thumbnail',
@@ -717,41 +785,51 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                     },
                   ),
                   const SizedBox(height: 24),
-                  TextButton(
-                    child: const Text('Start Stream'),
-                    onPressed: () async {
-                      _interests =
-                          _interestsController.getTags?.cast<String>() ?? [];
+                  Center(
+                    child: TextButton(
+                      child: const Text('Start Stream'),
+                      onPressed: () async {
+                        // Close the keyboard
+                        FocusScope.of(context).unfocus();
 
-                      if (_interests.isEmpty) {
-                        _showErrorDialog("Missing Interests",
-                            'Please select at least one interest');
-                        return;
-                      }
+                        try {
+                          if (_interests.isEmpty) {
+                            _showErrorDialog("Missing Interests",
+                                'Please select at least one interest');
+                            return;
+                          }
 
-                      if (_thumbnail == null) {
-                        _showErrorDialog('Missing Thumbnail',
-                            'Please select a thumbnail image');
-                        return;
-                      }
+                          if (_thumbnail == null) {
+                            _showErrorDialog('Missing Thumbnail',
+                                'Please select a thumbnail image');
+                            return;
+                          }
 
-                      final response = await visionsProvider.createLiveVision(
-                        _streamName,
-                        _description,
-                        _interests,
-                        _thumbnail!.path,
-                      );
+                          final response = await visionsProvider.createLiveVision(
+                            _streamName,
+                            _description,
+                            _interests,
+                            _thumbnail!.path,
+                          );
 
-                      print(response);
+                          // print(response);
 
-                      setState(() {
-                        rtmpLink = response['rtmp_stream_link'];
-                        rtmpStreamKey = response['rtmp_stream_key'].toString();
-                        _currentVision = Vision.fromJson(response['vision']);
-                      });
+                          print(response['vision']);
+                          print(response['rtmp_stream_link']);
+                          print(response['rtmp_stream_key']);
 
-                      Navigator.of(context).pop();
-                    },
+                          setState(() {
+                            rtmpLink = response['rtmp_stream_link'] ?? '';
+                            rtmpStreamKey = response['rtmp_stream_key'].toString();
+                            // _currentVision = Vision.fromJson(response['vision']);
+                          });
+
+                          Navigator.of(context).pop();
+                        } catch (error) {
+                          _showErrorDialog('Error', 'An error occurred while starting the stream: $error');
+                        }
+                      },
+                    ),
                   ),
                 ],
               ),

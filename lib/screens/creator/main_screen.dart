@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gauge_indicator/gauge_indicator.dart';
 import 'package:pov/screens/creator/pov_screen.dart';
 import 'package:pov/screens/creator/schedule_event_form.dart';
+import 'package:pov/screens/creator/story_tree_page.dart';
 import 'package:pov/screens/creator/upload_vision.dart';
 import 'package:pov/screens/creator_screens/analytics_screen.dart';
 import 'package:pov/screens/creator_screens/dashboard_screen.dart';
@@ -16,6 +17,8 @@ import 'package:provider/provider.dart';
 import 'package:pov/widgets/bottomsheets/uploadqueue_bottomsheet.dart';
 
 class CreatorMainScreen extends StatefulWidget {
+  const CreatorMainScreen({super.key});
+
   @override
   _CreatorHomeScreenState createState() => _CreatorHomeScreenState();
 }
@@ -38,6 +41,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
 
   Future<void> _fetchUserProfile() async {
     print('Fetching user profile...');
+    
     if (apiService != null) {
       final profileData = await apiService!.profileService.getUserProfile();
       if (profileData.containsKey('profile_picture_url')) {
@@ -69,6 +73,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
     return Scaffold(
       appBar: TopNavigationBar(
         title: 'Home',
+        
         onSearchTap: () {
           print('Search tapped');
         },
@@ -89,10 +94,12 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
               return CreateBottomSheet(
                 onCreateVision: () {
                   print('Creating POV');
+                  Navigator.pop(context);
+
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const CreatorPOVScreen(),
+                      builder: (context) => const CreatorUploadVisionScreen(),
                     ),
                   );
                 },
@@ -103,7 +110,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const CreatorUploadVisionScreen(),
+                      builder: (context) => const StoryTreePage(),
                     ),
                   );
                 },
@@ -118,6 +125,17 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                     ),
                   );
                 },
+                onCreateLive: () {
+                  print('Creating Live');
+                  Navigator.pop(context);
+                  
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CreatorPOVScreen(),
+                    ),
+                  );
+                },
               );
             },
           );
@@ -125,15 +143,15 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
       ),
       floatingActionButton: Consumer<VisionUploadQueueService>(
         builder: (context, uploadService, child) {
-          if (!uploadService.uploadQueue.isNotEmpty) {
-            // final progress = uploadService.uploadQueue.first.progress;
-            final progress = 50;
+          if (uploadService.uploadQueue.isNotEmpty) {
+            final progress = uploadService.uploadQueue.first.progress;
+            
             return Container(
               width: 72,
               height: 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(context).colorScheme.tertiary,
               ),
               child: AnimatedRadialGauge(
                 duration: const Duration(milliseconds: 500),
@@ -147,8 +165,8 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                     background: Color(0xFFD9DEEB),
                     segmentSpacing: 1,
                   ),
-                  progressBar: const GaugeProgressBar.rounded(
-                    color: Colors.blue,
+                  progressBar: GaugeProgressBar.rounded(
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   pointer: null
                 ),
@@ -158,17 +176,17 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                       context: context,
                       isScrollControlled: true,
                       backgroundColor: Colors.transparent,
-                      builder: (context) => UploadQueueBottomSheet(),
+                      builder: (context) => const UploadQueueBottomSheet(),
                     );
                   },
-                  child: Icon(Icons.upload),
                   backgroundColor: Colors.transparent,
                   elevation: 0,
+                  child: const Icon(Icons.upload),
                 ),
               ),
             );
           }
-          return SizedBox.shrink();
+          return const SizedBox.shrink();
         },
       ),
     );
@@ -184,13 +202,13 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
         return AnalyticsScreen();
       case 2:
         print('POVs tab selected');
-        return Center(child: Text('POVs Content'));
+        return const Center(child: Text('POVs Content'));
       case 3:
         print('Calendar tab selected');
         return MyCalendarScreen();
       default:
         print('Default tab selected');
-        return Center(child: Text('Home Screen Content'));
+        return const Center(child: Text('Home Screen Content'));
     }
   }
 }

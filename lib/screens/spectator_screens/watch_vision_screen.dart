@@ -1,14 +1,13 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:keyboard_detection/keyboard_detection.dart';
+import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 import 'package:pov/widgets/creator/CreatorWidget.dart';
 import 'package:video_player_extra/video_player.dart';
-import 'package:sensors_plus/sensors_plus.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/models/poll.dart';
 import 'package:pov/widgets/bottomsheets/breakreminder_bottomsheet.dart';
@@ -27,11 +26,11 @@ class WatchVisionScreen extends StatefulWidget {
   final bool enableRecommendations;
 
   const WatchVisionScreen({
-    Key? key,
+    super.key,
     this.visions,
     this.singleVision,
     this.enableRecommendations = true,
-  }) : super(key: key);
+  });
 
   @override
   _WatchVisionScreenState createState() => _WatchVisionScreenState();
@@ -43,15 +42,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   late final PageController _pageController;
   late List<Vision> _visionList;
   int _currentIndex = 0;
-  double _cameraYaw = 0.0;
-  double _cameraPitch = 0.0;
-  double _initialGyroscopeYaw = 0.0;
-  double _initialGyroscopePitch = 0.0;
-  bool _isGyroscopeInitialized = false;
-  StreamSubscription<GyroscopeEvent>? _gyroscopeSubscription;
   bool _isSwipingPage = false;
-  Timer? _inactivityTimer;
   bool _controlsVisible = true;
+  Timer? _inactivityTimer;
   int _watchingHours = 0;
   Timer? _watchTimer;
   late AnimationController _fadeController;
@@ -62,10 +55,10 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    
     _initializeVisionList();
     _initializePageController();
     _initializeVideoPlayer();
-    _initializeGyroscope();
     _startInactivityTimer();
     _startWatchTimer();
     _initializeFadeAnimation();
@@ -91,7 +84,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       try {
         _controller = VideoPlayerController.network(_visionList[0].url,
             videoPlayerOptions: VideoPlayerOptions(
-                mixWithOthers: true, mediaFormat: MediaFormat.VR2D360))
+                mixWithOthers: true, mediaFormat: _getMediaFormat(_visionList[0].aspectRatio ?? '', _visionList[0].stereoMapping ?? '')))
           ..initialize().then((_) {
             setState(() {});
             _controller.play();
@@ -103,28 +96,42 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         print('Exception during video initialization: $e');
         // Show error message to user
       }
+    } else {
+      // Show error snackbar and pop back to previous screen
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No vision available to play.'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+        Navigator.of(context).pop();
+      });
+
+      print('No vision to initialize');
     }
   }
 
-  /// Initializes the gyroscope for camera rotation in VR content.
-  ///
-  /// This method sets up a listener for gyroscope events and updates
-  /// the camera rotation accordingly.
-  void _initializeGyroscope() {
-    _gyroscopeSubscription = gyroscopeEvents.listen((GyroscopeEvent event) {
-      if (!_isGyroscopeInitialized) {
-        _initialGyroscopeYaw = event.y;
-        _initialGyroscopePitch = event.x;
-        _isGyroscopeInitialized = true;
-      } else if (!_isSwipingPage) {
-        setState(() {
-          _cameraYaw += (event.y - _initialGyroscopeYaw) * 0.1;
-          _cameraPitch += (event.x - _initialGyroscopePitch) * 0.1;
-          _cameraPitch = max(-45, min(45, _cameraPitch));
-          _controller.setCameraRotation(0.0, _cameraPitch, _cameraYaw);
-        });
+  int _getMediaFormat(String aspectRatio, String stereoMapping) {
+    if (aspectRatio == 'VR180') {
+      if (stereoMapping == 'Side By Side') {
+        return MediaFormat.VR3D180_SBS;
+      } else if (stereoMapping == 'Top Bottom') {
+        return MediaFormat.VR3D180_OU;
       }
-    });
+      return MediaFormat.VR2D180;
+    } else if (aspectRatio == 'VR360') {
+      if (stereoMapping == 'Side By Side') {
+        return MediaFormat.VR3D360_SBS;
+      } else if (stereoMapping == 'Top Bottom') {
+        return MediaFormat.VR3D360_OU;
+      }
+
+      return MediaFormat.VR2D360;
+    }
+
+    // Default to 2D 16:9 for other cases
+    return MediaFormat.STANDARD;
   }
 
   void _startInactivityTimer() {
@@ -176,7 +183,6 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _pageController.dispose();
-    _gyroscopeSubscription?.cancel();
     _inactivityTimer?.cancel();
     _watchTimer?.cancel();
     _fadeController.dispose();
@@ -349,7 +355,10 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     return Stack(
       fit: StackFit.expand,
       children: [
-        _buildVideoPlayer(vision),
+        VRVideoPlayer(
+          controller: _controller,
+          mediaFormat: _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? ''),
+        ),
         Positioned(
           top: 16, // Add margin above
           left: 0,
@@ -405,7 +414,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       child: Container(
         margin: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        constraints: BoxConstraints(
+        constraints: const BoxConstraints(
           maxHeight: 120,
           minHeight: 60,
         ),
@@ -433,7 +442,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             Container(
               width: 32,
               height: 32,
-              margin: EdgeInsets.only(left: 8, bottom: 4),
+              margin: const EdgeInsets.only(left: 8, bottom: 4),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Theme.of(context).primaryColor,
@@ -632,46 +641,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  Widget _buildVideoPlayer(Vision vision) {
-    return GestureDetector(
-      onTap: _showControls,
-      onPanUpdate: (details) {
-        if (!_isSwipingPage) {
-          double touchX = details.delta.dx;
-          double touchY = details.delta.dy;
-          setState(() {
-            _cameraYaw -= touchX * 0.1;
-            _cameraPitch += touchY * 0.1;
-            _cameraPitch = max(-45, min(45, _cameraPitch));
-            _controller.setCameraRotation(0.0, _cameraPitch, _cameraYaw);
-          });
-        }
-      },
-      // onHorizontalDragStart: (_) {
-      //   _isSwipingPage = true;
-      // },
-      onHorizontalDragEnd: (details) {
-        _isSwipingPage = false;
-        if (details.primaryVelocity!.abs() > 1000) {
-          if (details.primaryVelocity! > 0) {
-            _pageController.previousPage(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-            );
-          } else {
-            _pageController.nextPage(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-            );
-          }
-        }
-      },
-      child: VideoPlayer(_controller),
-    );
-  }
-
   Widget _buildOverlayControls(Vision vision) {
-    return Container(
+    return SizedBox(
       height: 192, // Adjust this value to change the height of the control box
       child: Card(
         margin: EdgeInsets.zero,

@@ -4,6 +4,7 @@ import 'package:flutter_bounceable/flutter_bounceable.dart';
 import 'package:graphview/graphview.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
+import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/utils/google_drive_picker.dart';
 import 'package:pov/widgets/dialogs/create_interactive_poll_dialog.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
@@ -11,6 +12,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pov/screens/creator/vision_upload_form.dart'; // Add this import
 
 class StoryTreePage extends StatefulWidget {
+  const StoryTreePage({super.key});
+
   @override
   _StoryTreePageState createState() => _StoryTreePageState();
 }
@@ -24,6 +27,9 @@ class _StoryTreePageState extends State<StoryTreePage> {
   Map<int, bool> isVideoNode = {};
   Map<int, String> pollQuestions = {};
   Map<int, List<String>> pollOptions = {};
+  String _selectedAspectRatio = '16:9';
+  String _selectedStereoMapping = 'Mono';
+  String _selectedVideoStyle = 'Fill';
 
   @override
   void initState() {
@@ -102,16 +108,194 @@ class _StoryTreePageState extends State<StoryTreePage> {
     return storyNodes;
   }
 
+
+  Widget _buildAspectRatioSelector() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Aspect Ratio',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onBackground,
+            fontFamily: AppFonts.gilroyMedium
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: ['16:9', 'VR180', 'VR360']
+              .map((ratio) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ElevatedButton(
+                        onPressed: () => setState(() => _selectedAspectRatio = ratio),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _selectedAspectRatio == ratio
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: BorderSide(
+                              color: _selectedAspectRatio == ratio
+                                  ? Colors.transparent
+                                  : Colors.white,
+                              width: 1,
+                            ),
+                          ),
+                          minimumSize: const Size(0, 64),
+                        ),
+                        child: Text(ratio),
+                      ),
+                    ),
+                  ))
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStereoMappingSelector() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Stereo Mapping',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onBackground,
+            fontFamily: AppFonts.gilroyMedium
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: ['Normal', 'Side By Side', 'Top Bottom']
+              .map((mapping) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ElevatedButton(
+                        onPressed: () => setState(() => _selectedStereoMapping = mapping),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _selectedStereoMapping == mapping
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: BorderSide(
+                              color: _selectedStereoMapping == mapping
+                                  ? Colors.transparent
+                                  : Colors.white,
+                              width: 1,
+                            ),
+                          ),
+                          minimumSize: const Size(0, 64),
+                        ),
+                        child: Center(
+                          child: Text(
+                            mapping,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ))
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVideoStyleSelector() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Preferred Video Style',
+          style: TextStyle(
+              color: Theme.of(context).colorScheme.onBackground,
+              fontFamily: AppFonts.gilroyMedium),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: ['Fill', 'Fit']
+              .map((style) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ElevatedButton(
+                        onPressed: () => setState(() => _selectedVideoStyle = style),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _selectedVideoStyle == style
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: BorderSide(
+                              color: _selectedVideoStyle == style
+                                  ? Colors.transparent
+                                  : Colors.white,
+                              width: 1,
+                            ),
+                          ),
+                          minimumSize: const Size(0, 64),
+                        ),
+                        child: Center(
+                          child: Text(
+                            style,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ))
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+
   void _playInteractiveStory() {
     List<StoryNode> storyNodes = _convertGraphToStoryNodes();
     if (storyNodes.isNotEmpty) {
       storyNodes = storyNodes.where((node) => node.videoUrl.isNotEmpty).toList();
       
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => InteractiveVisionStoryPage(storyNodes: storyNodes),
-        ),
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: Text('Playback Options'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildAspectRatioSelector(),
+                SizedBox(height: 16),
+                _buildStereoMappingSelector(),
+                SizedBox(height: 16),
+                _buildVideoStyleSelector(),
+              ],
+            ),
+            actions: [
+              TextButton(
+                child: Text('Cancel'),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              TextButton(
+                child: Text('Play'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InteractiveVisionStoryPage(
+                        storyNodes: storyNodes,
+                        aspectRatio: _selectedAspectRatio,
+                        stereoMapping: _selectedStereoMapping,
+                        videoStyle: _selectedVideoStyle,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        },
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -164,16 +348,17 @@ class _StoryTreePageState extends State<StoryTreePage> {
             );
           } else {
             List<StoryNode> storyNodes = _convertGraphToStoryNodes();
-            if (storyNodes.isNotEmpty && storyNodes.any((node) => node.options.isNotEmpty)) {
+            
+            if (storyNodes.isEmpty || !storyNodes.any((node) => node.options.isNotEmpty)) {
               showDialog(
                 context: context,
                 builder: (BuildContext context) {
                   return AlertDialog(
-                    title: Text('No Story Options'),
-                    content: Text('Your story tree has no branching story options. Interactive visions require at least one video node with a branch.'),
+                    title: const Text('No Story Options'),
+                    content: const Text('Your story tree has no branching story options. Interactive visions require at least one video node with a branch.'),
                     actions: <Widget>[
                       TextButton(
-                        child: Text('OK'),
+                        child: const Text('OK'),
                         onPressed: () {
                           Navigator.of(context).pop();
                         },

@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:pov/onboarding/engage_feature_page.dart';
+import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
-import 'package:video_360/video_360.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:video_player_extra/video_player_extra.dart';
 
 class ExperiencesFeaturePage extends StatefulWidget {
   const ExperiencesFeaturePage({super.key});
@@ -14,31 +13,33 @@ class ExperiencesFeaturePage extends StatefulWidget {
 }
 
 class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
-  bool _isVideoReady = false;
-  bool _showVideo = false;
-  Video360Controller? controller;
+  late VideoPlayerController _controller;
 
   @override
   void initState() {
     super.initState();
-    _delayedVideoStart();
+    _initializeVideo();
   }
 
-  void _delayedVideoStart() {
-    Future.delayed(const Duration(milliseconds: 250), () {
-      setState(() {
-        _showVideo = true;
+  void _initializeVideo() {
+    try {
+      _controller = VideoPlayerController.network(
+        'https://streams.bitmovin.com/cpopj5l100s5p8qimklg/manifest.m3u8',
+        videoPlayerOptions: VideoPlayerOptions(
+          mixWithOthers: true,
+          mediaFormat: MediaFormat.VR2D360,
+        ),
+      )..initialize().then((_) {
+        _controller.play();
+        _controller.setLooping(true);
+      }).catchError((error) {
+        print('Error initializing video: $error');
+        // Show error message to user
       });
-    });
-  }
-
-  _onVideo360ViewCreated(Video360Controller? controller) async {
-    this.controller = controller;
-    await this.controller?.play();
-
-    setState(() {
-      _isVideoReady = true;
-    });
+    } catch (e) {
+      print('Exception during video initialization: $e');
+      // Show error message to user
+    }
   }
 
   @override
@@ -46,34 +47,28 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
     return Scaffold(
       body: Stack(
         children: [
-          // Video player
-          if (_showVideo)
-            Video360View(
-              key: const Key('onboarding1video'),
-              onVideo360ViewCreated: _onVideo360ViewCreated,
-              isRepeat: true,
-              url:
-                  'https://streams.bitmovin.com/cpopj5l100s5p8qimklg/manifest.m3u8',
-              onPlayInfo: (Video360PlayInfo info) {
-                if (mounted) {
-                  setState(() {
-                    _isVideoReady = true;
-                  });
-                }
-              },
-            ),
-
           // Background image
-          AnimatedOpacity(
-            opacity: _isVideoReady ? 0.0 : 1.0,
-            duration: const Duration(milliseconds: 1500),
-            child: Image.asset(
+          Image.asset(
               'assets/images/onboarding_1_background.png',
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
             ),
-          ),
+
+          // Video player
+            SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width,
+                  height: MediaQuery.of(context).size.height,
+                  child: VRVideoPlayer(
+                    controller: _controller,
+                    mediaFormat: MediaFormat.VR2D360,
+                  ),
+                ),
+              ),
+            ),
 
           IgnorePointer(
             child: Container(
@@ -82,8 +77,7 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
               color: Colors.black.withOpacity(0.2),
             ),
           ),
-
-          // Rest of the UI
+          
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -107,7 +101,6 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  // .animate().fadeIn(duration: 500.ms),
                   IgnorePointer(
                     child: Column(
                       children: [
@@ -139,9 +132,9 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                               ),
                             ],
                           ),
-                        ),
-                        // .animate(delay: 1000.ms)
-                        // .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        )
+                        .animate(delay: 1000.ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
@@ -166,9 +159,9 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                               ),
                             ],
                           ),
-                        ),
-                        // .animate(delay: 1800.ms)
-                        // .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        )
+                        .animate(delay: 1800.ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
@@ -195,8 +188,8 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                             ],
                           ),
                         )
-                        // .animate(delay: 2600.ms)
-                        // .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        .animate(delay: 2600.ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                       ],
                     ),
                   ),

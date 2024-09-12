@@ -5,19 +5,21 @@ class CreateBottomSheet extends StatelessWidget {
   final VoidCallback onCreateVision;
   final VoidCallback onCreateEvent;
   final VoidCallback onCreateInteractiveVision;
+  final VoidCallback onCreateLive;
 
   const CreateBottomSheet({
     super.key,
     required this.onCreateVision,
     required this.onCreateEvent,
     required this.onCreateInteractiveVision,
+    required this.onCreateLive,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.only(top: 8, left: 8, bottom: 32, right: 8),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
@@ -63,9 +65,9 @@ class CreateBottomSheet extends StatelessWidget {
             ),
           ),
           _buildOption(
-            icon: 'assets/icons/creator/create_event_calendar.svg',
-            label: 'Event',
-            onTap: onCreateEvent,
+            icon: 'assets/icons/live.svg',
+            label: 'Live',
+            onTap: onCreateLive,
             theme: theme,
           ),
           Padding(
@@ -77,11 +79,10 @@ class CreateBottomSheet extends StatelessWidget {
           ),
           _buildOption(
             icon: 'assets/icons/creator/create_event_calendar.svg',
-            label: 'Live',
-            onTap: onCreateVision,
+            label: 'Event',
+            onTap: onCreateEvent,
             theme: theme,
           ),
-          const SizedBox(height: 16),
         ],
       ),
     );
@@ -115,29 +116,32 @@ class CreateBottomSheet extends StatelessWidget {
     required VoidCallback onTap,
     required ThemeData theme,
   }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SvgPicture.asset(
-              icon,
-              color: theme.colorScheme.onSurface,
-              width: 32,
-              height: 32,
-            ),
-            const SizedBox(width: 16),
-            Text(
-              label,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontFamily: 'GilroyLight',
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SvgPicture.asset(
+                icon,
+                colorFilter: ColorFilter.mode(theme.colorScheme.onSurface, BlendMode.srcIn),
+                width: 32,
+                height: 32,
               ),
-            ),
-          ],
+              const SizedBox(width: 16),
+              Text(
+                label,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: 'GilroyLight',
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -3,15 +3,24 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:pov/models/poll.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:video_player_extra/video_player.dart';
 
 class InteractiveVisionStoryPage extends StatefulWidget {
   final List<StoryNode> storyNodes;
+  final String aspectRatio;
+  final String stereoMapping;
+  final String videoStyle;
 
-  const InteractiveVisionStoryPage({Key? key, required this.storyNodes})
-      : super(key: key);
+  const InteractiveVisionStoryPage({
+    super.key, 
+    required this.storyNodes,
+    required this.aspectRatio,
+    required this.stereoMapping,
+    required this.videoStyle,
+  });
 
   @override
   _InteractiveVisionStoryPageState createState() =>
@@ -107,8 +116,12 @@ class _InteractiveVisionStoryPageState
     final controller = isLocal
         ? VideoPlayerController.file(File(url),
             videoPlayerOptions: VideoPlayerOptions(
-                mixWithOthers: true, mediaFormat: MediaFormat.VR2D180))
-        : VideoPlayerController.network(url);
+                mixWithOthers: true,
+                mediaFormat: _getMediaFormat(widget.aspectRatio, widget.stereoMapping)))
+        : VideoPlayerController.network(url,
+            videoPlayerOptions: VideoPlayerOptions(
+                mixWithOthers: true,
+                mediaFormat: _getMediaFormat(widget.aspectRatio, widget.stereoMapping)));
 
     try {
       await controller.initialize();
@@ -124,6 +137,28 @@ class _InteractiveVisionStoryPageState
     controller.setVolume(0);
 
     return controller;
+  }
+
+  int _getMediaFormat(String aspectRatio, String stereoMapping) {
+    if (aspectRatio == 'VR180') {
+      if (stereoMapping == 'Side By Side') {
+        return MediaFormat.VR3D180_SBS;
+      } else if (stereoMapping == 'Top Bottom') {
+        return MediaFormat.VR3D180_OU;
+      }
+      return MediaFormat.VR2D180;
+    } else if (aspectRatio == 'VR360') {
+      if (stereoMapping == 'Side By Side') {
+        return MediaFormat.VR3D360_SBS;
+      } else if (stereoMapping == 'Top Bottom') {
+        return MediaFormat.VR3D360_OU;
+      }
+
+      return MediaFormat.VR2D360;
+    }
+
+    // Default to 2D 16:9 for other cases
+    return MediaFormat.STANDARD;
   }
 
   void _videoListener() {
@@ -375,8 +410,9 @@ class _InteractiveVisionStoryPageState
           child: SizedBox(
             width: controller.value.size.width,
             height: controller.value.size.height,
-            child: VideoPlayer(
-              controller,
+            child: VRVideoPlayer(
+              controller: controller,
+              mediaFormat: _getMediaFormat(widget.aspectRatio, widget.stereoMapping),
             ),
           ),
         ),

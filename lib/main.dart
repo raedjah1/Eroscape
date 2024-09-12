@@ -108,6 +108,7 @@ class _InitialScreenState extends State<InitialScreen> {
     if (isFirstTime) {
       await prefs.setBool('isFirstTime', false);
     }
+
     setState(() {
       _isFirstTime = isFirstTime;
     });

@@ -9,6 +9,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onSearchTap;
   final VoidCallback onNotificationsTap;
   final String? profileImageUrl;
+  final bool showBackButton;
 
   const TopNavigationBar({
     super.key,
@@ -16,12 +17,20 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onSearchTap,
     required this.onNotificationsTap,
     this.profileImageUrl,
+    this.showBackButton = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppBar(
+      leading: showBackButton
+          ? IconButton(
+              icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
+              onPressed: () => Navigator.of(context).pop(),
+            )
+          : Container(),
+      leadingWidth: showBackButton ? null : 0,
       backgroundColor: theme.colorScheme.surface,
       elevation: 4,
       shadowColor: Colors.black.withOpacity(0.1),

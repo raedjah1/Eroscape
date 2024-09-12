@@ -67,21 +67,19 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
           ),
 
           // Video player
-          AnimatedOpacity(
-            opacity: _isVideoReady ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 500),
-            child: SizedBox.expand(
+          if (_isVideoReady)
+            SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.cover,
-                child: SizedBox(
-                    width: _chewieController!
-                        .videoPlayerController.value.size.width,
-                    height: _chewieController!
-                        .videoPlayerController.value.size.height,
-                    child: Chewie(controller: _chewieController!)),
-              ),
+              child: SizedBox(
+                  width: _chewieController!
+                      .videoPlayerController.value.size.width,
+                  height: _chewieController!
+                      .videoPlayerController.value.size.height,
+                  child: Chewie(controller: _chewieController!)),
             ),
           ),
+          
           // Overlay
           IgnorePointer(
             child: Container(

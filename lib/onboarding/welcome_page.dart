@@ -47,7 +47,7 @@ class WelcomePage extends StatelessWidget {
             CustomBounceableButton(
               text: 'Get Started!',
               onTap: () {
-                Navigator.pushReplacement(
+                Navigator.push(
                   context,
                   FadePageRoute(const ExperiencesFeaturePage()),
                 );

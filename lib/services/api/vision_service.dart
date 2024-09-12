@@ -93,9 +93,16 @@ class VisionService {
     try {
       final request = http.MultipartRequest(
           "POST", Uri.parse('$baseUrl/create-live-vision/'));
-      request.fields['title'] = title;
-      request.fields['description'] = description;
-      request.fields['interests'] = interests.join(',');
+      
+      // Create a Map to hold all the fields
+      Map<String, String> fields = {
+        'title': title,
+        'description': description,
+        'interests': interests.join(','),
+      };
+
+      // Add all fields to the request at once
+      request.fields.addAll(fields);
 
       if (thumbnailPath.isNotEmpty) {
         final thumbnailFile =
