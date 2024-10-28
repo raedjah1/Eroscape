@@ -161,4 +161,20 @@ class SubscriptionsService {
       return false;
     }
   }
+
+  Future<Map<String, dynamic>> subscribeWithPaymentMethod(int creatorId, String paymentMethodId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/subscribe-with-payment-method/$creatorId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({'payment_method_id': paymentMethodId}),
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error subscribing: $error'};
+    }
+  }
 }

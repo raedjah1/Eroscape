@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:pov/models/visions.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
+import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/services/vision_upload_queue_service.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/widgets/form/UploadImageItem.dart';
@@ -41,6 +43,53 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   String? _thumbnailUrl;
   DateTime _eventDateTime = DateTime.now();
   String _postTime = 'Immediately';
+
+  Future<void> _uploadForm() async {
+    try {
+      final task = VisionUploadTask(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        videoFile: widget.videoPath != null ? File(widget.videoPath!) : null,
+        thumbnailFile: _thumbnail,
+        title: _titleController.text,
+        description: _descriptionController.text,
+        hashtags: _hashtags,
+        isLive: false,
+        isHighlight: _selectedVideoStyle == 'Highlight',
+        storyNodes: widget.storyNodes,
+      );
+
+      final visionUploadQueueService = Provider.of<VisionUploadQueueService>(context, listen: false);
+      await visionUploadQueueService.addToQueue(task);
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text('Vision Upload'),
+            content: const Text('Your vision has been added to the upload queue.'),
+            actions: [
+              TextButton(
+                child: const Text('OK'),
+                onPressed: () {
+                  Navigator.of(context).pop(); // Close the dialog
+                  Navigator.of(context).pop(); // Go back to previous screen
+                  Navigator.of(context).pop(); // Go back to previous screen
+                },
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error adding vision to upload queue: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,43 +186,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               width: double.infinity,
               height: 62,
               child: ElevatedButton(
-                onPressed: () async {
-                  final task = VisionUploadTask(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    videoFile: widget.videoPath != null ? File(widget.videoPath!) : null,
-                    thumbnailFile: _thumbnail,
-                    title: _titleController.text,
-                    description: _descriptionController.text,
-                    hashtags: _hashtags,
-                    isLive: false,
-                    isHighlight: _selectedVideoStyle == 'Highlight',
-                    storyNodes: widget.storyNodes,
-                  );
-
-                  final visionUploadQueueService = Provider.of<VisionUploadQueueService>(context, listen: false);
-                  await visionUploadQueueService.addToQueue(task);
-
-                  showDialog(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (BuildContext context) {
-                      return AlertDialog(
-                        title: const Text('Vision Upload'),
-                        content: const Text('Your vision has been added to the upload queue.'),
-                        actions: [
-                          TextButton(
-                            child: const Text('OK'),
-                            onPressed: () {
-                              Navigator.of(context).pop(); // Close the dialog
-                              Navigator.of(context).pop(); // Go back to previous screen
-                              Navigator.of(context).pop(); // Go back to previous screen
-                            },
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
+                onPressed: _uploadForm,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   shape: RoundedRectangleBorder(
@@ -432,7 +445,36 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               ),
               GestureDetector(
                 onTap: () {
-                  // Add video playback functionality here
+                  Navigator.of(context).push(MaterialPageRoute(builder: (context) {
+                    if (widget.storyNodes != null) {
+                      return InteractiveVisionStoryPage(
+                        storyNodes: widget.storyNodes!,
+                        aspectRatio: _selectedAspectRatio,
+                        stereoMapping: _selectedStereoMapping,
+                        videoStyle: _selectedVideoStyle,
+                      );
+                    } else {
+                      return WatchVisionScreen(
+                        visions: [Vision(
+                          pk: int.parse(DateTime.now().millisecondsSinceEpoch.toString()),
+                          title: _titleController.text,
+                          thumbnail: '',
+                          description: _descriptionController.text,
+                          views: 0,
+                          url: widget.videoPath!,
+                          creator: null, // Assuming creator is not required for this context
+                          likes: 0,
+                          interests: _hashtags,
+                          live: false,
+                          aspectRatio: _selectedAspectRatio,
+                          createdAt: DateTime.now(),
+                          stereoMapping: _selectedStereoMapping,
+                          isLocked: false,
+                        )],
+                        enableRecommendations: true,
+                      );
+                    }
+                  }));
                 },
                 child: Container(
                   padding: const EdgeInsets.all(16),
@@ -612,71 +654,6 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               .toList(),
         ),
       ],
-    );
-  }
-
-  Widget _buildPOVPreview() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'POV Preview:',
-            style: TextStyle(
-                color: Theme.of(context).colorScheme.onBackground,
-                fontFamily: AppFonts.gilroyMedium),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            height: 200,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              image: const DecorationImage(
-                image: AssetImage('assets/images/studio_preview.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Studio Time',
-            style: TextStyle(
-                color: Theme.of(context).colorScheme.onBackground,
-                fontFamily: AppFonts.gilroyBold),
-          ),
-          Text(
-            '384 views • 15 min ago',
-            style: TextStyle(
-                color:
-                    Theme.of(context).colorScheme.onBackground.withOpacity(0.6),
-                fontFamily: AppFonts.gilroyMedium),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const CircleAvatar(
-                backgroundImage: AssetImage('assets/images/profile_pic.jpg'),
-                radius: 16,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Mothuso Malunga',
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onBackground,
-                    fontFamily: AppFonts.gilroyMedium),
-              ),
-              const SizedBox(width: 4),
-              Icon(Icons.verified,
-                  color: Theme.of(context).colorScheme.primary, size: 16),
-            ],
-          ),
-        ],
-      ),
     );
   }
 

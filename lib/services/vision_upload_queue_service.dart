@@ -5,7 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/services/api/vision_service.dart';
-import 'package:live_file_publisher/live_file_publisher.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 enum UploadTaskStatus {
   queued,
@@ -19,7 +19,7 @@ enum UploadTaskStatus {
 class VisionUploadTask {
   final String id;
   final File? videoFile;
-  final File? thumbnailFile;
+  File? thumbnailFile;
   final String title;
   final String description;
   final List<String> hashtags;
@@ -58,12 +58,8 @@ class VisionUploadQueueService extends ChangeNotifier {
   final List<VisionUploadTask> _completedTasks = [];
 
   bool _isUploading = false;
-  final _liveFilePublisher = LiveFilePublisher();
 
-  VisionUploadQueueService(this._visionService) {
-    _liveFilePublisher.addStateListener(_onPublishingStateChanged);
-    _liveFilePublisher.addErrorListener(_onPublishingError);
-  }
+  VisionUploadQueueService(this._visionService);
 
   List<VisionUploadTask> get uploadQueue => List.unmodifiable(_uploadQueue);
   List<VisionUploadTask> get completedTasks =>
@@ -136,9 +132,9 @@ class VisionUploadQueueService extends ChangeNotifier {
     task.status = UploadTaskStatus.uploading;
     notifyListeners();
 
-    try {
+    // try {
       Map<String, dynamic> result;
-      if (task.isLive) {
+      if (task.videoFile != null) {
         result = await _uploadLiveVision(task);
       } else if (task.storyNodes != null) {
         result = await _uploadInteractiveStory(task);
@@ -154,10 +150,6 @@ class VisionUploadQueueService extends ChangeNotifier {
       _completedTasks.add(task);
       _uploadQueue.removeFirst();
       notifyListeners();
-    } catch (e) {
-      print('Upload failed: $e');
-      await _handleUploadError(task, e);
-    }
 
     _processQueue();
   }
@@ -170,28 +162,63 @@ class VisionUploadQueueService extends ChangeNotifier {
       await Future.delayed(delay);
       task.status = UploadTaskStatus.queued;
       task.progress = 0.0;
+
+      // If it's the only task in the queue, start the upload process
+      if (_uploadQueue.length == 1) {
+        _processQueue();
+      }
     } else {
       _completedTasks.add(task);
       _uploadQueue.removeFirst();
     }
+
     notifyListeners();
   }
 
-  Future<Map<String, dynamic>> _uploadLiveVision(VisionUploadTask task) async {
-    final result = await _visionService.createLiveVision(
-      task.title,
-      task.description,
-      task.interests!,
-      task.thumbnailFile?.path ?? '',
+  Future<File> _generateThumbnail(File videoFile) async {
+    final thumbnailPath = await VideoThumbnail.thumbnailFile(
+      video: videoFile.path,
+      imageFormat: ImageFormat.JPEG,
+      maxHeight: 256,
+      quality: 75,
     );
 
-    if (result['error'] != true) {
-      await _publishLiveVision(
-          task, result['rtmp_stream_link'], result['rtmp_stream_key']);
+    if (thumbnailPath != null) {
+      return File(thumbnailPath);
+    } else {
+      throw Exception('Failed to generate thumbnail');
     }
+  }
+
+  Future<Map<String, dynamic>> _uploadLiveVision(VisionUploadTask task) async {
+    // Check if thumbnail exists, if not, generate it
+    if (task.thumbnailFile == null) {
+      print('Thumbnail does not exist. Generating thumbnail...');
+
+      try {
+        final thumbnailFile = await _generateThumbnail(task.videoFile!);
+        task.thumbnailFile = thumbnailFile;
+        print('Thumbnail generated successfully.');
+      } catch (e) {
+        print('Error generating thumbnail: $e');
+        // If thumbnail generation fails, we'll proceed with the upload without it
+      }
+    }
+
+    Map<String, dynamic> result = await _visionService.uploadVision(
+      task.videoFile!.path,
+      task.thumbnailFile!.path,
+      task.title,
+      task.description,
+      task.hashtags,
+      task.isHighlight,
+      (progress) => _updateProgress(task, progress),
+      (error) => _handleUploadError(task, error),
+    );
 
     return result;
   }
+
 
   Future<Map<String, dynamic>> _uploadGoogleDriveVision(
       VisionUploadTask task) async {
@@ -203,7 +230,7 @@ class VisionUploadQueueService extends ChangeNotifier {
         task.thumbnailFile?.path ?? '',
         task.googleDriveFileInfo!,
         task.isHighlight,
-        (progress) => _updateProgress(task, progress),
+        (progress) => _updateProgress(task, progress)
       );
     }
 
@@ -237,69 +264,26 @@ class VisionUploadQueueService extends ChangeNotifier {
     return {'error': true, 'message': 'No story nodes provided'};
   }
 
-  Future<void> _publishLiveVision(
-      VisionUploadTask task, String rtmpUrl, String streamKey) async {
-    task.status = UploadTaskStatus.publishing;
-    notifyListeners();
-
-    if (task.videoFile != null) {
-      _liveFilePublisher.connect(url: rtmpUrl, mode: PublisherProtocol.RTMP);
-      _liveFilePublisher.publish(
-        startTime: '00:00:00',
-        filePath: task.videoFile!.path,
-        name: streamKey,
-      );
-    } else if (task.googleDriveFileInfo != null) {
-      // Assume backend handles publishing for Google Drive files
-      task.status = UploadTaskStatus.completed;
-      notifyListeners();
-    }
-  }
-
   void _updateProgress(VisionUploadTask task, double progress) {
+    print('Updating progress: $progress');
+    print('Task progress: ${task.progress}');
+    print('Task status: ${task.status}');
+    print('Task videoFile: ${task.videoFile}');
+    print('Task thumbnailFile: ${task.thumbnailFile}');
+    print('Task title: ${task.title}');
+    print('Task description: ${task.description}');
+    print('Task hashtags: ${task.hashtags}');
+    print('Task isHighlight: ${task.isHighlight}');
+    print('Task googleDriveFileInfo: ${task.googleDriveFileInfo}');
+    print('Task storyNodes: ${task.storyNodes}');
+    print('Task id: ${task.id}');
+    
     task.progress = progress;
-    notifyListeners();
-  }
-
-  void _onPublishingStateChanged(PublishingState state) {
-    VisionUploadTask? currentTask;
-
-    try {
-      currentTask = _uploadQueue.firstWhere(
-        (task) => task.isLive && task.status == UploadTaskStatus.publishing,
-      );
-    } catch (e) {
-      print('Error finding current live publishing task: $e');
-      return;
-    }
-
-    if (state == PublishingState.Publishing) {
-      currentTask.progress = 1.0;
-    } else if (state == PublishingState.Normal) {
-      currentTask.status = UploadTaskStatus.completed;
-    }
-    notifyListeners();
-  }
-
-  void _onPublishingError(Object error) {
-    VisionUploadTask? currentTask;
-
-    try {
-      currentTask = _uploadQueue.firstWhere(
-        (task) => task.isLive && task.status == UploadTaskStatus.publishing,
-      );
-    } catch (e) {
-      print('Error finding current live publishing task: $e');
-      return;
-    }
-
-    currentTask.status = UploadTaskStatus.failed;
     notifyListeners();
   }
 
   @override
   void dispose() {
-    _liveFilePublisher.dispose();
     super.dispose();
   }
 }

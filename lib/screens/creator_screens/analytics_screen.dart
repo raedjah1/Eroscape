@@ -1,9 +1,13 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/widgets/analytics/analytics_chart_card.dart.dart';
 import 'package:pov/widgets/analytics/dashboard_analytics_card.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/models/visions.dart';
+import 'package:pov/widgets/creator/creator_vision_card.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});
@@ -16,17 +20,51 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   int _currentPage = 0;
+  String _selectedTimeRange = 'Last 30 days';
+  Map<String, dynamic> _analyticsData = {};
+  int _visionsCurrentPage = 1;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _fetchAnalyticsData();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchAnalyticsData() async {
+    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    int timeSpan = 30;
+    switch (_selectedTimeRange) {
+      case 'Last 7 days':
+        timeSpan = 7;
+        break;
+      case 'Today':
+        timeSpan = 1;
+        break;
+    }
+    final analytics = await profileProvider.getDetailedAnalytics(timeSpan: timeSpan);
+    setState(() {
+      _analyticsData = analytics;
+    });
+  }
+
+  Future<List<Vision>?> _loadVisions() async {
+    final visionProvider = context.read<VisionProvider>();
+    final profileProvider = context.read<ProfileProvider>();
+    final creatorId = profileProvider.creator?.pk;
+    if (creatorId != null) {
+      final visions = await visionProvider.getVisionsByCreator(creatorId, page: _visionsCurrentPage);
+      _visionsCurrentPage++;
+      return visions;
+    }
+    
+    return null;
   }
 
   @override
@@ -74,21 +112,26 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           Container(
             height: 356,
             child: PageView.builder(
-              itemCount: 7,
+              itemCount: 5,
               onPageChanged: (int page) {
                 setState(() {
                   _currentPage = page;
                 });
               },
               itemBuilder: (context, index) {
+                List<String> titles = ['Total Views', 'New Subscriptions', 'Total Revenue', 'Engagement Rate', 'Average Watch Duration'];
+                List<String> keys = ['total_views', 'new_subscriptions', 'total_revenue', 'engagement_rate', 'avg_session_duration'];
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: AnalyticsChartCard(
-                    title: 'Total Subscriptions',
-                    spots: _generateRandomSpots(),
+                    title: titles[index],
+                    spots: _generateSpots(keys[index]),
                     timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
                     onTimeRangeChanged: (String newRange) {
-                      // Handle time range change
+                      setState(() {
+                        _selectedTimeRange = newRange;
+                      });
+                      _fetchAnalyticsData();
                     },
                   ),
                 );
@@ -112,7 +155,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(
-        7,
+        5,
         (index) => Container(
           width: 8,
           height: 8,
@@ -142,23 +185,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                   fontFamily: AppFonts.gilroyBold),
             ),
             const SizedBox(height: 16),
-            _buildInsightCard('Age', [
-              ['7 - 13 years old', '10%'],
-              ['13 - 18 years old', '54.4%'],
-              ['25 - 35 years old', '35%'],
-            ]),
+            _buildInsightCard('Age', _analyticsData['age_breakdown'] ?? []),
             const SizedBox(height: 16),
-            _buildInsightCard('Gender', [
-              ['Male', '40%'],
-              ['Female', '54.4%'],
-              ['Other', '5.6%'],
-            ]),
+            _buildInsightCard('Gender', _analyticsData['gender_breakdown'] ?? []),
             const SizedBox(height: 16),
-            _buildInsightCard('Geographics', [
-              ['United States', '30%'],
-              ['United Kingdom', '54.4%'],
-              ['Brazil', '15.6%'],
-            ]),
+            _buildInsightCard('Geographics', _analyticsData['top_countries'] ?? []),
           ],
         ),
       ),
@@ -193,70 +224,59 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           ],
         ),
         const SizedBox(height: 8),
-        _buildPOVItem('The Search for SpongeBob', '8.5K views'),
-        _buildPOVItem('The Search for SpongeBob', '7.2K views'),
+        FutureBuilder<List<Vision>?>(
+          future: _loadVisions(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            }
+            final visions = snapshot.data ?? [];
+            return Column(
+              children: visions.take(2).map((vision) => 
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: CreatorVisionCard(
+                    vision: vision,
+                    onTap: () {
+                      // Navigate to vision details screen
+                    },
+                  ),
+                )
+              ).toList(),
+            );
+          },
+        ),
       ],
     );
   }
 
-  Widget _buildPOVItem(String title, String views) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          Container(
-            width: 100,
-            height: 60,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              image: const DecorationImage(
-                image: AssetImage('assets/images/spongebob_thumbnail.jpg'),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                      color: Colors.white, fontFamily: AppFonts.gilroyMedium),
-                ),
-                Text(
-                  views,
-                  style: const TextStyle(
-                      color: Colors.grey, fontFamily: AppFonts.gilroyRegular),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInsightCard(String title, List<List<String>> data) {
+  Widget _buildInsightCard(String title, List<Map<String, dynamic>> data) {
     return DashboardAnalyticsCard(
       items: data
           .map((item) => DashboardAnalyticsItem(
-                label: item[0],
-                value: item[1],
+                label: item.keys.first,
+                value: '${item.values.first}%',
               ))
           .toList(),
       timeRanges: const ['Last 7 days', 'Last 30 days', 'Last 90 days'],
       onTimeRangeChanged: (String newRange) {
-        // TODO: Implement time range change functionality
+        setState(() {
+          _selectedTimeRange = newRange;
+        });
+        _fetchAnalyticsData();
       },
     );
   }
 
-  List<FlSpot> _generateRandomSpots() {
-    final random = Random();
-    return List.generate(30, (index) {
-      return FlSpot(index.toDouble(), 30000 + random.nextInt(30000).toDouble());
-    });
+  List<FlSpot> _generateSpots(String key) {
+    final dailyPoints = _analyticsData['daily_points'] as List<dynamic>? ?? [];
+    return dailyPoints.asMap().entries.map((entry) {
+      final index = entry.key;
+      final point = entry.value as Map<String, dynamic>;
+      return FlSpot(index.toDouble(), (point[key] ?? 0).toDouble());
+    }).toList();
   }
 }

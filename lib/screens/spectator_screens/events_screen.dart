@@ -1,10 +1,338 @@
 import 'package:flutter/material.dart';
+import 'package:pov/models/event.dart';
+import 'package:pov/models/hashtag.dart';
+import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/widgets/events/EventCard.dart';
+import 'package:pov/widgets/events/FullEventCard.dart';
+import 'package:pov/widgets/events/ShimmerEventCard.dart';
+import 'package:pov/widgets/events/ShimmerFullEventCard.dart';
+import 'package:pov/widgets/hashtag/HomeHashtagButton.dart';
+import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
+import 'package:provider/provider.dart';
 
-class EventsScreen extends StatelessWidget {
+class EventsScreen extends StatefulWidget {
+  @override
+  _EventsScreenState createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends State<EventsScreen> {
+  List<Event> _popularEvents = [];
+  List<Event> _recommendedEvents = [];
+  List<HashTag> _hashtags = [];
+  bool _isLoadingHashtags = true;
+  bool _isLoadingPopular = true;
+  bool _isLoadingMorePopular = false;
+  bool _isLoadingRecommended = true;
+  bool _isLoadingMoreRecommended = false;
+  String? _selectedInterest;
+  late ScrollController _scrollController;
+  late APIIntegrationService apiService;
+  int _popularPage = 1;
+  int _recommendedPage = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
+    apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    _initializeData();
+  }
+
+  void _initializeData() {
+    _fetchUserInterests();
+    _fetchPopularEvents();
+    _fetchRecommendedEvents();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+      _fetchRecommendedEvents();
+    }
+  }
+
+  Future<void> _fetchUserInterests() async {
+    try {
+      final interests = await apiService.profileService.getUserInterests();
+      setState(() {
+        _hashtags = interests;
+        _isLoadingHashtags = false;
+      });
+    } catch (error) {
+      print('Error fetching user interests: $error');
+      setState(() {
+        _isLoadingHashtags = false;
+      });
+    }
+  }
+
+  Future<void> _fetchPopularEvents() async {
+    if (_isLoadingMorePopular) return;
+
+    setState(() {
+      _isLoadingMorePopular = true;
+    });
+
+    try {
+      final response = await apiService.eventService.getUpcomingEvents();
+      
+      if (response.containsKey('results')) {
+        final List<dynamic> results = response['results'];
+        setState(() {
+          if (_popularPage == 1) {
+            _popularEvents = results.map((data) => Event.fromJson(data)).toList();
+          } else {
+            _popularEvents.addAll(
+              results.map((data) => Event.fromJson(data)).toList(),
+            );
+          }
+          _popularPage++;
+          _isLoadingPopular = false;
+        });
+      }
+    } catch (error) {
+      print('Error fetching popular events: $error');
+    } finally {
+      setState(() {
+        _isLoadingMorePopular = false;
+        _isLoadingPopular = false;
+      });
+    }
+  }
+
+  Future<void> _fetchRecommendedEvents() async {
+    if (_isLoadingMoreRecommended) return;
+
+    setState(() {
+      _isLoadingMoreRecommended = true;
+    });
+
+    try {
+      final response = await apiService.eventService.getRecommendedEvents(
+        page: _recommendedPage,
+        interest: _selectedInterest,
+      );
+
+      if (response.containsKey('results')) {
+        final List<dynamic> results = response['results'];
+        
+        if (results.isEmpty) {
+          setState(() {
+            _isLoadingMoreRecommended = false;
+          });
+          return;
+        }
+
+        setState(() {
+          if (_recommendedPage == 1) {
+            _recommendedEvents = results.map((data) => Event.fromJson(data)).toList();
+          } else {
+            _recommendedEvents.addAll(
+              results.map((data) => Event.fromJson(data)).toList(),
+            );
+          }
+          _recommendedPage++;
+          _isLoadingRecommended = false;
+        });
+      }
+    } catch (error) {
+      print('Error fetching recommended events: $error');
+    } finally {
+      setState(() {
+        _isLoadingMoreRecommended = false;
+        _isLoadingRecommended = false;
+      });
+    }
+  }
+
+  Future<void> _handleReminder(Event event) async {
+    try {
+      final response = await apiService.eventService.addOrRemoveFromRemindMe(event.pk);
+      if (response['error'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(event.isInRemindMeList 
+              ? 'Reminder removed' 
+              : 'Reminder set'),
+          ),
+        );
+      }
+    } catch (error) {
+      print('Error toggling reminder: $error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to update reminder'),
+        ),
+      );
+    }
+  }
+
+  void _onInterestSelected(String interest) {
+    setState(() {
+      if (_selectedInterest == interest) {
+        _selectedInterest = null;
+      } else {
+        _selectedInterest = interest;
+      }
+      // Reset pages and data
+      _recommendedPage = 1;
+      _recommendedEvents = [];
+      _isLoadingRecommended = true;
+    });
+    _fetchRecommendedEvents();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text('Events Screen Content'), // Placeholder content
+    return CustomScrollView(
+      controller: _scrollController,
+      slivers: [
+        // Hashtag Bar
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 55,
+            child: _hashtags.isEmpty
+                ? _buildHashtagLoadingIndicator()
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    child: Row(
+                      children: _hashtags.map((hashtag) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: HomeHashtagButton(
+                            hashtag: hashtag.name,
+                            isSelected: _selectedInterest == hashtag.name,
+                            onPressed: () => _onInterestSelected(hashtag.name),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+          ),
+        ),
+
+        // Popular Events Section
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Popular Events',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 320,
+                child: _isLoadingPopular
+                    ? ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: 3, // Show 3 shimmer cards while loading
+                        itemBuilder: (context, index) => ShimmerEventCard(),
+                      )
+                    : ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: _popularEvents.length + (_isLoadingMorePopular ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index == _popularEvents.length) {
+                            return ShimmerEventCard();
+                          }
+                          return EventCard(
+                            event: _popularEvents[index],
+                            onTap: () {
+                              // Handle event tap
+                            },
+                            onToggleReminder: () => _handleReminder(_popularEvents[index]),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+
+        // Recommendations Section
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+            child: Text(
+              'Recommendations For Me',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+
+        // Recommended Events List
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: _isLoadingRecommended
+              ? SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => const Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: ShimmerFullEventCard(),
+                    ),
+                    childCount: 3, // Show 3 shimmer cards while loading
+                  ),
+                )
+              : SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      if (index == _recommendedEvents.length) {
+                        return _isLoadingMoreRecommended
+                            ? const Padding(
+                                padding: EdgeInsets.only(bottom: 16),
+                                child: ShimmerFullEventCard(),
+                              )
+                            : const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: FullEventCard(
+                          event: _recommendedEvents[index],
+                          onTap: () {
+                            // Handle event tap
+                          },
+                          onToggleReminder: () => _handleReminder(_recommendedEvents[index]),
+                        ),
+                      );
+                    },
+                    childCount: _recommendedEvents.length + (_isLoadingMoreRecommended ? 1 : 0),
+                  ),
+                ),
+        ),
+      ],
     );
+  }
+
+  Widget _buildHashtagLoadingIndicator() {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 5,
+      itemBuilder: (context, index) => const Padding(
+        padding: EdgeInsets.only(right: 8),
+        child: PlaceholderHashtagButton(),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 }

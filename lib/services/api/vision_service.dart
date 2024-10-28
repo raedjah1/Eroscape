@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../models/visions.dart';
 import '../../models/poll.dart';
 import 'api_integration_service.dart';
+import 'package:dio/dio.dart' hide MultipartFile;
 
 class VisionService {
   final APIIntegrationService apiService;
@@ -17,73 +18,102 @@ class VisionService {
 
   // URL: /create-vision/
   Future<Map<String, dynamic>> uploadVision(
-      String videoPath,
-      String thumbnailPath,
-      String title,
-      String description,
-      List<int> hashtags,
-      bool isHighlight,
-      Function(double) onProgress) async {
+    String videoPath,
+    String thumbnailPath,
+    String title,
+    String description,
+    List<String> hashtags,
+    bool isHighlight,
+    Function(double) onProgress,
+    Function(String) onError
+  ) async {
     try {
+      // 1. Create vision metadata on your backend
       final payload = {
         'title': title,
         'description': description,
-        'thumbnail':
-            'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
-        'interests': hashtags,
+        'thumbnail': 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
+        'interests': hashtags.join(','),
         'views': 0,
         'is_highlight': isHighlight,
       };
-      final request = await http.post(
-        Uri.parse('$baseUrl/create-vision/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode(payload),
+
+      final dio = Dio();
+      final metadataResponse = await dio.post(
+        '$baseUrl/create-vision/',
+        data: payload,
+        options: Options(
+          headers: {'Authorization': 'Token ${apiService.token}'},
+        ),
       );
-      final Map<String, dynamic> response = jsonDecode(request.body);
-      if (response.containsKey('error')) {
-        return response;
+
+      print('Metadata response: ${metadataResponse.statusCode}');
+      print('Metadata response: ${metadataResponse.data}');
+
+      if (metadataResponse.statusCode != 200) {
+        onError('Failed to create vision metadata');
+        return {'error': true, 'message': 'Failed to create vision metadata'};
       }
-      const newUrl = 'https://pov-visions.s3.us-east-2.amazonaws.com/';
-      final visionRequest = http.MultipartRequest("POST", Uri.parse(newUrl));
 
-      visionRequest.fields['acl'] = response['data']['fields']['acl'];
-      visionRequest.fields['key'] = response['data']['fields']['key'];
-      visionRequest.fields['x-amz-date'] =
-          response['data']['fields']['x-amz-date'];
-      visionRequest.fields['x-amz-credential'] =
-          response['data']['fields']['x-amz-credential'];
-      visionRequest.fields['x-amz-algorithm'] =
-          response['data']['fields']['x-amz-algorithm'];
-      visionRequest.fields['policy'] = response['data']['fields']['policy'];
-      visionRequest.fields['x-amz-signature'] =
-          response['data']['fields']['x-amz-signature'];
-      final vision = await MultipartFile.fromPath('file', videoPath);
+      final metadataResult = metadataResponse.data;
+      final String visionKey = metadataResult['id'].toString();
 
-      visionRequest.files.add(vision);
-      final streamedResponse = await visionRequest.send();
+      // 2. Upload the video file to S3 using the presigned post data
+      final file = File(videoPath);
+      final fileLength = await file.length();
+    
+      final uploadResponse = await dio.put(
+        metadataResponse.data['put_url'],
+        data: file.readAsBytesSync(),
+        options: Options(
+          headers: {
+            "Content-Length": "$fileLength",
+          },
+        ),
+        onSendProgress: (int sent, int total) {
+          final progress = sent / total;
+          print('CurrentProgress: $progress');
+          onProgress(progress);
+        },
+      );
 
-      // Implement progress tracking
-      int totalBytes = vision.length;
-      int bytesSent = 0;
-      streamedResponse.stream.listen((List<int> chunk) {
-        bytesSent += chunk.length;
-        double progress = bytesSent / totalBytes;
-        onProgress(progress);
-      });
+      print('Upload response: ${uploadResponse.statusCode}');
+      print('Upload response: $uploadResponse.data');
 
-      var visionResponse = await http.Response.fromStream(streamedResponse);
+      if (uploadResponse.statusCode != 200) {
+        onError('Failed to upload video to S3');
+        return {'error': true, 'message': 'Failed to upload video to S3'};
+      }
 
-      if (visionResponse.statusCode != 204) {
+      // 3. Send URL to backend for encoding
+      final encodingResponse = await dio.post(
+        '$baseUrl/upload/',
+        data: FormData.fromMap({
+          'vision_key': visionKey,
+          'url': metadataResponse.data['get_url'],
+          'max_resolution': '2160p'
+        }),
+        options: Options(
+          headers: {'Authorization': 'Token ${apiService.token}'},
+        ),
+      );
+
+      if (encodingResponse.statusCode != 200) {
+        onError('There was an error encoding the vision. Please try again');
         return {
           'error': true,
-          'message': 'There was an error uploading the vision. Please try again'
+          'message': 'There was an error encoding the vision. Please try again'
         };
       }
-      return response;
+
+      final encodingResult = encodingResponse.data;
+      metadataResult['hls_url'] = encodingResult['hls_url'];
+
+      return metadataResult;
     } catch (error) {
+      print('Error uploading vision: $error');
+      
+      onError('There was an error uploading visions: $error');
       return {'error': true, 'message': 'There was an error uploading visions'};
     }
   }
@@ -194,23 +224,6 @@ class VisionService {
   }
 
   // URL: /vision-info/{vision_pk}/
-  // Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
-  //   try {
-  //     final response = await http.put(
-  //       Uri.parse('$baseUrl/vision-info/${vision.pk}/'),
-  //       headers: {
-  //         'Authorization': 'Token ${apiService.token}',
-  //         'Content-Type': 'application/json; charset=UTF-8',
-  //       },
-  //       body: jsonEncode(vision.toJson()),
-  //     );
-  //     return jsonDecode(response.body);
-  //   } catch (error) {
-  //     return {'error': true, 'message': 'Error updating vision info: $error'};
-  //   }
-  // }
-
-  // URL: /vision-info/{vision_pk}/
   Future<Map<String, dynamic>> getVisionInfo(int visionPk) async {
     try {
       final response = await http.get(
@@ -224,9 +237,12 @@ class VisionService {
   }
 
   // URL: /recommended-visions/
-  Future<Map<String, dynamic>> getRecommendedVisions({int page = 1}) async {
+  Future<Map<String, dynamic>> getRecommendedVisions({
+    int page = 1,
+    String? interest,
+    int cacheDurationMinutes = 30,
+  }) async {
     try {
-      // Directly retrieve the token from SharedPreferences
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
 
@@ -234,34 +250,34 @@ class VisionService {
         return {'error': true, 'message': 'Token is missing'};
       }
 
+      final queryParams = {
+        'page': page.toString(),
+        if (interest != null) 'interest': interest,
+      };
+
       final response = await http.get(
-        Uri.parse('$baseUrl/recommended-visions/?page=$page'),
+        Uri.parse('$baseUrl/recommended-visions/').replace(queryParameters: queryParams),
         headers: {
           'Authorization': 'Token $token',
           'Content-Type': 'application/json',
         },
       );
 
-      print('Request headers: ${response.request?.headers}');
-      print('Response status code: ${response.statusCode}');
-      print('Response body: ${response.body}');
-
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
         return {
           'error': true,
-          'message': 'Failed to fetch recommended visions. Status code: ${response.statusCode}, Message: ${response.body}',
+          'message': 'Failed to fetch recommended visions',
         };
       }
     } catch (error) {
-      print('Error getting recommended visions: $error');
       return {'error': true, 'message': 'Error getting recommended visions: $error'};
     }
   }
 
   // URL: /visions-by-creator/{pk}/
-  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1}) async {
+  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1, String interest = ''}) async {
     try {
       // Retrieve the authentication token from SharedPreferences
       final prefs = await SharedPreferences.getInstance();
@@ -273,7 +289,7 @@ class VisionService {
 
       // Make the GET request to fetch visions for the specific creator
       final response = await http.get(
-        Uri.parse('$baseUrl/visions-by-creator/$creatorId/?page=$page'),
+        Uri.parse('$baseUrl/visions-by-creator/$creatorId/?page=$page&interest=$interest'),
 
         headers: {
           'Authorization': 'Token $token',  // Token for authenticated requests
@@ -372,31 +388,26 @@ class VisionService {
     }
   }
 
-  Future<Map<String, dynamic>> getTrendingVisions({int page = 1, int cacheDurationMinutes = 30}) async {
+  Future<Map<String, dynamic>> getTrendingVisions({
+    int page = 1,
+    String? interest,
+    int cacheDurationMinutes = 30,
+  }) async {
     try {
-      // Retrieve the SharedPreferences instance
       final prefs = await SharedPreferences.getInstance();
-
-      // Fetch the token from SharedPreferences
       final token = prefs.getString('auth_token') ?? '';
+
       if (token.isEmpty) {
         return {'error': true, 'message': 'Token is missing'};
       }
 
-      // Check if cached data exists and is still valid
-      final cachedData = prefs.getString('trending_visions_cache');
-      final cachedTimestamp = prefs.getInt('trending_visions_cache_timestamp') ?? 0;
-      final currentTime = DateTime.now().millisecondsSinceEpoch;
-      final cacheExpiry = cacheDurationMinutes * 60 * 1000;
+      final queryParams = {
+        'page': page.toString(),
+        if (interest != null) 'interest': interest,
+      };
 
-      if (cachedData != null && (currentTime  - cachedTimestamp) < cacheExpiry) {
-        print('Returning cached trending visions');
-        return jsonDecode(cachedData);
-      }
-
-      // If cache is expired or doesn't exist, fetch from the API
       final response = await http.get(
-        Uri.parse('$baseUrl/trending/?page=$page'),
+        Uri.parse('$baseUrl/trending/').replace(queryParameters: queryParams),
         headers: {
           'Authorization': 'Token $token',
           'Content-Type': 'application/json',
@@ -408,10 +419,6 @@ class VisionService {
       print('Response body: ${response.body}');
 
       if (response.statusCode == 200) {
-        // Cache the response
-        prefs.setString('trending_visions_cache', response.body);
-        prefs.setInt('trending_visions_cache_timestamp', currentTime);
-
         return jsonDecode(response.body);
       } else {
         return {
@@ -422,25 +429,6 @@ class VisionService {
     } catch (error) {
       print('Error getting trending visions: $error');
       return {'error': true, 'message': 'Error getting trending visions: $error'};
-    }
-  }
-
-
-  // URL: /watch-history/add/
-  Future<bool> addToWatchHistory(int visionId) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/watch-history/add/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode({'vision_id': visionId}),
-      );
-      return response.statusCode == 200;
-    } catch (error) {
-      print('Error adding to watch history: $error');
-      return false;
     }
   }
 
@@ -689,6 +677,45 @@ class VisionService {
         'error': true,
         'message': 'Error creating live vision from Google Drive: $error'
       };
+    }
+  }
+
+  Future<Map<String, dynamic>> getFilteredVisions({
+    required int creatorId,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool draftsOnly = false,
+    String sortBy = 'Newest',
+    int page = 1,
+  }) async {
+    try {
+      final queryParams = {
+        'page': page.toString(),
+        if (startDate != null) 'start_date': startDate.toIso8601String(),
+        if (endDate != null) 'end_date': endDate.toIso8601String(),
+        'drafts_only': draftsOnly.toString(),
+        'sort_by': sortBy,
+      };
+
+      final uri = Uri.parse('$baseUrl/filtered-visions/$creatorId/')
+          .replace(queryParameters: queryParams);
+
+      final response = await http.get(
+        uri,
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch filtered visions. Status code: ${response.statusCode}',
+        };
+      }
+    } catch (error) {
+      print('Error getting filtered visions: $error');
+      return {'error': true, 'message': 'Error getting filtered visions: $error'};
     }
   }
 }

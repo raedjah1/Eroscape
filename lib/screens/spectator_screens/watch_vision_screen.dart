@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:keyboard_detection/keyboard_detection.dart';
+import 'package:pov/utils/app_state.dart'; // Ensure this import exists
 import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
@@ -24,12 +25,14 @@ class WatchVisionScreen extends StatefulWidget {
   final List<Vision>? visions;
   final Vision? singleVision;
   final bool enableRecommendations;
+  final bool enableChat; // Add this parameter
 
   const WatchVisionScreen({
     super.key,
     this.visions,
     this.singleVision,
     this.enableRecommendations = true,
+    this.enableChat = false, // Default to false
   });
 
   @override
@@ -38,7 +41,7 @@ class WatchVisionScreen extends StatefulWidget {
 
 class _WatchVisionScreenState extends State<WatchVisionScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  late final VideoPlayerController _controller;
+  Map<int, VideoPlayerController> _controllers = {};
   late final PageController _pageController;
   late List<Vision> _visionList;
   int _currentIndex = 0;
@@ -50,15 +53,38 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
   KeyboardState keyboardState = KeyboardState.hidden;
+  Map<int, bool> _hasVideoError = {};
+  Map<int, String?> _errorMessages = {};
+
+  // Define the maximum number of videos to keep loaded
+  static const int _maxLoadedVideos = 3;
+
+  /// Listener callback for highlights tab changes
+  void _handleHighlightsActive() {
+    if (!AppState.isHighlightsActive.value) {
+      pauseAllVideos();
+    } else {
+      playCurrentVideo(); // Resume video when Highlights tab becomes active
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    
+
+    // Listen to the highlights tab active state
+    AppState.isHighlightsActive.addListener(_handleHighlightsActive);
+
     _initializeVisionList();
     _initializePageController();
-    _initializeVideoPlayer();
+
+    // Initialize the current and next video
+    _initializeVideoPlayer(_currentIndex);
+    if (_visionList.length > 1) {
+      _initializeVideoPlayer(_currentIndex + 1);
+    }
+
     _startInactivityTimer();
     _startWatchTimer();
     _initializeFadeAnimation();
@@ -79,36 +105,64 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     _pageController = PageController(initialPage: 0);
   }
 
-  void _initializeVideoPlayer() {
-    if (_visionList.isNotEmpty) {
-      try {
-        _controller = VideoPlayerController.network(_visionList[0].url,
-            videoPlayerOptions: VideoPlayerOptions(
-                mixWithOthers: true, mediaFormat: _getMediaFormat(_visionList[0].aspectRatio ?? '', _visionList[0].stereoMapping ?? '')))
-          ..initialize().then((_) {
-            setState(() {});
-            _controller.play();
-          }).catchError((error) {
-            print('Error initializing video: $error');
-            // Show error message to user
-          });
-      } catch (e) {
-        print('Exception during video initialization: $e');
-        // Show error message to user
-      }
-    } else {
-      // Show error snackbar and pop back to previous screen
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No vision available to play.'),
-            duration: Duration(seconds: 3),
-          ),
-        );
-        Navigator.of(context).pop();
+  void _initializeVideoPlayer(int index) {
+    if (_visionList.isEmpty) {
+      setState(() {
+        _hasVideoError[index] = true;
+        _errorMessages[index] = 'No vision available to play.';
       });
+      return;
+    }
 
-      print('No vision to initialize');
+    try {
+      final newController = VideoPlayerController.network(
+        _visionList[index].url,
+        videoPlayerOptions: VideoPlayerOptions(
+          mixWithOthers: true,
+          mediaFormat: MediaFormat.STANDARD,
+        ),
+      );
+
+      newController.initialize().then((_) {
+        if (!mounted) return;
+        
+        setState(() {
+          _controllers[index] = newController;
+          _tryEnableVRFormat(_visionList[index], index);
+          if (index == _currentIndex) {
+            _controllers[index]?.play();
+          }
+        });
+      }).catchError((error) {
+        print('Error initializing video: $error');
+        if (!mounted) return;
+        
+        setState(() {
+          _hasVideoError[index] = true;
+          _errorMessages[index] = 'Unable to play this video.';
+        });
+      });
+    } catch (e) {
+      print('Exception during video initialization: $e');
+      if (!mounted) return;
+      
+      setState(() {
+        _hasVideoError[index] = true;
+        _errorMessages[index] = 'Video playback error occurred.';
+      });
+    }
+  }
+
+  void _tryEnableVRFormat(Vision vision, int index) {
+    try {
+      if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360') {
+        int format = _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? '');
+        _controllers[index]?.setMediaFormat(format);
+      }
+    } catch (e) {
+      print('VR format not supported: $e');
+      // Fallback to standard format
+      _controllers[index]?.setMediaFormat(MediaFormat.STANDARD);
     }
   }
 
@@ -180,36 +234,101 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
-    _pageController.dispose();
+    // Remove listener
+    AppState.isHighlightsActive.removeListener(_handleHighlightsActive);
+
+    // Cancel timers first
     _inactivityTimer?.cancel();
     _watchTimer?.cancel();
     _fadeController.dispose();
+
+    // Pause all videos
+    _controllers.forEach((_, controller) {
+      if (controller.value.isPlaying) {
+        controller.pause();
+      }
+    });
+
+    // Optionally, dispose all controllers if you want to release resources on screen exit
+    // _controllers.forEach((index, controller) {
+    //   controller.dispose();
+    // });
+    // _controllers.clear();
+
+    // Reset system orientation
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+    ]);
+
     super.dispose();
+  }
+
+  void pauseAllVideos() {
+    _controllers.forEach((_, controller) {
+      if (controller.value.isPlaying) {
+        controller.pause();
+      }
+    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      _controller.pause();
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      pauseAllVideos();
     } else if (state == AppLifecycleState.resumed) {
-      _controller.play();
+      if (_controllers.containsKey(_currentIndex)) {
+        _controllers[_currentIndex]?.play();
+      }
     }
   }
 
   void _onPageChanged(int index) {
+    if (!mounted) return;
+
+    // Pause all currently playing videos except the new one
+    _controllers.forEach((idx, controller) {
+      if (idx != index && controller.value.isPlaying) {
+        controller.pause();
+        print('Paused controller for video at index $idx');
+      }
+    });
+
     setState(() {
       _currentIndex = index;
-      _controller.dispose();
-      _controller = VideoPlayerController.network(_visionList[index].url)
-        ..initialize().then((_) {
-          setState(() {});
-          _controller.play();
-        });
+      _hasVideoError[index] = false;
+      _errorMessages[index] = null;
     });
-    _checkVRSupport(_visionList[index]);
-    _loadMoreRecommendations();
+
+    // Initialize controller for new page if it doesn't exist
+    if (!_controllers.containsKey(index)) {
+      _initializeVideoPlayer(index);
+    } else {
+      // Ensure the video starts from the beginning
+      _controllers[index]?.seekTo(Duration.zero);
+      _controllers[index]?.play();
+    }
+
+    // Preload next video
+    if (index + 1 < _visionList.length && !_controllers.containsKey(index + 1)) {
+      _initializeVideoPlayer(index + 1);
+    }
+
+    // Cleanup distant controllers
+    _cleanupDistantControllers(index);
+  }
+
+  void _cleanupDistantControllers(int currentIndex) {
+    // Instead of disposing, just pause controllers that are 2+ away
+    _controllers.forEach((index, controller) {
+      if ((index - currentIndex).abs() >= _maxLoadedVideos) {
+        if (controller.value.isPlaying) {
+          controller.pause();
+          print('Paused controller for video at index $index');
+        }
+        // Optionally, seek to the beginning if desired
+        // controller.seekTo(Duration.zero);
+      }
+    });
   }
 
   void _checkVRSupport(Vision vision) {
@@ -337,11 +456,12 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             body: GestureDetector(
               onTap: _showControls,
               child: PageView.builder(
+                scrollDirection: Axis.vertical, // Change to vertical scrolling
                 controller: _pageController,
                 itemCount: _visionList.length,
                 onPageChanged: _onPageChanged,
                 itemBuilder: (context, index) {
-                  return _buildVisionPage(_visionList[index]);
+                  return _buildVisionPage(_visionList[index], index);
                 },
               ),
             ),
@@ -351,16 +471,26 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  Widget _buildVisionPage(Vision vision) {
+  Widget _buildVisionPage(Vision vision, int index) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        VRVideoPlayer(
-          controller: _controller,
-          mediaFormat: _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? ''),
-        ),
+        if (_hasVideoError[index] == true)
+          _buildErrorDisplay(index)
+        else if (_controllers[index] != null && _controllers[index]!.value.isInitialized)
+          VRVideoPlayer(
+            controller: _controllers[index]!,
+            mediaFormat: MediaFormat.STANDARD,
+            onError: (error) {
+              if (!mounted) return;
+              setState(() {
+                _hasVideoError[index] = true;
+                _errorMessages[index] = error.toString();
+              });
+            },
+          ),
         Positioned(
-          top: 16, // Add margin above
+          top: MediaQuery.of(context).padding.top + 16,
           left: 0,
           right: 0,
           child: FadeTransition(
@@ -370,7 +500,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         ),
         Positioned(
           right: 16,
-          bottom: 224,
+          bottom: MediaQuery.of(context).size.height * 0.3,
           child: FadeTransition(
             opacity: _fadeAnimation,
             child: _buildRightButtons(vision),
@@ -378,32 +508,23 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         ),
         Positioned(
           left: 16,
-          bottom: 224,
+          right: 48, // Give space for right buttons
+          bottom: 100,
           child: FadeTransition(
             opacity: _fadeAnimation,
-            child: _buildLeftButtons(vision),
+            child: _buildDescriptionSection(vision),
           ),
         ),
-        Positioned(
+        // Only show chat/controls if enableChat is true
+        if (widget.enableChat)
+          Positioned(
             left: 0,
             right: 0,
-            bottom: 16,
-            child: Stack(
-              children: [
-                if (!vision.live)
-                  keyboardState == KeyboardState.visible
-                      ? _buildLiveChatTextField()
-                      : FadeTransition(
-                          opacity: _fadeAnimation,
-                          child: _buildLiveChatTextField(),
-                        )
-                else
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: _buildOverlayControls(vision),
-                  ),
-              ],
-            )),
+            bottom: 0,
+            child: vision.live
+                ? _buildOverlayControls(vision, index)
+                : _buildLiveChatTextField(),
+          ),
       ],
     );
   }
@@ -641,7 +762,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  Widget _buildOverlayControls(Vision vision) {
+  Widget _buildOverlayControls(Vision vision, int index) {
     return SizedBox(
       height: 192, // Adjust this value to change the height of the control box
       child: Card(
@@ -653,50 +774,50 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildCenterControls(),
-            _buildProgressBar(),
+            _buildCenterControls(index),
+            _buildProgressBar(index),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildCenterControls() {
+  Widget _buildCenterControls(int index) {
     return Expanded(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           IconButton(
             icon: const Icon(Icons.replay_10, color: Colors.white, size: 40),
-            onPressed: () => _controller.seekTo(
-                _controller.value.position - const Duration(seconds: 10)),
+            onPressed: () => _controllers[index]?.seekTo(
+                _controllers[index]!.value.position - const Duration(seconds: 10)),
           ),
           IconButton(
             icon: Icon(
-                _controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                _controllers[index]!.value.isPlaying ? Icons.pause : Icons.play_arrow,
                 color: Colors.white,
                 size: 60),
             onPressed: () {
               setState(() {
-                _controller.value.isPlaying
-                    ? _controller.pause()
-                    : _controller.play();
+                _controllers[index]!.value.isPlaying
+                    ? _controllers[index]!.pause()
+                    : _controllers[index]!.play();
               });
             },
           ),
           IconButton(
             icon: const Icon(Icons.forward_10, color: Colors.white, size: 40),
-            onPressed: () => _controller.seekTo(
-                _controller.value.position + const Duration(seconds: 10)),
+            onPressed: () => _controllers[index]?.seekTo(
+                _controllers[index]!.value.position + const Duration(seconds: 10)),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildProgressBar() {
+  Widget _buildProgressBar(int index) {
     return ValueListenableBuilder(
-      valueListenable: _controller,
+      valueListenable: _controllers[index]!,
       builder: (context, VideoPlayerValue value, child) {
         final position = value.position;
         final duration = value.duration;
@@ -716,7 +837,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                 min: 0.0,
                 max: duration.inMilliseconds.toDouble(),
                 onChanged: (newPosition) {
-                  _controller
+                  _controllers[index]!
                       .seekTo(Duration(milliseconds: newPosition.round()));
                 },
               ),
@@ -752,6 +873,63 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     return [if (duration.inHours > 0) hours, minutes, seconds].join(':');
   }
 
+  Widget _buildErrorDisplay(int index) {
+    return Container(
+      color: Colors.black,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, color: Colors.white, size: 48),
+            SizedBox(height: 16),
+            Text(
+              _errorMessages[index] ?? 'Video playback error',
+              style: TextStyle(color: Colors.white),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _hasVideoError[index] = false;
+                  _errorMessages[index] = null;
+                });
+                _initializeVideoPlayer(index);
+              },
+              child: Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDescriptionSection(Vision vision) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '@${vision.creator?.username ?? 'unknown'}',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          vision.description,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
   Future<List<Vision>> fetchRecommendations() async {
     // TODO: Implement actual API call to fetch recommendations
     // This is a placeholder implementation
@@ -769,5 +947,13 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         createdAt: DateTime.now(),
       ),
     );
+  }
+
+  // Add this method to resume the current video
+  void playCurrentVideo() {
+    if (_controllers.containsKey(_currentIndex) &&
+        !_controllers[_currentIndex]!.value.isPlaying) {
+      _controllers[_currentIndex]?.play();
+    }
   }
 }

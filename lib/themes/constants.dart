@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 String rtmpStreamBaseUrl = 'rtmp://global-live.mux.com:5222/app'; //add the stream key to this.
 String liveStreamPlaybackUrl = 'https://stream.mux.com/'; //add your playbaack id.m3u8
 // String apiBaseUrl = 'http://127.0.0.1:8000/';
-String apiBaseUrl = 'https://2394-129-59-122-31.ngrok-free.app/';
+String apiBaseUrl = 'https://ce26-129-59-122-31.ngrok-free.app/';
 // https://pov-a5977ac860ee.herokuapp.com/
+
+// Default Images
+const String defaultThumbnailUrl = 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png';
 
 const primaryColorLight = Color(0xff5be2e8); // A bright, eye-catching teal
 const primaryColorDark = Color(0xff3caea3);  // A deeper, richer teal

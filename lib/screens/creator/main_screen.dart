@@ -1,5 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:gauge_indicator/gauge_indicator.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/screens/creator/creator_povs_screen.dart';
 import 'package:pov/screens/creator/pov_screen.dart';
 import 'package:pov/screens/creator/schedule_event_form.dart';
 import 'package:pov/screens/creator/story_tree_page.dart';
@@ -7,14 +12,17 @@ import 'package:pov/screens/creator/upload_vision.dart';
 import 'package:pov/screens/creator_screens/analytics_screen.dart';
 import 'package:pov/screens/creator_screens/dashboard_screen.dart';
 import 'package:pov/screens/creator_screens/my_calendar_screen.dart';
+import 'package:pov/screens/spectator_screens/activity_screen.dart';
+import 'package:pov/screens/spectator_screens/search_screen.dart';
 import 'package:pov/widgets/bottomsheets/create_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/uploadqueue_bottomsheet.dart';
 import 'package:pov/widgets/navigation/creator_bottom_navigation_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/services/vision_upload_queue_service.dart';
 import 'package:provider/provider.dart';
-import 'package:pov/widgets/bottomsheets/uploadqueue_bottomsheet.dart';
+import 'package:pov/widgets/common/keep_alive_wrapper.dart';
 
 class CreatorMainScreen extends StatefulWidget {
   const CreatorMainScreen({super.key});
@@ -28,10 +36,12 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   String? _profileImageUrl;
   APIIntegrationService? apiService;
   String _appBarTitle = 'Dashboard';
+  late PageController _pageController;
 
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: _currentIndex);
     _initializeServices();
     _fetchUserProfile();
   }
@@ -64,6 +74,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   }
 
   void _onTabSelected(int index) {
+    _pageController.jumpToPage(index);
     setState(() {
       _currentIndex = index;
       switch (index) {
@@ -86,16 +97,32 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   }
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: TopNavigationBar(
         title: _appBarTitle,
         
         onSearchTap: () {
-          print('Search tapped');
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const SearchScreen(),
+            ),
+          );
         },
         onNotificationsTap: () {
-          print('Notifications tapped');
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ActivityScreen(),
+            ),
+          );
         },
         profileImageUrl: _profileImageUrl,
       ),
@@ -124,7 +151,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                   print('Creating Vision');
                   Navigator.pop(context);
 
-                  Navigator.pushReplacement(
+                  Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => const StoryTreePage(),
@@ -161,71 +188,73 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
       floatingActionButton: Consumer<VisionUploadQueueService>(
         builder: (context, uploadService, child) {
           if (uploadService.uploadQueue.isNotEmpty) {
-            final progress = uploadService.uploadQueue.first.progress;
-            
             return Container(
               width: 72,
               height: 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.tertiary,
+                color: Theme.of(context).colorScheme.primary,
               ),
-              child: AnimatedRadialGauge(
-                duration: const Duration(milliseconds: 500),
-                value: progress.toDouble(),
-                axis: GaugeAxis(
-                  min: 0,
-                  max: 100,
-                  degrees: 360,
-                  style: const GaugeAxisStyle(
-                    thickness: 8,
-                    background: Color(0xFFD9DEEB),
-                    segmentSpacing: 1,
-                  ),
-                  progressBar: GaugeProgressBar.rounded(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  pointer: null
-                ),
-                builder: (context, child, value) => FloatingActionButton(
-                  onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (context) => const UploadQueueBottomSheet(),
+              child: FloatingActionButton(
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (context) => const UploadQueueBottomSheet(),
+                  );
+                },
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.0, end: 1.0),
+                  duration: const Duration(seconds: 1),
+                  builder: (context, value, child) {
+                    return ShaderMask(
+                      shaderCallback: (Rect bounds) {
+                        return LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [Colors.white, Colors.white.withOpacity(0.0)],
+                          stops: [value - 0.1, value],
+                        ).createShader(bounds);
+                      },
+                      child: const Icon(Icons.upload, color: Colors.white),
                     );
                   },
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  child: const Icon(Icons.upload),
                 ),
               ),
             );
+          } else {
+            return Container();
           }
-          return const SizedBox.shrink();
         },
       ),
     );
   }
 
   Widget _getBody(int index) {
-    switch (index) {
-      case 0:
-        print('Home tab selected');
-        return DashboardScreen();
-      case 1:
-        print('Analytics tab selected');
-        return const AnalyticsScreen();
-      case 2:
-        print('POVs tab selected');
-        return const Center(child: Text('POVs Content'));
-      case 3:
-        print('Calendar tab selected');
-        return MyCalendarScreen();
-      default:
-        print('Default tab selected');
-        return const Center(child: Text('Home Screen Content'));
-    }
+    return PageView(
+      controller: _pageController,
+      physics: const NeverScrollableScrollPhysics(),
+      onPageChanged: _onTabSelected,
+      children: [
+        KeepAliveWrapper(child: DashboardScreen()),
+        KeepAliveWrapper(child: const AnalyticsScreen()),
+        KeepAliveWrapper(
+          child: Consumer<ProfileProvider>(
+            builder: (context, profileProvider, _) {
+              final creator = profileProvider.creator;
+              if (creator != null) {
+                return CreatorMyPOVScreen(creatorId: creator.pk);
+              } else {
+                return const Center(child: Text('Creator profile not loaded'));
+              }
+            },
+          ),
+        ),
+        KeepAliveWrapper(child: MyCalendarScreen()),
+      ],
+    );
   }
 }

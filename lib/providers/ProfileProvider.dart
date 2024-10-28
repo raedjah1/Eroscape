@@ -1,9 +1,16 @@
+import 'dart:io';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:pov/models/user.dart';
 import 'package:pov/services/api/profile_service.dart';
 import 'package:pov/models/spectator.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/hashtag.dart';
 import 'package:pov/models/user_badge.dart';
+import 'package:pov/models/activity_item.dart';
+import 'package:crypto/crypto.dart';
+import 'package:pov/models/visions.dart';
 
 class ProfileProvider with ChangeNotifier {
   final ProfileService _profileService;
@@ -18,6 +25,10 @@ class ProfileProvider with ChangeNotifier {
   List<UserBadge> _badges = [];
   bool _isLoading = false;
   bool _isInitialized = false;
+  List<ActivityItem> _activities = [];
+  List<Map<String, dynamic>> _promotions = [];
+  List<User> _blockedUsers = [];
+  List<Vision> _watchHistory = [];
 
   Spectator? get spectator => _spectator;
   Creator? get creator => _creator;
@@ -25,6 +36,10 @@ class ProfileProvider with ChangeNotifier {
   List<UserBadge> get badges => _badges;
   bool get isLoading => _isLoading;
   bool get isInitialized => _isInitialized;
+  List<ActivityItem> get activities => _activities;
+  List<Map<String, dynamic>> get promotions => _promotions;
+  List<User> get blockedUsers => _blockedUsers;
+  List<Vision> get watchHistory => _watchHistory;
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -38,6 +53,7 @@ class ProfileProvider with ChangeNotifier {
       loadInterests(),
       loadBadges(),
       loadCreatorAccount(),
+      _loadBlockedUsers(),
     ]);
     _isInitialized = true;
     _setLoading(false);
@@ -124,17 +140,6 @@ class ProfileProvider with ChangeNotifier {
     return await _profileService.getPopularCreators();
   }
 
-  Future<bool> updateUserDetails(
-      String username, String firstName, String lastName) async {
-    final result =
-        await _profileService.updateUserDetails(username, firstName, lastName);
-    if (!result.containsKey('error')) {
-      await loadSpectator();
-      return true;
-    }
-    return false;
-  }
-
   Future<Map<String, dynamic>> getCreatorLiveStatus(int creatorId) async {
     return await _profileService.getCreatorLiveStatus(creatorId);
   }
@@ -165,14 +170,15 @@ class ProfileProvider with ChangeNotifier {
         notifyListeners();
         return true;
       } else {
-        print('Error sending invite: ${result['message']}');
+        print('Error sending collab invite: ${result['message']}');
         return false;
       }
     } catch (e) {
-      print('Error sending invite: $e');
+      print('Error sending collab invite: $e');
       return false;
     }
   }
+
   Future<bool> cancelInvite(Creator creator) async {
     try {
       final result = await _profileService.cancelInvite(creator);
@@ -189,10 +195,341 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> getAnalytics({int timeSpan = 30}) async {
+    try {
+      final result = await _profileService.getAnalytics(timeSpan: timeSpan);
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error getting analytics: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> getDetailedAnalytics({int timeSpan = 30}) async {
+    try {
+      final result = await _profileService.getDetailedAnalytics(timeSpan: timeSpan);
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error getting analytics: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getCollabInvites() async {
+    try {
+      final invites = await _profileService.getCollabInvites();
+      notifyListeners();
+      return invites;
+    } catch (e) {
+      print('Error getting collab invites: $e');
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getActivePromotions() async {
+    try {
+      final promotions = await _profileService.getActivePromotions();
+      notifyListeners();
+      _promotions = promotions;
+      return promotions;
+    } catch (e) {
+      print('Error getting active promotions: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> acceptCollabInvite(int inviteId) async {
+    try {
+      final result = await _profileService.acceptCollabInvite(inviteId);
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error accepting collab invite: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> declineCollabInvite(int inviteId) async {
+    try {
+      final result = await _profileService.declineCollabInvite(inviteId);
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error declining collab invite: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> cancelPromotion(int promotionId) async {
+    try {
+      final result = await _profileService.cancelPromotion(promotionId);
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error canceling promotion: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> addPromotion(Map<String, dynamic> promotionData) async {
+    try {
+      final result = await _profileService.addPromotion(promotionData);
+      if (result['error'] == null) {
+        // If successful, refresh the active promotions
+        await getActivePromotions();
+      }
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error adding promotion: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<bool> removeActivity(int activityId) async {
+    try {
+      final result = await _profileService.removeActivity(activityId);
+      if (!result.containsKey('error')) {
+        await loadActivities();
+        return true;
+      } else {
+        print('Error removing activity: ${result['message']}');
+        return false;
+      }
+    } catch (e) {
+      print('Error removing activity: $e');
+      return false;
+    }
+  }
+
   // Method to manually trigger a refresh of all data
   Future<void> refreshAllData() async {
     _setLoading(true);
     await _initializeData();
     _setLoading(false);
+  }
+
+  Future<void> loadActivities() async {
+    try {
+      _activities = await _profileService.getActivities();
+      _activities.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      notifyListeners();
+    } catch (e) {
+      print('Error loading activities: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyVRCode(String code) async {
+    try {
+      final result = await _profileService.verifyVRCode(code);
+      return {
+        'valid': result['valid'] ?? false,
+        'message': result['message'],
+        'status': result['status'],
+      };
+    } catch (error) {
+      print('Error verifying VR code: $error');
+      return {
+        'valid': false,
+        'message': 'An unexpected error occurred',
+        'status': 500,
+      };
+    }
+  }
+
+  Future<void> _loadBlockedUsers() async {
+    try {
+      _blockedUsers = await _profileService.getBlockedUsers();
+      notifyListeners();
+    } catch (e) {
+      print('Error loading blocked users: $e');
+    }
+  }
+
+  Future<bool> blockUser(int userId) async {
+    try {
+      final success = await _profileService.blockUser(userId);
+      if (success) {
+        await _loadBlockedUsers();
+      }
+      return success;
+    } catch (e) {
+      print('Error blocking user: $e');
+      return false;
+    }
+  }
+
+  Future<bool> unblockUser(int userId) async {
+    try {
+      final success = await _profileService.unblockUser(userId);
+      if (success) {
+        _blockedUsers.removeWhere((user) => user.pk == userId); 
+        notifyListeners();
+      }
+      return success;
+    } catch (e) {
+      print('Error unblocking user: $e');
+      return false;
+    }
+  }
+
+  Future<bool> checkUsernameAvailability(String username) async {
+    try {
+      return await _profileService.checkUsernameAvailability(username);
+    } catch (e) {
+      print('Error checking username availability: $e');
+      return false;
+    }
+  }
+
+  Future<bool> updateUserDetails(String username, String bio, File? profilePicture, File? profileBanner) async {
+    try {
+      final result = await _profileService.updateUserDetails(username, bio, profilePicture, profileBanner);
+      if (result['error'] == null) {
+        await loadSpectator();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('Error updating user details: $e');
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> changePassword(String currentPassword, String newPassword) async {
+    try {
+      // Hash the passwords before sending them to the backend
+      String hashedCurrentPassword = sha256.convert(utf8.encode(currentPassword)).toString();
+      String hashedNewPassword = sha256.convert(utf8.encode(newPassword)).toString();
+
+      final result = await _profileService.changePassword(hashedCurrentPassword, hashedNewPassword);
+      if (result['success']) {
+        notifyListeners();
+      }
+      return result;
+    } catch (e) {
+      print('Error changing password: $e');
+      return {'success': false, 'message': 'An unexpected error occurred'};
+    }
+  }
+
+  Future<Map<String, dynamic>> initiateTwoFactorAuth(String phoneNumber) async {
+    try {
+      final result = await _profileService.initiateTwoFactorAuth(phoneNumber);
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error initiating two-factor authentication: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyTwoFactorAuth(String code) async {
+    try {
+      final result = await _profileService.verifyTwoFactorAuth(code);
+      if (result['success']) {
+        // Update the user's two-factor auth status if successful
+        await loadSpectator();
+      }
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error verifying two-factor authentication: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> disableTwoFactorAuth() async {
+    try {
+      final result = await _profileService.disableTwoFactorAuth();
+      if (result['success']) {
+        // Update the user's two-factor auth status if successful
+        await loadSpectator();
+      }
+      notifyListeners();
+      return result;
+    } catch (e) {
+      print('Error disabling two-factor authentication: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<void> loadWatchHistory() async {
+    try {
+      _setLoading(true);
+      final result = await _profileService.getWatchHistory();
+      _watchHistory = result;
+      notifyListeners();
+    } catch (e) {
+      print('Error loading watch history: $e');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> removeFromWatchHistory(int visionId) async {
+    try {
+      final success = await _profileService.removeFromWatchHistory(visionId);
+      if (success) {
+        _watchHistory.removeWhere((vision) => vision.pk == visionId);
+        notifyListeners();
+      }
+      return success;
+    } catch (e) {
+      print('Error removing from watch history: $e');
+      return false;
+    }
+  }
+
+  Future<bool> clearWatchHistory() async {
+    try {
+      final success = await _profileService.clearWatchHistory();
+      if (success) {
+        _watchHistory.clear();
+        notifyListeners();
+      }
+      return success;
+    } catch (e) {
+      print('Error clearing watch history: $e');
+      return false;
+    }
+  }
+
+  Future<bool> addToWatchHistory(int visionId) async {
+    try {
+      final success = await _profileService.addToWatchHistory(visionId);
+      if (success) {
+        await loadWatchHistory();
+      }
+      return success;
+    } catch (e) {
+      print('Error adding to watch history: $e');
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> sendSupportRequest(String issueType, String additionalInfo) async {
+    try {
+      final result = await _profileService.sendSupportRequest(issueType, additionalInfo);
+      return result;
+    } catch (e) {
+      print('Error sending support request: $e');
+      return {'success': false, 'message': 'An unexpected error occurred'};
+    }
+  }
+
+  Future<void> clearUserData() async {
+    _spectator = null;
+    _creator = null;
+    _interests.clear();
+    _badges.clear();
+    _activities.clear();
+    _promotions.clear();
+    _blockedUsers.clear();
+    _watchHistory.clear();
+    _isInitialized = false;
+    notifyListeners();
   }
 }

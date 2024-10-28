@@ -1,12 +1,14 @@
 import 'package:pov/models/creator.dart';
 
 class ActivityItem {
+  final int pk;
   final Creator creator;
   final String text;
   final DateTime createdAt;
   final String? imageUrl;
 
   ActivityItem({
+    required this.pk,
     required this.creator,
     required this.text,
     required this.createdAt,
@@ -15,6 +17,7 @@ class ActivityItem {
 
   factory ActivityItem.fromJson(Map<String, dynamic> json) {
     return ActivityItem(
+      pk: json['pk'],
       creator: Creator.fromJsonWithoutStats(json['creator']),
       text: json['text'],
       createdAt: DateTime.parse(json['created_at']),
@@ -24,6 +27,7 @@ class ActivityItem {
 
   Map<String, dynamic> toJson() {
     return {
+      'pk': pk,
       'creator': {
         'pk': creator.pk,
         'user': {
@@ -43,6 +47,6 @@ class ActivityItem {
 
   @override
   String toString() {
-    return 'ActivityItem(creator: ${creator.username}, text: $text, createdAt: $createdAt, imageUrl: $imageUrl)';
+    return 'ActivityItem(pk: $pk, creator: ${creator.username}, text: $text, createdAt: $createdAt, imageUrl: $imageUrl)';
   }
 }

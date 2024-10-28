@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:pov/screens/spectator_screens/home_screen.dart';
+import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'dart:io';
-
-import 'package:shared_preferences/shared_preferences.dart';
 
 class UploadProfilePictureScreen extends StatefulWidget {
   @override
@@ -102,7 +100,7 @@ class _UploadProfilePictureScreenState
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => HomeScreen()),
+          MaterialPageRoute(builder: (context) => HashtagScreen(apiService: apiService)),
         );
       } catch (error) {
         ScaffoldMessenger.of(context).showSnackBar(

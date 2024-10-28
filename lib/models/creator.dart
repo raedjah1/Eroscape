@@ -9,6 +9,7 @@ class Creator {
   String? username;
   String? bio;
   bool isVerified;
+  List<String> interests; // Added interests field
 
   Creator({
     required this.pk,
@@ -21,29 +22,59 @@ class Creator {
     this.username,
     this.bio,
     this.isVerified = false,
+    this.interests = const [], // Default to empty list
   });
 
   // Factory method to create a Creator object from JSON with error handling
   factory Creator.fromJson(Map<String, dynamic> data) {
     final user = data['user'] ?? {};
+    
+    // Handle interests - could be a list of strings or a list of maps with 'name' field
+    List<String> parseInterests(dynamic interestsData) {
+      if (interestsData == null) return [];
+      
+      if (interestsData is List) {
+        return interestsData.map((interest) {
+          if (interest is String) return interest;
+          if (interest is Map) return interest['name']?.toString() ?? '';
+          return '';
+        }).where((interest) => interest.isNotEmpty).toList();
+      }
+      return [];
+    }
 
     return Creator(
-      pk: data['pk'] ?? 0,  // Default to 0 if missing
+      pk: data['pk'] ?? 0,
       subscriptionPrice: double.tryParse(data['subscription_price']?.toString() ?? '0.0') ?? 0.0,
       totalLikes: data['stats']?['total_likes'] ?? 0,
       totalViews: data['stats']?['total_views'] ?? 0,
       subscribers: data['subscriber_count'] ?? 0,
-      profilePicUrl: user['profile_picture_url'],  // Can be null
-      coverPicUrl: user['cover_picture_url'],      // Can be null
-      username: user['username'] ?? 'Unknown',     // Default to 'Unknown' if username is missing
-      bio: user['bio'],                            // Can be null
-      isVerified: user['is_verified'] ?? false,    // Default to false if not present
+      profilePicUrl: user['profile_picture_url'],
+      coverPicUrl: user['cover_picture_url'],
+      username: user['username'] ?? 'Unknown',
+      bio: user['bio'],
+      isVerified: user['is_verified'] ?? false,
+      interests: parseInterests(data['interests']), // Parse interests from JSON
     );
   }
 
   // Factory method for cases where stats are not available
   factory Creator.fromJsonWithoutStats(Map<String, dynamic> data) {
     final user = data['user'] ?? {};
+    
+    // Handle interests parsing
+    List<String> parseInterests(dynamic interestsData) {
+      if (interestsData == null) return [];
+      
+      if (interestsData is List) {
+        return interestsData.map((interest) {
+          if (interest is String) return interest;
+          if (interest is Map) return interest['name']?.toString() ?? '';
+          return '';
+        }).where((interest) => interest.isNotEmpty).toList();
+      }
+      return [];
+    }
 
     return Creator(
       pk: data['pk'] ?? 0,
@@ -54,6 +85,7 @@ class Creator {
       username: user['username'] ?? 'Unknown',
       bio: user['bio'],
       isVerified: user['is_verified'] ?? false,
+      interests: parseInterests(data['interests']), // Parse interests from JSON
     );
   }
 
@@ -70,7 +102,7 @@ class Creator {
       'username': username,
       'bio': bio,
       'is_verified': isVerified,
+      'interests': interests, // Include interests in JSON output
     };
   }
 }
-

@@ -20,7 +20,7 @@ class EventProvider with ChangeNotifier {
 
   void _setLoading(bool value) {
     _isLoading = value;
-    notifyListeners();
+    //notifyListeners();
   }
 
   Future<void> toggleReminder(Event event, int userId) async {
@@ -47,6 +47,19 @@ class EventProvider with ChangeNotifier {
     } catch (e) {
       // Handle exception
       print('Exception while toggling reminder: $e');
+    }
+  }
+
+  Future<List<Event>> searchEvents(String query) async {
+    try {
+      final result = await eventService.searchEvents(query);
+      if (!result.containsKey('error')) {
+        return (result['results'] as List).map((e) => Event.fromJson(e)).toList();
+      }
+      return [];
+    } catch (e) {
+      print('Error searching events: $e');
+      return [];
     }
   }
 
@@ -202,5 +215,18 @@ class EventProvider with ChangeNotifier {
       fetchUpcomingEvents(),
     ]);
     _setLoading(false);
+  }
+
+  Future<bool> joinEvent(int eventId) async {
+    _setLoading(true);
+    final result = await eventService.joinEvent(eventId);
+    _setLoading(false);
+    
+    if (!result.containsKey('error')) {
+      // Update event status or handle successful join
+      notifyListeners();
+      return true;
+    }
+    return false;
   }
 }

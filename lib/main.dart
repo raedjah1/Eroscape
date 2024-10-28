@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:pov/firebase_options.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/providers/EventProvider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
@@ -23,13 +24,28 @@ import 'onboarding/welcome_page.dart';
 import 'screens/authentication_screens/login_screen.dart';
 import 'themes/dark_theme.dart';
 import 'themes/light_theme.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:pov/services/fcm_service.dart';
+
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  print("Handling a background message: ${message.messageId}");
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  // Initialize Stripe
+  Stripe.publishableKey = 'your_publishable_key_here';
+  await Stripe.instance.applySettings();
+
+  //Load our .env file that contains our Stripe Secret key
+  await dotenv.load(fileName: "assets/.env");
+
+  final fcmService = FCMService();
+  await fcmService.init();
 
   // Initialize services
   final apiService = APIIntegrationService();

@@ -250,7 +250,6 @@ class _StoryTreePageState extends State<StoryTreePage> {
     );
   }
 
-
   void _playInteractiveStory() {
     List<StoryNode> storyNodes = _convertGraphToStoryNodes();
     if (storyNodes.isNotEmpty) {
@@ -260,24 +259,24 @@ class _StoryTreePageState extends State<StoryTreePage> {
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: Text('Playback Options'),
+            title: const Text('Playback Options'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _buildAspectRatioSelector(),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 _buildStereoMappingSelector(),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 _buildVideoStyleSelector(),
               ],
             ),
             actions: [
               TextButton(
-                child: Text('Cancel'),
+                child: const Text('Cancel'),
                 onPressed: () => Navigator.of(context).pop(),
               ),
               TextButton(
-                child: Text('Play'),
+                child: const Text('Play'),
                 onPressed: () {
                   Navigator.of(context).pop();
                   Navigator.push(
@@ -317,6 +316,35 @@ class _StoryTreePageState extends State<StoryTreePage> {
             onPressed: _playInteractiveStory,
           ),
         ],
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios),
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (BuildContext context) {
+                return AlertDialog(
+                  title: const Text('Confirm Exit'),
+                  content: const Text('Are you sure you want to exit? Your progress will not be saved.'),
+                  actions: <Widget>[
+                    TextButton(
+                      child: const Text('Cancel'),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                    TextButton(
+                      child: const Text('Exit'),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
       ),
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: InteractiveViewer(
@@ -377,7 +405,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
         },
         backgroundColor: Theme.of(context).colorScheme.primary,
         shape: const CircleBorder(),
-        child: const Icon(Icons.upload),
+                child: const Icon(Icons.upload, color: Colors.white, size: 28),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );

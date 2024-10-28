@@ -21,7 +21,7 @@ class HashtagSection extends StatefulWidget {
 }
 
 class _HashtagSectionState extends State<HashtagSection> {
-  List<String> user_interests = [];
+  List<String> userInterests = [];
 
   @override
   Widget build(BuildContext context) {
@@ -35,28 +35,57 @@ class _HashtagSectionState extends State<HashtagSection> {
           ),
           padding: const EdgeInsets.all(8),
           child: TagEditor(
-            length: user_interests.length,
+            length: userInterests.length,
             delimiters: const [',', ' '],
             hasAddButton: false,
             suggestionsBoxBackgroundColor: Theme.of(context).colorScheme.surface,
             inputDecoration: InputDecoration(
               border: InputBorder.none,
-              hintText: user_interests.isEmpty ? 'Add hashtags...' : '',
-              hintStyle: TextStyle(color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6)),
+              hintText: userInterests.isEmpty ? 'Add Hashtags...' : '',
+              hintStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6),
+                fontFamily: AppFonts.gilroyMedium,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             ),
             onTagChanged: (newValue) {
-              setState(() {
-                user_interests.add(newValue);
-              });
+              if (newValue.length > 3) {
+                if (!userInterests.contains(newValue.toLowerCase())) {
+                  setState(() {
+                    userInterests.add(newValue.toLowerCase());
+                  });
+                }
 
-              widget.onChange(newValue);
+                widget.onChange(newValue.toLowerCase());
+              }
+
+              // Show alert if adding hashtag fails
+              if (newValue.length <= 3) {
+                showDialog(
+                  context: context,
+                  builder: (BuildContext context) {
+                    return AlertDialog(
+                      title: Text('Invalid Hashtag'),
+                      content: Text('Hashtags must be longer than 3 characters.'),
+                      actions: <Widget>[
+                        TextButton(
+                          child: Text('OK'),
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                          },
+                        ),
+                      ],
+                    );
+                  },
+                );
+              }
             },
             tagBuilder: (context, index) => TagChip(
               index: index,
-              label: user_interests[index],
+              label: userInterests[index],
               onDeleted: (int deletedIndex) {
                 setState(() {
-                  user_interests.removeAt(deletedIndex);
+                  userInterests.removeAt(deletedIndex);
                 });
                 
                 widget.onDelete(deletedIndex);
@@ -66,15 +95,27 @@ class _HashtagSectionState extends State<HashtagSection> {
               key: ObjectKey(data),
               title: Text(data),
               onTap: () {
-                widget.onChange(data);
-                state.closeSuggestionBox();
-                state.resetTextField();
+                if (data.isNotEmpty) {
+                  if (!userInterests.contains(data.toLowerCase())) {
+                    setState(() {
+                      userInterests.add(data.toLowerCase());
+                    });
+                  }
+                  
+                  widget.onChange(data.toLowerCase());
+                  state.closeSuggestionBox();
+                  state.resetTextField();
+                }
               },
             ),
             findSuggestions: (String query) {
-              if (query.isNotEmpty) {
+              if (query.isNotEmpty && query.length > 2) {
                 return widget.profileProvider.searchInterests(query).then((interests) {
-                  return interests.map((interest) => interest.name).toList();
+                  List<String> suggestions = interests.map((interest) => interest.name).toList();
+                  if (!suggestions.contains(query) && query.length > 3) {
+                    suggestions.insert(0, query);
+                  }
+                  return suggestions;
                 });
               }
               return Future.value([]);

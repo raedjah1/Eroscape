@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/promotion.dart';
 import 'package:pov/services/api/subscriptions_service.dart';
+import 'package:pov/services/stripe_service.dart';
 
 class SubscriptionProvider with ChangeNotifier {
   final SubscriptionsService _subscriptionsService;
@@ -21,7 +22,6 @@ class SubscriptionProvider with ChangeNotifier {
 
   void _setLoading(bool value) {
     _isLoading = value;
-    notifyListeners();
   }
 
   Future<bool> subscribe(int creatorId) async {
@@ -122,5 +122,28 @@ class SubscriptionProvider with ChangeNotifier {
       fetchSubscribedCreators(),
     ]);
     _setLoading(false);
+  }
+
+  Future<bool> subscribeWithPaymentMethod(int creatorId, String paymentMethodId) async {
+    _setLoading(true);
+    final result = await _subscriptionsService.subscribeWithPaymentMethod(creatorId, paymentMethodId);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      await fetchSubscriptions();
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> sendTip(double amount, int creatorId, String? commentText) async {
+    _setLoading(true);
+    final result = await StripeService.sendTip(amount, creatorId, commentText);
+    _setLoading(false);
+    if (result['success']) {
+      // You might want to update some local state here if needed
+      notifyListeners();
+      return true;
+    }
+    return false;
   }
 }

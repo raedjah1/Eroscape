@@ -1,7 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/screens/authentication_screens/login_screen.dart';
 import 'package:pov/screens/creator/main_screen.dart';
+import 'package:pov/screens/profile_screens/get_support_screen.dart';
+import 'package:pov/screens/profile_screens/privacy_policy_screen.dart';
+import 'package:pov/screens/profile_screens/purchase_subscription_screen.dart';
+import 'package:pov/screens/profile_screens/settings_screen.dart';
+import 'package:pov/screens/profile_screens/terms_of_use_screen.dart';
+import 'package:pov/screens/profile_screens/watch_history_screen.dart';
+import 'package:pov/services/api/api_integration_service.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart'; // Import the screen for uploading profile pictures
+import 'connect_vr_screen.dart'; // Import the ConnectVRScreen
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -94,33 +105,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.all(16.0),
               children: [
                 _buildProfileOption(theme, Icons.videogame_asset_rounded, 'Connect VR', () {
-                  // Handle Connect VR
-                }),
-                _buildProfileOption(theme, Icons.download_rounded, 'My Downloads', () {
-                  // Handle My Downloads
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => ConnectVRScreen()),
+                  );
                 }),
                 _buildProfileOption(theme, Icons.settings_rounded, 'Settings', () {
-                  // Handle Settings
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                  );
                 }),
                 _buildProfileOption(theme, Icons.subscriptions_rounded, 'Purchases and subscriptions', () {
-                  // Handle Purchases and subscriptions
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const PurchasesAndSubscriptionsScreen()),
+                  );
                 }),
                 _buildProfileOption(theme, Icons.history_rounded, 'Watch history', () {
-                  // Handle Watch history
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => WatchHistoryScreen()),
+                  );
                 }),
                 _buildProfileOption(theme, Icons.privacy_tip_rounded, 'Privacy Policy', () {
-                  // Handle Privacy Policy
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen()),
+                  );
                 }),
                 _buildProfileOption(theme, Icons.rule_rounded, 'Terms of Use', () {
-                  // Handle Terms of Use
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const TermsOfUseScreen()),
+                  );
                 }),
-                _buildProfileOption(theme, Icons.support_rounded, 'Get support', () {
-                  // Handle Get support
+                _buildProfileOption(theme, Icons.support_rounded, 'Get Support', () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GetSupportScreen()),
+                  );
                 }),
                 const SizedBox(height: 0),
                 ElevatedButton(
                   onPressed: () {
-                    // Handle log out
+                    // Get the ProfileProvider
+                    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                    
+                    // Clear the user data
+                    profileProvider.clearUserData();
+
+                    // Clear the auth token from SharedPreferences
+                    SharedPreferences.getInstance().then((prefs) {
+                      prefs.remove('auth_token');
+                      prefs.remove('username');
+                    });
+
+                    // Clear the token from APIIntegrationService
+                    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+                    apiService.token = '';
+
+                    // Navigate to the LoginScreen
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (context) => LoginScreen()),
+                      (Route<dynamic> route) => false,
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.colorScheme.error.withOpacity(0.1),

@@ -38,62 +38,64 @@ class _CreateInteractivePollDialogState extends State<CreateInteractivePollDialo
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Story Prompt:',
-                  style: textTheme.titleMedium,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            TextField(
-              controller: _questionController,
-              style: textTheme.bodyLarge,
-              decoration: InputDecoration(
-                hintText: 'Type your Prompt',
-                hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
-                filled: true,
-                fillColor:
-                    Theme.of(context).colorScheme.secondary.withOpacity(0.1),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Story Prompt:',
+                    style: textTheme.titleMedium,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              TextField(
+                controller: _questionController,
+                style: textTheme.bodyLarge,
+                decoration: InputDecoration(
+                  hintText: 'Type your Prompt',
+                  hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
+                  filled: true,
+                  fillColor:
+                      Theme.of(context).colorScheme.secondary.withOpacity(0.1),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Options:',
-              style: textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            ...List.generate(3, (index) => _buildOptionField(index, textTheme)),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _createPoll,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColorLight,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+              const SizedBox(height: 16),
+              Text(
+                'Options:',
+                style: textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              ...List.generate(3, (index) => _buildOptionField(index, textTheme)),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _createPoll,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryColorLight,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  minimumSize: const Size.fromHeight(48),
                 ),
-                minimumSize: const Size.fromHeight(48),
+                child: Text(
+                  'Create Branch',
+                  style: textTheme.labelLarge?.copyWith(color: Colors.white),
+                ),
               ),
-              child: Text(
-                'Create Branch',
-                style: textTheme.labelLarge?.copyWith(color: Colors.white),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

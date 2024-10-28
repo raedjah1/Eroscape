@@ -80,6 +80,22 @@ class EventService {
     }
   }
 
+  Future<Map<String, dynamic>> searchEvents(String query) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/search/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'search_text': query}),
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error searching events: $error'};
+    }
+  }
+
   Future<Map<String, dynamic>> getEventsByCreator(int creatorId) async {
     try {
       final response = await http.get(
@@ -129,51 +145,38 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> getRecommendedEvents({int cacheDurationMinutes = 30}) async {
+  Future<Map<String, dynamic>> getRecommendedEvents({
+    int page = 1,
+    String? interest,
+    int cacheDurationMinutes = 30,
+  }) async {
     try {
-      // Retrieve the SharedPreferences instance
       final prefs = await SharedPreferences.getInstance();
-
-      // Fetch the token from SharedPreferences
       final token = prefs.getString('auth_token') ?? '';
+      
       if (token.isEmpty) {
         return {'error': true, 'message': 'Token is missing'};
       }
 
-      // Check if cached data exists and is still valid
-      final cachedData = prefs.getString('recommended_events_cache');
-      final cachedTimestamp = prefs.getInt('recommended_events_cache_timestamp') ?? 0;
-      final currentTime = DateTime.now().millisecondsSinceEpoch;
-      final cacheExpiry = cacheDurationMinutes * 60 * 1000;
+      final queryParams = {
+        'page': page.toString(),
+        if (interest != null) 'interest': interest,
+      };
 
-      if (cachedData != null && (currentTime - cachedTimestamp) < cacheExpiry) {
-        print('Returning cached recommended events');
-        return jsonDecode(cachedData);
-      }
-
-      // If cache is expired or doesn't exist, fetch from the API
       final response = await http.get(
-        Uri.parse('$baseUrl/recommended/'),
+        Uri.parse('$baseUrl/recommended/').replace(queryParameters: queryParams),
         headers: {
           'Authorization': 'Token $token',
           'Content-Type': 'application/json',
         },
       );
 
-      print('Request headers: ${response.request?.headers}');
-      print('Response status code: ${response.statusCode}');
-      print('Response body: ${response.body}');
-
       if (response.statusCode == 200) {
-        // Cache the response
-        prefs.setString('recommended_events_cache', response.body);
-        prefs.setInt('recommended_events_cache_timestamp', currentTime);
-
         return jsonDecode(response.body);
       } else {
         return {
           'error': true,
-          'message': 'Failed to fetch recommended events. Status code: ${response.statusCode}, Message: ${response.body}',
+          'message': 'Failed to fetch recommended events',
         };
       }
     } catch (error) {
@@ -190,6 +193,18 @@ class EventService {
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error fetching upcoming events: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> joinEvent(int eventId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/join-event/$eventId/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error joining event: $error'};
     }
   }
 }

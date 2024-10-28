@@ -1,12 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:pov/models/hashtag.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
 import '../../models/creator.dart';
 import '../../models/visions.dart';
 import '../../services/api/api_integration_service.dart';
 import '../../widgets/subscriptions/MiniSubscribtionCard.dart';
 import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
 import '../../widgets/visions/TrendingVisionCard.dart'; // Assuming this widget exists
+import '../../widgets/hashtag/HomeHashtagButton.dart';
+import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
+import 'dart:math';
+import '../../widgets/creator/CreatorCard.dart';
+import '../../widgets/creator/ShimmerCreatorCard.dart';
+
+// Add this extension at the top of the file, after the imports
+extension OffsetExtension on Offset {
+  Offset normalize() {
+    final magnitude = distance;
+    return magnitude > 0 ? this / magnitude : Offset.zero;
+  }
+}
 
 class SubscriptionsScreen extends StatefulWidget {
   @override
@@ -15,75 +28,186 @@ class SubscriptionsScreen extends StatefulWidget {
 
 class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   List<Creator> _subscribedCreators = [];
-  Map<int, List<Vision>> _creatorVisions = {}; // Visions for each creator
+  List<Creator> _popularCreators = [];
+  Map<int, List<Vision>> _creatorVisions = {};
   bool _isLoading = true;
   bool _isLoadingMore = false;
   int _currentPage = 1;
   final int _perPage = 10;
+  
+  // Add animation controller and positions for bouncing effect
+  late AnimationController _bouncingController;
+  late List<Offset> _positions;
+  final Random _random = Random();
+  List<HashTag> _hashtags = [];
+  bool _isLoadingHashtags = true;
+  String? _selectedInterest;
+  final double _circleRadius = 40.0; // Define circle size for collision detection
 
   @override
   void initState() {
     super.initState();
     _fetchSubscribedCreators();
+    _fetchUserInterests();
   }
 
-  Future<void> _fetchSubscribedCreators({int page = 1}) async {
+  Future<void> _fetchPopularCreators() async {
     final apiService = Provider.of<APIIntegrationService>(context, listen: false);
     try {
-      final creators = await apiService.subscriptionsService.getSubscribedCreators(page: page, perPage: _perPage);
+      final creators = await apiService.profileService.getPopularCreators();
       setState(() {
-        if (page == 1) {
-          _subscribedCreators = creators;
-        } else {
-          _subscribedCreators.addAll(creators); // For pagination, add more creators
-        }
+        _popularCreators = creators;
         _isLoading = false;
-        _isLoadingMore = false;
       });
-      // Fetch visions for each creator after fetching creators
-      for (var creator in _subscribedCreators) {
-        await _fetchVisionsByCreator(creator.pk);
-      }
     } catch (e) {
-      print('Error fetching subscribed creators: $e');
+      print('Error fetching popular creators: $e');
       setState(() {
         _isLoading = false;
-        _isLoadingMore = false;
       });
     }
   }
 
-  Future<void> _fetchVisionsByCreator(int creatorId) async {
+  Future<void> _fetchUserInterests() async {
     final apiService = Provider.of<APIIntegrationService>(context, listen: false);
     try {
-      final response = await apiService.visionService.getVisionsByCreator(creatorId);
-      if (response != null && response.containsKey('results')) {
-        List<Vision> visions = (response['results'] as List).map((data) => Vision.fromJson(data)).toList();
-        setState(() {
-          _creatorVisions[creatorId] = visions;
-        });
+      final interests = await apiService.profileService.getUserInterests();
+      setState(() {
+        _hashtags = interests;
+        _isLoadingHashtags = false;
+      });
+    } catch (e) {
+      print('Error fetching user interests: $e');
+      setState(() {
+        _isLoadingHashtags = false;
+      });
+    }
+  }
+
+  void _onInterestSelected(String interest) {
+    setState(() {
+      if (_selectedInterest == interest) {
+        _selectedInterest = null;
       } else {
-        print('No visions found for creator $creatorId');
+        _selectedInterest = interest;
       }
-    } catch (e) {
-      print('Error fetching visions for creator $creatorId: $e');
-    }
+    });
+    _fetchPopularCreators(); // Refresh popular creators with selected interest
   }
 
   @override
   Widget build(BuildContext context) {
-    return _isLoading
-        ? _buildShimmerLoading()
-        : SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle('Subscribed Creators'),
-          _buildSubscribedCreators(),
-          _buildFeaturedVisions(),
+    return Column(
+      children: [
+        if (_subscribedCreators.isEmpty) ...[
+          const SizedBox(height: 16),
+          const Text(
+            'Discover Popular Creators',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Subscribe to creators to see their content here',
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
+        _buildHashtagBar(),
+        Expanded(
+          child: _isLoading
+              ? _buildShimmerGrid()
+              : _subscribedCreators.isEmpty
+                  ? _buildPopularCreatorsGrid()
+                  : SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionTitle('Subscribed Creators'),
+                          _buildSubscribedCreators(),
+                          _buildFeaturedVisions(),
+                        ],
+                      ),
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPopularCreatorsGrid() {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (ScrollNotification scrollInfo) {
+        if (!_isLoadingMore && 
+            scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
+          _fetchMorePopularCreators();
+          return true;
+        }
+        return false;
+      },
+      child: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 0.75,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+        ),
+        itemCount: _popularCreators.length + (_isLoadingMore ? 2 : 0),
+        itemBuilder: (context, index) {
+          if (index >= _popularCreators.length) {
+            return const ShimmerCreatorCard();
+          }
+          return CreatorCard(
+            creator: _popularCreators[index],
+            onSubscribe: () {
+              // Handle subscribe action
+              print('Subscribe to: ${_popularCreators[index].username}');
+            },
+          );
+        },
       ),
     );
+  }
+
+  Widget _buildShimmerGrid() {
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.75,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+      ),
+      itemCount: 6, // Show 6 shimmer cards while loading
+      itemBuilder: (context, index) => const ShimmerCreatorCard(),
+    );
+  }
+
+  Future<void> _fetchMorePopularCreators() async {
+    if (_isLoadingMore) return;
+
+    setState(() {
+      _isLoadingMore = true;
+    });
+
+    try {
+      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+      final creators = await apiService.profileService.getPopularCreators();
+      
+      setState(() {
+        _popularCreators.addAll(creators);
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      print('Error fetching more popular creators: $e');
+      setState(() {
+        _isLoadingMore = false;
+      });
+    }
   }
 
   Widget _buildSubscribedCreators() {
@@ -180,22 +304,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
   }
 
-  Widget _buildShimmerLoading() {
-    return SizedBox(
-      height: 120,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: 5,
-        itemBuilder: (context, index) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8.0),
-            child: ShimmerMiniSubscriptionCard(),
-          );
-        },
-      ),
-    );
-  }
-
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.all(8.0),
@@ -207,5 +315,95 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildHashtagBar() {
+    return SizedBox(
+      height: 55,
+      child: _isLoadingHashtags
+          ? _buildHashtagLoadingIndicator()
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: _hashtags.map((hashtag) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: HomeHashtagButton(
+                      hashtag: hashtag.name,
+                      isSelected: _selectedInterest == hashtag.name,
+                      onPressed: () => _onInterestSelected(hashtag.name),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildHashtagLoadingIndicator() {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 5,
+      itemBuilder: (context, index) => const Padding(
+        padding: EdgeInsets.only(right: 8),
+        child: PlaceholderHashtagButton(),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
+  Future<void> _fetchSubscribedCreators({int page = 1}) async {
+    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    try {
+      final creators = await apiService.subscriptionsService.getSubscribedCreators(page: page, perPage: _perPage);
+      setState(() {
+        if (page == 1) {
+          _subscribedCreators = creators;
+        } else {
+          _subscribedCreators.addAll(creators);
+        }
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+
+      // If no subscriptions, fetch popular creators
+      if (_subscribedCreators.isEmpty) {
+        await _fetchPopularCreators();
+      } else {
+        // Fetch visions for subscribed creators
+        for (var creator in _subscribedCreators) {
+          await _fetchVisionsByCreator(creator.pk);
+        }
+      }
+    } catch (e) {
+      print('Error fetching subscribed creators: $e');
+      setState(() {
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  Future<void> _fetchVisionsByCreator(int creatorId) async {
+    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    try {
+      final response = await apiService.visionService.getVisionsByCreator(creatorId);
+      if (response != null && response.containsKey('results')) {
+        List<Vision> visions = (response['results'] as List).map((data) => Vision.fromJson(data)).toList();
+        setState(() {
+          _creatorVisions[creatorId] = visions;
+        });
+      } else {
+        print('No visions found for creator $creatorId');
+      }
+    } catch (e) {
+      print('Error fetching visions for creator $creatorId: $e');
+    }
   }
 }

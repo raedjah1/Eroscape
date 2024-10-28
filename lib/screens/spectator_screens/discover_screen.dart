@@ -1,35 +1,91 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:pov/models/creator.dart';
+import 'package:pov/models/hashtag.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/widgets/creator/CreatorCard.dart';
 import 'package:pov/widgets/creator/ShimmerCreatorCard.dart';
-import 'package:pov/widgets/visions/ShimmerTrendingVisionCard.dart'; // Import the shimmer widget
+import 'package:pov/widgets/hashtag/HomeHashtagButton.dart';
+import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
+import 'package:pov/widgets/visions/VisionCard.dart';
+import 'package:pov/widgets/visions/ShimmerVisionCard.dart';
 import 'package:provider/provider.dart';
+import 'package:pov/widgets/hashtag/HashtagButton.dart';
 
 import '../../models/visions.dart';
-import '../../widgets/visions/TrendingVisionCard.dart';
 
 class DiscoverScreen extends StatefulWidget {
   @override
   _DiscoverScreenState createState() => _DiscoverScreenState();
 }
 
-class _DiscoverScreenState extends State<DiscoverScreen> {
+class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   List<Creator> _popularCreators = [];
   List<Vision> _trendingVisions = [];
+  List<HashTag> _hashtags = [];
   bool _isLoadingCreators = true;
   bool _isLoadingVisions = true;
+  bool _isLoadingHashtags = true;
+  bool _isLoadingMoreVisions = false;
+  int _currentPage = 1;
+  String? _selectedInterest;
+  late ScrollController _scrollController;
+  bool _showHashtags = true;
+  late APIIntegrationService apiService;
 
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
+    apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    _initializeData();
+  }
+
+  void _initializeData() {
+    _fetchUserInterests();
     _fetchPopularCreators();
     _fetchTrendingVisions();
   }
 
+  void _onScroll() {
+    if (_scrollController.position.userScrollDirection == ScrollDirection.forward) {
+      setState(() {
+        _showHashtags = true;
+      });
+    } else if (_scrollController.position.userScrollDirection == ScrollDirection.reverse) {
+      if (_scrollController.offset > 200) {
+        setState(() {
+          _showHashtags = false;
+        });
+      }
+    }
+
+    if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+      _fetchTrendingVisions();
+    }
+  }
+
+  Future<void> _fetchUserInterests() async {
+    try {
+      final interests = await apiService.profileService.getUserInterests();
+      setState(() {
+        _hashtags = interests;
+        _isLoadingHashtags = false;
+      });
+    } catch (error) {
+      print('Error fetching user interests: $error');
+      setState(() {
+        _isLoadingHashtags = false;
+      });
+    }
+  }
+
   Future<void> _fetchPopularCreators() async {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final creators = await apiService.profileService.getPopularCreators();
       setState(() {
@@ -45,150 +101,253 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Future<void> _fetchTrendingVisions() async {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    if (_isLoadingMoreVisions) return;
+
+    setState(() {
+      _isLoadingMoreVisions = true;
+    });
+
     try {
-      final result = await apiService.visionService.getTrendingVisions();
-      if (result['error'] != true) {
-        setState(() {
-          _trendingVisions = (result['results'] as List)
-              .map((data) => Vision.fromJson(data))
-              .toList();
-          _isLoadingVisions = false;
-        });
-      } else {
-        setState(() {
-          _isLoadingVisions = false;
-        });
+      final response = await apiService.visionService.getTrendingVisions(
+        page: _currentPage,
+        interest: _selectedInterest,
+      );
+
+      if (!response.containsKey('results')) {
+        throw Exception('Invalid response format or empty response.');
       }
-    } catch (e) {
-      print('Error fetching trending visions: $e');
+
+      final List<dynamic> results = response['results'];
+
+      if (results.isEmpty) {
+        setState(() {
+          _isLoadingMoreVisions = false;
+        });
+        return;
+      }
+
+      setState(() {
+        if (_currentPage == 1) {
+          _trendingVisions = results.map((data) => Vision.fromJson(data)).toList();
+        } else {
+          _trendingVisions.addAll(
+            results.map((data) => Vision.fromJson(data)).toList(),
+          );
+        }
+        _currentPage++;
+        _isLoadingVisions = false;
+        _isLoadingMoreVisions = false;
+      });
+    } catch (error) {
+      print('Error fetching trending visions: $error');
       setState(() {
         _isLoadingVisions = false;
+        _isLoadingMoreVisions = false;
       });
     }
   }
 
+  void _onInterestSelected(String interest) {
+    setState(() {
+      if (_selectedInterest == interest) {
+        _selectedInterest = null;
+      } else {
+        _selectedInterest = interest;
+      }
+      _currentPage = 1;
+      _trendingVisions = [];
+    });
+    _fetchTrendingVisions();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
-        _buildPopularCreatorsSection(),
-        _buildTrendingVisionsSection(),
-        // Add other sections here (e.g., recommended, etc.)
+        // Hashtag Bar
+        SliverToBoxAdapter(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: _showHashtags ? 55 : 0,
+            child: _hashtags.isEmpty
+                ? _buildHashtagLoadingIndicator()
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    child: Row(
+                      children: _hashtags.map((hashtag) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: HomeHashtagButton(
+                            hashtag: hashtag.name,
+                            isSelected: _selectedInterest == hashtag.name,
+                            onPressed: () => _onInterestSelected(hashtag.name),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+          ),
+        ),
+
+        // Popular Creators Section
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  'Popular Creators',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 300,
+                child: _isLoadingCreators
+                    ? _buildCreatorLoadingIndicator()
+                    : _buildPopularCreators(),
+              ),
+            ],
+          ),
+        ),
+
+        // Popular Hashtags Section
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Popular Hashtags',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _isLoadingHashtags
+                    ? const Center(child: CircularProgressIndicator())
+                    : Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: _hashtags.map((hashtag) {
+                          final isSelected = _selectedInterest == hashtag.name;
+                          return HashtagButton(
+                            hashtag: hashtag.name,
+                            onPressed: () => _onInterestSelected(hashtag.name),
+                            color: isSelected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.surface,
+                          );
+                        }).toList(),
+                      ),
+              ],
+            ),
+          ),
+        ),
+
+        // Trending Visions Section
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'Trending Visions',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+
+        // Visions List
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                if (index == _trendingVisions.length) {
+                  return _isLoadingMoreVisions
+                      ? ShimmerVisionCard()
+                      : const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: VisionCard(
+                    vision: _trendingVisions[index],
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => WatchVisionScreen(
+                            singleVision: _trendingVisions[index],
+                            enableRecommendations: true,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+              childCount: _trendingVisions.length + 1,
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildPopularCreatorsSection() {
-    final theme = Theme.of(context);
-
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Popular Creators',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 16.0),
-            SizedBox(
-              height: 250.0, // Adjust height based on card size
-              child: _isLoadingCreators
-                  ? ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: 5, // Number of shimmer cards
-                itemBuilder: (context, index) => const ShimmerCreatorCard(),
-              )
-                  : _popularCreators.isNotEmpty
-                  ? ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: _popularCreators.length,
-                itemBuilder: (context, index) {
-                  final creator = _popularCreators[index];
-                  return CreatorCard(
-                    creator: creator,
-                    onSubscribe: () {
-                      print('Subscribed to: ${creator.username}');
-                    },
-                  );
-                },
-              )
-                  : Center(
-                child: Text(
-                  'No popular creators found.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget _buildHashtagLoadingIndicator() {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 5,
+      itemBuilder: (context, index) => const Padding(
+        padding: EdgeInsets.only(right: 8),
+        child: PlaceholderHashtagButton(),
       ),
     );
   }
 
-  Widget _buildTrendingVisionsSection() {
-    final theme = Theme.of(context);
-
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Trending Visions',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 16.0),
-            SizedBox(
-              height: 250.0, // Adjust height based on card size
-              child: _isLoadingVisions
-                  ? ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: 5, // Number of shimmer cards
-                itemBuilder: (context, index) => const ShimmerTrendingVisionCard(), // Use the ShimmerTrendingVisionCard here
-              )
-                  : _trendingVisions.isNotEmpty
-                  ? ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: _trendingVisions.length,
-                itemBuilder: (context, index) {
-                  final vision = _trendingVisions[index];
-                  return TrendingVisionCard(
-                    vision: vision,
-                    onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => WatchVisionScreen(
-                          singleVision: vision,
-                          enableRecommendations: true,
-                        ),
-                        ),
-                      );
-                    },
-                    onShare: () {},
-                  );
-                },
-              )
-                  : Center(
-                child: Text(
-                  'No trending visions found.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget _buildCreatorLoadingIndicator() {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 5,
+      itemBuilder: (context, index) => const Padding(
+        padding: EdgeInsets.only(right: 12),
+        child: ShimmerCreatorCard(),
       ),
     );
+  }
+
+  Widget _buildPopularCreators() {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: _popularCreators.length,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: CreatorCard(
+            creator: _popularCreators[index],
+            onSubscribe: () {
+              // Handle subscribe
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 }

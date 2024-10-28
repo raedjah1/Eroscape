@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:pov/providers/ProfileProvider.dart';
+import 'package:provider/provider.dart';
 
 class AddPromotionBottomSheet extends StatefulWidget {
-  final Function(Map<String, dynamic>) onAddPromotion;
-
-  const AddPromotionBottomSheet({
-    Key? key,
-    required this.onAddPromotion,
-  }) : super(key: key);
+  const AddPromotionBottomSheet({super.key});
 
   @override
   _AddPromotionBottomSheetState createState() => _AddPromotionBottomSheetState();
@@ -17,11 +14,11 @@ class _AddPromotionBottomSheetState extends State<AddPromotionBottomSheet> {
   final _formKey = GlobalKey<FormState>();
   String? _promotionType;
   final _promotionAmountController = TextEditingController();
-  DateTime? _startDate;
   DateTime? _endDate;
   String? _redemptionLimit;
+  bool _isSubmitting = false;
 
-  final List<String> _promotionTypes = ['Discount', 'Cashback', 'Free Trial'];
+  final List<String> _promotionTypes = ['Discount', 'Free Trial'];
   final List<String> _redemptionLimits = ['50', '500', '5000', '50000', '500000', 'Unlimited'];
 
   @override
@@ -43,21 +40,48 @@ class _AddPromotionBottomSheetState extends State<AddPromotionBottomSheet> {
             const SizedBox(height: 24),
             Row(
               children: [
-                Expanded(child: _buildDropdown('Promotion Type', _promotionTypes, _promotionType, (value) => setState(() => _promotionType = value), theme)),
+                Expanded(
+                  child: _buildDropdown(
+                    'Promotion Type',
+                    _promotionTypes,
+                    _promotionType,
+                    (value) {
+                      setState(() {
+                        _promotionType = value;
+                        if (_promotionType == 'Free Trial') {
+                          _promotionAmountController.clear();
+                        }
+                      });
+                    },
+                    theme,
+                  ),
+                ),
                 const SizedBox(width: 16),
-                Expanded(child: _buildAmountField('Promotion Amount', _promotionAmountController, theme)),
+                Expanded(
+                  child: _buildAmountField(
+                    'Promotion Amount',
+                    _promotionAmountController,
+                    theme,
+                    isEnabled: _promotionType != 'Free Trial',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(child: _buildDateField('Start Date', _startDate, (date) => setState(() => _startDate = date), theme)),
-                const SizedBox(width: 16),
-                Expanded(child: _buildDateField('End Date', _endDate, (date) => setState(() => _endDate = date), theme)),
-              ],
+            _buildDateField(
+              'End Date',
+              _endDate,
+              (date) => setState(() => _endDate = date),
+              theme,
             ),
             const SizedBox(height: 16),
-            _buildDropdown('Redemption Limit', _redemptionLimits, _redemptionLimit, (value) => setState(() => _redemptionLimit = value), theme),
+            _buildDropdown(
+              'Redemption Limit',
+              _redemptionLimits,
+              _redemptionLimit,
+              (value) => setState(() => _redemptionLimit = value),
+              theme,
+            ),
             const SizedBox(height: 24),
             _buildAddPromotionButton(theme),
             const SizedBox(height: 16),
@@ -134,7 +158,7 @@ class _AddPromotionBottomSheetState extends State<AddPromotionBottomSheet> {
     );
   }
 
-  Widget _buildAmountField(String label, TextEditingController controller, ThemeData theme) {
+  Widget _buildAmountField(String label, TextEditingController controller, ThemeData theme, {bool isEnabled = true}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -165,14 +189,20 @@ class _AddPromotionBottomSheetState extends State<AddPromotionBottomSheet> {
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: theme.colorScheme.primary),
             ),
-            suffixIcon: Icon(Icons.percent, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+            suffixIcon: Icon(
+              Icons.percent,
+              color: theme.colorScheme.onSurface.withOpacity(0.6),
+            ),
           ),
           validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'This field is required';
+            if (_promotionType == 'Discount') {
+              if (value == null || value.isEmpty) {
+                return 'This field is required';
+              }
             }
             return null;
           },
+          enabled: isEnabled,
         ),
       ],
     );
@@ -227,39 +257,73 @@ class _AddPromotionBottomSheetState extends State<AddPromotionBottomSheet> {
     }
   }
 
-  Widget _buildAddPromotionButton(theme) {
+  Widget _buildAddPromotionButton(ThemeData theme) {
     return InkWell(
-      onTap: _submitForm,
+      onTap: _isSubmitting ? null : _submitForm,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: theme.colorScheme.primary,
+          color: _isSubmitting ? theme.colorScheme.primary.withOpacity(0.7) : theme.colorScheme.primary,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Text(
-          'Add Promotion',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        child: _isSubmitting
+            ? Center(
+                child: SizedBox(
+                  height: 24,
+                  width: 24,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 2,
+                  ),
+                ),
+              )
+            : const Text(
+                'Add Promotion',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
       ),
     );
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
     if (_formKey.currentState!.validate()) {
-      widget.onAddPromotion({
-        'promotionType': _promotionType,
-        'promotionAmount': _promotionAmountController.text,
-        'startDate': _startDate != null ? DateFormat('yyyy-MM-dd').format(_startDate!) : null,
+      setState(() {
+        _isSubmitting = true;
+      });
+      
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      
+      final promotionData = {
+        'promotionType': _promotionType == 'Discount' ? 'discount' : 'free_trial',
+        'promotionAmount': _promotionType == 'Free Trial' ? null : _promotionAmountController.text,
         'endDate': _endDate != null ? DateFormat('yyyy-MM-dd').format(_endDate!) : null,
         'redemptionLimit': _redemptionLimit,
+      };
+
+      final result = await profileProvider.addPromotion(promotionData);
+
+      setState(() {
+        _isSubmitting = false;
       });
-      Navigator.of(context).pop();
+
+      if (result['error'] == null) {
+        // Show a success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Promotion added successfully')),
+        );
+        Navigator.of(context).pop();
+      } else {
+        // If there's an error, show an error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to add promotion: ${result['message']}')),
+        );
+      }
     }
   }
 

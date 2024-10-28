@@ -1,9 +1,5 @@
-// ignore_for_file: non_constant_identifier_names
-import 'package:pov/models/comment.dart';
-import 'package:pov/models/hashtag.dart';
-import 'package:pov/models/visions.dart';
-
 class User {
+  final int pk;
   String username;
   String token;
   String profilePicUrl;
@@ -14,6 +10,7 @@ class User {
   String bio;
 
   User({
+    required this.pk,
     required this.username,
     required this.token,
     this.profilePicUrl = 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
@@ -27,6 +24,7 @@ class User {
   // Factory method for creating a User object from JSON with error handling
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
+      pk: json['pk'] as int? ?? 0,
       username: json['username'] as String? ?? 'Unknown User',
       token: json['token'] as String? ?? '', // Default to empty token if missing
       profilePicUrl: json['profile_pic_url'] as String? ?? 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
@@ -41,6 +39,7 @@ class User {
   // Convert the User object to JSON format
   Map<String, dynamic> toJson() {
     return {
+      'pk': pk,
       'username': username,
       'token': token,
       'profile_pic_url': profilePicUrl,
@@ -57,6 +56,7 @@ class User {
 
 // Example usage
 User Mo = User(
+  pk: 1,
   profilePicUrl: 'assets/images/kid.jpg',
   token: '',
   username: 'Mothuso Malunga',

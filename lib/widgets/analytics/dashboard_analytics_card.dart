@@ -5,12 +5,14 @@ class DashboardAnalyticsCard extends StatefulWidget {
   final List<DashboardAnalyticsItem> items;
   final List<String> timeRanges;
   final Function(String) onTimeRangeChanged;
+  final bool isLoading;
 
   const DashboardAnalyticsCard({
     super.key,
     required this.items,
     required this.timeRanges,
     required this.onTimeRangeChanged,
+    this.isLoading = false,
   });
 
   @override
@@ -45,18 +47,7 @@ class _DashboardAnalyticsCardState extends State<DashboardAnalyticsCard> {
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: theme.colorScheme.onSurface,
                   ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    // TODO: Implement see more functionality
-                  },
-                  child: Text(
-                    'See more',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
+                )
               ],
             ),
             DropdownButton<String>(
@@ -90,7 +81,10 @@ class _DashboardAnalyticsCardState extends State<DashboardAnalyticsCard> {
               }).toList(),
             ),
             const SizedBox(height: 16),
-            ...widget.items,
+            if (widget.isLoading)
+              const Center(child: CircularProgressIndicator())
+            else
+              ...widget.items,
           ],
         ),
       ),
@@ -130,7 +124,7 @@ class DashboardAnalyticsItem extends StatelessWidget {
             ),
           ),
           Text(
-            isCurrency ? '\$$value' : value,
+            isCurrency ? value : value,
             style: theme.textTheme.titleMedium
                 ?.copyWith(color: theme.colorScheme.primary),
           ),

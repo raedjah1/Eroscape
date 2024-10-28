@@ -1,6 +1,4 @@
 import 'dart:io';
-
-import 'package:camerawesome/camerawesome_plugin.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/services/api/vision_service.dart';
@@ -32,7 +30,6 @@ class VisionProvider with ChangeNotifier {
 
   void _setLoading(bool value) {
     _isLoading = value;
-    notifyListeners();
   }
 
   Future<Map<String, dynamic>> uploadVision(
@@ -40,12 +37,13 @@ class VisionProvider with ChangeNotifier {
       String thumbnailPath,
       String title,
       String description,
-      List<int> hashtags,
+      List<String> hashtags,
       Function(double) onProgress,
+      Function(String) onError,
       [bool isHighlight = false]) async {
     _setLoading(true);
     final result = await _visionService.uploadVision(
-        videoPath, thumbnailPath, title, description, hashtags, isHighlight, onProgress);
+        videoPath, thumbnailPath, title, description, hashtags, isHighlight, onProgress, onError);
     _setLoading(false);
     return result;
   }
@@ -68,13 +66,6 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  // Future<Map<String, dynamic>> updateVisionInfo(Vision vision) async {
-  //   _setLoading(true);
-  //   final result = await _visionService.updateVisionInfo(vision);
-  //   _setLoading(false);
-  //   return result;
-  // }
-
   Future<Map<String, dynamic>> getVisionInfo(int visionPk) async {
     _setLoading(true);
     final result = await _visionService.getVisionInfo(visionPk);
@@ -94,10 +85,10 @@ class VisionProvider with ChangeNotifier {
   }
 
   Future<List<Vision>> getVisionsByCreator(int creatorId,
-      {int page = 1}) async {
+      {int page = 1, String interest = ''}) async {
     _setLoading(true);
     final result =
-        await _visionService.getVisionsByCreator(creatorId, page: page);
+        await _visionService.getVisionsByCreator(creatorId, page: page, interest: interest);
     if (!result.containsKey('error')) {
       _creatorVisions[creatorId] ??= {};
       _creatorVisions[creatorId]![page] =
@@ -153,25 +144,6 @@ class VisionProvider with ChangeNotifier {
     }
     _setLoading(false);
     return _trendingVisions[page] ?? [];
-  }
-
-  Future<bool> addToWatchHistory(int visionId) async {
-    return await _visionService.addToWatchHistory(visionId);
-  }
-
-  Future<List<Vision>> getVisionsByCreatorCategory(
-      int creatorId, String category,
-      {int page = 1}) async {
-    _setLoading(true);
-    final result = await _visionService
-        .getVisionsByCreatorCategory(creatorId, category, page: page);
-    _setLoading(false);
-    if (!result.containsKey('error')) {
-      return (result['results'] as List)
-          .map((v) => Vision.fromJson(v))
-          .toList();
-    }
-    return [];
   }
 
   Future<bool> endLiveVision(int visionPk) async {
@@ -388,4 +360,30 @@ class VisionProvider with ChangeNotifier {
   //   await _uploadQueueService.retryUpload(task);
   //   notifyListeners();
   // }
+
+  Future<List<Vision>> getFilteredVisions({
+    required int creatorId,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool draftsOnly = false,
+    String sortBy = 'Newest',
+    int page = 1,
+  }) async {
+    _setLoading(true);
+    final result = await _visionService.getFilteredVisions(
+      creatorId: creatorId,
+      startDate: startDate,
+      endDate: endDate,
+      draftsOnly: draftsOnly,
+      sortBy: sortBy,
+      page: page,
+    );
+    if (!result.containsKey('error')) {
+      _creatorVisions[creatorId] ??= {};
+      _creatorVisions[creatorId]![page] =
+          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    }
+    _setLoading(false);
+    return _creatorVisions[creatorId]?[page] ?? [];
+  }
 }

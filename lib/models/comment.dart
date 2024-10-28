@@ -33,6 +33,7 @@ class Comment {
       text: data['text'] as String? ?? 'No text', // Default to 'No text' if missing
       visionPk: data['vision'] as int? ?? 0, // Default to 0 if missing
       user: User(
+        pk: data['user']['pk'] as int? ?? 0,  
         username: data['user']['username'] as String? ?? 'Unknown user',
         token: '', // Assuming token is not provided here
         profilePicUrl: data['user']['profile_picture_url'] as String? ?? '',

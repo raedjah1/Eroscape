@@ -21,9 +21,11 @@ class GeneralTextFormField extends StatefulWidget {
     this.addHashtagPrefixWidgets = false,
     this.action,
     this.maxLines = 1,
+    this.maxLength,
     this.color,
     this.hashtags,
-    this.onHashtagEntered, // Add a new callback for hashtag entered
+    this.onHashtagEntered,
+    this.keyboardType, // Add this line
   }) : super(key: key);
 
   final TextEditingController TextController;
@@ -34,9 +36,11 @@ class GeneralTextFormField extends StatefulWidget {
   final double height;
   final bool addHashtagPrefixWidgets;
   final int maxLines;
+  final int? maxLength;
   final Color? color;
   final List<String>? hashtags;
-  final Function(String)? onHashtagEntered; // Callback function
+  final Function(String)? onHashtagEntered;
+  final TextInputType? keyboardType; // Add this line
 
   @override
   State<GeneralTextFormField> createState() => _GeneralTextFormFieldState();
@@ -65,7 +69,7 @@ class _GeneralTextFormFieldState extends State<GeneralTextFormField> {
             widget.TextController.clear();
           });
           if (widget.onHashtagEntered != null) {
-            widget.onHashtagEntered!(text); // Call the callback with the entered hashtag
+            widget.onHashtagEntered!(text);
           }
         }
       }
@@ -88,6 +92,8 @@ class _GeneralTextFormFieldState extends State<GeneralTextFormField> {
           fontWeight: FontWeight.w300,
         ),
         maxLines: widget.maxLines,
+        maxLength: widget.maxLength,
+        keyboardType: widget.keyboardType, // Add this line
         decoration: InputDecoration(
           prefixIcon: widget.addHashtagPrefixWidgets
               ? Padding(
@@ -135,6 +141,7 @@ class _GeneralTextFormFieldState extends State<GeneralTextFormField> {
             color: Colors.white.withOpacity(0.45),
             fontWeight: FontWeight.w300,
           ),
+          counterText: '', // Hide the built-in counter
         ),
         validator: (text) {
           if ((text == null || text.isEmpty) && !widget.addHashtagPrefixWidgets) {

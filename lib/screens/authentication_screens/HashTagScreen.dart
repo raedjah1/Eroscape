@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/services/api/profile_service.dart';
 import 'package:pov/widgets/hashtag/HashtagButton.dart';
 import '../../models/hashtag.dart';
@@ -23,6 +24,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
   late ProfileService profileService;
   Timer? _debounce;
   bool _showError = false;
+  bool _isProcessing = false;
 
   @override
   void initState() {
@@ -80,22 +82,55 @@ class _HashtagScreenState extends State<HashtagScreen> {
 
   Future<void> updateInterests() async {
     try {
-      print("Selected hashtags: $_selectedHashtags"); // Debugging
-      // Create the payload with selected hashtags to add and remove
+      setState(() {
+        _showError = false;
+        _isProcessing = true;  // Show loading state
+      });
+
       Map<String, dynamic> payload = {
         'add_interests': _selectedHashtags,
-        'remove_interests': [] // Add logic to handle removed interests if needed
+        'remove_interests': []
       };
 
       bool success = await profileService.addRemoveInterest(payload);
       if (success) {
-        print("Interests updated successfully");
-        // Navigate to the next screen or show a success message
+        if (mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (context) => HomeScreen()),
+            (route) => false,
+          );
+        }
       } else {
-        print("Failed to update interests");
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Failed to update interests. Please try again.',
+                style: TextStyle(color: Colors.white),
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     } catch (error) {
-      print("Failed to update interests: $error");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Error: ${error.toString()}',
+              style: const TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;  // Hide loading state
+        });
+      }
     }
   }
 
@@ -122,13 +157,9 @@ class _HashtagScreenState extends State<HashtagScreen> {
     });
   }
 
-  void _continue() {
+  void _continue() async {
     if (_selectedHashtags.length >= 4) {
-      updateInterests();
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const NextScreen()), // Replace with the next screen
-      );
+      await updateInterests();
     } else {
       setState(() {
         _showError = true;
@@ -258,15 +289,24 @@ class _HashtagScreenState extends State<HashtagScreen> {
                         shadowColor: Colors.black.withOpacity(0.25),
                         elevation: 4,
                       ),
-                      child: Text(
-                        'Continue',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: Colors.white,
-                          fontFamily: 'GilroyBold',
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: _isProcessing
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              'Continue',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: Colors.white,
+                                fontFamily: 'GilroyBold',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
                   ),
                 ),

@@ -35,6 +35,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   RtmpStream? _stream;
   bool _isStreaming = false;
   bool _isLoading = false;
+  bool _isStreamLoading = false;
   bool _isExternalStreamActive = false;
   bool _isMuted = false;
   bool _isInvitePending = false;
@@ -134,44 +135,60 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       onConnectionSuccess: () => print('API Video Connection succeeded'),
       onConnectionFailed: (error) {
         print('API Video Connection failed: $error');
+        _stopStreaming();
         _showErrorDialog('Connection failed', '$error');
       },
       onDisconnection: () {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('API Video Disconnected')),
+          const SnackBar(content: Text('Live Stream Disconnected')),
         );
       },
       onError: (error) {
-        _showErrorDialog('API Video Error', '$error');
+        _showErrorDialog('Live Stream Error', '$error');
       },
     );
+
     _controller.initialize().catchError((e) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.toString())));
     });
 
-    _initializeHaishinKit();
+    // _initializeHaishinKit();
   }
 
   void _initializeHaishinKit() async {
-    RtmpConnection connection = await RtmpConnection.create();
-    connection.eventChannel.receiveBroadcastStream().listen((event) {
-      print("Haishin Kit event: $event");
-      if (event["data"] != null &&
-          event["data"]["code"] == 'NetConnection.Connect.Success') {
-        _stream?.play(rtmpStreamKey);
-        setState(() {
-          _isExternalStreamActive = true;
-        });
-      }
-    });
+    try {
+      RtmpConnection connection = await RtmpConnection.create();
+      connection.eventChannel.receiveBroadcastStream().listen(
+        (event) async  {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            print("Haishin Kit event: $event");
+            
+            if (event["data"] != null &&
+                event["data"]["code"] == 'NetConnection.Connect.Success') {
+              _stream?.play(rtmpStreamKey);
+              setState(() {
+                _isExternalStreamActive = true;
+              });
+            }
+          });
+        },
+        onError: (error) {
+          print("Haishin Kit error: $error");
+          // Handle error appropriately
+        },
+      );
 
-    RtmpStream stream = await RtmpStream.create(connection);
+      RtmpStream stream = await RtmpStream.create(connection);
 
-    setState(() {
-      _connection = connection;
-      _stream = stream;
-    });
+      setState(() {
+        _connection = connection;
+        _stream = stream;
+      });
+    } catch (e) {
+      print("Error initializing Haishin Kit: $e");
+      // Handle error appropriately, maybe show a dialog to the user
+    }
   }
 
   @override
@@ -228,8 +245,10 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   child: _buildSideButtons(),
                 ),
               const SizedBox(height: 20),
-              _buildBottomButtons(),
-              const SizedBox(height: 64),
+              if (!_isStreaming) ...[
+                _buildBottomButtons(),
+              ],
+              const SizedBox(height: 72),
             ],
           ),
         ],
@@ -313,19 +332,19 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SquareIconTextButton(
-            icon: SvgPicture.asset(_isCameraVisible
-                ? 'assets/icons/creator/hide_camera.svg'
-                : 'assets/icons/creator/show_camera.svg'),
-            text: _isCameraVisible ? 'Hide' : 'Show',
-            onPressed: () {
-              //TODO : Implement toggle camera visibility
+          // SquareIconTextButton(
+          //   icon: SvgPicture.asset(_isCameraVisible
+          //       ? 'assets/icons/creator/hide_camera.svg'
+          //       : 'assets/icons/creator/show_camera.svg'),
+          //   text: _isCameraVisible ? 'Hide' : 'Show',
+          //   onPressed: () {
+          //     //TODO : Implement toggle camera visibility
 
-              setState(() {
-                _isCameraVisible = !_isCameraVisible;
-              });
-            },
-          ),
+          //     setState(() {
+          //       _isCameraVisible = !_isCameraVisible;
+          //     });
+          //   },
+          // ),
           const SizedBox(height: 16),
           SquareIconTextButton(
             icon: _isMuted
@@ -468,8 +487,10 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                  'Invite pending for ${creator.username}'),
+                                  'Invite pending for ${creator.username}', style: const TextStyle(color: Colors.white)),
                               duration: const Duration(seconds: 2),
+                              backgroundColor: Theme.of(context).colorScheme.surface,
+
                             ),
                           );
 
@@ -496,8 +517,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
           ),
           const SizedBox(height: 16),
           SquareIconTextButton(
-            icon: SvgPicture.asset('assets/icons/close.svg'),
+            icon: const Icon(Icons.stop, color: Colors.white),
             text: 'Stop',
+            color: Theme.of(context).colorScheme.error,
             onPressed: () async {
               await _controller.stopStreaming();
               setIsStreaming(false);
@@ -544,7 +566,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   Future<void> _startStreaming() async {
     try {
       await _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
-      _connection?.connect(rtmpLink);
+      //TODO: _connection?.connect(rtmpLink);
       setState(() {
         _isStreaming = true;
       });
@@ -601,7 +623,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                       const SizedBox(height: 16),
                       Text(
                         'You can connect your camera to this RTMP stream:',
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                        textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 16),
                       Column(
@@ -613,21 +636,35 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                             decoration: const InputDecoration(
                               border: OutlineInputBorder(),
                               contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
+                                  horizontal: 12, vertical: 16),
+                              fillColor: Color(0xFF343434),
+                              filled: true,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          ElevatedButton(
-                            child: const Text('Copy'),
-                            onPressed: () {
-                              Clipboard.setData(ClipboardData(
-                                  text: rtmpLink + rtmpStreamKey));
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Copied to Clipboard')),
-                              );
-                            },
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            height: 56,
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Theme.of(context).colorScheme.primary,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(
+                                    text: rtmpLink + rtmpStreamKey));
+                                Navigator.pop(context);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Copied to Clipboard', style: TextStyle(color: Colors.white)),
+                                    backgroundColor: Theme.of(context).colorScheme.primary,
+                                  ),
+                                );
+                              },
+                              child: const Text('Copy'),
+                            ),
                           ),
+                          const SizedBox(height: 24),
                         ],
                       ),
                     ],
@@ -669,9 +706,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
           ),
           child: _isLoading
               ? const CircularProgressIndicator(color: Colors.white)
-              : Text(
-                  _isStreaming ? 'Stop Streaming' : 'Go Live!',
-                  style: const TextStyle(
+              : const Text(
+                  'Go Live!',
+                  style: TextStyle(
                     fontSize: 16,
                     fontFamily: AppFonts.gilroySemiBold,
                   ),
@@ -691,7 +728,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
           child: SizedBox(
             width: MediaQuery.of(context).size.width,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),            
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.max,
@@ -706,7 +743,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                         ),
                       ),
                       IconButton(
-                        icon: Icon(Icons.close),
+                        icon: const Icon(Icons.close),
                         onPressed: () => {
                           Navigator.of(context).pop(),
                           Navigator.of(context).pop(),
@@ -747,13 +784,14 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                       filled: true,
                       fillColor: const Color(0xFF1E1E1E),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      hintText: 'Description (max 200 characters)',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                      hintText: 'Description (max 250 characters)',
+                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5), fontFamily: AppFonts.gilroyMedium),
                       counterText: '',
                     ),
-                    style: const TextStyle(color: Colors.white),
-                    maxLines: 4,
-                    maxLength: 200,
+                    style: const TextStyle(color: Colors.white, fontFamily: AppFonts.gilroyMedium),
+                    minLines: 2,
+                    maxLines: 6,
+                    maxLength: 250,
                     onChanged: (value) => _description = value,
                   ),
                   const SizedBox(height: 16),
@@ -786,50 +824,68 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   ),
                   const SizedBox(height: 24),
                   Center(
-                    child: TextButton(
-                      child: const Text('Start Stream'),
-                      onPressed: () async {
-                        // Close the keyboard
-                        FocusScope.of(context).unfocus();
+                    child: _isStreamLoading
+                      ? CircularProgressIndicator(
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                      : TextButton(
+                          child: const Text('Start Stream'),
+                          onPressed: () async {
+                            // Close the keyboard
+                            FocusScope.of(context).unfocus();
 
-                        try {
-                          if (_interests.isEmpty) {
-                            _showErrorDialog("Missing Interests",
-                                'Please select at least one interest');
-                            return;
-                          }
+                            setState(() => _isStreamLoading = true);
 
-                          if (_thumbnail == null) {
-                            _showErrorDialog('Missing Thumbnail',
-                                'Please select a thumbnail image');
-                            return;
-                          }
+                            try {
+                              if (_streamName.isEmpty) {
+                                _showErrorDialog("Missing Stream Name",
+                                    'Please enter a stream name');
+                                return;
+                              }
 
-                          final response = await visionsProvider.createLiveVision(
-                            _streamName,
-                            _description,
-                            _interests,
-                            _thumbnail!.path,
-                          );
+                              if (_description.isEmpty) {
+                                _showErrorDialog("Missing Description",
+                                    'Please enter a description');
+                                return;
+                              }
 
-                          // print(response);
+                              if (_interests.isEmpty) {
+                                _showErrorDialog("Missing Interests",
+                                    'Please select at least one interest');
+                                return;
+                              }
 
-                          print(response['vision']);
-                          print(response['rtmp_stream_link']);
-                          print(response['rtmp_stream_key']);
+                              if (_thumbnail == null) {
+                                _showErrorDialog('Missing Thumbnail',
+                                    'Please select a thumbnail image');
+                                return;
+                              }
 
-                          setState(() {
-                            rtmpLink = response['rtmp_stream_link'] ?? '';
-                            rtmpStreamKey = response['rtmp_stream_key'].toString();
-                            // _currentVision = Vision.fromJson(response['vision']);
-                          });
+                              final response = await visionsProvider.createLiveVision(
+                                _streamName,
+                                _description,
+                                _interests,
+                                _thumbnail!.path,
+                              );
 
-                          Navigator.of(context).pop();
-                        } catch (error) {
-                          _showErrorDialog('Error', 'An error occurred while starting the stream: $error');
-                        }
-                      },
-                    ),
+                              print(response['vision']);
+                              print(response['rtmp_stream_link']);
+                              print(response['rtmp_stream_key']);
+
+                              setState(() {
+                                rtmpLink = response['rtmp_stream_link'] ?? '';
+                                rtmpStreamKey = response['rtmp_stream_key'].toString();
+                                // _currentVision = Vision.fromJson(response['vision']);
+                              });
+
+                              Navigator.of(context).pop();
+                            } catch (error) {
+                              _showErrorDialog('Error', 'An error occurred while starting the stream: $error');
+                            } finally {
+                              setState(() => _isStreamLoading = false);
+                            }
+                          },
+                        ),
                   ),
                 ],
               ),

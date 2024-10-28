@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // For date formatting
 import 'package:pov/models/event.dart';
+import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 
 class EventCard extends StatefulWidget {
   final Event event;
   final VoidCallback onTap;
   final VoidCallback onToggleReminder;
+  final double width;
 
   const EventCard({
     Key? key,
     required this.event,
     required this.onTap,
     required this.onToggleReminder,
+    this.width = 300, // Default width for horizontal cards
   }) : super(key: key);
 
   @override
@@ -27,129 +30,131 @@ class _EventCardState extends State<EventCard> {
     _isReminded = widget.event.isInRemindMeList;
   }
 
-  void _toggleReminder() {
-    setState(() {
-      _isReminded = !_isReminded;
-    });
-    widget.onToggleReminder();
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    // Format the start time
-    final String formattedStartTime = DateFormat('MMM dd, yyyy - HH:mm').format(widget.event.startTime);
-
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: SizedBox(
-        width: 200, // Fixed width for horizontal list
-        child: Card(
-          margin: const EdgeInsets.all(8.0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
-          ),
-          elevation: 4.0,
+    
+    return Container(
+      width: widget.width,
+      margin: const EdgeInsets.only(right: 12),
+      child: Card(
+        elevation: 0,
+        color: theme.colorScheme.surface.withOpacity(0.8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => EventDetailScreen(event: widget.event),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Thumbnail or Image
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16.0)),
-                child: widget.event.thumbnail != null && widget.event.thumbnail!.isNotEmpty
-                    ? Image.network(
-                  widget.event.thumbnail!,
-                  height: 90.0, // Reduced height to free up space
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Image.asset(
-                      'assets/images/spectate.jpeg',
-                      height: 120.0, // Reduced height to free up space
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    );
-                  },
-                )
-                    : Image.asset(
-                  'assets/images/spectate.jpeg',
-                  height: 90.0, // Reduced height to free up space
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: Image.network(
+                        widget.event.thumbnail ?? '',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: theme.colorScheme.surfaceVariant,
+                          child: Icon(Icons.event,
+                              size: 40, color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (widget.event.vision?.live == true)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          'LIVE',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
               Padding(
-                padding: const EdgeInsets.all(6.0), // Reduced padding
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Event title
                     Text(
-                      widget.event.title.isNotEmpty ? widget.event.title : 'Untitled Event',
+                      widget.event.title,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        fontSize: 14.0, // Reduced font size
                       ),
-                      maxLines: 1, // Limit to 1 line to save space
-                      overflow: TextOverflow.ellipsis, // Truncate if too long
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2.0), // Further reduced spacing
-                    // Event time
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.event.description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
-                        Icon(Icons.schedule, size: 14.0, color: theme.colorScheme.onSurface.withOpacity(0.7)),
-                        const SizedBox(width: 4.0),
-                        Expanded(
-                          child: Text(
-                            formattedStartTime,
-                            style: theme.textTheme.bodySmall,
-                            overflow: TextOverflow.ellipsis,
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundImage: NetworkImage(
+                            widget.event.creator?.profilePicUrl ?? '',
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 2.0), // Further reduced spacing
-                    // Live or VR tag and Reminder toggle
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            if (widget.event.vision?.live == true)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-                                decoration: BoxDecoration(
-                                  color: Colors.red,
-                                  borderRadius: BorderRadius.circular(4.0),
-                                ),
-                                child: Text(
-                                  'LIVE',
-                                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Hosted by:',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurface.withOpacity(0.7),
                                 ),
                               ),
-                            if (widget.event.vision?.aspectRatio == 'VR180' || widget.event.vision?.aspectRatio == 'VR360')
-                              Container(
-                                margin: const EdgeInsets.only(left: 6.0),
-                                padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  borderRadius: BorderRadius.circular(4.0),
-                                ),
-                                child: Text(
-                                  'VR',
-                                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white),
+                              Text(
+                                widget.event.creator?.username ?? 'Unknown',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                          ],
+                            ],
+                          ),
                         ),
                         IconButton(
                           icon: Icon(
-                            _isReminded ? Icons.notifications : Icons.notifications_none,
-                            color: _isReminded ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.7),
-                            size: 20.0, // Slightly reduced size
+                            _isReminded ? Icons.notifications_active : Icons.notifications_none,
+                            color: _isReminded ? theme.colorScheme.primary : null,
                           ),
-                          onPressed: _toggleReminder,
+                          onPressed: () {
+                            setState(() => _isReminded = !_isReminded);
+                            widget.onToggleReminder();
+                          },
                         ),
                       ],
                     ),

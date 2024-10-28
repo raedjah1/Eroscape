@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http/http.dart';
+import 'package:pov/models/promotion.dart';
+import 'package:pov/models/user.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/spectator.dart';
@@ -8,6 +11,8 @@ import '../../models/creator.dart';
 import '../../models/hashtag.dart';
 import '../../models/user_badge.dart';
 import 'api_integration_service.dart';
+import 'package:pov/models/activity_item.dart';
+import 'package:pov/models/visions.dart';
 
 class ProfileService {
   final APIIntegrationService apiService;
@@ -332,28 +337,6 @@ class ProfileService {
     }
   }
 
-  Future<Map<String, dynamic>> updateUserDetails(
-      String username, String firstName, String lastName) async {
-    try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/users/update-user-details/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'username': username,
-          'first_name': firstName,
-          'last_name': lastName,
-        }),
-      );
-      return jsonDecode(response.body);
-    } catch (e) {
-      print('Error updating user details: $e');
-      return {'error': true, 'message': 'Failed to update user details'};
-    }
-  }
-
   Future<Map<String, dynamic>> getCreatorLiveStatus(int creatorId) async {
     try {
       final response = await http.get(
@@ -450,28 +433,27 @@ class ProfileService {
     }
   }
 
-  Future<Map<String, dynamic>> sendInvite(
-      Creator creator, int visionId) async {
+  Future<Map<String, dynamic>> sendInvite(Creator creator, int visionId) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/users/send_invite/'),
+        Uri.parse('$baseUrl/users/send-collab-invite/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
-          'creator_id': creator.pk,
+          'invited_creator_id': creator.pk,
           'vision_id': visionId,
         }),
       );
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 201) {
         return jsonDecode(response.body);
       } else {
-        throw Exception('Failed to send invite');
+        throw Exception('Failed to send collab invite: ${response.body}');
       }
     } catch (e) {
-      print('Error sending invite: $e');
+      print('Error sending collab invite: $e');
       return {'error': true, 'message': e.toString()};
     }
   }
@@ -499,4 +481,536 @@ class ProfileService {
       return {'error': true, 'message': e.toString()};
     }
   }
+
+  Future<Map<String, dynamic>> getAnalytics({int timeSpan = 30}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/analytics/?time_span=$timeSpan'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      print('Analytics response status: ${response.statusCode}');
+      print('Analytics response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to get analytics');
+      }
+    } catch (e) {
+      print('Error getting analytics: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> getDetailedAnalytics({int timeSpan = 30}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/analytics/detailed/?time_span=$timeSpan'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to get detailed analytics');
+      }
+    } catch (e) {
+      print('Error getting detailed analytics: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getCollabInvites() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/collab-invites/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        List<dynamic> invites = jsonDecode(response.body);
+        return invites.cast<Map<String, dynamic>>();
+      } else {
+        throw Exception('Failed to get collab invites');
+      }
+    } catch (e) {
+      print('Error getting collab invites: $e');
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getActivePromotions() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/active-promotions/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        List<dynamic> promotionsJson = jsonDecode(response.body);
+        return promotionsJson.cast<Map<String, dynamic>>();
+      } else {
+        throw Exception('Failed to get active promotions');
+      }
+    } catch (e) {
+      print('Error getting active promotions: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> acceptCollabInvite(int inviteId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/accept-collab-invite/$inviteId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to accept collab invite');
+      }
+    } catch (e) {
+      print('Error accepting collab invite: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> declineCollabInvite(int inviteId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/decline-collab-invite/$inviteId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to decline collab invite');
+      }
+    } catch (e) {
+      print('Error declining collab invite: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> addPromotion(Map<String, dynamic> promotionData) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/subscriptions/create-promotion/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(promotionData),
+      );
+      print('Response status code: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to create promotion');
+      }
+    } catch (e) {
+      print('Error creating promotion: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> cancelPromotion(int promotionId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/cancel-promotion/$promotionId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to cancel promotion');
+      }
+    } catch (e) {
+      print('Error canceling promotion: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<List<ActivityItem>> getActivities() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/activities/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return (data['activities'] as List).map((item) => ActivityItem.fromJson(item)).toList();
+      } else {
+        throw Exception('Failed to load activities');
+      }
+    } catch (e) {
+      print('Error fetching activities: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> removeActivity(int activityId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/remove-activity/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'activity_id': activityId,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to remove activity: ${response.body}');
+      }
+    } catch (e) {
+      print('Error removing activity: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyVRCode(String code) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/verify-vr-code/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({'code': code}),
+      );
+
+      final responseData = jsonDecode(response.body);
+      return {
+        'valid': responseData['valid'] ?? false,
+        'message': responseData['message'],
+        'status': response.statusCode,
+      };
+    } catch (error) {
+      print('Error verifying VR code: $error');
+      return {
+        'valid': false,
+        'message': 'An unexpected error occurred',
+        'status': 500,
+      };
+    }
+  }
+
+  Future<List<User>> getBlockedUsers() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/blocked-users/'),
+        headers: {'Authorization': 'Token $apiService.token'},
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((json) => User.fromJson(json)).toList();
+      } else {
+        throw Exception('Failed to load blocked users');
+      }
+    } catch (e) {
+      print('Error getting blocked users: $e');
+      return [];
+    }
+  }
+
+  Future<bool> blockUser(int userId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/block-user/'),
+        headers: {
+          'Authorization': 'Token $apiService.token',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({'user_id': userId}),
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error blocking user: $e');
+      return false;
+    }
+  }
+
+
+  Future<bool> unblockUser(int userId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/unblock-user/'),
+        headers: {
+          'Authorization': 'Token $apiService.token',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({'user_id': userId}),
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error unblocking user: $e');
+      return false;
+    }
+  }
+
+  Future updateUserDetails(String username, String bio, File? profilePicture, File? profileBanner) async {
+    try {
+      var request = http.MultipartRequest(
+        'PUT',
+        Uri.parse('$baseUrl/users/update-user-details/'),
+      );
+
+      request.headers['Authorization'] = 'Token ${apiService.token}';
+      request.fields['username'] = username;
+      request.fields['bio'] = bio;
+
+      if (profilePicture != null) {
+        request.files.add(await http.MultipartFile.fromPath('profile_picture', profilePicture.path));
+      }
+
+      if (profileBanner != null) {
+        request.files.add(await http.MultipartFile.fromPath('profile_banner', profileBanner.path));
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to update user details');
+      }
+    } catch (e) {
+      print('Error updating user details: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> changePassword(String hashedCurrentPassword, String hashedNewPassword) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/change-password/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'current_password': hashedCurrentPassword,
+          'new_password': hashedNewPassword,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Password changed successfully'};
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {'success': false, 'message': errorData['message'] ?? 'Failed to change password'};
+      }
+    } catch (e) {
+      print('Error changing password: $e');
+      return {'success': false, 'message': 'An unexpected error occurred'};
+    }
+  }
+
+  Future<Map<String, dynamic>> initiateTwoFactorAuth(String phoneNumber) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/initiate-two-factor-auth/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'phone_number': phoneNumber}),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, ...jsonDecode(response.body)};
+      } else {
+        return {'success': false, 'message': 'Failed to initiate two-factor authentication'};
+      }
+    } catch (e) {
+      print('Error initiating two-factor authentication: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyTwoFactorAuth(String code) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/verify-two-factor-auth/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'code': code}),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, ...jsonDecode(response.body)};
+      } else {
+        return {'success': false, 'message': 'Failed to verify two-factor authentication'};
+      }
+    } catch (e) {
+      print('Error verifying two-factor authentication: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> disableTwoFactorAuth() async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/disable-two-factor-auth/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to disable two-factor authentication');
+      }
+    } catch (e) {
+      print('Error disabling two-factor authentication: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<List<Vision>> getWatchHistory() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/watch-history/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((json) => Vision.fromJson(json)).toList();
+      } else {
+        throw Exception('Failed to load watch history');
+      }
+    } catch (e) {
+      print('Error getting watch history: $e');
+      return [];
+    }
+  }
+
+  Future<bool> removeFromWatchHistory(int visionId) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/users/watch-history/$visionId/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error removing from watch history: $e');
+      return false;
+    }
+  }
+
+  Future<bool> clearWatchHistory() async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/users/watch-history/clear/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error clearing watch history: $e');
+      return false;
+    }
+  }
+
+  Future<bool> addToWatchHistory(int visionId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/watch-history/add/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({'vision_id': visionId}),
+      );
+      return response.statusCode == 200;
+    } catch (error) {
+      print('Error adding to watch history: $error');
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> sendSupportRequest(String issueType, String additionalInfo) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/support-request/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'issue_type': issueType,
+          'additional_info': additionalInfo,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Support request sent successfully'};
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {'success': false, 'message': errorData['message'] ?? 'Failed to send support request'};
+      }
+    } catch (e) {
+      print('Error sending support request: $e');
+      return {'success': false, 'message': 'An unexpected error occurred'};
+    }
+  }
+
+  Future<List<HashTag>> getPopularInterests() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${apiBaseUrl}profile/popular-interests/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        return data.map((json) => HashTag.fromJson(json)).toList();
+      } else {
+        print('Failed to fetch popular interests: ${response.statusCode}');
+        return [];
+      }
+    } catch (error) {
+      print('Error fetching popular interests: $error');
+      return [];
+    }
+  }
+
 }
