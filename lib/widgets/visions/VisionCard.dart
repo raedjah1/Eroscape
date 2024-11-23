@@ -50,9 +50,6 @@ class VisionCard extends StatelessWidget {
                       fit: BoxFit.cover,
                       placeholder: (context, url) => Container(
                         color: theme.colorScheme.surfaceVariant,
-                        child: const Center(
-                          child: CircularProgressIndicator(),
-                        ),
                       ),
                       errorWidget: (context, url, error) => CachedNetworkImage(
                         imageUrl: defaultThumbnailUrl, // Use default image on error

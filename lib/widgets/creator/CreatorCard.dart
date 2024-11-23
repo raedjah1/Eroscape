@@ -45,6 +45,7 @@ class CreatorCard extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.all(8.0),
           decoration: BoxDecoration(
+            color: theme.colorScheme.surface.withOpacity(0.8),
             borderRadius: BorderRadius.circular(16.0),
           ),
           child: ClipRRect(
@@ -53,7 +54,7 @@ class CreatorCard extends StatelessWidget {
               children: [
                 // Cover Image
                 Image.network(
-                  creator.coverPicUrl ?? 'assets/images/Creator.png',
+                  creator.profilePicUrl ?? 'assets/images/Creator.png',
                   height: 150.0,
                   width: double.infinity,
                   fit: BoxFit.cover,

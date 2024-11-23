@@ -207,4 +207,18 @@ class EventService {
       return {'error': true, 'message': 'Error joining event: $error'};
     }
   }
+
+  Future<Map<String, dynamic>> getCreatorEventsByDay(int creatorId, DateTime date) async {
+    try {
+      String formattedDate = "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+      
+      final response = await http.get(
+        Uri.parse('$baseUrl/events-by-creator/$creatorId/day/$formattedDate/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching events by day: $error'};
+    }
+  }
 }

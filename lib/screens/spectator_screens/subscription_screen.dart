@@ -152,9 +152,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         padding: const EdgeInsets.all(16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          childAspectRatio: 0.75,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
+          childAspectRatio: 0.6,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
         ),
         itemCount: _popularCreators.length + (_isLoadingMore ? 2 : 0),
         itemBuilder: (context, index) {

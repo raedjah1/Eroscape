@@ -472,6 +472,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   Widget _buildVisionPage(Vision vision, int index) {
+    bool isVRContent = false;
+    //TODO bool isVRContent = vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360';
+    
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -506,6 +509,54 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             child: _buildRightButtons(vision),
           ),
         ),
+        if (isVRContent) ...[
+          Positioned(
+            left: 16,
+            bottom: MediaQuery.of(context).size.height * 0.4,
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: Column(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.keyboard_arrow_up, color: Colors.white, size: 40),
+                      onPressed: () {
+                        if (_currentIndex > 0) {
+                          _pageController.previousPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 40),
+                      onPressed: () {
+                        if (_currentIndex < _visionList.length - 1) {
+                          _pageController.nextPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         Positioned(
           left: 16,
           right: 48, // Give space for right buttons

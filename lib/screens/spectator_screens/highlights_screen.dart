@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:pov/models/creator.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
+import 'package:pov/services/api/api_integration_service.dart';
+import 'package:provider/provider.dart';
 
 class HighlightsScreen extends StatefulWidget {
   @override
@@ -9,77 +10,61 @@ class HighlightsScreen extends StatefulWidget {
 }
 
 class _HighlightsScreenState extends State<HighlightsScreen> {
-  late List<Vision> _highlights;
-  final PageController _pageController = PageController();
+  List<Vision> _highlights = [];
+  bool _isLoading = true;
+  late APIIntegrationService apiService;
 
   @override
   void initState() {
     super.initState();
-    _highlights = _generatePlaceholderVisions();
+    apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    _fetchRecommendedVisions();
   }
 
-  List<Vision> _generatePlaceholderVisions() {
-    // Use more reliable sample videos
-    final List<String> sampleVideos = [
-      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-    ];
+  Future<void> _fetchRecommendedVisions() async {
+    try {
+      final response = await apiService.visionService.getRecommendedVisions(
+        page: 1,
+      );
 
-    // For testing, start with standard format only
-    final List<Map<String, String>> vrFormats = [
-      {'aspectRatio': 'Standard', 'stereoMapping': ''},
-      {'aspectRatio': 'Standard', 'stereoMapping': ''},
-      {'aspectRatio': 'Standard', 'stereoMapping': ''},
-      // Add VR formats back once standard playback is working
-      // {'aspectRatio': 'VR180', 'stereoMapping': 'Side By Side'},
-      // {'aspectRatio': 'VR360', 'stereoMapping': 'Top Bottom'},
-    ];
+      if (!response.containsKey('results')) {
+        throw Exception('Invalid response format or empty response.');
+      }
 
-    return List.generate(
-      15,
-      (index) {
-        final vrFormat = vrFormats[index % vrFormats.length];
-        return Vision(
-          pk: index,
-          title: 'Highlight Vision #${index + 1}',
-          thumbnail: 'https://picsum.photos/seed/$index/1080/1920',
-          description: 'This is an amazing highlight vision #${index + 1}',
-          views: 1000 + (index * 100),
-          url: sampleVideos[index % sampleVideos.length],
-          creator: Creator(
-            pk: index,
-            username: 'creator$index',
-            subscriptionPrice: 4.99,
-            subscribers: 1000 + (index * 100),
-            profilePicUrl: 'https://i.pravatar.cc/150?img=$index',
-            coverPicUrl: 'https://picsum.photos/seed/$index/1080/360',
-            bio: 'Creator bio for creator$index',
-            isVerified: index % 3 == 0,
+      final List<dynamic> results = response['results'];
+
+      if (mounted) {
+        setState(() {
+          _highlights = results.map((data) => Vision.fromJson(data)).toList();
+          _isLoading = false;
+        });
+      }
+    } catch (error) {
+      print('Error fetching recommended visions: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to load visions. Please try again.'),
           ),
-          likes: 500 + (index * 50),
-          interests: ['VR', 'Gaming', 'Tech'],
-          live: false,
-          aspectRatio: vrFormat['aspectRatio'],
-          createdAt: DateTime.now().subtract(Duration(days: index)),
-          stereoMapping: vrFormat['stereoMapping'],
         );
-      },
-    );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_highlights.isEmpty) {
+      return const Center(child: Text('No highlights available'));
+    }
+
     return WatchVisionScreen(
       visions: _highlights,
       enableRecommendations: true,
-      enableChat: false, // Explicitly disable chat for highlights
+      enableChat: false,
     );
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
   }
 }

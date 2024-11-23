@@ -83,7 +83,7 @@ class ProfileProvider with ChangeNotifier {
 
   Future<bool> loadInterests() async {
     try {
-      _interests = await _profileService.getInterests();
+      _interests = await _profileService.getUserInterests();
       notifyListeners();
       return true;
     } catch (e) {
@@ -195,24 +195,32 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> getAnalytics({int timeSpan = 30}) async {
+  Future<Map<String, dynamic>> getAnalyticsOverview({int timeSpan = 30}) async {
     try {
-      final result = await _profileService.getAnalytics(timeSpan: timeSpan);
-      notifyListeners();
+      final result = await _profileService.getAnalyticsOverview(timeSpan: timeSpan);
       return result;
     } catch (e) {
-      print('Error getting analytics: $e');
+      print('Error getting analytics overview: $e');
       return {'error': true, 'message': e.toString()};
     }
   }
 
-  Future<Map<String, dynamic>> getDetailedAnalytics({int timeSpan = 30}) async {
+  Future<Map<String, dynamic>> getAnalyticsDetailed({int timeSpan = 30}) async {
     try {
-      final result = await _profileService.getDetailedAnalytics(timeSpan: timeSpan);
-      notifyListeners();
+      final result = await _profileService.getAnalyticsDetailed(timeSpan: timeSpan);
       return result;
     } catch (e) {
-      print('Error getting analytics: $e');
+      print('Error getting detailed analytics: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> getAnalyticsAudience({int timeSpan = 30}) async {
+    try {
+      final result = await _profileService.getAnalyticsAudience(timeSpan: timeSpan);
+      return result;
+    } catch (e) {
+      print('Error getting audience analytics: $e');
       return {'error': true, 'message': e.toString()};
     }
   }
@@ -531,5 +539,28 @@ class ProfileProvider with ChangeNotifier {
     _watchHistory.clear();
     _isInitialized = false;
     notifyListeners();
+  }
+
+  Future<List<HashTag>> getPopularInterests() async {
+    try {
+      final result = await _profileService.getInterests();
+      return result;
+    } catch (e) {
+      print('Error fetching interests: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> sendPasswordResetLink(String email) async {
+    try {
+      final result = await _profileService.sendPasswordResetLink(email);
+      return result;
+    } catch (e) {
+      print('Error sending password reset link: $e');
+      return {
+        'success': false,
+        'message': 'Failed to send password reset link'
+      };
+    }
   }
 }

@@ -10,7 +10,7 @@ class ShimmerEventCard extends StatelessWidget {
       baseColor: theme.cardColor.withOpacity(0.5), // Match the event card background
       highlightColor: theme.cardColor.withOpacity(0.3),
       child: SizedBox(
-        width: 200, // Fixed width for horizontal list
+        width: 356, // Fixed width for horizontal list
         child: Card(
           margin: const EdgeInsets.all(8.0),
           shape: RoundedRectangleBorder(

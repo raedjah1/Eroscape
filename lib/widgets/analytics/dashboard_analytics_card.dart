@@ -1,32 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:pov/themes/app_fonts.dart';
 
-class DashboardAnalyticsCard extends StatefulWidget {
+class DashboardAnalyticsCard extends StatelessWidget {
   final List<DashboardAnalyticsItem> items;
   final List<String> timeRanges;
   final Function(String) onTimeRangeChanged;
-  final bool isLoading;
+  final String selectedTimeRange;
+  final String title;
 
   const DashboardAnalyticsCard({
     super.key,
     required this.items,
     required this.timeRanges,
     required this.onTimeRangeChanged,
-    this.isLoading = false,
+    required this.selectedTimeRange,
+    this.title = 'Latest Analytics',
   });
-
-  @override
-  _DashboardAnalyticsCardState createState() => _DashboardAnalyticsCardState();
-}
-
-class _DashboardAnalyticsCardState extends State<DashboardAnalyticsCard> {
-  late String _selectedTimeRange;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedTimeRange = widget.timeRanges.first;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +32,7 @@ class _DashboardAnalyticsCardState extends State<DashboardAnalyticsCard> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Latest Analytics',
+                  title,
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: theme.colorScheme.onSurface,
                   ),
@@ -51,7 +40,7 @@ class _DashboardAnalyticsCardState extends State<DashboardAnalyticsCard> {
               ],
             ),
             DropdownButton<String>(
-              value: _selectedTimeRange,
+              value: selectedTimeRange,
               icon: Icon(Icons.arrow_drop_down,
                   color: theme.colorScheme.onSurface.withOpacity(0.6)),
               iconSize: 24,
@@ -66,13 +55,10 @@ class _DashboardAnalyticsCardState extends State<DashboardAnalyticsCard> {
               ),
               onChanged: (String? newValue) {
                 if (newValue != null) {
-                  setState(() {
-                    _selectedTimeRange = newValue;
-                  });
-                  widget.onTimeRangeChanged(newValue);
+                  onTimeRangeChanged(newValue);
                 }
               },
-              items: widget.timeRanges
+              items: timeRanges
                   .map<DropdownMenuItem<String>>((String value) {
                 return DropdownMenuItem<String>(
                   value: value,
@@ -81,10 +67,7 @@ class _DashboardAnalyticsCardState extends State<DashboardAnalyticsCard> {
               }).toList(),
             ),
             const SizedBox(height: 16),
-            if (widget.isLoading)
-              const Center(child: CircularProgressIndicator())
-            else
-              ...widget.items,
+            ...items,
           ],
         ),
       ),

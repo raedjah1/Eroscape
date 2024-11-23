@@ -268,7 +268,7 @@ class _AddPromotionBottomSheetState extends State<AddPromotionBottomSheet> {
           borderRadius: BorderRadius.circular(8),
         ),
         child: _isSubmitting
-            ? Center(
+            ? const Center(
                 child: SizedBox(
                   height: 24,
                   width: 24,
@@ -315,15 +315,16 @@ class _AddPromotionBottomSheetState extends State<AddPromotionBottomSheet> {
       if (result['error'] == null) {
         // Show a success message
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Promotion added successfully')),
+          const SnackBar(content: Text('Promotion added successfully')),
         );
-        Navigator.of(context).pop();
       } else {
         // If there's an error, show an error message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to add promotion: ${result['message']}')),
         );
       }
+      
+      Navigator.of(context).pop();
     }
   }
 

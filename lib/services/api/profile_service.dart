@@ -140,12 +140,16 @@ class ProfileService {
 
   Future<List<HashTag>> getInterests() async {
     try {
-      print("Token: " + apiService.token);
+      print("MyToken: " + apiService.token);
 
       final response = await http.get(
         Uri.parse('$baseUrl/users/interest/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
+
+      print('Response Status Code: ${response.statusCode}');
+      print('Response Body: ${response.body}');
+
       final data = jsonDecode(response.body);
       if (data['data'] != null) {
         return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
@@ -160,8 +164,6 @@ class ProfileService {
   }
 
   Future<List<HashTag>> searchInterests(String query) async {
-    print("Token: " + apiService.token);
-
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/users/search-interests/'),
@@ -186,10 +188,14 @@ class ProfileService {
 
   Future<bool> addRemoveInterest(Map<String, dynamic> interestsPayload) async {
     try {
+
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
       final response = await http.post(
         Uri.parse('$baseUrl/users/add-remove-interest/'),
         headers: {
-          'Authorization': 'Token 8e494faf98c3eb0e2f49104981c8f7316c398c76',
+          'Authorization': 'Token $token',
           'Content-Type': 'application/json',
         },
         body: jsonEncode(interestsPayload),
@@ -217,7 +223,7 @@ class ProfileService {
       );
 
       print('Response Status Code: ${response.statusCode}'); // Debugging line
-      print('Response Body: ${response.body}'); // Debugging line
+      print('User Response Body: ${response.body}'); // Debugging line
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -295,9 +301,9 @@ class ProfileService {
 
   Future<List<Creator>> getPopularCreators() async {
     // Return cached data if available
-    if (_cachedPopularCreators != null) {
-      return _cachedPopularCreators!;
-    }
+    // if (_cachedPopularCreators != null) {
+    //   return _cachedPopularCreators!;
+    // }
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -482,36 +488,29 @@ class ProfileService {
     }
   }
 
-  Future<Map<String, dynamic>> getAnalytics({int timeSpan = 30}) async {
+  Future<Map<String, dynamic>> getAnalyticsOverview({int timeSpan = 30}) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/users/analytics/?time_span=$timeSpan'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-        },
+        Uri.parse('$baseUrl/users/analytics/overview/?time_span=$timeSpan'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
       );
-
-      print('Analytics response status: ${response.statusCode}');
-      print('Analytics response body: ${response.body}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
-        throw Exception('Failed to get analytics');
+        throw Exception('Failed to get analytics overview');
       }
     } catch (e) {
-      print('Error getting analytics: $e');
+      print('Error getting analytics overview: $e');
       return {'error': true, 'message': e.toString()};
     }
   }
 
-  Future<Map<String, dynamic>> getDetailedAnalytics({int timeSpan = 30}) async {
+  Future<Map<String, dynamic>> getAnalyticsDetailed({int timeSpan = 30}) async {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/users/analytics/detailed/?time_span=$timeSpan'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-        },
+        headers: {'Authorization': 'Token ${apiService.token}'},
       );
 
       if (response.statusCode == 200) {
@@ -521,6 +520,24 @@ class ProfileService {
       }
     } catch (e) {
       print('Error getting detailed analytics: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> getAnalyticsAudience({int timeSpan = 30}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/analytics/audience/?time_span=$timeSpan'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to get audience analytics');
+      }
+    } catch (e) {
+      print('Error getting audience analytics: $e');
       return {'error': true, 'message': e.toString()};
     }
   }
@@ -990,26 +1007,32 @@ class ProfileService {
     }
   }
 
-  Future<List<HashTag>> getPopularInterests() async {
+  Future<Map<String, dynamic>> sendPasswordResetLink(String email) async {
     try {
-      final response = await http.get(
-        Uri.parse('${apiBaseUrl}profile/popular-interests/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json',
-        },
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/reset-password/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email}),
       );
 
       if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(response.body);
-        return data.map((json) => HashTag.fromJson(json)).toList();
+        return {
+          'success': true,
+          'message': 'Password reset link sent successfully'
+        };
       } else {
-        print('Failed to fetch popular interests: ${response.statusCode}');
-        return [];
+        final errorData = jsonDecode(response.body);
+        return {
+          'success': false,
+          'message': errorData['message'] ?? 'Failed to send reset link'
+        };
       }
-    } catch (error) {
-      print('Error fetching popular interests: $error');
-      return [];
+    } catch (e) {
+      print('Error sending password reset link: $e');
+      return {
+        'success': false,
+        'message': 'An unexpected error occurred'
+      };
     }
   }
 

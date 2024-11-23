@@ -7,7 +7,7 @@ class PlaceholderHashtagButton extends StatelessWidget {
   const PlaceholderHashtagButton({
     super.key,
     this.width = 80,
-    this.height = 35.0,
+    this.height = 24.0,
   });
 
   @override

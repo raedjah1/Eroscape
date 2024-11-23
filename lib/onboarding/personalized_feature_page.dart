@@ -24,7 +24,7 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
   void _initializeVideo() {
     try {
       _controller = VideoPlayerController.asset(
-        'https://streams.bitmovin.com/cpopiml100s5p8qimkkg/manifest.m3u8',
+        'assets/videos/onboarding_3.mp4',
         videoPlayerOptions: VideoPlayerOptions(
           mixWithOthers: true,
           mediaFormat: MediaFormat.VR2D360,
@@ -47,14 +47,6 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
     return Scaffold(
       body: Stack(
         children: [
-          // Background image
-          // Image.asset(
-          //   'assets/images/onboarding_1_background.png',
-          //   fit: BoxFit.cover,
-          //   width: double.infinity,
-          //   height: double.infinity,
-          // ),
-
           // Video player
             SizedBox.expand(
               child: FittedBox(
@@ -78,7 +70,6 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
             ),
           ),
 
-          // Rest of the UI
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(20.0),

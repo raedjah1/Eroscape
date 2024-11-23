@@ -8,6 +8,7 @@ import 'package:pov/widgets/creator/creator_info_item.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/widgets/analytics/shimmer_dashboard_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -47,7 +48,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadAnalytics(ProfileProvider profileProvider) async {
-    final analytics = await profileProvider.getAnalytics(timeSpan: 30);
+    final analytics = await profileProvider.getAnalyticsOverview(timeSpan: 30);
     setState(() {
       _analytics = analytics;
     });
@@ -237,8 +238,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     showModalBottomSheet(
                       context: context,
                       isScrollControlled: true,
+                      useSafeArea: true,
                       builder: (BuildContext context) {
-                        return AddPromotionBottomSheet(
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).viewInsets.bottom
+                          ),
+                          child: const AddPromotionBottomSheet(),
                         );
                       },
                     );
@@ -306,15 +312,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     context: context,
                     builder: (BuildContext context) {
                       return AlertDialog(
-                        title: Text('Cancel Promotion'),
-                        content: Text('Are you sure you want to cancel this promotion?'),
+                        title: const Text('Cancel Promotion'),
+                        content: const Text('Are you sure you want to cancel this promotion?'),
                         actions: <Widget>[
                           TextButton(
-                            child: Text('No'),
+                            child: const Text('No'),
                             onPressed: () => Navigator.of(context).pop(false),
                           ),
                           TextButton(
-                            child: Text('Yes'),
+                            child: const Text('Yes'),
                             onPressed: () => Navigator.of(context).pop(true),
                           ),
                         ],
@@ -351,19 +357,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
   
 
   Widget _buildLatestAnalytics() {
+    if (_analytics['loading'] == true) {
+      return const ShimmerDashboardCard();
+    }
+
     return DashboardAnalyticsCard(
       items: [
         DashboardAnalyticsItem(label: 'POV Views:', value: _analytics['total_views']?.toString() ?? '0'),
-        DashboardAnalyticsItem(label: 'New Subscriptions', value: _analytics['new_subscriptions']?.toString() ?? '0'),
+        DashboardAnalyticsItem(label: 'New Subscriptions', value: _analytics['new_subscribers']?.toString() ?? '0'),
         DashboardAnalyticsItem(
-            label: 'Total Revenue Earned:', value: '\$${_analytics['total_revenue']?.toString() ?? '0'}', isCurrency: true),
+            label: 'Total Revenue Earned:', 
+            value: '\$${_analytics['total_revenue']?.toString() ?? '0'}', 
+            isCurrency: true),
       ],
-      timeRanges: ['Last 30 days', 'Last 7 days', 'Today'],
-      isLoading: _analytics['loading'] == true,
+      timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
+      selectedTimeRange: _selectedTimeRange,
       onTimeRangeChanged: (String newRange) async {
         setState(() {
           _selectedTimeRange = newRange;
+          _analytics = {'loading': true}; // Show shimmer while loading
         });
+
         final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
         int timeSpan = 30;
         switch (newRange) {
@@ -374,16 +388,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             timeSpan = 1;
             break;
         }
-        
-        // Show loading indicator on the card
-        setState(() {
-          _analytics = {'loading': true};
-        });
 
         // Fetch new analytics data
-        final analytics = await profileProvider.getAnalytics(timeSpan: timeSpan);
+        final analytics = await profileProvider.getAnalyticsOverview(timeSpan: timeSpan);
         
-        // Update only the analytics data
+        // Update analytics data
         setState(() {
           _analytics = analytics;
         });

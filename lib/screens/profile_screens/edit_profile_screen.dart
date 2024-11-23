@@ -6,6 +6,8 @@ import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/form/UploadImageItem.dart';
 
 class EditProfileScreen extends StatefulWidget {
+  const EditProfileScreen({super.key});
+
   @override
   _EditProfileScreenState createState() => _EditProfileScreenState();
 }

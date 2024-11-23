@@ -12,7 +12,7 @@ class HomeHashtagButton extends StatelessWidget {
   final Offset shadowOffset;
 
   const HomeHashtagButton({
-    Key? key,
+    super.key,
     required this.hashtag,
     required this.onPressed,
     this.isSelected = false,
@@ -22,7 +22,7 @@ class HomeHashtagButton extends StatelessWidget {
     this.shadowBlurRadius = 4.0,
     this.shadowSpreadRadius = 2.0,
     this.shadowOffset = const Offset(2, 2),
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -70,11 +70,14 @@ class HomeHashtagButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Text(
-          '#$hashtag',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: textColor,
-            fontWeight: FontWeight.bold,
+        child: Center(
+          child: Text(
+            '#$hashtag',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: textColor,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
           ),
         ),
       ),

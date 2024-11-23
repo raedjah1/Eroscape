@@ -1,10 +1,21 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
+import 'package:pov/screens/creator/main_screen.dart';
+import 'package:pov/screens/profile_screens/privacy_policy_screen.dart';
+import 'package:pov/screens/profile_screens/terms_of_use_screen.dart';
 import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
+import 'package:pov/screens/spectator_screens/home_screen.dart';
+import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/themes/constants.dart'; // Import constants if needed
 import 'package:pov/services/api/auth_service.dart'; // Import AuthService
 import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'login_screen.dart'; // Import LoginScreen
 import 'package:email_validator/email_validator.dart'; // Add email validator package
 
@@ -85,158 +96,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const SizedBox(height: 0),
-                  Image.asset(
-                    'assets/images/logo.png',
-                    width: 288,
-                    height: 207,
-                  ),
-                  const SizedBox(height: 0),
-                  Text(
-                    'Welcome!',
-                    style: TextStyle(
-                      fontFamily: 'GilroyBold',
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                      color: onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Create your Account',
-                    style: TextStyle(
-                      fontFamily: 'GilroyMedium',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  _buildTextField('First Name', _firstNameController, surface,
-                      Colors.white),
+                  // Header section
+                  _buildHeader(onSurface),
+
+                  // Form fields
+                  _buildFormFields(surface, Colors.white),
+
+                  // Privacy Policy and Terms
+                  _buildPrivacyAndTermsLinks(),
+
+                  const SizedBox(height: 28),
+
+                  // Register button
+                  _buildRegisterButton(),
+
                   const SizedBox(height: 20),
-                  _buildTextField(
-                      'Last Name', _lastNameController, surface, Colors.white),
-                  const SizedBox(height: 20),
-                  _buildTextField(
-                      'Email Address', _emailController, surface, Colors.white,
-                      isEmail: true),
-                  const SizedBox(height: 20),
-                  _buildTextField(
-                      'Password', _passwordController, surface, Colors.white,
-                      isPassword: true),
-                  const SizedBox(height: 20),
-                  _buildTextField('Confirm Password',
-                      _confirmPasswordController, surface, Colors.white,
-                      isPassword: true),
-                  const SizedBox(height: 30),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 62,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _register,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColorLight,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shadowColor: Colors.black.withOpacity(0.25),
-                        elevation: 4,
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white),
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            )
-                          : const Text(
-                              'Create your Account',
-                              style: TextStyle(
-                                fontFamily: 'GilroyBold',
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: () {
-                          // Navigate to Privacy Policy
-                        },
-                        child: Text(
-                          'View Privacy Policy',
-                          style: TextStyle(
-                            fontFamily: 'GilroyRegular',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: primaryColorLight.withOpacity(0.75),
-                            decoration: TextDecoration.underline,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          // Navigate to Terms of Use
-                        },
-                        child: Text(
-                          'View Terms of Use',
-                          style: TextStyle(
-                            fontFamily: 'GilroyRegular',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: primaryColorLight.withOpacity(0.75),
-                            decoration: TextDecoration.underline,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Column(
-                    children: [
-                      Text(
-                        'Already have an account?',
-                        style: TextStyle(
-                          fontFamily: 'GilroyMedium',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (context) => LoginScreen()),
-                          );
-                        },
-                        child: const Text(
-                          'Log In',
-                          style: TextStyle(
-                            fontFamily: 'GilroyMedium',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: primaryColorLight,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
-                  ),
+
+                  // Social login section
+                  _buildSocialLoginSection(onSurface),
+
+                  // Login link section
+                  _buildLoginSection(onSurface),
+
                   const SizedBox(height: 20),
                 ],
               ),
@@ -244,6 +125,472 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // Builds the header section with welcome text
+  Widget _buildHeader(Color onSurface) {
+    return Column(
+      children: [
+        const SizedBox(height: 24),
+        Text(
+          'Welcome!',
+          style: TextStyle(
+            fontFamily: 'GilroyBold',
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+            color: onSurface,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Create your Account',
+          style: TextStyle(
+            fontFamily: 'GilroyMedium',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: onSurface,
+          ),
+        ),
+        const SizedBox(height: 30),
+      ],
+    );
+  }
+
+  // Builds all form input fields
+  Widget _buildFormFields(Color surface, Color textColor) {
+    return Column(
+      children: [
+        _buildTextField('First Name', _firstNameController, surface, textColor),
+        const SizedBox(height: 20),
+        _buildTextField('Last Name', _lastNameController, surface, textColor),
+        const SizedBox(height: 20),
+        _buildTextField('Email Address', _emailController, surface, textColor,
+            isEmail: true),
+        const SizedBox(height: 20),
+        _buildTextField('Password', _passwordController, surface, textColor,
+            isPassword: true),
+        const SizedBox(height: 20),
+        _buildTextField('Confirm Password', _confirmPasswordController, surface,
+            textColor,
+            isPassword: true),
+        const SizedBox(height: 30),
+      ],
+    );
+  }
+
+  // Builds the register button with loading state
+  Widget _buildRegisterButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 62,
+      child: ElevatedButton(
+        onPressed: _isLoading ? null : _register,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primaryColorLight,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shadowColor: Colors.black.withOpacity(0.25),
+          elevation: 4,
+        ),
+        child: _isLoading
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 2,
+                  ),
+                ),
+              )
+            : const Text(
+                'Create your Account',
+                style: TextStyle(
+                  fontFamily: 'GilroyBold',
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+      ),
+    );
+  }
+
+  // Builds privacy policy and terms of use links
+  Widget _buildPrivacyAndTermsLinks() {
+    return RichText(
+      textAlign: TextAlign.center,
+      text: TextSpan(
+        style: TextStyle(
+          fontFamily: 'GilroyRegular',
+          fontSize: 16,
+          fontStyle: FontStyle.italic,
+          color: Colors.white.withOpacity(0.6),
+        ),
+        children: [
+          const TextSpan(text: 'By joining, you agree to our '),
+          TextSpan(
+            text: 'Privacy Policy',
+            style: TextStyle(
+              color: primaryColorLight.withOpacity(0.75),
+              decoration: TextDecoration.underline,
+            ),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen()),
+                );
+              },
+          ),
+          const TextSpan(text: ' and '),
+          TextSpan(
+            text: 'Terms of Use',
+            style: TextStyle(
+              color: primaryColorLight.withOpacity(0.75),
+              decoration: TextDecoration.underline,
+            ),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TermsOfUseScreen()),
+                );
+              },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleSocialLogin(dynamic response) async {
+    if (!mounted) return;
+
+    if (response.containsKey('error')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(response['message'])),
+      );
+      return;
+    }
+
+    await _handleAuthSuccess(response);
+  }
+
+  Future<void> _handleAuthSuccess(dynamic response) async {
+    _showLoadingDialog();
+    final String token = response['token'];
+    final String? username = response['username'];
+    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString('auth_token', token);
+    if (username != null) {
+      await prefs.setString('username', username);
+    }
+    apiService.token = token;
+
+    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    await profileProvider.loadInterests();
+
+    if (!mounted) return;
+    _hideLoadingDialog();
+
+    if (profileProvider.interests.isEmpty) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => HashtagScreen(apiService: apiService)),
+      );
+    } else if (username == null || username.contains('@')) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+      );
+    } else {
+      final prefs = await SharedPreferences.getInstance();
+      final userMode = prefs.getString('user_mode');
+
+      if (userMode == 'creator') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const CreatorMainScreen()),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => HomeScreen()),
+        );
+      }
+    }
+  }
+
+  void _showLoadingDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      },
+    );
+  }
+
+  void _hideLoadingDialog() {
+    Navigator.of(context).pop();
+  }
+
+  void _loginGoogle(String token) async {
+    _showLoadingDialog();
+    final response = await _authService.signInGoogle(token);
+    if (!mounted) return;
+    _hideLoadingDialog();
+    await _handleSocialLogin(response);
+  }
+
+  void _loginFacebook(Map<String, dynamic> userData) async {
+    _showLoadingDialog();
+    final response = await _authService.signInFacebook(userData);
+    if (!mounted) return;
+    _hideLoadingDialog();
+    await _handleSocialLogin(response);
+  }
+
+  void _loginApple(String token) async {
+    _showLoadingDialog();
+    final response = await _authService.signInApple(token);
+    if (!mounted) return;
+    _hideLoadingDialog();
+    await _handleSocialLogin(response);
+  } 
+
+  // Builds the Google sign in button
+  Widget _buildGoogleButton() {
+    return ElevatedButton.icon(
+      onPressed: () async {
+        final GoogleSignIn googleSignIn = GoogleSignIn();
+        try {
+          final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+          if (googleUser != null) {
+            final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+            final String? token = googleAuth.idToken;
+
+            if (token != null) {
+              _loginGoogle(token);
+            } else {
+              print('Failed to get Google sign-in token');
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Google sign in failed. Please try again later.')),
+              );
+            }
+          }
+        } catch (error) {
+          print('Error during Google sign-in: $error');
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Google sign in failed. Please try again later.')),
+          );
+        }
+      },
+      style: ElevatedButton.styleFrom(
+        foregroundColor: Colors.black,
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        minimumSize: const Size(160, 116),
+      ),
+      icon: Padding(
+        padding: const EdgeInsets.only(right: 24),
+        child: Image.asset(
+          'assets/images/google_icon.png',
+          height: 48,
+        ),
+      ),
+      label: const Text(
+        'Google',
+        style: TextStyle(
+          fontFamily: AppFonts.gilroySemiBold,
+          fontSize: 28,
+          color: Colors.black,
+        ),
+      ),
+    );
+  }
+
+  // Builds the social login section with Google, Facebook and Apple buttons
+  Widget _buildSocialLoginSection(Color onSurface) {
+    return Column(
+      children: [
+        Text(
+          'or continue with',
+          style: TextStyle(
+            fontFamily: AppFonts.gilroyMedium,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: onSurface,
+          ),
+        ),
+        const SizedBox(height: 20),
+        _buildSocialLoginButtons(),
+      ],
+    );
+  }
+
+  // Builds the social login buttons
+  Widget _buildSocialLoginButtons() {
+    return Column(
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildGoogleButton(),
+              const SizedBox(width: 24),
+              _buildFacebookButton(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _buildAppleButton(),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  // Builds the Facebook sign in button
+  Widget _buildFacebookButton() {
+    return ElevatedButton.icon(
+      onPressed: () async {
+        final LoginResult result = await FacebookAuth.instance.login(
+          permissions: ['email', 'public_profile'],
+          loginTracking: LoginTracking.enabled
+        );
+        if (result.status == LoginStatus.success) {
+          final userData = await FacebookAuth.instance.getUserData();
+          _loginFacebook(userData);
+        } else {
+          print('Facebook login failed: ${result.message}');
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Facebook sign in failed. Please try again later.')),
+          );
+        }
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.blue,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        minimumSize: const Size(160, 116),
+      ),
+      icon: const Padding(
+        padding: EdgeInsets.only(right: 24),
+        child: Icon(
+          Icons.facebook,
+          color: Colors.white,
+          size: 56,
+        ),
+      ),
+      label: const Text(
+        'Facebook',
+        style: TextStyle(
+          fontFamily: AppFonts.gilroySemiBold,
+          fontSize: 28,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
+  // Builds the Apple sign in button
+  Widget _buildAppleButton() {
+    return ElevatedButton.icon(
+      onPressed: () async {
+        try {
+          final credential = await SignInWithApple.getAppleIDCredential(
+            scopes: [
+              AppleIDAuthorizationScopes.email,
+              AppleIDAuthorizationScopes.fullName,
+            ],
+          );
+          
+          _loginApple(credential.authorizationCode);
+          
+        } catch (error) {
+          print('Apple sign in failed: $error');
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Apple sign in failed. Please try again later.')),
+          );
+        }
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.black,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        minimumSize: const Size(double.infinity, 64),
+      ),
+      icon: const Padding(
+        padding: EdgeInsets.only(right: 8),
+        child: Icon(
+          Icons.apple,
+          color: Colors.white,
+          size: 32,
+        ),
+      ),
+      label: const Text(
+        'Continue with Apple',
+        style: TextStyle(
+          fontFamily: AppFonts.gilroySemiBold,
+          fontSize: 16,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
+  // Builds the login section with link
+  Widget _buildLoginSection(Color onSurface) {
+    return Column(
+      children: [
+        Text(
+          'Already have an account?',
+          style: TextStyle(
+            fontFamily: 'GilroyMedium',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: onSurface,
+          ),
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const LoginScreen()),
+            );
+          },
+          child: const Text(
+            'Log In',
+            style: TextStyle(
+              fontFamily: 'GilroyMedium',
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: primaryColorLight,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
     );
   }
 

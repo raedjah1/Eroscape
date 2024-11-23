@@ -131,7 +131,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   void _initializeControllers() {
     _controller = ApiVideoLiveStreamController(
       initialAudioConfig: AudioConfig(bitrate: 128000),
-      initialVideoConfig: VideoConfig(bitrate: 35000000),
+      initialVideoConfig: VideoConfig(bitrate: 5000000),
       onConnectionSuccess: () => print('API Video Connection succeeded'),
       onConnectionFailed: (error) {
         print('API Video Connection failed: $error');
@@ -521,7 +521,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
             text: 'Stop',
             color: Theme.of(context).colorScheme.error,
             onPressed: () async {
-              await _controller.stopStreaming();
+              _stopStreaming();
               setIsStreaming(false);
             },
           ),

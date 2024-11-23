@@ -13,6 +13,7 @@ class MyCalendarScreen extends StatefulWidget {
 class _MyCalendarScreenState extends State<MyCalendarScreen> {
   DateTime _selectedDate = DateTime.now();
   List<Event> _events = [];
+  bool _isLoadingEvents = false;
 
   @override
   void initState() {
@@ -21,40 +22,21 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   }
 
   void _loadEvents() {
+    setState(() {
+      _isLoadingEvents = true;
+    });
+    
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
     final creatorId = 1; // Replace with actual creator ID
-    eventProvider.fetchEventsByCreator(creatorId).then((_) {
+    
+    eventProvider.fetchCreatorEventsByDay(creatorId, _selectedDate).then((fetchedEvents) {
       setState(() {
-        _events = eventProvider.getEventsByCreator(creatorId)
-            .where((event) => event.startTime.day == _selectedDate.day &&
-                              event.startTime.month == _selectedDate.month &&
-                              event.startTime.year == _selectedDate.year)
-            .toList();
-
-      // Add test events
-      if (_events.isEmpty) {
-        _events.add(Event(
-          pk: 1,
-          title: "Test Event 1",
-          description: "This is a test event",
-          startTime: DateTime.now().add(Duration(days: 1)),
-          isInRemindMeList: false,
-          thumbnail: "https://images.pexels.com/photos/10125984/pexels-photo-10125984.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-        ));
-        
-        _events.add(Event(
-          pk: 2,
-          title: "Test Event 2",
-          description: "This is another test event",
-          startTime: DateTime.now().add(Duration(days: 2)),
-          isInRemindMeList: true,
-          thumbnail: "https://images.pexels.com/photos/10125984/pexels-photo-10125984.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-        ));
-
-        // Print log
-        print('Added 2 test events:');
-        _events.forEach((event) => print('${event.title} - ${event.startTime}'));
-      }
+        _events = fetchedEvents;
+        _isLoadingEvents = false;
+      });
+    }).catchError((error) {
+      setState(() {
+        _isLoadingEvents = false;
       });
     });
   }
@@ -92,7 +74,7 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                icon: Icon(Icons.chevron_left, color: Colors.white),
+                icon: const Icon(Icons.chevron_left, color: Colors.white),
                 onPressed: () {
                   setState(() {
                     _selectedDate = DateTime(_selectedDate.year, _selectedDate.month - 1, 1);
@@ -102,14 +84,14 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
               ),
               Text(
                 '${_selectedDate.year} ${_getMonthName(_selectedDate.month)}',
-                style: TextStyle(
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontFamily: AppFonts.gilroyBold,
                 ),
               ),
               IconButton(
-                icon: Icon(Icons.chevron_right, color: Colors.white),
+                icon: const Icon(Icons.chevron_right, color: Colors.white),
                 onPressed: () {
                   setState(() {
                     _selectedDate = DateTime(_selectedDate.year, _selectedDate.month + 1, 1);
@@ -135,7 +117,7 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: days.map((day) => Text(
             day,
-            style: TextStyle(
+            style: const TextStyle(
               color: Colors.grey,
               fontSize: 12,
               fontFamily: AppFonts.gilroyMedium,
@@ -145,8 +127,8 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
         const SizedBox(height: 8),
         GridView.builder(
           shrinkWrap: true,
-          physics: NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 7,
             childAspectRatio: 1,
           ),
@@ -192,17 +174,81 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
         color: const Color(0xFF2A2A2A),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: ListView.builder(
-        itemCount: _events.length,
-        itemBuilder: (context, index) {
-          return CreatorEventCard(
-            event: _events[index],
-            onTap: () {
-              // Handle tap event
-              print('Tapped on Event ${_events[index].title}');
-            },
-          );
-        },
+      child: _isLoadingEvents 
+          ? _buildLoadingIndicator()
+          : (_events.isEmpty
+              ? _buildNoEventsPrompt()
+              : ListView.builder(
+                  itemCount: _events.length,
+                  itemBuilder: (context, index) {
+                    return CreatorEventCard(
+                      event: _events[index],
+                      onTap: () {
+                        print('Tapped on Event ${_events[index].title}');
+                      },
+                    );
+                  },
+                )),
+    );
+  }
+
+  Widget _buildNoEventsPrompt() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.event_busy,
+              size: 48,
+              color: Colors.grey[600],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No Scheduled Events',
+              style: TextStyle(
+                color: Colors.grey[400],
+                fontSize: 18,
+                fontFamily: AppFonts.gilroyBold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'There are no events scheduled for this day',
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 14,
+                fontFamily: AppFonts.gilroyMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingIndicator() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF9CCC65)),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Loading Events...',
+              style: TextStyle(
+                color: Colors.grey[400],
+                fontSize: 16,
+                fontFamily: AppFonts.gilroyMedium,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

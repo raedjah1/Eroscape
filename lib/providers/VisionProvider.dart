@@ -25,11 +25,21 @@ class VisionProvider with ChangeNotifier {
   final Map<int, Poll> _polls = {};
 
   bool _isLoading = false;
+  String? _errorMessage;
+  bool _hasError = false;
 
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  bool get hasError => _hasError;
 
   void _setLoading(bool value) {
     _isLoading = value;
+  }
+
+  void _setError(String? message) {
+    _errorMessage = message;
+    _hasError = message != null;
+    // notifyListeners();
   }
 
   Future<Map<String, dynamic>> uploadVision(
@@ -367,23 +377,42 @@ class VisionProvider with ChangeNotifier {
     DateTime? endDate,
     bool draftsOnly = false,
     String sortBy = 'Newest',
+    String? searchQuery,
+    List<String> hashtags = const [],
     int page = 1,
   }) async {
     _setLoading(true);
-    final result = await _visionService.getFilteredVisions(
-      creatorId: creatorId,
-      startDate: startDate,
-      endDate: endDate,
-      draftsOnly: draftsOnly,
-      sortBy: sortBy,
-      page: page,
-    );
-    if (!result.containsKey('error')) {
-      _creatorVisions[creatorId] ??= {};
+    _setError(null); // Clear any previous errors
+    
+    try {
+      final result = await _visionService.getFilteredVisions(
+        creatorId: creatorId,
+        startDate: startDate,
+        endDate: endDate,
+        draftsOnly: draftsOnly,
+        sortBy: sortBy,
+        searchQuery: searchQuery,
+        hashtags: hashtags,
+        page: page,
+      );
+      
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'An error occurred while fetching visions');
+        return [];
+      }
+
+      if (page == 1) {
+        _creatorVisions[creatorId] = {};
+      }
       _creatorVisions[creatorId]![page] =
           (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      
+      return _creatorVisions[creatorId]?[page] ?? [];
+    } catch (e) {
+      _setError('Failed to fetch visions: ${e.toString()}');
+      return [];
+    } finally {
+      _setLoading(false);
     }
-    _setLoading(false);
-    return _creatorVisions[creatorId]?[page] ?? [];
   }
 }

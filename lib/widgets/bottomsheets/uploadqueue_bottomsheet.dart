@@ -27,51 +27,6 @@ class UploadQueueBottomSheet extends StatelessWidget {
                 children: [
                   _buildHandle(context),
                   Expanded(
-                    // child: ListView(
-                    //   controller: controller,
-                    //   children: [
-                    //     const SizedBox(height: 8),
-                    //     _buildSectionHeader(context, 'Upload Queue'),
-                    //     ..._buildUploadQueueList([
-                    //       VisionUploadTask(
-                    //         id: '1',
-                    //         title: 'Test Upload 1',
-                    //         description: 'Test description',
-                    //         hashtags: ['test'],
-                    //         status: UploadTaskStatus.uploading,
-                    //         progress: 0.3,
-                    //       ),
-                    //       VisionUploadTask(
-                    //         id: '2',
-                    //         title: 'Test Upload 2',
-                    //         description: 'Another test',
-                    //         hashtags: ['test2'],
-                    //         status: UploadTaskStatus.queued,
-                    //         progress: 0.0,
-                    //       ),
-                    //     ], context),
-                    //     _buildSectionHeader(context, 'Completed Uploads'),
-                    //     ..._buildCompletedUploadsList([
-                    //       VisionUploadTask(
-                    //         id: '3',
-                    //         title: 'Completed Upload',
-                    //         description: 'This one is done',
-                    //         hashtags: ['completed'],
-                    //         status: UploadTaskStatus.completed,
-                    //         progress: 1.0,
-                    //       ),
-                    //       VisionUploadTask(
-                    //         id: '4',
-                    //         title: 'Failed Upload',
-                    //         description: 'This one failed',
-                    //         hashtags: ['failed'],
-                    //         status: UploadTaskStatus.failed,
-                    //         progress: 0.5,
-                    //       ),
-                    //     ], uploadService, context),
-                    //     const SizedBox(height: 16),
-                    //   ],
-                    // ),
                     child: uploadService.uploadQueue.isEmpty && uploadService.completedTasks.isEmpty
                       ? Center(
                           child: Text(
@@ -149,7 +104,7 @@ class UploadQueueBottomSheet extends StatelessWidget {
   }
 
   List<Widget> _buildCompletedUploadsList(List<VisionUploadTask> tasks, VisionUploadQueueService uploadService, BuildContext context) {
-    return tasks.map((task) {
+    return tasks.reversed.map((task) {
       return ListTile(
         leading: Padding(
           padding: const EdgeInsets.only(right: 8.0),

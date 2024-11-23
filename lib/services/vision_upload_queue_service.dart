@@ -132,30 +132,28 @@ class VisionUploadQueueService extends ChangeNotifier {
     task.status = UploadTaskStatus.uploading;
     notifyListeners();
 
-    // try {
-      Map<String, dynamic> result;
-      if (task.videoFile != null) {
-        result = await _uploadLiveVision(task);
-      } else if (task.storyNodes != null) {
-        result = await _uploadInteractiveStory(task);
-      } else {
-        result = await _uploadGoogleDriveVision(task);
-      }
+    Map<String, dynamic> result;
+    if (task.videoFile != null) {
+      result = await _uploadLiveVision(task);
+    } else if (task.storyNodes != null) {
+      result = await _uploadInteractiveStory(task);
+    } else {
+      result = await _uploadGoogleDriveVision(task);
+    }
 
-      if (result['error'] == true) {
-        print('Error: ${result['message']}');
-      }
+    if (result['error'] == true) {
+      print('Error: ${result['message']}');
+    }
 
-      task.status = UploadTaskStatus.completed;
-      _completedTasks.add(task);
-      _uploadQueue.removeFirst();
-      notifyListeners();
+    task.status = UploadTaskStatus.completed;
+    _completedTasks.add(task);
+    _uploadQueue.removeFirst();
+    notifyListeners();
 
     _processQueue();
   }
 
   Future<void> _handleUploadError(VisionUploadTask task, dynamic error) async {
-    task.status = UploadTaskStatus.failed;
     if (task.retryCount < 3) {
       task.retryCount++;
       final delay = Duration(seconds: pow(2, task.retryCount).toInt());
@@ -168,6 +166,9 @@ class VisionUploadQueueService extends ChangeNotifier {
         _processQueue();
       }
     } else {
+      task.status = UploadTaskStatus.failed;
+      task.progress = 0.0;
+
       _completedTasks.add(task);
       _uploadQueue.removeFirst();
     }

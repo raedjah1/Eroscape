@@ -27,9 +27,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
   List<Creator> _popularCreators = [];
   List<Vision> _trendingVisions = [];
   List<HashTag> _hashtags = [];
+  List<HashTag> _popularInterests = [];
   bool _isLoadingCreators = true;
   bool _isLoadingVisions = true;
   bool _isLoadingHashtags = true;
+  bool _isLoadingInterests = true;
   bool _isLoadingMoreVisions = false;
   int _currentPage = 1;
   String? _selectedInterest;
@@ -48,6 +50,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
 
   void _initializeData() {
     _fetchUserInterests();
+    _fetchPopularInterests();
     _fetchPopularCreators();
     _fetchTrendingVisions();
   }
@@ -81,6 +84,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
       print('Error fetching user interests: $error');
       setState(() {
         _isLoadingHashtags = false;
+      });
+    }
+  }
+
+  Future<void> _fetchPopularInterests() async {
+    try {
+      final interests = await apiService.profileService.getInterests();
+      setState(() {
+        _popularInterests = interests;
+        _isLoadingInterests = false;
+      });
+    } catch (e) {
+      print('Error fetching popular interests: $e');
+      setState(() {
+        _isLoadingInterests = false;
       });
     }
   }
@@ -231,21 +249,24 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
                   ),
                 ),
                 const SizedBox(height: 16),
-                _isLoadingHashtags
+                _isLoadingInterests
                     ? const Center(child: CircularProgressIndicator())
-                    : Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: _hashtags.map((hashtag) {
-                          final isSelected = _selectedInterest == hashtag.name;
-                          return HashtagButton(
-                            hashtag: hashtag.name,
-                            onPressed: () => _onInterestSelected(hashtag.name),
-                            color: isSelected
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.surface,
-                          );
-                        }).toList(),
+                    : Center(
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: _popularInterests.map((hashtag) {
+                            final isSelected = _selectedInterest == hashtag.name;
+                            return HashtagButton(
+                              hashtag: hashtag.name,
+                              onPressed: () => _onInterestSelected(hashtag.name),
+                              color: isSelected
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.surface,
+                            );
+                          }).toList(),
+                        ),
                       ),
               ],
             ),

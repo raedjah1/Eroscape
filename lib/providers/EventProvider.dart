@@ -12,6 +12,7 @@ class EventProvider with ChangeNotifier {
   List<Event> _upcomingEvents = [];
   Map<int, List<Event>> _creatorEvents = {};
   bool _isLoading = false;
+  Map<String, List<Event>> _dailyEvents = {};
 
   List<Event> get events => _events;
   List<Event> get recommendedEvents => _recommendedEvents;
@@ -228,5 +229,25 @@ class EventProvider with ChangeNotifier {
       return true;
     }
     return false;
+  }
+
+  Future<List<Event>> fetchCreatorEventsByDay(int creatorId, DateTime date) async {
+    _setLoading(true);
+    final result = await eventService.getCreatorEventsByDay(creatorId, date);
+    _setLoading(false);
+
+    if (!result.containsKey('error')) {
+      final events = (result['data'] as List).map((e) => Event.fromJson(e)).toList();
+      final dateKey = "${date.year}-${date.month}-${date.day}";
+      _dailyEvents[dateKey] = events;
+      notifyListeners();
+      return events;
+    }
+    return [];
+  }
+
+  List<Event> getEventsForDay(DateTime date) {
+    final dateKey = "${date.year}-${date.month}-${date.day}";
+    return _dailyEvents[dateKey] ?? [];
   }
 }

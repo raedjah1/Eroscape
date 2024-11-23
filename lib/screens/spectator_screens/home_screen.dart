@@ -16,13 +16,16 @@ import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../models/event.dart';
 import '../../widgets/searching/SearchBarOverlay.dart';
 import '../../widgets/visions/VisionCard.dart';
-import '../../widgets/visions/ShimmerVisionCard.dart'; // Import the ShimmerVisionCard
+import '../../widgets/visions/ShimmerVisionCard.dart';
 import 'events_screen.dart';
 import 'highlights_screen.dart';
 import 'discover_screen.dart';
 import 'subscription_screen.dart';
 import 'activity_screen.dart';
 import '../../utils/app_state.dart';
+import 'package:provider/provider.dart';
+import '../../providers/ProfileProvider.dart';
+import '../authentication_screens/HashTagScreen.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -34,14 +37,14 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _profileImageUrl;
   List<HashTag> _hashtags = [];
   List<Event> _recommendedEvents = [];
-  List<Vision> _recommendedVisions = []; // List to store recommended visions
-  Set<int> _selectedHashtags = {}; // To track selected hashtags
-  late APIIntegrationService apiService; // Make it late and non-nullable
+  List<Vision> _recommendedVisions = [];
+  Set<int> _selectedHashtags = {};
+  late APIIntegrationService apiService;
   bool _isLoadingMoreVisions = false;
   int _currentPage = 1;
   late ScrollController _scrollController;
   bool _showHashtags = true;
-  bool _isSearching = false; // Track search overlay state
+  bool _isSearching = false;
   bool _isLoadingMoreEvents = false;
   int _eventsPage = 1;
   String? _selectedInterest;
@@ -69,7 +72,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-
   @override
   void initState() {
     super.initState();
@@ -81,13 +83,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _initializeServices() async {
-    // Initialize the API service
     apiService = APIIntegrationService();
   }
 
   Future<void> _initializeData() async {
-    // Wait a bit to ensure API service is initialized
-    await Future.delayed(Duration(milliseconds: 100));
     await Future.wait([
       _fetchUserProfile(),
       _fetchUserInterests(),
@@ -98,13 +97,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onScroll() {
     if (_scrollController.position.userScrollDirection == ScrollDirection.forward) {
-      // User is scrolling up
       setState(() {
         _showHashtags = true;
       });
     } else if (_scrollController.position.userScrollDirection == ScrollDirection.reverse) {
-      // User is scrolling down
-      if (_scrollController.offset > 200) { // Adjust this value based on when you want the hashtags to hide
+      if (_scrollController.offset > 200) {
         setState(() {
           _showHashtags = false;
         });
@@ -128,7 +125,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _fetchUserInterests() async {
     try {
       final interests = await apiService.profileService.getUserInterests();
+
       if (mounted) {
+        if (interests.isEmpty) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => HashtagScreen(apiService: apiService),
+            ),
+          );
+          
+          return;
+        }
+
         setState(() {
           _hashtags = interests;
         });
@@ -234,8 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onTabSelected(int index) {
-    // Update the ValueNotifier based on whether the Highlights tab is active
-    AppState.isHighlightsActive.value = (index == 2); // Assuming Highlights is at index 2
+    AppState.isHighlightsActive.value = (index == 2);
 
     _pageController.jumpToPage(index);
     setState(() {
@@ -250,13 +257,11 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         _selectedInterest = interest;
       }
-      // Reset data
       _recommendedEvents = [];
       _recommendedVisions = [];
       _eventsPage = 1;
       _currentPage = 1;
     });
-    // Fetch filtered data
     _fetchRecommendedEvents();
     _fetchRecommendedVisions();
   }
@@ -287,7 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _getBody(int index) {
     return PageView(
-      physics: const NeverScrollableScrollPhysics(), // Disable swiping
+      physics: const NeverScrollableScrollPhysics(),
       controller: _pageController,
       onPageChanged: _onTabSelected,
       children: [
@@ -304,13 +309,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return CustomScrollView(
       controller: _scrollController,
       slivers: [
-        // Hashtag Section
         SliverToBoxAdapter(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            height: _showHashtags ? 55 : 0, // Include padding in height
+            height: _showHashtags ? 55 : 0,
             child: _hashtags.isEmpty
-                ? _buildHashtagLoadingIndicator() // Show loading indicator while fetching
+                ? _buildHashtagLoadingIndicator()
                 : SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -329,7 +333,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
           ),
         ),
-        // Events Section
         SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: 320, // Adjust based on your card height
+                height: 320,
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (ScrollNotification scrollInfo) {
                     if (!_isLoadingMoreEvents &&
@@ -389,7 +392,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        // Visions Section
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverList(
@@ -403,7 +405,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 return VisionCard(
                   vision: _recommendedVisions[index],
                   onPressed: () {
-                    // Navigate to vision details
+                    // Move selected vision to top of list
+                    final selectedVision = _recommendedVisions[index];
+                    _recommendedVisions.removeAt(index);
+                    _recommendedVisions.insert(0, selectedVision);
+                    
+                    Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => WatchVisionScreen(
+                            visions: _recommendedVisions,
+                            enableRecommendations: true,
+                          ),
+                        ),
+                      );
                   },
                 );
               },
@@ -446,36 +461,32 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         _selectedInterest = hashtag.name;
       }
-      // Reset data for new filter
       _recommendedEvents = [];
       _recommendedVisions = [];
       _eventsPage = 1;
       _currentPage = 1;
     });
-    // Fetch filtered data
+
     _fetchRecommendedEvents();
     _fetchRecommendedVisions();
   }
 
   Widget _buildHashtagList() {
-    return Container(
-      height: 35,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: _hashtags.length,
-        itemBuilder: (context, index) {
-          final hashtag = _hashtags[index];
-          final isSelected = _selectedInterest == hashtag.name;
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: HomeHashtagButton(
-              hashtag: hashtag.name,
-              isSelected: isSelected,
-              onPressed: () => _toggleHashtagSelection(index),
-            ),
-          );
-        },
-      ),
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      itemCount: _hashtags.length,
+      itemBuilder: (context, index) {
+        final hashtag = _hashtags[index];
+        final isSelected = _selectedInterest == hashtag.name;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+          child: HomeHashtagButton(
+            hashtag: hashtag.name,
+            isSelected: isSelected,
+            onPressed: () => _toggleHashtagSelection(index),
+          ),
+        );
+      },
     );
   }
 

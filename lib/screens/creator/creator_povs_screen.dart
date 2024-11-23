@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/widgets/creator/creator_vision_card.dart';
 import 'package:pov/screens/creator/filter_sort_screen.dart';
+import 'dart:async';
 
 class CreatorMyPOVScreen extends StatefulWidget {
   final int creatorId;
@@ -26,6 +27,8 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   String _sortBy = 'Newest';
   bool _isFiltered = false;
   bool _isLoading = false;
+  String _searchQuery = '';
+  Timer? _debounceTimer;
 
   @override
   void initState() {
@@ -40,6 +43,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
+    _debounceTimer?.cancel();
     super.dispose();
   }
 
@@ -49,28 +53,69 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
     }
   }
 
-  Future<void> _loadVisions() async {
-    final visionProvider = context.read<VisionProvider>();
-    if (_selectedHashtags.isNotEmpty) {
-      await visionProvider.getVisionsByCreator(
-        widget.creatorId,
-        page: _currentPage,
-        interest: _selectedHashtags.first,
-      );
-    } else {
-      await visionProvider.getVisionsByCreator(widget.creatorId, page: _currentPage);
+  Future<void> _loadVisions({bool refresh = false}) async {
+    if (refresh) {
+      setState(() {
+        _currentPage = 1;
+      });
     }
-    _currentPage++;
+
+    if (!_isLoading) {
+      setState(() {
+        _isLoading = true;
+      });
+
+      try {
+        final visionProvider = context.read<VisionProvider>();
+        await visionProvider.getFilteredVisions(
+          creatorId: widget.creatorId,
+          startDate: _startDate,
+          endDate: _endDate,
+          draftsOnly: _draftsOnly,
+          sortBy: _sortBy,
+          searchQuery: _searchQuery,
+          page: _currentPage,
+          hashtags: _selectedHashtags,
+        );
+
+        setState(() {
+          _isLoading = false;
+          if (!refresh) {
+            _currentPage++;
+          }
+        });
+      } catch (error) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
-  Future<void> _loadVisionsByInterest(String interest) async {
-    final visionProvider = context.read<VisionProvider>();
-    await visionProvider.getVisionsByCreator(
-      widget.creatorId,
-      page: _currentPage,
-      interest: interest,
-    );
-    _currentPage++;
+  void _onSearchChanged(String value) {
+    _debounceTimer?.cancel();
+
+    if (value.trim().isEmpty) {
+      setState(() {
+        _searchQuery = '';
+        _currentPage = 1;
+        _isFiltered = false;
+      });
+
+      _loadVisions(refresh: true);
+
+      return;
+    }
+
+    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+      setState(() {
+        _searchQuery = value;
+        _currentPage = 1;
+        _isFiltered = true;
+      });
+
+      _loadVisions(refresh: true);
+    });
   }
 
   @override
@@ -81,8 +126,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           const SizedBox(height: 20),
           _buildSearchBar(),
           const SizedBox(height: 12),
-          // _buildHashtagBar(),
-          // const SizedBox(height: 20),
           Expanded(
             child: _buildVisionList(),
           ),
@@ -106,13 +149,14 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              onChanged: (value) {
-                // Implement search functionality
-              },
+              onChanged: _onSearchChanged,
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.filter_list),
+            icon: Icon(
+              Icons.filter_list,
+              color: _isFiltered ? Theme.of(context).primaryColor : null,
+            ),
             onPressed: () async {
               final result = await Navigator.push(
                 context,
@@ -122,6 +166,8 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                     endDate: _endDate,
                     draftsOnly: _draftsOnly,
                     sortBy: _sortBy,
+                    hashtags: _selectedHashtags,
+                    isFiltered: _isFiltered,
                   ),
                 ),
               );
@@ -132,10 +178,16 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                   _endDate = result['endDate'];
                   _draftsOnly = result['draftsOnly'];
                   _sortBy = result['sortBy'];
-                  _isFiltered = true;
+                  _selectedHashtags = result['hashtags'];
+                  _isFiltered = result['startDate'] != null || 
+                                result['endDate'] != null || 
+                                result['draftsOnly'] || 
+                                result['sortBy'] != 'Newest' ||
+                                (result['hashtags'] as List).isNotEmpty;
                   _currentPage = 1;
                 });
-                _loadVisions();
+
+                _loadVisions(refresh: true);
               }
             },
           ),
@@ -144,57 +196,26 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
     );
   }
 
-  // Widget _buildHashtagBar() {
-  //   List<String> hashtags = ['callofduty', 'vrgaming', 'physics']; // Add more hashtags as needed
-  //   return SingleChildScrollView(
-  //     scrollDirection: Axis.horizontal,
-  //     child: Row(
-  //       children: hashtags.map((tag) {
-  //         bool isSelected = _selectedHashtags.contains(tag);
-  //         return Padding(
-  //           padding: const EdgeInsets.symmetric(horizontal: 4),
-  //           child: FilterChip(
-  //             label: Text('#$tag'),
-  //             selected: isSelected,
-  //             onDeleted: () {
-  //               setState(() {
-  //                 _selectedHashtags.remove(tag);
-  //                 _currentPage = 1;
-  //                 _loadVisions();
-  //               });
-  //             },
-  //             onSelected: (selected) {
-  //               setState(() {
-  //                 if (selected) {
-  //                   _selectedHashtags = [tag]; // Only allow one category at a time
-  //                 } else {
-  //                   _selectedHashtags.clear();
-  //                 }
-  //                 _currentPage = 1; // Reset page when changing category
-  //                 _loadVisionsByInterest(tag);
-  //               });
-  //             },
-  //           ),
-  //         );
-  //       }).toList(),
-  //     ),
-  //   );
-  // }
-
   Widget _buildVisionList() {
     return Consumer<VisionProvider>(
       builder: (context, visionProvider, child) {
         Future<List<Vision>> visions;
+        String emptyMessage = 'Start creating POVs to see them here';
+        
         if (_isFiltered) {
+          emptyMessage = 'No POVs match your current filters';
           visions = visionProvider.getFilteredVisions(
             creatorId: widget.creatorId,
             startDate: _startDate,
             endDate: _endDate,
             draftsOnly: _draftsOnly,
             sortBy: _sortBy,
+            searchQuery: _searchQuery,
+            hashtags: _selectedHashtags,
             page: _currentPage,
           );
         } else if (_selectedHashtags.isNotEmpty) {
+          emptyMessage = 'No POVs found with this hashtag';
           visions = visionProvider.getVisionsByCreator(
             widget.creatorId,
             interest: _selectedHashtags.first,
@@ -214,11 +235,96 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
               return const Center(child: CircularProgressIndicator());
             }
 
-            if (snapshot.hasError) {
-              return Center(child: Text('Error: ${snapshot.error}'));
+            if (snapshot.hasError || visionProvider.hasError) {
+              return Card(
+                margin: const EdgeInsets.all(16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                color: Theme.of(context).colorScheme.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(36.0),
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          color: Colors.red,
+                          size: 48,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Failed to load POVs',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          visionProvider.errorMessage ?? snapshot.error.toString(),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                            fontFamily: AppFonts.gilroyRegular,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _loadVisions(refresh: true),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Retry'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
             }
 
             final visionList = snapshot.data ?? [];
+
+            if (visionList.isEmpty) {
+              return Card(
+                margin: const EdgeInsets.all(16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                color: Theme.of(context).colorScheme.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(36.0),
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.video_library_outlined,
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                          size: 48,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No POVs available',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          emptyMessage,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                            fontFamily: AppFonts.gilroyRegular,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
 
             return ListView.builder(
               controller: _scrollController,

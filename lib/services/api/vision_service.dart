@@ -2,13 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import 'package:http/http.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/poll.dart';
 import 'api_integration_service.dart';
-import 'package:dio/dio.dart' hide MultipartFile;
+import 'package:dio/dio.dart';
 
 class VisionService {
   final APIIntegrationService apiService;
@@ -32,18 +31,24 @@ class VisionService {
       final payload = {
         'title': title,
         'description': description,
-        'thumbnail': 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
+        'thumbnail': thumbnailPath,
         'interests': hashtags.join(','),
         'views': 0,
         'is_highlight': isHighlight,
       };
 
       final dio = Dio();
+      // Add timeout settings
+      dio.options.connectTimeout = const Duration(seconds: 30);
+      dio.options.receiveTimeout = const Duration(seconds: 30);
+      dio.options.sendTimeout = const Duration(minutes: 30); // Longer timeout for upload
+
       final metadataResponse = await dio.post(
         '$baseUrl/create-vision/',
         data: payload,
         options: Options(
           headers: {'Authorization': 'Token ${apiService.token}'},
+          validateStatus: (status) => status! < 500, // Accept all status codes less than 500
         ),
       );
 
@@ -51,24 +56,38 @@ class VisionService {
       print('Metadata response: ${metadataResponse.data}');
 
       if (metadataResponse.statusCode != 200) {
-        onError('Failed to create vision metadata');
+        onError('Failed to create vision metadata: ${metadataResponse.data}');
         return {'error': true, 'message': 'Failed to create vision metadata'};
       }
 
       final metadataResult = metadataResponse.data;
       final String visionKey = metadataResult['id'].toString();
 
-      // 2. Upload the video file to S3 using the presigned post data
-      final file = File(videoPath);
-      final fileLength = await file.length();
-    
-      final uploadResponse = await dio.put(
-        metadataResponse.data['put_url'],
-        data: file.readAsBytesSync(),
+      // 2. Upload the video file to S3
+      final Map<String, dynamic> s3Data = metadataResult['s3data'];
+      if (s3Data.containsKey('error')) {
+        return s3Data;
+      }
+
+      final formData = FormData();
+      formData.fields.addAll([
+        MapEntry('acl', s3Data['fields']['acl']),
+        MapEntry('key', s3Data['fields']['key']), 
+        MapEntry('x-amz-date', s3Data['fields']['x-amz-date']),
+        MapEntry('x-amz-credential', s3Data['fields']['x-amz-credential']),
+        MapEntry('x-amz-algorithm', s3Data['fields']['x-amz-algorithm']),
+        MapEntry('policy', s3Data['fields']['policy']),
+        MapEntry('x-amz-signature', s3Data['fields']['x-amz-signature'])
+      ]);
+
+      final visionFile = await MultipartFile.fromFile(videoPath);
+      formData.files.add(MapEntry('file', visionFile));
+
+      final uploadResponse = await dio.post(
+        s3Data['url'],
+        data: formData,
         options: Options(
-          headers: {
-            "Content-Length": "$fileLength",
-          },
+          sendTimeout: const Duration(minutes: 30),
         ),
         onSendProgress: (int sent, int total) {
           final progress = sent / total;
@@ -77,24 +96,28 @@ class VisionService {
         },
       );
 
-      print('Upload response: ${uploadResponse.statusCode}');
-      print('Upload response: $uploadResponse.data');
+      if (uploadResponse.statusCode! >= 300) {
+        onError('Failed to upload video to S3: ${uploadResponse.statusMessage}');
 
-      if (uploadResponse.statusCode != 200) {
-        onError('Failed to upload video to S3');
+        print('Upload response: ${uploadResponse.toString()}');
+        print('Upload response status code: ${uploadResponse.statusCode}');
+
         return {'error': true, 'message': 'Failed to upload video to S3'};
       }
 
       // 3. Send URL to backend for encoding
       final encodingResponse = await dio.post(
-        '$baseUrl/upload/',
-        data: FormData.fromMap({
+        'http://34.222.141.193:8080/api/upload',
+        data: jsonEncode({
           'vision_key': visionKey,
           'url': metadataResponse.data['get_url'],
-          'max_resolution': '2160p'
+          'max_resolution': '1080p'
         }),
         options: Options(
-          headers: {'Authorization': 'Token ${apiService.token}'},
+          headers: {
+            'Authorization': 'Token ${apiService.token}',
+            'Content-Type': 'application/json'
+          },
         ),
       );
 
@@ -112,9 +135,8 @@ class VisionService {
       return metadataResult;
     } catch (error) {
       print('Error uploading vision: $error');
-      
-      onError('There was an error uploading visions: $error');
-      return {'error': true, 'message': 'There was an error uploading visions'};
+      onError('There was an error uploading vision: $error');
+      return {'error': true, 'message': 'There was an error uploading vision'};
     }
   }
 
@@ -137,7 +159,7 @@ class VisionService {
 
       if (thumbnailPath.isNotEmpty) {
         final thumbnailFile =
-            await MultipartFile.fromPath('thumbnail', thumbnailPath);
+            await http.MultipartFile.fromPath('thumbnail', thumbnailPath);
         request.files.add(thumbnailFile);
       }
 
@@ -212,7 +234,7 @@ class VisionService {
       final request = http.MultipartRequest(
           "PUT", Uri.parse('$baseUrl/upload-thumbnail/$visionPk/'));
       final thumbnailFile =
-          await MultipartFile.fromPath('thumbnail', thumbnailPath);
+          await http.MultipartFile.fromPath('thumbnail', thumbnailPath);
       request.files.add(thumbnailFile);
       request.headers['Authorization'] = 'Token ${apiService.token}';
       final streamedResponse = await request.send();
@@ -298,9 +320,9 @@ class VisionService {
       );
 
       // Debugging: Print request headers, status, and body
-      print('Request headers: ${response.request?.headers}');
-      print('Response status code: ${response.statusCode}');
-      print('Response body: ${response.body}');
+      print('VisionsByCreator Request headers: ${response.request?.headers}');
+      print('VisionsByCreator Response status code: ${response.statusCode}');
+      print('VisionsByCreator Response body: ${response.body}');
 
       // Check if the response is successful
       if (response.statusCode == 200) {
@@ -664,7 +686,7 @@ class VisionService {
 
       if (thumbnailPath.isNotEmpty) {
         final thumbnailFile =
-            await MultipartFile.fromPath('thumbnail', thumbnailPath);
+            await http.MultipartFile.fromPath('thumbnail', thumbnailPath);
         request.files.add(thumbnailFile);
       }
 
@@ -686,24 +708,36 @@ class VisionService {
     DateTime? endDate,
     bool draftsOnly = false,
     String sortBy = 'Newest',
+    String? searchQuery,
+    List<String> hashtags = const [],
     int page = 1,
   }) async {
     try {
-      final queryParams = {
-        'page': page.toString(),
+      // Create the request body
+      final Map<String, dynamic> body = {
+        'page': page,
+        'drafts_only': draftsOnly,
+        'sort_by': sortBy,
         if (startDate != null) 'start_date': startDate.toIso8601String(),
         if (endDate != null) 'end_date': endDate.toIso8601String(),
-        'drafts_only': draftsOnly.toString(),
-        'sort_by': sortBy,
+        if (searchQuery != null && searchQuery.isNotEmpty) 'search': searchQuery,
+        if (hashtags.isNotEmpty) 'hashtags': hashtags,
       };
 
-      final uri = Uri.parse('$baseUrl/filtered-visions/$creatorId/')
-          .replace(queryParameters: queryParams);
+      final uri = Uri.parse('$baseUrl/filtered-visions/$creatorId/');
 
-      final response = await http.get(
+      final response = await http.post(
         uri,
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(body),
       );
+
+      print('FilteredVisions Request body: ${jsonEncode(body)}');
+      print('FilteredVisions Response status: ${response.statusCode}');
+      print('FilteredVisions Response body: ${response.body}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body);

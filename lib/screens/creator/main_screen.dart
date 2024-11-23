@@ -187,7 +187,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
       ),
       floatingActionButton: Consumer<VisionUploadQueueService>(
         builder: (context, uploadService, child) {
-          if (uploadService.uploadQueue.isNotEmpty) {
+          if (uploadService.uploadQueue.isNotEmpty || uploadService.completedTasks.isNotEmpty) {
             return Container(
               width: 72,
               height: 72,

@@ -23,8 +23,8 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
 
   void _initializeVideo() {
     try {
-      _controller = VideoPlayerController.network(
-        'https://streams.bitmovin.com/cpopj5l100s5p8qimklg/manifest.m3u8',
+      _controller = VideoPlayerController.asset(
+        'assets/videos/onboarding_1.mp4',
         videoPlayerOptions: VideoPlayerOptions(
           mixWithOthers: true,
           mediaFormat: MediaFormat.VR2D360,
@@ -47,13 +47,6 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
     return Scaffold(
       body: Stack(
         children: [
-          // Background image
-          Image.asset(
-              'assets/images/onboarding_1_background.png',
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-            ),
 
           // Video player
             SizedBox.expand(
