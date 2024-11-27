@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/authentication_screens/login_screen.dart';
-import 'package:pov/screens/creator/main_screen.dart';
+import 'package:pov/screens/creator_screens/analytics_screen.dart';
 import 'package:pov/screens/profile_screens/get_support_screen.dart';
 import 'package:pov/screens/profile_screens/privacy_policy_screen.dart';
 import 'package:pov/screens/profile_screens/purchase_subscription_screen.dart';
@@ -102,16 +102,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? 'Switch to Spectator Mode'
                         : 'Switch to Creator Mode',
                     () async {
-                      profileProvider
-                          .toggleCreatorMode(); // Ensure state is updated
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => profileProvider.isCreatorMode
-                              ? CreatorMainScreen()
-                              : HomeScreen(),
-                        ),
-                      );
+                      try {
+                        await profileProvider.toggleCreatorMode();
+                        if (!mounted) return;
+
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => profileProvider.isCreatorMode
+                                ? AnalyticsScreen()
+                                : HomeScreen(),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Failed to switch mode: $e')),
+                        );
+                      }
                     },
                     isPrimary: true,
                   );

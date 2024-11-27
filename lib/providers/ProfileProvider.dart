@@ -42,20 +42,25 @@ class ProfileProvider with ChangeNotifier {
   List<Vision> get watchHistory => _watchHistory;
   bool get isCreatorMode => _creator != null;
 
-  void toggleCreatorMode() async {
-    if (isCreatorMode) {
-      // Switch to spectator mode
-      _creator = null;
-      notifyListeners(); // Notify listeners of the state change
-    } else {
-      // Attempt to switch to creator mode
-      final success = await loadCreatorAccount();
-      if (!success) {
-        print('Failed to load creator account');
-        return; // Exit without updating state if the switch fails
+  Future<void> toggleCreatorMode() async {
+    try {
+      if (isCreatorMode) {
+        // Switch to spectator mode
+        _creator = null;
+        await loadSpectator(); // Ensure spectator data is loaded
+        notifyListeners();
+      } else {
+        // Attempt to switch to creator mode
+        final success = await loadCreatorAccount();
+        if (!success) {
+          throw Exception('Failed to load creator account');
+        }
+        notifyListeners();
       }
+    } catch (e) {
+      print('Error toggling creator mode: $e');
+      rethrow; // Allow UI layer to handle the error
     }
-    notifyListeners(); // Notify listeners after state is finalized
   }
 
   void _setLoading(bool value) {
