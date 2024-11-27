@@ -22,7 +22,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic> _analytics = {};
   List<Map<String, dynamic>> _collabInvites = [];
   List<Map<String, dynamic>> _activePromotions = [];
-  bool _isLoading = true; // Add this line
+  bool _isLoading = true;
 
   @override
   void initState() {
@@ -35,7 +35,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _isLoading = true;
     });
 
-    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    final profileProvider =
+        Provider.of<ProfileProvider>(context, listen: false);
     await Future.wait([
       _loadAnalytics(profileProvider),
       _loadCollabInvites(profileProvider),
@@ -73,30 +74,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: theme.colorScheme.background,
       body: _isLoading
-        ? const Center(child: CircularProgressIndicator())
-        : SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildCreatorCard(theme),
-                  const SizedBox(height: 24),
-                  _buildLatestAnalytics(),
-                  const SizedBox(height: 24),
-                  if (_collabInvites.any((invite) => invite['vision'] != null && Vision.fromJson(invite['vision']).live))
-                    _buildInviteCard(theme, _collabInvites.firstWhere((invite) => invite['vision'] != null && Vision.fromJson(invite['vision']).live)),
-                  const SizedBox(height: 16),
-                  _buildActivePromotion(theme),
-                  const SizedBox(height: 24),
-                  if (_collabInvites.isNotEmpty)
-                    _buildCollabInvites(),
-                ],
+          ? Center(
+              child:
+                  CircularProgressIndicator(color: theme.colorScheme.primary))
+          : SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildCreatorCard(theme),
+                    const SizedBox(height: 24),
+                    _buildLatestAnalytics(),
+                    const SizedBox(height: 24),
+                    if (_collabInvites.any((invite) =>
+                        invite['vision'] != null &&
+                        Vision.fromJson(invite['vision']).live))
+                      _buildInviteCard(
+                          theme,
+                          _collabInvites.firstWhere((invite) =>
+                              invite['vision'] != null &&
+                              Vision.fromJson(invite['vision']).live)),
+                    const SizedBox(height: 16),
+                    _buildActivePromotion(theme),
+                    const SizedBox(height: 24),
+                    if (_collabInvites.isNotEmpty) _buildCollabInvites(),
+                  ],
+                ),
               ),
             ),
-          ),
     );
   }
 
@@ -138,9 +146,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             CircleAvatar(
               radius: 24,
+              backgroundColor: theme.colorScheme.primary,
               child: Text(
                 invite_data['host_creator'][0].toUpperCase(),
-                style: theme.textTheme.titleLarge,
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(color: theme.colorScheme.onPrimary),
               ),
             ),
             const SizedBox(width: 12),
@@ -169,7 +179,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               width: 96,
               child: ElevatedButton(
                 onPressed: () async {
-                  final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                  final profileProvider =
+                      Provider.of<ProfileProvider>(context, listen: false);
                   await profileProvider.acceptCollabInvite(invite_data['id']);
                   // Refresh invites after accepting
                   // You might want to implement a method to refresh the invites list
@@ -230,7 +241,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 16), // Added padding before button
+              const SizedBox(width: 16),
               SizedBox(
                 width: 96,
                 child: ElevatedButton(
@@ -242,8 +253,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       builder: (BuildContext context) {
                         return Padding(
                           padding: EdgeInsets.only(
-                            bottom: MediaQuery.of(context).viewInsets.bottom
-                          ),
+                              bottom: MediaQuery.of(context).viewInsets.bottom),
                           child: const AddPromotionBottomSheet(),
                         );
                       },
@@ -287,8 +297,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   Text(
                     promotion['promotion_type'] == 'discount'
-                      ? 'Active: ${promotion['promotion_amount'].round()}% discount'
-                      : 'Active: Free trial',
+                        ? 'Active: ${promotion['promotion_amount'].round()}% discount'
+                        : 'Active: Free trial',
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontFamily: AppFonts.gilroyBold,
@@ -312,15 +322,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     context: context,
                     builder: (BuildContext context) {
                       return AlertDialog(
-                        title: const Text('Cancel Promotion'),
-                        content: const Text('Are you sure you want to cancel this promotion?'),
+                        backgroundColor: theme.colorScheme.surface,
+                        title: Text('Cancel Promotion',
+                            style:
+                                TextStyle(color: theme.colorScheme.onSurface)),
+                        content: Text(
+                            'Are you sure you want to cancel this promotion?',
+                            style:
+                                TextStyle(color: theme.colorScheme.onSurface)),
                         actions: <Widget>[
                           TextButton(
-                            child: const Text('No'),
+                            child: Text('No',
+                                style: TextStyle(
+                                    color: theme.colorScheme.primary)),
                             onPressed: () => Navigator.of(context).pop(false),
                           ),
                           TextButton(
-                            child: const Text('Yes'),
+                            child: Text('Yes',
+                                style:
+                                    TextStyle(color: theme.colorScheme.error)),
                             onPressed: () => Navigator.of(context).pop(true),
                           ),
                         ],
@@ -329,7 +349,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
 
                   if (confirm == true) {
-                    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                    final profileProvider =
+                        Provider.of<ProfileProvider>(context, listen: false);
                     await profileProvider.cancelPromotion(promotion['pk']);
                     await profileProvider.getActivePromotions();
                   }
@@ -354,7 +375,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-  
 
   Widget _buildLatestAnalytics() {
     if (_analytics['loading'] == true) {
@@ -363,11 +383,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return DashboardAnalyticsCard(
       items: [
-        DashboardAnalyticsItem(label: 'POV Views:', value: _analytics['total_views']?.toString() ?? '0'),
-        DashboardAnalyticsItem(label: 'New Subscriptions', value: _analytics['new_subscribers']?.toString() ?? '0'),
         DashboardAnalyticsItem(
-            label: 'Total Revenue Earned:', 
-            value: '\$${_analytics['total_revenue']?.toString() ?? '0'}', 
+            label: 'POV Views:',
+            value: _analytics['total_views']?.toString() ?? '0'),
+        DashboardAnalyticsItem(
+            label: 'New Subscriptions',
+            value: _analytics['new_subscribers']?.toString() ?? '0'),
+        DashboardAnalyticsItem(
+            label: 'Total Revenue Earned:',
+            value: '\$${_analytics['total_revenue']?.toString() ?? '0'}',
             isCurrency: true),
       ],
       timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
@@ -375,10 +399,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onTimeRangeChanged: (String newRange) async {
         setState(() {
           _selectedTimeRange = newRange;
-          _analytics = {'loading': true}; // Show shimmer while loading
+          _analytics = {'loading': true};
         });
 
-        final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+        final profileProvider =
+            Provider.of<ProfileProvider>(context, listen: false);
         int timeSpan = 30;
         switch (newRange) {
           case 'Last 7 days':
@@ -389,10 +414,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             break;
         }
 
-        // Fetch new analytics data
-        final analytics = await profileProvider.getAnalyticsOverview(timeSpan: timeSpan);
-        
-        // Update analytics data
+        final analytics =
+            await profileProvider.getAnalyticsOverview(timeSpan: timeSpan);
+
         setState(() {
           _analytics = analytics;
         });
@@ -401,16 +425,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildCollabInvites() {
+    final theme = Theme.of(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               'Collab Invites',
               style: TextStyle(
-                  color: Colors.white,
+                  color: theme.colorScheme.onBackground,
                   fontFamily: AppFonts.gilroyBold,
                   fontSize: 18),
             ),
@@ -426,13 +452,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             description: _collabInvites[0]['description'] ?? '',
             host: Creator.fromJson(_collabInvites[0]['host']),
             onAccept: () async {
-              final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+              final profileProvider =
+                  Provider.of<ProfileProvider>(context, listen: false);
               await profileProvider.acceptCollabInvite(_collabInvites[0]['id']);
               _loadCollabInvites(profileProvider);
             },
             onDecline: () async {
-              final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-              await profileProvider.declineCollabInvite(_collabInvites[0]['id']);
+              final profileProvider =
+                  Provider.of<ProfileProvider>(context, listen: false);
+              await profileProvider
+                  .declineCollabInvite(_collabInvites[0]['id']);
               _loadCollabInvites(profileProvider);
             },
           ),
