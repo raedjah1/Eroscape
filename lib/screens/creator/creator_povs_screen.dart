@@ -48,7 +48,8 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+    if (_scrollController.position.pixels ==
+        _scrollController.position.maxScrollExtent) {
       _loadVisions();
     }
   }
@@ -120,7 +121,10 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
+      backgroundColor: colorScheme.background,
       body: Column(
         children: [
           const SizedBox(height: 20),
@@ -135,6 +139,8 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   }
 
   Widget _buildSearchBar() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: Row(
@@ -142,12 +148,26 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           Expanded(
             child: TextField(
               controller: _searchController,
+              style: TextStyle(color: colorScheme.onSurface),
               decoration: InputDecoration(
                 hintText: 'Search your POVs',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle:
+                    TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
+                prefixIcon: Icon(Icons.search, color: colorScheme.onSurface),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
+                  borderSide: BorderSide(color: colorScheme.outline),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(30),
+                  borderSide: BorderSide(color: colorScheme.outline),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(30),
+                  borderSide: BorderSide(color: colorScheme.primary),
+                ),
+                filled: true,
+                fillColor: colorScheme.surface,
               ),
               onChanged: _onSearchChanged,
             ),
@@ -155,7 +175,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           IconButton(
             icon: Icon(
               Icons.filter_list,
-              color: _isFiltered ? Theme.of(context).primaryColor : null,
+              color: _isFiltered ? colorScheme.primary : colorScheme.onSurface,
             ),
             onPressed: () async {
               final result = await Navigator.push(
@@ -179,11 +199,11 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                   _draftsOnly = result['draftsOnly'];
                   _sortBy = result['sortBy'];
                   _selectedHashtags = result['hashtags'];
-                  _isFiltered = result['startDate'] != null || 
-                                result['endDate'] != null || 
-                                result['draftsOnly'] || 
-                                result['sortBy'] != 'Newest' ||
-                                (result['hashtags'] as List).isNotEmpty;
+                  _isFiltered = result['startDate'] != null ||
+                      result['endDate'] != null ||
+                      result['draftsOnly'] ||
+                      result['sortBy'] != 'Newest' ||
+                      (result['hashtags'] as List).isNotEmpty;
                   _currentPage = 1;
                 });
 
@@ -197,11 +217,13 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   }
 
   Widget _buildVisionList() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Consumer<VisionProvider>(
       builder: (context, visionProvider, child) {
         Future<List<Vision>> visions;
         String emptyMessage = 'Start creating POVs to see them here';
-        
+
         if (_isFiltered) {
           emptyMessage = 'No POVs match your current filters';
           visions = visionProvider.getFilteredVisions(
@@ -231,50 +253,62 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
         return FutureBuilder<List<Vision>>(
           future: visions,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting && _currentPage == 1) {
-              return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                _currentPage == 1) {
+              return Center(
+                  child: CircularProgressIndicator(color: colorScheme.primary));
             }
 
             if (snapshot.hasError || visionProvider.hasError) {
               return Card(
                 margin: const EdgeInsets.all(16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                color: Theme.of(context).colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+                color: colorScheme.surface,
                 child: Padding(
                   padding: const EdgeInsets.all(36.0),
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error_outline,
-                          color: Colors.red,
+                          color: colorScheme.error,
                           size: 48,
                         ),
                         const SizedBox(height: 16),
                         Text(
                           'Failed to load POVs',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontFamily: AppFonts.gilroyMedium,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontFamily: AppFonts.gilroyMedium,
+                                  ),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          visionProvider.errorMessage ?? snapshot.error.toString(),
+                          visionProvider.errorMessage ??
+                              snapshot.error.toString(),
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                            fontFamily: AppFonts.gilroyRegular,
-                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color: colorScheme.onSurface.withOpacity(0.7),
+                                fontFamily: AppFonts.gilroyRegular,
+                              ),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           onPressed: () => _loadVisions(refresh: true),
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Retry'),
+                          icon:
+                              Icon(Icons.refresh, color: colorScheme.onPrimary),
+                          label: Text('Retry',
+                              style: TextStyle(color: colorScheme.onPrimary)),
                           style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                            backgroundColor: colorScheme.primary,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 24, vertical: 12),
                           ),
                         ),
                       ],
@@ -289,8 +323,9 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
             if (visionList.isEmpty) {
               return Card(
                 margin: const EdgeInsets.all(16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                color: Theme.of(context).colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+                color: colorScheme.surface,
                 child: Padding(
                   padding: const EdgeInsets.all(36.0),
                   child: Center(
@@ -299,25 +334,29 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                       children: [
                         Icon(
                           Icons.video_library_outlined,
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                          color: colorScheme.onSurface.withOpacity(0.7),
                           size: 48,
                         ),
                         const SizedBox(height: 16),
                         Text(
                           'No POVs available',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontFamily: AppFonts.gilroyMedium,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontFamily: AppFonts.gilroyMedium,
+                                  ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           emptyMessage,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                            fontFamily: AppFonts.gilroyRegular,
-                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color: colorScheme.onSurface.withOpacity(0.7),
+                                fontFamily: AppFonts.gilroyRegular,
+                              ),
                         ),
                       ],
                     ),
@@ -333,7 +372,8 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                 if (index < visionList.length) {
                   Vision vision = visionList[index];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                     child: CreatorVisionCard(
                       vision: vision,
                       onTap: () {
@@ -342,7 +382,9 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                     ),
                   );
                 } else if (visionProvider.isLoading) {
-                  return const Center(child: CircularProgressIndicator());
+                  return Center(
+                      child: CircularProgressIndicator(
+                          color: colorScheme.primary));
                 } else {
                   return const SizedBox.shrink();
                 }

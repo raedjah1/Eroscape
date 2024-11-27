@@ -24,7 +24,7 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Event> _events = [];
   List<Creator> _creators = [];
   bool _isLoading = false;
-  
+
   Future<void> _performSearch(String query) async {
     if (query.isEmpty) return;
 
@@ -33,19 +33,22 @@ class _SearchScreenState extends State<SearchScreen> {
     try {
       switch (_selectedTab) {
         case 'POVs':
-          final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+          final visionProvider =
+              Provider.of<VisionProvider>(context, listen: false);
           final results = await visionProvider.searchVisions(query);
           setState(() => _visions = results);
           break;
 
         case 'Events':
-          final eventProvider = Provider.of<EventProvider>(context, listen: false);
+          final eventProvider =
+              Provider.of<EventProvider>(context, listen: false);
           final results = await eventProvider.searchEvents(query);
           setState(() => _events = results);
           break;
 
         case 'Creators':
-          final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+          final profileProvider =
+              Provider.of<ProfileProvider>(context, listen: false);
           final results = await profileProvider.searchCreators(query);
           setState(() => _creators = results);
           break;
@@ -60,7 +63,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Scaffold(
       backgroundColor: theme.colorScheme.background,
       body: SafeArea(
@@ -88,8 +91,10 @@ class _SearchScreenState extends State<SearchScreen> {
                         decoration: InputDecoration(
                           hintText: 'Type to Search',
                           border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                          suffixIcon: Icon(Icons.search, color: theme.colorScheme.onSurface),
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 16),
+                          suffixIcon: Icon(Icons.search,
+                              color: theme.colorScheme.onSurface),
                         ),
                       ),
                     ),
@@ -97,7 +102,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ],
               ),
             ),
-            
+
             // Tab Buttons
             Padding(
               padding: const EdgeInsets.all(16),
@@ -110,7 +115,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: Container(
                         height: 40,
                         decoration: BoxDecoration(
-                          color: isSelected ? Color(0xFF8DC63F) : Color(0xFF2A2A2A),
+                          color: isSelected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surface,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Material(
@@ -129,7 +136,9 @@ class _SearchScreenState extends State<SearchScreen> {
                               child: Text(
                                 tab,
                                 style: theme.textTheme.titleSmall?.copyWith(
-                                  color: Colors.white,
+                                  color: isSelected
+                                      ? theme.colorScheme.onPrimary
+                                      : theme.colorScheme.onSurface,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

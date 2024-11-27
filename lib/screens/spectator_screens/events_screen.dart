@@ -46,7 +46,8 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+    if (_scrollController.position.pixels ==
+        _scrollController.position.maxScrollExtent) {
       _fetchRecommendedEvents();
     }
   }
@@ -75,12 +76,13 @@ class _EventsScreenState extends State<EventsScreen> {
 
     try {
       final response = await apiService.eventService.getUpcomingEvents();
-      
+
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
         setState(() {
           if (_popularPage == 1) {
-            _popularEvents = results.map((data) => Event.fromJson(data)).toList();
+            _popularEvents =
+                results.map((data) => Event.fromJson(data)).toList();
           } else {
             _popularEvents.addAll(
               results.map((data) => Event.fromJson(data)).toList(),
@@ -115,7 +117,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
-        
+
         if (results.isEmpty) {
           setState(() {
             _isLoadingMoreRecommended = false;
@@ -125,7 +127,8 @@ class _EventsScreenState extends State<EventsScreen> {
 
         setState(() {
           if (_recommendedPage == 1) {
-            _recommendedEvents = results.map((data) => Event.fromJson(data)).toList();
+            _recommendedEvents =
+                results.map((data) => Event.fromJson(data)).toList();
           } else {
             _recommendedEvents.addAll(
               results.map((data) => Event.fromJson(data)).toList(),
@@ -147,21 +150,28 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _handleReminder(Event event) async {
     try {
-      final response = await apiService.eventService.addOrRemoveFromRemindMe(event.pk);
+      final response =
+          await apiService.eventService.addOrRemoveFromRemindMe(event.pk);
       if (response['error'] != true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(event.isInRemindMeList 
-              ? 'Reminder removed' 
-              : 'Reminder set'),
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            content: Text(
+              event.isInRemindMeList ? 'Reminder removed' : 'Reminder set',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            ),
           ),
         );
       }
     } catch (error) {
       print('Error toggling reminder: $error');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to update reminder'),
+        SnackBar(
+          backgroundColor: Theme.of(context).colorScheme.error,
+          content: Text(
+            'Failed to update reminder',
+            style: TextStyle(color: Theme.of(context).colorScheme.onError),
+          ),
         ),
       );
     }
@@ -184,18 +194,22 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return CustomScrollView(
       controller: _scrollController,
       slivers: [
         // Hashtag Bar
         SliverToBoxAdapter(
-          child: SizedBox(
+          child: Container(
+            color: theme.colorScheme.surface,
             height: 55,
             child: _hashtags.isEmpty
                 ? _buildHashtagLoadingIndicator()
                 : SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
                     child: Row(
                       children: _hashtags.map((hashtag) {
                         return Padding(
@@ -214,62 +228,70 @@ class _EventsScreenState extends State<EventsScreen> {
 
         // Popular Events Section
         SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Popular Events',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
+          child: Container(
+            color: theme.colorScheme.surface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Popular Events',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              SizedBox(
-                height: 320,
-                child: _isLoadingPopular
-                    ? ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: 3, // Show 3 shimmer cards while loading
-                        itemBuilder: (context, index) => ShimmerEventCard(),
-                      )
-                    : ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _popularEvents.length + (_isLoadingMorePopular ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == _popularEvents.length) {
-                            return ShimmerEventCard();
-                          }
-                          return EventCard(
-                            event: _popularEvents[index],
-                            onTap: () {
-                              // Handle event tap
-                            },
-                            onToggleReminder: () => _handleReminder(_popularEvents[index]),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                SizedBox(
+                  height: 320,
+                  child: _isLoadingPopular
+                      ? ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: 3, // Show 3 shimmer cards while loading
+                          itemBuilder: (context, index) => ShimmerEventCard(),
+                        )
+                      : ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _popularEvents.length +
+                              (_isLoadingMorePopular ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == _popularEvents.length) {
+                              return ShimmerEventCard();
+                            }
+                            return EventCard(
+                              event: _popularEvents[index],
+                              onTap: () {
+                                // Handle event tap
+                              },
+                              onToggleReminder: () =>
+                                  _handleReminder(_popularEvents[index]),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
 
         // Recommendations Section
         SliverToBoxAdapter(
-          child: Padding(
+          child: Container(
+            color: theme.colorScheme.surface,
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
             child: Text(
               'Recommendations For Me',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
               ),
             ),
           ),
@@ -306,11 +328,13 @@ class _EventsScreenState extends State<EventsScreen> {
                           onTap: () {
                             // Handle event tap
                           },
-                          onToggleReminder: () => _handleReminder(_recommendedEvents[index]),
+                          onToggleReminder: () =>
+                              _handleReminder(_recommendedEvents[index]),
                         ),
                       );
                     },
-                    childCount: _recommendedEvents.length + (_isLoadingMoreRecommended ? 1 : 0),
+                    childCount: _recommendedEvents.length +
+                        (_isLoadingMoreRecommended ? 1 : 0),
                   ),
                 ),
         ),

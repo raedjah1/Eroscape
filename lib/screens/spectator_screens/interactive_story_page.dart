@@ -289,11 +289,26 @@ class _InteractiveVisionStoryPageState
       barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text('Interactive Vision Ended'),
-          content: Text('You have reached the end of the interactive vision.'),
+          title: Text(
+            'Interactive Vision Ended',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          content: Text(
+            'You have reached the end of the interactive vision.',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           actions: <Widget>[
             TextButton(
-              child: Text('OK'),
+              child: Text(
+                'OK',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
               onPressed: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pop();
@@ -334,7 +349,7 @@ class _InteractiveVisionStoryPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Theme.of(context).colorScheme.background,
       extendBodyBehindAppBar: true,
       extendBody: true,
       body: SafeArea(
@@ -376,7 +391,10 @@ class _InteractiveVisionStoryPageState
               top: 40,
               left: 16,
               child: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                icon: Icon(
+                  Icons.arrow_back,
+                  color: Theme.of(context).colorScheme.onBackground,
+                ),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
@@ -384,11 +402,14 @@ class _InteractiveVisionStoryPageState
               top: 40,
               right: 16,
               child: SquareIconTextButton(
-                icon: Icon(Icons.replay_10, color: Colors.white),
+                icon: Icon(
+                  Icons.replay_10,
+                  color: Theme.of(context).colorScheme.onBackground,
+                ),
                 text: 'Rewind',
                 onPressed: _rewind,
                 size: 50,
-                color: primaryColorLight,
+                color: Theme.of(context).colorScheme.primaryContainer,
               ),
             ),
           ],
@@ -423,8 +444,6 @@ class _InteractiveVisionStoryPageState
   @override
   void dispose() {
     _isDisposed = true;
-    // _currentController?.dispose();
-    // _nextController?.dispose();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -438,9 +457,9 @@ class StoryNode {
 
   StoryNode({
     required this.videoUrl,
-    this.options = const [], // Default to an empty list
+    this.options = const [],
     this.isLocalVideo = true,
-    this.question = '', // Provide a default empty string
+    this.question = '',
   });
 }
 
@@ -449,8 +468,11 @@ class StoryOption {
   final String videoUrl;
   final bool isLocalVideo;
 
-  StoryOption(
-      {required this.text, required this.videoUrl, this.isLocalVideo = true});
+  StoryOption({
+    required this.text,
+    required this.videoUrl,
+    this.isLocalVideo = true,
+  });
 }
 
 class ChoiceCard extends StatelessWidget {
@@ -471,14 +493,17 @@ class ChoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.all(16),
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           LinearProgressIndicator(
             value: 1 - timerProgress,
-            backgroundColor: Colors.grey[200],
-            valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            valueColor: AlwaysStoppedAnimation<Color>(
+              Theme.of(context).colorScheme.primary,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -487,10 +512,10 @@ class ChoiceCard extends StatelessWidget {
               children: [
                 Text(
                   poll.question,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontFamily: 'GilroySemiBold'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontFamily: 'GilroySemiBold',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 ...poll.items.asMap().entries.map((entry) {
@@ -506,36 +531,37 @@ class ChoiceCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             child: LinearProgressIndicator(
                               value: index == selectedIndex ? 1 : 0,
-                              backgroundColor: Colors.grey[200],
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Colors.green),
+                              backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Theme.of(context).colorScheme.primary,
+                              ),
                               minHeight: 48,
                             ),
                           ),
                           Positioned.fill(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                               child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
                                     child: Text(
                                       item.text,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.copyWith(
-                                            fontFamily: 'GilroyMedium',
-                                            color: Colors.black87,
-                                          ),
+                                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                        fontFamily: 'GilroyMedium',
+                                        color: Theme.of(context).colorScheme.onSurface,
+                                      ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   if (index == selectedIndex)
-                                    const Icon(Icons.check_circle,
-                                        color: Colors.green),
+                                    Icon(
+                                      Icons.check_circle,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
                                 ],
                               ),
                             ),

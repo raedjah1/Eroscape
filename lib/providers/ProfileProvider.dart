@@ -40,6 +40,23 @@ class ProfileProvider with ChangeNotifier {
   List<Map<String, dynamic>> get promotions => _promotions;
   List<User> get blockedUsers => _blockedUsers;
   List<Vision> get watchHistory => _watchHistory;
+  bool get isCreatorMode => _creator != null;
+
+  void toggleCreatorMode() async {
+    if (isCreatorMode) {
+      // Switch to spectator mode
+      _creator = null;
+      notifyListeners(); // Notify listeners of the state change
+    } else {
+      // Attempt to switch to creator mode
+      final success = await loadCreatorAccount();
+      if (!success) {
+        print('Failed to load creator account');
+        return; // Exit without updating state if the switch fails
+      }
+    }
+    notifyListeners(); // Notify listeners after state is finalized
+  }
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -197,7 +214,8 @@ class ProfileProvider with ChangeNotifier {
 
   Future<Map<String, dynamic>> getAnalyticsOverview({int timeSpan = 30}) async {
     try {
-      final result = await _profileService.getAnalyticsOverview(timeSpan: timeSpan);
+      final result =
+          await _profileService.getAnalyticsOverview(timeSpan: timeSpan);
       return result;
     } catch (e) {
       print('Error getting analytics overview: $e');
@@ -207,7 +225,8 @@ class ProfileProvider with ChangeNotifier {
 
   Future<Map<String, dynamic>> getAnalyticsDetailed({int timeSpan = 30}) async {
     try {
-      final result = await _profileService.getAnalyticsDetailed(timeSpan: timeSpan);
+      final result =
+          await _profileService.getAnalyticsDetailed(timeSpan: timeSpan);
       return result;
     } catch (e) {
       print('Error getting detailed analytics: $e');
@@ -217,7 +236,8 @@ class ProfileProvider with ChangeNotifier {
 
   Future<Map<String, dynamic>> getAnalyticsAudience({int timeSpan = 30}) async {
     try {
-      final result = await _profileService.getAnalyticsAudience(timeSpan: timeSpan);
+      final result =
+          await _profileService.getAnalyticsAudience(timeSpan: timeSpan);
       return result;
     } catch (e) {
       print('Error getting audience analytics: $e');
@@ -281,7 +301,8 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> addPromotion(Map<String, dynamic> promotionData) async {
+  Future<Map<String, dynamic>> addPromotion(
+      Map<String, dynamic> promotionData) async {
     try {
       final result = await _profileService.addPromotion(promotionData);
       if (result['error'] == null) {
@@ -373,7 +394,7 @@ class ProfileProvider with ChangeNotifier {
     try {
       final success = await _profileService.unblockUser(userId);
       if (success) {
-        _blockedUsers.removeWhere((user) => user.pk == userId); 
+        _blockedUsers.removeWhere((user) => user.pk == userId);
         notifyListeners();
       }
       return success;
@@ -392,9 +413,11 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> updateUserDetails(String username, String bio, File? profilePicture, File? profileBanner) async {
+  Future<bool> updateUserDetails(String username, String bio,
+      File? profilePicture, File? profileBanner) async {
     try {
-      final result = await _profileService.updateUserDetails(username, bio, profilePicture, profileBanner);
+      final result = await _profileService.updateUserDetails(
+          username, bio, profilePicture, profileBanner);
       if (result['error'] == null) {
         await loadSpectator();
         return true;
@@ -406,13 +429,17 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> changePassword(String currentPassword, String newPassword) async {
+  Future<Map<String, dynamic>> changePassword(
+      String currentPassword, String newPassword) async {
     try {
       // Hash the passwords before sending them to the backend
-      String hashedCurrentPassword = sha256.convert(utf8.encode(currentPassword)).toString();
-      String hashedNewPassword = sha256.convert(utf8.encode(newPassword)).toString();
+      String hashedCurrentPassword =
+          sha256.convert(utf8.encode(currentPassword)).toString();
+      String hashedNewPassword =
+          sha256.convert(utf8.encode(newPassword)).toString();
 
-      final result = await _profileService.changePassword(hashedCurrentPassword, hashedNewPassword);
+      final result = await _profileService.changePassword(
+          hashedCurrentPassword, hashedNewPassword);
       if (result['success']) {
         notifyListeners();
       }
@@ -518,9 +545,11 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> sendSupportRequest(String issueType, String additionalInfo) async {
+  Future<Map<String, dynamic>> sendSupportRequest(
+      String issueType, String additionalInfo) async {
     try {
-      final result = await _profileService.sendSupportRequest(issueType, additionalInfo);
+      final result =
+          await _profileService.sendSupportRequest(issueType, additionalInfo);
       return result;
     } catch (e) {
       print('Error sending support request: $e');

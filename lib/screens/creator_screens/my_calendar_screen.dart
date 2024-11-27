@@ -25,11 +25,13 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
     setState(() {
       _isLoadingEvents = true;
     });
-    
+
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
     final creatorId = 1; // Replace with actual creator ID
-    
-    eventProvider.fetchCreatorEventsByDay(creatorId, _selectedDate).then((fetchedEvents) {
+
+    eventProvider
+        .fetchCreatorEventsByDay(creatorId, _selectedDate)
+        .then((fetchedEvents) {
       setState(() {
         _events = fetchedEvents;
         _isLoadingEvents = false;
@@ -43,8 +45,10 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: theme.colorScheme.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -62,10 +66,12 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   }
 
   Widget _buildCalendar() {
+    final theme = Theme.of(context);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -74,27 +80,31 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                icon: const Icon(Icons.chevron_left, color: Colors.white),
+                icon: Icon(Icons.chevron_left,
+                    color: theme.colorScheme.onSurface),
                 onPressed: () {
                   setState(() {
-                    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month - 1, 1);
+                    _selectedDate = DateTime(
+                        _selectedDate.year, _selectedDate.month - 1, 1);
                   });
                   _loadEvents();
                 },
               ),
               Text(
                 '${_selectedDate.year} ${_getMonthName(_selectedDate.month)}',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
                   fontSize: 18,
                   fontFamily: AppFonts.gilroyBold,
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, color: Colors.white),
+                icon: Icon(Icons.chevron_right,
+                    color: theme.colorScheme.onSurface),
                 onPressed: () {
                   setState(() {
-                    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month + 1, 1);
+                    _selectedDate = DateTime(
+                        _selectedDate.year, _selectedDate.month + 1, 1);
                   });
                   _loadEvents();
                 },
@@ -109,20 +119,23 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   }
 
   Widget _buildCalendarGrid() {
+    final theme = Theme.of(context);
     List<String> days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-    
+
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: days.map((day) => Text(
-            day,
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 12,
-              fontFamily: AppFonts.gilroyMedium,
-            ),
-          )).toList(),
+          children: days
+              .map((day) => Text(
+                    day,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                      fontSize: 12,
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
+                  ))
+              .toList(),
         ),
         const SizedBox(height: 8),
         GridView.builder(
@@ -132,30 +145,49 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
             crossAxisCount: 7,
             childAspectRatio: 1,
           ),
-          itemCount: _getDaysInMonth(_selectedDate.year, _selectedDate.month) + _getFirstDayOfWeekFromMonth(_selectedDate.year, _selectedDate.month),
+          itemCount: _getDaysInMonth(_selectedDate.year, _selectedDate.month) +
+              _getFirstDayOfWeekFromMonth(
+                  _selectedDate.year, _selectedDate.month),
           itemBuilder: (context, index) {
-            int day = index + 1 - _getFirstDayOfWeekFromMonth(_selectedDate.year, _selectedDate.month);
-            bool isCurrentMonth = day > 0 && day <= _getDaysInMonth(_selectedDate.year, _selectedDate.month);
-            bool isToday = day == DateTime.now().day && _selectedDate.month == DateTime.now().month && _selectedDate.year == DateTime.now().year;
+            int day = index +
+                1 -
+                _getFirstDayOfWeekFromMonth(
+                    _selectedDate.year, _selectedDate.month);
+            bool isCurrentMonth = day > 0 &&
+                day <= _getDaysInMonth(_selectedDate.year, _selectedDate.month);
+            bool isToday = day == DateTime.now().day &&
+                _selectedDate.month == DateTime.now().month &&
+                _selectedDate.year == DateTime.now().year;
             bool isSelected = day == _selectedDate.day;
-            
+
             return GestureDetector(
-              onTap: isCurrentMonth ? () {
-                setState(() {
-                  _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, day);
-                });
-                _loadEvents();
-              } : null,
+              onTap: isCurrentMonth
+                  ? () {
+                      setState(() {
+                        _selectedDate = DateTime(
+                            _selectedDate.year, _selectedDate.month, day);
+                      });
+                      _loadEvents();
+                    }
+                  : null,
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isSelected ? const Color(0xFF9CCC65) : (isToday ? Colors.grey : Colors.transparent),
+                  color: isSelected
+                      ? theme.colorScheme.primary
+                      : (isToday
+                          ? theme.colorScheme.secondary
+                          : Colors.transparent),
                 ),
                 child: Text(
                   isCurrentMonth ? day.toString() : '',
                   style: TextStyle(
-                    color: isSelected ? Colors.black : (isCurrentMonth ? Colors.white : Colors.grey),
+                    color: isSelected
+                        ? theme.colorScheme.onPrimary
+                        : (isCurrentMonth
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.onSurface.withOpacity(0.4)),
                     fontSize: 14,
                     fontFamily: AppFonts.gilroyMedium,
                   ),
@@ -169,12 +201,14 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   }
 
   Widget _buildEventList() {
+    final theme = Theme.of(context);
+
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: _isLoadingEvents 
+      child: _isLoadingEvents
           ? _buildLoadingIndicator()
           : (_events.isEmpty
               ? _buildNoEventsPrompt()
@@ -193,6 +227,8 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   }
 
   Widget _buildNoEventsPrompt() {
+    final theme = Theme.of(context);
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 32.0),
@@ -202,13 +238,13 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
             Icon(
               Icons.event_busy,
               size: 48,
-              color: Colors.grey[600],
+              color: theme.colorScheme.onSurface.withOpacity(0.6),
             ),
             const SizedBox(height: 16),
             Text(
               'No Scheduled Events',
               style: TextStyle(
-                color: Colors.grey[400],
+                color: theme.colorScheme.onSurface,
                 fontSize: 18,
                 fontFamily: AppFonts.gilroyBold,
               ),
@@ -217,7 +253,7 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
             Text(
               'There are no events scheduled for this day',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
                 fontSize: 14,
                 fontFamily: AppFonts.gilroyMedium,
               ),
@@ -229,20 +265,23 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   }
 
   Widget _buildLoadingIndicator() {
+    final theme = Theme.of(context);
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 32.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF9CCC65)),
+            CircularProgressIndicator(
+              valueColor:
+                  AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
             ),
             const SizedBox(height: 16),
             Text(
               'Loading Events...',
               style: TextStyle(
-                color: Colors.grey[400],
+                color: theme.colorScheme.onSurface,
                 fontSize: 16,
                 fontFamily: AppFonts.gilroyMedium,
               ),
@@ -255,8 +294,18 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
 
   String _getMonthName(int month) {
     const monthNames = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
     ];
     return monthNames[month - 1];
   }

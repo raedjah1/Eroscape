@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
-String rtmpStreamBaseUrl = 'rtmp://global-live.mux.com:5222/app'; //add the stream key to this.
-String liveStreamPlaybackUrl = 'https://stream.mux.com/'; //add your playbaack id.m3u8
+
+String rtmpStreamBaseUrl =
+    'rtmp://global-live.mux.com:5222/app'; //add the stream key to this.
+String liveStreamPlaybackUrl =
+    'https://stream.mux.com/'; //add your playbaack id.m3u8
 // String apiBaseUrl = 'http://127.0.0.1:8000/';
-String apiBaseUrl = 'https://dd4d-129-59-122-31.ngrok-free.app/';
+String apiBaseUrl = 'https://a990-129-59-122-31.ngrok-free.app/';
 // https://pov-a5977ac860ee.herokuapp.com/
 
 // Default Images
-const String defaultThumbnailUrl = 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png';
+const String defaultThumbnailUrl =
+    'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png';
 
 const primaryColorLight = Color(0xff5be2e8); // A bright, eye-catching teal
-const primaryColorDark = Color(0xff3caea3);  // A deeper, richer teal
+const primaryColorDark = Color(0xff3caea3); // A deeper, richer teal
 const secondaryColorLight = Color(0xFFE0E0E0);
-const secondaryColorDark = Color(0xFF424242);
+const secondaryColorDark = Color.fromARGB(255, 0, 0, 0);
 const backgroundColorLight = Color(0xFFEFEFEF);
-const backgroundColorDark = Color(0xFF292929);
+const backgroundColorDark = Color.fromARGB(255, 0, 0, 0);
 const surfaceColorLight = Color(0xFFFFFFFF);
 const surfaceColorDark = Color(0xFF1E1E1E);
 //

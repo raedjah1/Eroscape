@@ -8,14 +8,17 @@ import 'package:pov/screens/profile_screens/purchase_subscription_screen.dart';
 import 'package:pov/screens/profile_screens/settings_screen.dart';
 import 'package:pov/screens/profile_screens/terms_of_use_screen.dart';
 import 'package:pov/screens/profile_screens/watch_history_screen.dart';
+import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'upload_profile_picture_screen.dart'; // Import the screen for uploading profile pictures
-import 'connect_vr_screen.dart'; // Import the ConnectVRScreen
+import 'upload_profile_picture_screen.dart';
+import 'connect_vr_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({Key? key}) : super(key: key);
+  final bool showBackButton;
+  const ProfileScreen({Key? key, this.showBackButton = false})
+      : super(key: key);
 
   @override
   _ProfileScreenState createState() => _ProfileScreenState();
@@ -47,12 +50,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         backgroundColor: theme.colorScheme.surface,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
+        leading: widget.showBackButton
+            ? IconButton(
+                icon:
+                    Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              )
+            : null,
       ),
       body: Column(
         children: [
@@ -62,9 +68,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 60,
-                  backgroundImage: _profileImageUrl != null && _profileImageUrl!.isNotEmpty
-                      ? NetworkImage(_profileImageUrl!)
-                      : const AssetImage('assets/images/Creator.png') as ImageProvider,
+                  backgroundImage:
+                      _profileImageUrl != null && _profileImageUrl!.isNotEmpty
+                          ? NetworkImage(_profileImageUrl!)
+                          : const AssetImage('assets/images/Creator.png')
+                              as ImageProvider,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -80,22 +88,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.6),
                   ),
-                ), // Replace with dynamic subscriber count if available
-                const SizedBox(height: 24),
-                _buildProfileOption(
-                  theme,
-                  Icons.create_rounded,
-                  'Switch To Creator Mode',
-                      () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => CreatorMainScreen(),
-                      ),
-                    );
-                  },
-                  isPrimary: true,
                 ),
+                const SizedBox(height: 24),
+                Consumer<ProfileProvider>(
+                    builder: (context, profileProvider, _) {
+                  final isCreatorMode = profileProvider.isCreatorMode;
+                  return _buildProfileOption(
+                    theme,
+                    isCreatorMode
+                        ? Icons.visibility_rounded
+                        : Icons.create_rounded,
+                    isCreatorMode
+                        ? 'Switch to Spectator Mode'
+                        : 'Switch to Creator Mode',
+                    () async {
+                      profileProvider
+                          .toggleCreatorMode(); // Ensure state is updated
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => profileProvider.isCreatorMode
+                              ? CreatorMainScreen()
+                              : HomeScreen(),
+                        ),
+                      );
+                    },
+                    isPrimary: true,
+                  );
+                }),
               ],
             ),
           ),
@@ -104,54 +124,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16.0),
               children: [
-                _buildProfileOption(theme, Icons.videogame_asset_rounded, 'Connect VR', () {
+                _buildProfileOption(
+                    theme, Icons.videogame_asset_rounded, 'Connect VR', () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => ConnectVRScreen()),
                   );
                 }),
-                _buildProfileOption(theme, Icons.settings_rounded, 'Settings', () {
+                _buildProfileOption(theme, Icons.settings_rounded, 'Settings',
+                    () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                    MaterialPageRoute(
+                        builder: (context) => const SettingsScreen()),
                   );
                 }),
-                _buildProfileOption(theme, Icons.subscriptions_rounded, 'Purchases and subscriptions', () {
+                _buildProfileOption(theme, Icons.subscriptions_rounded,
+                    'Purchases and subscriptions', () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const PurchasesAndSubscriptionsScreen()),
+                    MaterialPageRoute(
+                        builder: (context) =>
+                            const PurchasesAndSubscriptionsScreen()),
                   );
                 }),
-                _buildProfileOption(theme, Icons.history_rounded, 'Watch history', () {
+                _buildProfileOption(
+                    theme, Icons.history_rounded, 'Watch history', () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => WatchHistoryScreen()),
+                    MaterialPageRoute(
+                        builder: (context) => WatchHistoryScreen()),
                   );
                 }),
-                _buildProfileOption(theme, Icons.privacy_tip_rounded, 'Privacy Policy', () {
+                _buildProfileOption(
+                    theme, Icons.privacy_tip_rounded, 'Privacy Policy', () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen()),
+                    MaterialPageRoute(
+                        builder: (context) => const PrivacyPolicyScreen()),
                   );
                 }),
-                _buildProfileOption(theme, Icons.rule_rounded, 'Terms of Use', () {
+                _buildProfileOption(theme, Icons.rule_rounded, 'Terms of Use',
+                    () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const TermsOfUseScreen()),
+                    MaterialPageRoute(
+                        builder: (context) => const TermsOfUseScreen()),
                   );
                 }),
-                _buildProfileOption(theme, Icons.support_rounded, 'Get Support', () {
+                _buildProfileOption(theme, Icons.support_rounded, 'Get Support',
+                    () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const GetSupportScreen()),
+                    MaterialPageRoute(
+                        builder: (context) => const GetSupportScreen()),
                   );
                 }),
                 const SizedBox(height: 0),
                 ElevatedButton(
                   onPressed: () {
                     // Get the ProfileProvider
-                    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-                    
+                    final profileProvider =
+                        Provider.of<ProfileProvider>(context, listen: false);
+
                     // Clear the user data
                     profileProvider.clearUserData();
 
@@ -162,7 +197,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     });
 
                     // Clear the token from APIIntegrationService
-                    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+                    final apiService = Provider.of<APIIntegrationService>(
+                        context,
+                        listen: false);
                     apiService.token = '';
 
                     // Navigate to the LoginScreen
@@ -193,26 +230,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildProfileOption(ThemeData theme, IconData icon, String title, VoidCallback onTap,
+  Widget _buildProfileOption(
+      ThemeData theme, IconData icon, String title, VoidCallback onTap,
       {bool isPrimary = false}) {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
-        leading: Icon(icon, color: isPrimary ? theme.colorScheme.primary : theme.colorScheme.onSurface),
+        leading: Icon(icon,
+            color: isPrimary
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurface),
         title: Text(
           title,
           style: theme.textTheme.bodyLarge?.copyWith(
-            color: isPrimary ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+            color: isPrimary
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurface,
             fontWeight: isPrimary ? FontWeight.bold : FontWeight.normal,
           ),
         ),
         trailing: Icon(
           Icons.arrow_forward_ios_rounded,
-          color: isPrimary ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+          color: isPrimary
+              ? theme.colorScheme.primary
+              : theme.colorScheme.onSurface,
           size: 16,
         ),
         onTap: onTap,
-        tileColor: isPrimary ? theme.colorScheme.primary.withOpacity(0.1) : null,
+        tileColor:
+            isPrimary ? theme.colorScheme.primary.withOpacity(0.1) : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),

@@ -50,7 +50,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to join event')),
+            SnackBar(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              content: Text(
+                'Failed to join event',
+                style: TextStyle(color: Theme.of(context).colorScheme.onError),
+              ),
+            ),
           );
         }
       }
@@ -78,8 +84,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       fit: BoxFit.cover,
       placeholder: (context, url) => Container(
         color: theme.colorScheme.surfaceVariant,
-        child: const Center(
-          child: CircularProgressIndicator(),
+        child: Center(
+          child: CircularProgressIndicator(
+            color: theme.colorScheme.primary,
+          ),
         ),
       ),
       errorWidget: (context, url, error) => Container(
@@ -113,17 +121,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final isLive = widget.event.vision?.live ?? false;
 
     return Scaffold(
+      backgroundColor: theme.colorScheme.background,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             expandedHeight: 300,
             pinned: true,
+            backgroundColor: theme.colorScheme.surface,
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
                 fit: StackFit.expand,
                 children: [
                   _buildThumbnailImage(),
-                  // Move VR Available badge to bottom
                   Positioned(
                     bottom: 16,
                     right: 16,
@@ -133,7 +142,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.6),
+                        color: theme.colorScheme.surface.withOpacity(0.8),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
@@ -142,13 +151,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           Icon(
                             Icons.vrpano,
                             size: 16,
-                            color: Colors.white,
+                            color: theme.colorScheme.primary,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             'VR Available',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.white,
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                         ],
@@ -169,19 +178,22 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     widget.event.title,
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     widget.event.description,
                     style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 24),
                   Text(
                     'Hosted By:',
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (widget.event.creator != null)
@@ -192,7 +204,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   const SizedBox(height: 16),
                   Text(
                     'Guests:',
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (widget.event.creator != null)
@@ -204,14 +218,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ],
                     ),
                   const SizedBox(height: 16),
-                  // Remind Me button moved here
-                  if (!isLive) // Only show if not live
+                  if (!isLive)
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton(
                         onPressed: _toggleReminder,
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
+                          foregroundColor: theme.colorScheme.primary,
+                          side: BorderSide(color: theme.colorScheme.primary),
                         ),
                         child: Text(_isReminded ? 'Reminded' : 'Remind Me'),
                       ),
@@ -225,10 +240,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       bottomNavigationBar: isLive ? Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: theme.scaffoldBackgroundColor,
+          color: theme.colorScheme.surface,
           border: Border(
             top: BorderSide(
-              color: theme.dividerColor,
+              color: theme.colorScheme.outlineVariant,
               width: 0.5,
             ),
           ),
@@ -241,12 +256,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
               ),
               child: const Text('Join'),
             ),
           ),
         ),
-      ) : null, // No bottom bar if not live
+      ) : null,
     );
   }
 }

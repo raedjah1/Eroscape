@@ -26,13 +26,16 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: colorScheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: colorScheme.onBackground),
           onPressed: () => Navigator.of(context).pop(),
         ),
         toolbarHeight: 100,
@@ -42,15 +45,17 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             const SizedBox(height: 8),
             Text(
               'Schedule an event',
-              style: TextStyle(color: Theme.of(context).colorScheme.onBackground, fontFamily: AppFonts.gilroyBold),
+              style: TextStyle(
+                  color: colorScheme.onBackground,
+                  fontFamily: AppFonts.gilroyBold),
             ),
             const SizedBox(height: 8),
             Text(
               "Let's set up your future POV event!",
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6),
+                color: colorScheme.onBackground.withOpacity(0.6),
                 fontFamily: AppFonts.gilroyMedium,
-                fontSize: Theme.of(context).textTheme.bodyMedium?.fontSize,
+                fontSize: theme.textTheme.bodyMedium?.fontSize,
               ),
             ),
           ],
@@ -61,9 +66,12 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildTextField("What should we call your event?", _titleController),
+            _buildTextField(
+                "What should we call your event?", _titleController),
             const SizedBox(height: 16),
-            _buildTextField("Give us a short description", _descriptionController, multiline: true),
+            _buildTextField(
+                "Give us a short description", _descriptionController,
+                multiline: true),
             const SizedBox(height: 16),
             _buildHashtagSection(),
             const SizedBox(height: 16),
@@ -81,7 +89,8 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                   if (_titleController.text.isEmpty ||
                       _descriptionController.text.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Please fill in all required fields')),
+                      const SnackBar(
+                          content: Text('Please fill in all required fields')),
                     );
                     return;
                   }
@@ -91,7 +100,9 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                   final minimumEventTime = now.add(const Duration(hours: 1));
                   if (_eventDateTime.isBefore(minimumEventTime)) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Event must be scheduled at least 1 hour in the future')),
+                      const SnackBar(
+                          content: Text(
+                              'Event must be scheduled at least 1 hour in the future')),
                     );
                     return;
                   }
@@ -99,12 +110,16 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                   // Check if a thumbnail has been selected
                   if (_thumbnailFile == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Please select a thumbnail for your event')),
+                      const SnackBar(
+                          content:
+                              Text('Please select a thumbnail for your event')),
                     );
                     return;
                   }
 
-                  final eventService = EventService(Provider.of<APIIntegrationService>(context, listen: false));
+                  final eventService = EventService(
+                      Provider.of<APIIntegrationService>(context,
+                          listen: false));
                   final result = await eventService.createEvent(
                     _titleController.text,
                     _descriptionController.text,
@@ -120,13 +135,14 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                     );
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Event scheduled successfully')),
+                      const SnackBar(
+                          content: Text('Event scheduled successfully')),
                     );
                     Navigator.of(context).pop();
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  backgroundColor: colorScheme.primary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -152,11 +168,14 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, {bool multiline = false}) {
+  Widget _buildTextField(String label, TextEditingController controller,
+      {bool multiline = false}) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF343434),
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
       ),
       child: TextFormField(
@@ -165,17 +184,18 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
           hintText: label,
           hintStyle: TextStyle(
             fontFamily: AppFonts.gilroyLight,
-            color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6),
+            color: colorScheme.onBackground.withOpacity(0.6),
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
           filled: true,
-          fillColor: const Color(0xFF343434),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          fillColor: colorScheme.surface,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         ),
-        style: TextStyle(color: Theme.of(context).colorScheme.onBackground),
+        style: TextStyle(color: colorScheme.onBackground),
         maxLines: multiline ? null : 1,
         minLines: multiline ? 3 : 1,
         keyboardType: multiline ? TextInputType.multiline : TextInputType.text,
@@ -184,19 +204,21 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   }
 
   Widget _buildHashtagSection() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Add some Hashtags',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontFamily: AppFonts.gilroyMedium,
-          ),
+                fontFamily: AppFonts.gilroyMedium,
+              ),
         ),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
+            color: colorScheme.surface,
             borderRadius: BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.all(8),
@@ -204,11 +226,12 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             length: _hashtags.length,
             delimiters: const [',', ' '],
             hasAddButton: false,
-            suggestionsBoxBackgroundColor: Theme.of(context).colorScheme.surface,
+            suggestionsBoxBackgroundColor: colorScheme.surface,
             inputDecoration: InputDecoration(
               border: InputBorder.none,
               hintText: _hashtags.isEmpty ? 'Add hashtags...' : '',
-              hintStyle: TextStyle(color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6)),
+              hintStyle:
+                  TextStyle(color: colorScheme.onBackground.withOpacity(0.6)),
             ),
             onTagChanged: (newValue) {
               setState(() {
@@ -220,7 +243,9 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               label: _hashtags[index],
               onDeleted: _onDeleteHashtag,
             ),
-            suggestionBuilder: (context, state, data, index, lenght, highlight, suggestionValid) => ListTile(
+            suggestionBuilder: (context, state, data, index, lenght, highlight,
+                    suggestionValid) =>
+                ListTile(
               key: ObjectKey(data),
               title: Text(data),
               onTap: () {
@@ -234,12 +259,13 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             ),
             findSuggestions: (String query) {
               if (query.isNotEmpty) {
-                final profileService = Provider.of<ProfileService>(context, listen: false);
+                final profileService =
+                    Provider.of<ProfileService>(context, listen: false);
                 return profileService.searchInterests(query).then((interests) {
                   return interests.map((interest) => interest.name).toList();
                 });
               }
-              
+
               return Future.value([]);
             },
           ),
@@ -249,19 +275,21 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   }
 
   Widget _buildInviteCreatorsSection() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Invite other POV creators',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontFamily: AppFonts.gilroyMedium,
-          ),
+                fontFamily: AppFonts.gilroyMedium,
+              ),
         ),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
+            color: colorScheme.surface,
             borderRadius: BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.all(8),
@@ -269,11 +297,12 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             length: _invitedCreators.length,
             delimiters: const [',', ' '],
             hasAddButton: false,
-            suggestionsBoxBackgroundColor: Theme.of(context).colorScheme.surface,
+            suggestionsBoxBackgroundColor: colorScheme.surface,
             inputDecoration: InputDecoration(
               border: InputBorder.none,
               hintText: _invitedCreators.isEmpty ? 'Add creators...' : '',
-              hintStyle: TextStyle(color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6)),
+              hintStyle:
+                  TextStyle(color: colorScheme.onBackground.withOpacity(0.6)),
             ),
             onTagChanged: (newValue) {
               setState(() {
@@ -285,7 +314,9 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               label: _invitedCreators[index],
               onDeleted: _onDeleteInvitedCreator,
             ),
-            suggestionBuilder: (context, state, data, index, lenght, highlight, suggestionValid) => ListTile(
+            suggestionBuilder: (context, state, data, index, lenght, highlight,
+                    suggestionValid) =>
+                ListTile(
               key: ObjectKey(data),
               title: Text(data),
               onTap: () {
@@ -299,7 +330,8 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             ),
             findSuggestions: (String query) {
               if (query.isNotEmpty) {
-                final profileService = Provider.of<ProfileService>(context, listen: false);
+                final profileService =
+                    Provider.of<ProfileService>(context, listen: false);
                 return profileService.searchCreators(query).then((creators) {
                   return creators.map((creator) => creator.username).toList();
                 });
@@ -315,23 +347,26 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   Widget _buildThumbnailUploader() {
     return UploadImageItem(
-      label: 'Add a thumbnail',
-      onImageSelected: (File? file, String? url) {
-        // Handle the selected image
-        setState(() {
-          _thumbnailFile = file;
+        label: 'Add a thumbnail',
+        onImageSelected: (File? file, String? url) {
+          setState(() {
+            _thumbnailFile = file;
+          });
         });
-      }
-    );
   }
 
   Widget _buildDateTimePicker() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'When does your event start?',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFamily: AppFonts.gilroyMedium),
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),
         InkWell(
@@ -340,7 +375,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             height: 56,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+              color: colorScheme.surface,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -348,9 +383,9 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               children: [
                 Text(
                   '${_eventDateTime.day}/${_eventDateTime.month}/${_eventDateTime.year} at ${_eventDateTime.hour}:${_eventDateTime.minute.toString().padLeft(2, '0')}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.onBackground),
+                  style: TextStyle(color: colorScheme.onBackground),
                 ),
-                Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.onBackground),
+                Icon(Icons.calendar_today, color: colorScheme.onBackground),
               ],
             ),
           ),
@@ -378,7 +413,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
-    
+
     if (pickedDate != null) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,

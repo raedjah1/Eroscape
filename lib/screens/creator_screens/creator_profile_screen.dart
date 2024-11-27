@@ -10,7 +10,8 @@ import 'creator_profile_picture.dart';
 class CreatorProfileScreen extends StatefulWidget {
   final Creator creator;
 
-  const CreatorProfileScreen({Key? key, required this.creator}) : super(key: key);
+  const CreatorProfileScreen({Key? key, required this.creator})
+      : super(key: key);
 
   @override
   _CreatorProfileScreenState createState() => _CreatorProfileScreenState();
@@ -37,7 +38,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface, // Match the background color
+      backgroundColor: theme.colorScheme.surface,
       appBar: CreatorAppBar(),
       body: ListView(
         children: [
@@ -46,20 +47,35 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
             alignment: Alignment.center,
             children: [
               CreatorCoverImage(coverImageUrl: widget.creator.coverPicUrl),
-              CreatorProfilePicture(profileImageUrl: widget.creator.profilePicUrl),
+              CreatorProfilePicture(
+                  profileImageUrl: widget.creator.profilePicUrl),
             ],
           ),
-          const SizedBox(height: 72), // To account for the overlapping profile picture
-          CreatorInfoSection(
-            creatorName: widget.creator.username ?? 'Unknown Creator',
-            subscriberCount: widget.creator.subscribers, // Pass as int
-            bio: widget.creator.bio ?? 'No bio available',
-            isVerified: widget.creator.isVerified,
+          const SizedBox(height: 72),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CreatorInfoSection(
+                  creatorName: widget.creator.username ?? 'Unknown Creator',
+                  subscriberCount: widget.creator.subscribers,
+                  bio: widget.creator.bio ?? 'No bio available',
+                  isVerified: widget.creator.isVerified,
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: SubscribeButton(
+                    onSubscribe: () {
+                      print('Subscribed to ${widget.creator.username}');
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+                CreatorTabBar(tabController: _tabController),
+              ],
+            ),
           ),
-          SubscribeButton(onSubscribe: () {
-            print('Subscribed to ${widget.creator.username}');
-          }),
-          CreatorTabBar(tabController: _tabController),
         ],
       ),
     );
