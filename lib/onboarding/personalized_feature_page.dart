@@ -9,7 +9,8 @@ class PersonalizedFeaturePage extends StatefulWidget {
   const PersonalizedFeaturePage({super.key});
 
   @override
-  _PersonalizedFeaturePageState createState() => _PersonalizedFeaturePageState();
+  _PersonalizedFeaturePageState createState() =>
+      _PersonalizedFeaturePageState();
 }
 
 class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
@@ -30,12 +31,12 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
           mediaFormat: MediaFormat.VR2D360,
         ),
       )..initialize().then((_) {
-        _controller.play();
-        _controller.setLooping(true);
-      }).catchError((error) {
-        print('Error initializing video: $error');
-        // Show error message to user
-      });
+          _controller.play();
+          _controller.setLooping(true);
+        }).catchError((error) {
+          print('Error initializing video: $error');
+          // Show error message to user
+        });
     } catch (e) {
       print('Exception during video initialization: $e');
       // Show error message to user
@@ -44,23 +45,25 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: Stack(
         children: [
           // Video player
-            SizedBox.expand(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width,
-                  height: MediaQuery.of(context).size.height,
-                  child: VRVideoPlayer(
-                    controller: _controller,
-                    mediaFormat: MediaFormat.VR2D360,
-                  ),
+          SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width,
+                height: MediaQuery.of(context).size.height,
+                child: VRVideoPlayer(
+                  controller: _controller,
+                  mediaFormat: MediaFormat.VR2D360,
                 ),
               ),
             ),
+          ),
 
           IgnorePointer(
             child: Container(
@@ -79,7 +82,7 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
                   Text(
                     'A Fully Personalized \nExperience!',
                     style: TextStyle(
-                      color: const Color(0xFFA4D33B),
+                      color: colorScheme.primary,
                       fontFamily: 'AllRoundGothicBold',
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -101,7 +104,7 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
                           text: TextSpan(
                             style: TextStyle(
                               fontFamily: 'GilroyRegular',
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontSize: 24,
                               shadows: [
                                 Shadow(
@@ -130,7 +133,7 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
                           text: TextSpan(
                             style: TextStyle(
                               fontFamily: 'GilroyRegular',
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontSize: 24,
                               shadows: [
                                 Shadow(
@@ -149,15 +152,15 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
                             ],
                           ),
                         )
-                        .animate(delay: 1800.ms)
-                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                            .animate(delay: 1800.ms)
+                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
                           text: TextSpan(
                             style: TextStyle(
                               fontFamily: 'GilroyRegular',
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontSize: 24,
                               shadows: [
                                 Shadow(
@@ -196,11 +199,12 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
                                 Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
-                                      builder: (context) => const SelectionPage()),
+                                      builder: (context) =>
+                                          const SelectionPage()),
                                 );
                               },
-                              backgroundColor: const Color(0xFFA4D33B),
-                              textColor: Colors.white,
+                              backgroundColor: colorScheme.primary,
+                              textColor: colorScheme.onPrimary,
                               fontSize: 24,
                               fontFamily: 'GilroyBold')
                           .animate(delay: 3200.ms)

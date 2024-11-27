@@ -55,6 +55,8 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: Stack(
         children: [
@@ -71,15 +73,15 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
             SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.cover,
-              child: SizedBox(
-                  width: _chewieController!
-                      .videoPlayerController.value.size.width,
-                  height: _chewieController!
-                      .videoPlayerController.value.size.height,
-                  child: Chewie(controller: _chewieController!)),
+                child: SizedBox(
+                    width: _chewieController!
+                        .videoPlayerController.value.size.width,
+                    height: _chewieController!
+                        .videoPlayerController.value.size.height,
+                    child: Chewie(controller: _chewieController!)),
+              ),
             ),
-          ),
-          
+
           // Overlay
           IgnorePointer(
             child: Container(
@@ -97,7 +99,7 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
                   Text(
                     'Engage and Interact with Creators & Fans!',
                     style: TextStyle(
-                      color: const Color(0xFFA4D33B),
+                      color: colorScheme.primary,
                       fontFamily: 'AllRoundGothicBold',
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -118,7 +120,7 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
                         text: TextSpan(
                           style: TextStyle(
                             fontFamily: 'GilroyRegular',
-                            color: Colors.white,
+                            color: colorScheme.onSurface,
                             fontSize: 24,
                             shadows: [
                               Shadow(
@@ -150,7 +152,7 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
                         text: TextSpan(
                           style: TextStyle(
                             fontFamily: 'GilroyRegular',
-                            color: Colors.white,
+                            color: colorScheme.onSurface,
                             fontSize: 24,
                             shadows: [
                               Shadow(
@@ -177,7 +179,7 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
                         text: TextSpan(
                           style: TextStyle(
                             fontFamily: 'GilroyRegular',
-                            color: Colors.white,
+                            color: colorScheme.onSurface,
                             fontSize: 24,
                             shadows: [
                               Shadow(
@@ -211,11 +213,11 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
                                   context,
                                   MaterialPageRoute(
                                       builder: (context) =>
-                                          PersonalizedFeaturePage()),
+                                          const PersonalizedFeaturePage()),
                                 );
                               },
-                              backgroundColor: const Color(0xFF94ADB8),
-                              textColor: Colors.white,
+                              backgroundColor: colorScheme.surface,
+                              textColor: colorScheme.onSurface,
                               fontSize: 24,
                               fontFamily: 'GilroyRegular')
                           .animate(delay: 3200.ms)

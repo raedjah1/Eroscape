@@ -10,8 +10,10 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF1F1F1F),
+      backgroundColor: colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -19,16 +21,16 @@ class WelcomePage extends StatelessWidget {
           children: [
             const SizedBox(height: 20),
             // Header section with welcome text
-            _buildWelcomeText(),
+            _buildWelcomeText(colorScheme),
             const SizedBox(height: 20),
             // Logo section
             _buildLogo(),
             const SizedBox(height: 20),
             // Tagline text
-            _buildTagline(),
+            _buildTagline(colorScheme),
             const SizedBox(height: 24),
             // Call to action button
-            _buildGetStartedButton(context),
+            _buildGetStartedButton(context, colorScheme),
             const SizedBox(height: 20),
             // Bottom image with animation
             _buildBottomImage(),
@@ -39,12 +41,12 @@ class WelcomePage extends StatelessWidget {
   }
 
   // Welcome text widget with fade-in animation
-  Widget _buildWelcomeText() {
+  Widget _buildWelcomeText(ColorScheme colorScheme) {
     return Text(
       'Welcome!',
       style: GoogleFonts.poppins(
-        textStyle: const TextStyle(
-          color: Colors.white,
+        textStyle: TextStyle(
+          color: colorScheme.onSurface,
           fontSize: 24,
           fontWeight: FontWeight.bold,
         ),
@@ -62,19 +64,18 @@ class WelcomePage extends StatelessWidget {
   }
 
   // Tagline text widget with fade-in animation
-  Widget _buildTagline() {
-    return const Text(
+  Widget _buildTagline(ColorScheme colorScheme) {
+    return Text(
       'Unlock a new Perspective.',
       style: TextStyle(
-        color: Colors.white,
-        fontSize: 24,
-        fontFamily: 'AllRoundGothicBold'
-      ),
+          color: colorScheme.onSurface,
+          fontSize: 24,
+          fontFamily: 'AllRoundGothicBold'),
     ).animate().fadeIn(delay: 900.ms, duration: 500.ms);
   }
 
   // Get Started button widget with fade-in animation
-  Widget _buildGetStartedButton(BuildContext context) {
+  Widget _buildGetStartedButton(BuildContext context, ColorScheme colorScheme) {
     return CustomBounceableButton(
       text: 'Get Started!',
       onTap: () {
@@ -83,8 +84,8 @@ class WelcomePage extends StatelessWidget {
           FadePageRoute(const ExperiencesFeaturePage()),
         );
       },
-      backgroundColor: const Color(0xFFA4D33B),
-      textColor: Colors.white,
+      backgroundColor: colorScheme.primary,
+      textColor: colorScheme.onPrimary,
       fontSize: 20,
       fontFamily: 'GilroyBold',
     ).animate().fadeIn(delay: 1100.ms, duration: 500.ms);
@@ -101,12 +102,12 @@ class WelcomePage extends StatelessWidget {
             'assets/images/welcome_phone.png',
             fit: BoxFit.cover,
           ).animate().slideY(
-            begin: 1,
-            end: 0,
-            delay: 300.ms,
-            duration: 800.ms,
-            curve: Curves.easeOutQuad,
-          ),
+                begin: 1,
+                end: 0,
+                delay: 300.ms,
+                duration: 800.ms,
+                curve: Curves.easeOutQuad,
+              ),
         ),
       ),
     );

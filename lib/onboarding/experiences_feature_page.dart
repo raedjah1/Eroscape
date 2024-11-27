@@ -30,12 +30,12 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
           mediaFormat: MediaFormat.VR2D360,
         ),
       )..initialize().then((_) {
-        _controller.play();
-        _controller.setLooping(true);
-      }).catchError((error) {
-        print('Error initializing video: $error');
-        // Show error message to user
-      });
+          _controller.play();
+          _controller.setLooping(true);
+        }).catchError((error) {
+          print('Error initializing video: $error');
+          // Show error message to user
+        });
     } catch (e) {
       print('Exception during video initialization: $e');
       // Show error message to user
@@ -44,24 +44,25 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: Stack(
         children: [
-
           // Video player
-            SizedBox.expand(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width,
-                  height: MediaQuery.of(context).size.height,
-                  child: VRVideoPlayer(
-                    controller: _controller,
-                    mediaFormat: MediaFormat.VR2D360,
-                  ),
+          SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width,
+                height: MediaQuery.of(context).size.height,
+                child: VRVideoPlayer(
+                  controller: _controller,
+                  mediaFormat: MediaFormat.VR2D360,
                 ),
               ),
             ),
+          ),
 
           IgnorePointer(
             child: Container(
@@ -70,7 +71,7 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
               color: Colors.black.withOpacity(0.2),
             ),
           ),
-          
+
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -80,7 +81,7 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                   Text(
                     'Discover Amazing POV experiences!',
                     style: TextStyle(
-                      color: const Color(0xFFA4D33B),
+                      color: colorScheme.primary,
                       fontFamily: 'AllRoundGothicBold',
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -102,7 +103,7 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                           text: TextSpan(
                             style: TextStyle(
                               fontFamily: 'GilroyRegular',
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontSize: 24,
                               shadows: [
                                 Shadow(
@@ -126,15 +127,15 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                             ],
                           ),
                         )
-                        .animate(delay: 1000.ms)
-                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                            .animate(delay: 1000.ms)
+                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
                           text: TextSpan(
                             style: TextStyle(
                               fontFamily: 'GilroyRegular',
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontSize: 24,
                               shadows: [
                                 Shadow(
@@ -153,15 +154,15 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                             ],
                           ),
                         )
-                        .animate(delay: 1800.ms)
-                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                            .animate(delay: 1800.ms)
+                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
                           text: TextSpan(
                             style: TextStyle(
                               fontFamily: 'GilroyRegular',
-                              color: Colors.white,
+                              color: colorScheme.onSurface,
                               fontSize: 24,
                               shadows: [
                                 Shadow(
@@ -181,8 +182,8 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                             ],
                           ),
                         )
-                        .animate(delay: 2600.ms)
-                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                            .animate(delay: 2600.ms)
+                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                       ],
                     ),
                   ),
@@ -190,21 +191,20 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       CustomBounceableButton(
-                              text: 'Next',
-                              onTap: () {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (context) =>
-                                          const EngageFeaturePage()),
-                                );
-                              },
-                              backgroundColor: const Color(0xFF94ADB8),
-                              textColor: Colors.white,
-                              fontSize: 24,
-                              fontFamily: 'GilroyRegular')
-                          .animate(delay: 3200.ms)
-                          .fadeIn(duration: 500.ms),
+                        text: 'Next',
+                        onTap: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const EngageFeaturePage(),
+                            ),
+                          );
+                        },
+                        backgroundColor: colorScheme.surface,
+                        textColor: colorScheme.onSurface,
+                        fontSize: 24,
+                        fontFamily: 'GilroyRegular',
+                      ).animate(delay: 3200.ms).fadeIn(duration: 500.ms),
                     ],
                   ),
                 ],

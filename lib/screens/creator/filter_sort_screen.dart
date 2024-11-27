@@ -65,7 +65,9 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService =
+        Provider.of<APIIntegrationService>(context, listen: false);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
       onTap: () {
@@ -73,9 +75,10 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Filter and Sort', style: TextStyle(color: Colors.white)),
+          title: Text('Filter and Sort',
+              style: TextStyle(color: colorScheme.onSurface)),
           leading: IconButton(
-            icon: const Icon(Icons.close),
+            icon: Icon(Icons.close, color: colorScheme.onSurface),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
@@ -85,7 +88,10 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text('Filter', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                Text('Filter',
+                    style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 _buildDateRangeField(),
                 const SizedBox(height: 10),
@@ -97,7 +103,10 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                   });
                 }),
                 const SizedBox(height: 20),
-                const Text('Sort', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                Text('Sort',
+                    style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 _buildSortField(),
               ],
@@ -117,7 +126,7 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                     child: TextButton(
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        side: BorderSide(color: Theme.of(context).primaryColor),
+                        side: BorderSide(color: colorScheme.primary),
                       ),
                       onPressed: () {
                         _resetFilters();
@@ -132,7 +141,7 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                       child: Text(
                         'Remove Filters',
                         style: TextStyle(
-                          color: Theme.of(context).primaryColor,
+                          color: colorScheme.primary,
                           fontFamily: AppFonts.gilroyMedium,
                         ),
                       ),
@@ -144,6 +153,8 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
                   ),
                   onPressed: () {
                     Navigator.of(context).pop({
@@ -154,10 +165,11 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                       'hashtags': _tempHashtags,
                     });
                   },
-                  child: const Text(
+                  child: Text(
                     'Apply Changes',
                     style: TextStyle(
                       fontFamily: AppFonts.gilroyMedium,
+                      color: colorScheme.onPrimary,
                     ),
                   ),
                 ),
@@ -170,20 +182,22 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
   }
 
   Widget _buildHashtagSection(APIIntegrationService apiService) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Filter by Hashtags',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontFamily: AppFonts.gilroyMedium,
-            color: Colors.white,
-          ),
+                fontFamily: AppFonts.gilroyMedium,
+                color: colorScheme.onSurface,
+              ),
         ),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF343434),
+            color: colorScheme.surface,
             borderRadius: BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.all(8),
@@ -193,14 +207,14 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
             length: _tempHashtags.length,
             delimiters: const [',', ' '],
             hasAddButton: false,
-            suggestionsBoxBackgroundColor: const Color(0xFF343434),
+            suggestionsBoxBackgroundColor: colorScheme.surface,
             inputDecoration: InputDecoration(
               border: InputBorder.none,
               hintText: _tempHashtags.isEmpty ? 'Add hashtags...' : '',
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
+              hintStyle:
+                  TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
             ),
             onSubmitted: (value) {
-              // Handle keyboard done button
               if (value.isNotEmpty) {
                 setState(() {
                   _tempHashtags.add(value);
@@ -219,21 +233,25 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
               label: _tempHashtags[index],
               onDeleted: _onDeleteHashtag,
             ),
-            suggestionBuilder: (context, state, data, index, length, highlight, suggestionValid) => ListTile(
+            suggestionBuilder: (context, state, data, index, length, highlight,
+                    suggestionValid) =>
+                ListTile(
               key: ObjectKey(data),
-              title: Text(data, style: const TextStyle(color: Colors.white)),
+              title: Text(data, style: TextStyle(color: colorScheme.onSurface)),
               onTap: () {
                 setState(() {
                   _tempHashtags.add(data);
                 });
                 state.closeSuggestionBox();
                 state.resetTextField();
-                _hashtagFocusNode.unfocus(); // Dismiss keyboard after selecting suggestion
+                _hashtagFocusNode.unfocus();
               },
             ),
             findSuggestions: (String query) {
               if (query.isNotEmpty) {
-                return apiService.profileService.searchInterests(query).then((interests) {
+                return apiService.profileService
+                    .searchInterests(query)
+                    .then((interests) {
                   return interests.map((interest) => interest.name).toList();
                 });
               }
@@ -252,10 +270,15 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
   }
 
   Widget _buildDateRangeField() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Text('Date Range', style: TextStyle(color: Colors.white, fontFamily: AppFonts.gilroyMedium)),
+        Text('Date Range',
+            style: TextStyle(
+                color: colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyMedium)),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -266,17 +289,19 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                   height: 56,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF343434),
+                    color: colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _tempStartDate != null ? '${_tempStartDate!.day}/${_tempStartDate!.month}/${_tempStartDate!.year}' : 'From',
-                        style: const TextStyle(color: Colors.white),
+                        _tempStartDate != null
+                            ? '${_tempStartDate!.day}/${_tempStartDate!.month}/${_tempStartDate!.year}'
+                            : 'From',
+                        style: TextStyle(color: colorScheme.onSurface),
                       ),
-                      const Icon(Icons.calendar_today, color: Colors.white),
+                      Icon(Icons.calendar_today, color: colorScheme.onSurface),
                     ],
                   ),
                 ),
@@ -290,17 +315,19 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                   height: 56,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF343434),
+                    color: colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _tempEndDate != null ? '${_tempEndDate!.day}/${_tempEndDate!.month}/${_tempEndDate!.year}' : 'To',
-                        style: const TextStyle(color: Colors.white),
+                        _tempEndDate != null
+                            ? '${_tempEndDate!.day}/${_tempEndDate!.month}/${_tempEndDate!.year}'
+                            : 'To',
+                        style: TextStyle(color: colorScheme.onSurface),
                       ),
-                      const Icon(Icons.calendar_today, color: Colors.white),
+                      Icon(Icons.calendar_today, color: colorScheme.onSurface),
                     ],
                   ),
                 ),
@@ -313,11 +340,13 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
   }
 
   Widget _buildToggleField(String label, bool value, Function(bool) onChanged) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF343434),
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -325,8 +354,8 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
         children: <Widget>[
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium,
               fontSize: 16,
             ),
@@ -334,6 +363,7 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
           Switch(
             value: value,
             onChanged: onChanged,
+            activeColor: colorScheme.primary,
           ),
         ],
       ),
@@ -341,11 +371,13 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
   }
 
   Widget _buildSortField() {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF343434),
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
       ),
       child: DropdownButtonHideUnderline(
@@ -362,12 +394,13 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
               .map<DropdownMenuItem<String>>((String value) {
             return DropdownMenuItem<String>(
               value: value,
-              child: Text(value, style: const TextStyle(color: Colors.white)),
+              child:
+                  Text(value, style: TextStyle(color: colorScheme.onSurface)),
             );
           }).toList(),
-          dropdownColor: const Color(0xFF343434),
-          style: const TextStyle(color: Colors.white),
-          icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
+          dropdownColor: colorScheme.surface,
+          style: TextStyle(color: colorScheme.onSurface),
+          icon: Icon(Icons.arrow_drop_down, color: colorScheme.onSurface),
         ),
       ),
     );
@@ -376,7 +409,9 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
   void _selectDate(bool isStartDate) {
     showDatePicker(
       context: context,
-      initialDate: isStartDate ? (_tempStartDate ?? DateTime.now()) : (_tempEndDate ?? DateTime.now()),
+      initialDate: isStartDate
+          ? (_tempStartDate ?? DateTime.now())
+          : (_tempEndDate ?? DateTime.now()),
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
     ).then((date) {

@@ -17,8 +17,10 @@ class SelectionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: colorScheme.background,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -32,6 +34,8 @@ class SelectionPage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.all(20.0),
       child: Column(
@@ -40,16 +44,17 @@ class SelectionPage extends StatelessWidget {
           Text(
             'Select one to continue',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium!.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface
-                ),
+            style: Theme.of(context)
+                .textTheme
+                .headlineMedium!
+                .copyWith(color: colorScheme.onSurface),
           ),
           const SizedBox(height: 10),
           Text(
             'Don\'t worry, you can change this later',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                  color: Colors.grey,
+                  color: colorScheme.onSurfaceVariant,
                 ),
           ),
         ],
@@ -70,7 +75,7 @@ class SelectionPage extends StatelessWidget {
           ),
           _buildSelectionButton(
             context: context,
-            title: 'Spectate', 
+            title: 'Spectate',
             imagePath: 'assets/images/spectate.jpeg',
             margin: const EdgeInsets.all(16),
             onTap: () => _handleSelection(context, 'spectator'),
@@ -87,6 +92,8 @@ class SelectionPage extends StatelessWidget {
     required EdgeInsets margin,
     required VoidCallback onTap,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Expanded(
       child: Bounceable(
         scaleFactor: 0.7,
@@ -96,7 +103,7 @@ class SelectionPage extends StatelessWidget {
           margin: margin,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            color: Colors.white,
+            color: colorScheme.surface,
           ),
           child: Stack(
             fit: StackFit.expand,
@@ -127,14 +134,14 @@ class SelectionPage extends StatelessWidget {
                           .textTheme
                           .headlineSmall!
                           .copyWith(
-                              color: Colors.white,
+                              color: colorScheme.onPrimary,
                               fontFamily: AppFonts.gilroyExtrabold,
                               fontSize: 24),
                     ),
                     const SizedBox(width: 10),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward,
-                      color: Colors.white,
+                      color: colorScheme.onPrimary,
                     ),
                   ],
                 ),
@@ -148,7 +155,7 @@ class SelectionPage extends StatelessWidget {
 
   Future<void> _handleSelection(BuildContext context, String mode) async {
     await _saveUserMode(mode);
-    
+
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
     final username = prefs.getString('username');
@@ -168,7 +175,8 @@ class SelectionPage extends StatelessWidget {
         } else {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+            MaterialPageRoute(
+                builder: (context) => UploadProfilePictureScreen()),
           );
         }
       }
