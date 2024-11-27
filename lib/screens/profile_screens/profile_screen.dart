@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/authentication_screens/login_screen.dart';
+import 'package:pov/screens/creator/main_screen.dart';
 import 'package:pov/screens/creator_screens/analytics_screen.dart';
 import 'package:pov/screens/profile_screens/get_support_screen.dart';
 import 'package:pov/screens/profile_screens/privacy_policy_screen.dart';
@@ -110,7 +111,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           context,
                           MaterialPageRoute(
                             builder: (context) => profileProvider.isCreatorMode
-                                ? AnalyticsScreen()
+                                ? CreatorMainScreen()
                                 : HomeScreen(),
                           ),
                         );

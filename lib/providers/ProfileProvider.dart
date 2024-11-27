@@ -84,14 +84,16 @@ class ProfileProvider with ChangeNotifier {
   Future<bool> loadSpectator() async {
     try {
       final result = await _profileService.getSpectator();
-      if (result.containsKey('data')) {
-        _spectator = Spectator.fromJson(result['data']);
-        notifyListeners();
-        return true;
-      } else {
-        print('Error loading spectator: ${result['message']}');
-        return false;
+      if (result is Map<String, dynamic> && result.containsKey('data')) {
+        final data = result['data'];
+        if (data is Map<String, dynamic>) {
+          _spectator = Spectator.fromJson(data);
+          notifyListeners();
+          return true;
+        }
       }
+      print('Error loading spectator: Invalid response format');
+      return false;
     } catch (e) {
       print('Exception while loading spectator: $e');
       return false;
