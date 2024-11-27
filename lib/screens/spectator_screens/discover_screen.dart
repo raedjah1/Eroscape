@@ -6,7 +6,6 @@ import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/widgets/creator/CreatorCard.dart';
 import 'package:pov/widgets/creator/ShimmerCreatorCard.dart';
-import 'package:pov/widgets/hashtag/HomeHashtagButton.dart';
 import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
 import 'package:pov/widgets/visions/VisionCard.dart';
 import 'package:pov/widgets/visions/ShimmerVisionCard.dart';
@@ -180,61 +179,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     
     return CustomScrollView(
       controller: _scrollController,
       slivers: [
-        // Hashtag Bar
-        SliverToBoxAdapter(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: _showHashtags ? 55 : 0,
-            child: _hashtags.isEmpty
-                ? _buildHashtagLoadingIndicator()
-                : SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    child: Row(
-                      children: _hashtags.map((hashtag) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: HomeHashtagButton(
-                            hashtag: hashtag.name,
-                            isSelected: _selectedInterest == hashtag.name,
-                            onPressed: () => _onInterestSelected(hashtag.name),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-          ),
-        ),
-
-        // Popular Creators Section
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  'Popular Creators',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              SizedBox(
-                height: 300,
-                child: _isLoadingCreators
-                    ? _buildCreatorLoadingIndicator()
-                    : _buildPopularCreators(),
-              ),
-            ],
-          ),
-        ),
-
         // Popular Hashtags Section
         SliverToBoxAdapter(
           child: Padding(
@@ -270,6 +220,30 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
                       ),
               ],
             ),
+          ),
+        ),
+
+        // Popular Creators Section
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  'Popular Creators',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 300,
+                child: _isLoadingCreators
+                    ? _buildCreatorLoadingIndicator()
+                    : _buildPopularCreators(),
+              ),
+            ],
           ),
         ),
 

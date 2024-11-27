@@ -30,25 +30,25 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.463338251017-oa8iputvnojstuuga6e8rflnfivb18vk</string>
-                <string>fb1666588137491907</string>
+				<string>fb1666588137491907</string>
 			</array>
 		</dict>
 	</array>
-    <key>FacebookAppID</key>
-    <string>1666588137491907</string>
-    <key>FacebookClientToken</key>
-    <string>33f35a21bce1e929bf772456986989e2</string>
-    <key>FacebookDisplayName</key>
-    <string>pov-test</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-    <key>LSApplicationQueriesSchemes</key>
-    <array>
-      <string>fbapi</string>
-      <string>fb-messenger-share-api</string>
-    </array>
+	<key>FacebookAppID</key>
+	<string>1666588137491907</string>
+	<key>FacebookClientToken</key>
+	<string>33f35a21bce1e929bf772456986989e2</string>
+	<key>FacebookDisplayName</key>
+	<string>pov-test</string>
 	<key>GIDClientID</key>
 	<string>463338251017-oa8iputvnojstuuga6e8rflnfivb18vk.apps.googleusercontent.com</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>fbapi</string>
+		<string>fb-messenger-share-api</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>

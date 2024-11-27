@@ -228,7 +228,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   void _startFadeOutTimer() {
     Timer(const Duration(seconds: 2), () {
-      _fadeController.reverse();
+      if (mounted) {
+        _fadeController.reverse();
+      }
     });
   }
 
@@ -249,11 +251,11 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       }
     });
 
-    // Optionally, dispose all controllers if you want to release resources on screen exit
-    // _controllers.forEach((index, controller) {
-    //   controller.dispose();
-    // });
-    // _controllers.clear();
+    _controllers.forEach((index, controller) {
+      controller.dispose();
+    });
+
+    _controllers.clear();
 
     // Reset system orientation
     SystemChrome.setPreferredOrientations([
@@ -299,18 +301,26 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       _errorMessages[index] = null;
     });
 
-    // Initialize controller for new page if it doesn't exist
+    // Initialize controller for current page if it doesn't exist
     if (!_controllers.containsKey(index)) {
+      print('Initializing video player for index $index');
       _initializeVideoPlayer(index);
     } else {
       // Ensure the video starts from the beginning
       _controllers[index]?.seekTo(Duration.zero);
       _controllers[index]?.play();
+      print('Playing existing video at index $index');
     }
 
-    // Preload next video
-    if (index + 1 < _visionList.length && !_controllers.containsKey(index + 1)) {
-      _initializeVideoPlayer(index + 1);
+    // Preload adjacent videos within the maxLoadedVideos range
+    for (var i = -1; i <= 1; i++) {
+      final targetIndex = index + i;
+      if (targetIndex >= 0 && 
+          targetIndex < _visionList.length && 
+          !_controllers.containsKey(targetIndex)) {
+        print('Preloading video at index $targetIndex');
+        _initializeVideoPlayer(targetIndex);
+      }
     }
 
     // Cleanup distant controllers
@@ -318,17 +328,29 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   void _cleanupDistantControllers(int currentIndex) {
-    // Instead of disposing, just pause controllers that are 2+ away
-    _controllers.forEach((index, controller) {
-      if ((index - currentIndex).abs() >= _maxLoadedVideos) {
+    // Get list of indices to cleanup
+    final indicesToCleanup = _controllers.keys.where((index) =>
+        (index - currentIndex).abs() >= _maxLoadedVideos).toList();
+
+    // Cleanup controllers that are too far away
+    for (var index in indicesToCleanup) {
+      final controller = _controllers[index];
+      if (controller != null) {
         if (controller.value.isPlaying) {
           controller.pause();
           print('Paused controller for video at index $index');
         }
-        // Optionally, seek to the beginning if desired
-        // controller.seekTo(Duration.zero);
+        
+        // Remove from controllers map before disposing
+        _controllers.remove(index);
+        print('Removing controller for index $index from controllers map');
+        
+        Future.delayed(const Duration(seconds: 2), () {
+          print('Disposing controller for index $index');
+          controller.dispose();
+        });
       }
-    });
+    }
   }
 
   void _checkVRSupport(Vision vision) {
@@ -410,6 +432,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
+  // TODO: Implement this
   void _loadMoreRecommendations() async {
     if (widget.enableRecommendations &&
         _currentIndex == _visionList.length - 1) {
@@ -421,6 +444,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     }
   }
 
+  // TODO: Implement this
   void _toggleFullScreen() {
     setState(() {
       if (MediaQuery.of(context).orientation == Orientation.portrait) {
@@ -472,8 +496,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   Widget _buildVisionPage(Vision vision, int index) {
-    bool isVRContent = false;
-    //TODO bool isVRContent = vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360';
+    // bool isVRContent = false;
+    // bool isVRContent = vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360';
     
     return Stack(
       fit: StackFit.expand,
@@ -509,54 +533,54 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             child: _buildRightButtons(vision),
           ),
         ),
-        if (isVRContent) ...[
-          Positioned(
-            left: 16,
-            bottom: MediaQuery.of(context).size.height * 0.4,
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: Column(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_up, color: Colors.white, size: 40),
-                      onPressed: () {
-                        if (_currentIndex > 0) {
-                          _pageController.previousPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 40),
-                      onPressed: () {
-                        if (_currentIndex < _visionList.length - 1) {
-                          _pageController.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        }
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        // if (isVRContent) ...[
+        //   Positioned(
+        //     left: 16,
+        //     bottom: MediaQuery.of(context).size.height * 0.4,
+        //     child: FadeTransition(
+        //       opacity: _fadeAnimation,
+        //       child: Column(
+        //         children: [
+        //           Container(
+        //             decoration: BoxDecoration(
+        //               color: Colors.black.withOpacity(0.5),
+        //               shape: BoxShape.circle,
+        //             ),
+        //             child: IconButton(
+        //               icon: const Icon(Icons.keyboard_arrow_up, color: Colors.white, size: 40),
+        //               onPressed: () {
+        //                 if (_currentIndex > 0) {
+        //                   _pageController.previousPage(
+        //                     duration: const Duration(milliseconds: 300),
+        //                     curve: Curves.easeInOut,
+        //                   );
+        //                 }
+        //               },
+        //             ),
+        //           ),
+        //           const SizedBox(height: 16),
+        //           Container(
+        //             decoration: BoxDecoration(
+        //               color: Colors.black.withOpacity(0.5),
+        //               shape: BoxShape.circle,
+        //             ),
+        //             child: IconButton(
+        //               icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 40),
+        //               onPressed: () {
+        //                 if (_currentIndex < _visionList.length - 1) {
+        //                   _pageController.nextPage(
+        //                     duration: const Duration(milliseconds: 300),
+        //                     curve: Curves.easeInOut,
+        //                   );
+        //                 }
+        //               },
+        //             ),
+        //           ),
+        //         ],
+        //       ),
+        //     ),
+        //   ),
+        // ],
         Positioned(
           left: 16,
           right: 48, // Give space for right buttons
@@ -1000,7 +1024,6 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  // Add this method to resume the current video
   void playCurrentVideo() {
     if (_controllers.containsKey(_currentIndex) &&
         !_controllers[_currentIndex]!.value.isPlaying) {
@@ -1008,3 +1031,4 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     }
   }
 }
+
