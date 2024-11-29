@@ -37,18 +37,21 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           'Notifications',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
         ),
       ),
       body: ListView(
@@ -103,24 +106,24 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   }
 
   Widget _buildSwitchListTile(String title, String subtitle, bool value, Function(bool) onChanged) {
+    final colorScheme = Theme.of(context).colorScheme;
+    
     return ListTile(
       title: Text(
         title,
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
       ),
       subtitle: Text(
         subtitle,
-        style: TextStyle(color: Colors.grey[400], fontSize: 12),
+        style: TextStyle(color: colorScheme.onSurface.withOpacity(0.6), fontSize: 12),
       ),
       trailing: Switch(
         value: value,
         onChanged: onChanged,
-        activeColor: Theme.of(context).colorScheme.primary,
-        inactiveThumbColor: Colors.grey[400],
-        inactiveTrackColor: Colors.grey[700],
+        activeColor: colorScheme.primary,
+        inactiveThumbColor: colorScheme.onSurface.withOpacity(0.4),
+        inactiveTrackColor: colorScheme.onSurface.withOpacity(0.2),
       ),
     );
   }
 }
-
-

@@ -30,12 +30,12 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
           mediaFormat: MediaFormat.VR2D360,
         ),
       )..initialize().then((_) {
-          _controller.play();
-          _controller.setLooping(true);
-        }).catchError((error) {
-          print('Error initializing video: $error');
-          // Show error message to user
-        });
+        _controller.play();
+        _controller.setLooping(true);
+      }).catchError((error) {
+        print('Error initializing video: $error');
+        // Show error message to user
+      });
     } catch (e) {
       print('Exception during video initialization: $e');
       // Show error message to user
@@ -45,7 +45,7 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-
+    
     return Scaffold(
       body: Stack(
         children: [
@@ -71,7 +71,7 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
               color: Colors.black.withOpacity(0.2),
             ),
           ),
-
+          
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -127,8 +127,8 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                             ],
                           ),
                         )
-                            .animate(delay: 1000.ms)
-                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        .animate(delay: 1000.ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
@@ -154,8 +154,8 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                             ],
                           ),
                         )
-                            .animate(delay: 1800.ms)
-                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        .animate(delay: 1800.ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                         const SizedBox(height: 128),
                         RichText(
                           textAlign: TextAlign.center,
@@ -182,8 +182,8 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                             ],
                           ),
                         )
-                            .animate(delay: 2600.ms)
-                            .fadeIn(duration: 300.ms, curve: Curves.easeIn),
+                        .animate(delay: 2600.ms)
+                        .fadeIn(duration: 300.ms, curve: Curves.easeIn),
                       ],
                     ),
                   ),
@@ -204,7 +204,8 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                         textColor: colorScheme.onSurface,
                         fontSize: 24,
                         fontFamily: 'GilroyRegular',
-                      ).animate(delay: 3200.ms).fadeIn(duration: 500.ms),
+                      ).animate(delay: 3200.ms)
+                        .fadeIn(duration: 500.ms),
                     ],
                   ),
                 ],

@@ -9,13 +9,15 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: colorScheme.background,
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
+          icon: Icon(Icons.arrow_back, color: colorScheme.onBackground),
           onPressed: () {
             Navigator.pop(context);
           },
@@ -23,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
         title: Text(
           'Settings',
           style: theme.textTheme.titleLarge?.copyWith(
-            color: theme.colorScheme.onSurface,
+            color: colorScheme.onBackground,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -32,7 +34,7 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         children: [
           _buildSettingsOption(
-            theme,
+            context,
             Icons.person_outline,
             'Edit Profile',
             () => Navigator.push(
@@ -41,7 +43,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           _buildSettingsOption(
-            theme,
+            context,
             Icons.notifications_none_outlined,
             'Notifications',
             () => Navigator.push(
@@ -50,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           _buildSettingsOption(
-            theme,
+            context,
             Icons.security_outlined,
             'Security & Privacy',
             () => Navigator.push(
@@ -63,20 +65,22 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingsOption(ThemeData theme, IconData icon, String title, VoidCallback onTap) {
+  Widget _buildSettingsOption(BuildContext context, IconData icon, String title, VoidCallback onTap) {
+    final colorScheme = Theme.of(context).colorScheme;
+    
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
-        leading: Icon(icon, color: theme.colorScheme.onSurface),
+        leading: Icon(icon, color: colorScheme.onBackground),
         title: Text(
           title,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurface,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: colorScheme.onBackground,
           ),
         ),
         trailing: Icon(
           Icons.arrow_forward_ios_rounded,
-          color: theme.colorScheme.onSurface,
+          color: colorScheme.onBackground,
           size: 16,
         ),
         onTap: onTap,

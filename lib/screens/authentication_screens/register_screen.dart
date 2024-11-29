@@ -102,9 +102,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Form fields
                   _buildFormFields(surface, Colors.white),
 
-                  // Privacy Policy and Terms
-                  _buildPrivacyAndTermsLinks(),
-
                   const SizedBox(height: 28),
 
                   // Register button
@@ -152,7 +149,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             color: onSurface,
           ),
         ),
-        const SizedBox(height: 30),
+        const SizedBox(height: 10),
       ],
     );
   }
@@ -161,9 +158,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildFormFields(Color surface, Color textColor) {
     return Column(
       children: [
-        _buildTextField('First Name', _firstNameController, surface, textColor),
+        _buildTextField('First Name', _firstNameController, surface, textColor,
+            validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Please enter First Name';
+          }
+          if (value.length < 2) {
+            return 'First Name must be at least 2 characters';
+          }
+          if (value.length > 30) {
+            return 'First Name must be less than 30 characters';
+          }
+          if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value)) {
+            return 'First Name can only contain letters';
+          }
+          return null;
+        }),
         const SizedBox(height: 20),
-        _buildTextField('Last Name', _lastNameController, surface, textColor),
+        _buildTextField('Last Name', _lastNameController, surface, textColor,
+            validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Please enter Last Name';
+          }
+          if (value.length < 2) {
+            return 'Last Name must be at least 2 characters';
+          }
+          if (value.length > 30) {
+            return 'Last Name must be less than 30 characters';
+          }
+          if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value)) {
+            return 'Last Name can only contain letters';
+          }
+          return null;
+        }),
         const SizedBox(height: 20),
         _buildTextField('Email Address', _emailController, surface, textColor,
             isEmail: true),
@@ -171,10 +198,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _buildTextField('Password', _passwordController, surface, textColor,
             isPassword: true),
         const SizedBox(height: 20),
-        _buildTextField('Confirm Password', _confirmPasswordController, surface,
-            textColor,
+        _buildTextField(
+            'Confirm Password', _confirmPasswordController, surface, textColor,
             isPassword: true),
-        const SizedBox(height: 30),
+        const SizedBox(height: 20),
+        _buildPrivacyAndTermsLinks(),
+        const SizedBox(height: 10),
       ],
     );
   }
@@ -221,6 +250,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // Builds privacy policy and terms of use links
   Widget _buildPrivacyAndTermsLinks() {
+    final colorScheme = Theme.of(context).colorScheme;
     return RichText(
       textAlign: TextAlign.center,
       text: TextSpan(
@@ -228,21 +258,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
           fontFamily: 'GilroyRegular',
           fontSize: 16,
           fontStyle: FontStyle.italic,
-          color: Colors.white.withOpacity(0.6),
+          color: colorScheme.onSurface.withOpacity(0.6),
         ),
         children: [
           const TextSpan(text: 'By joining, you agree to our '),
           TextSpan(
             text: 'Privacy Policy',
             style: TextStyle(
-              color: primaryColorLight.withOpacity(0.75),
+              color: colorScheme.primary.withOpacity(0.75),
               decoration: TextDecoration.underline,
             ),
             recognizer: TapGestureRecognizer()
               ..onTap = () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen()),
+                  MaterialPageRoute(
+                      builder: (context) => const PrivacyPolicyScreen()),
                 );
               },
           ),
@@ -250,14 +281,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextSpan(
             text: 'Terms of Use',
             style: TextStyle(
-              color: primaryColorLight.withOpacity(0.75),
+              color: colorScheme.primary.withOpacity(0.75),
               decoration: TextDecoration.underline,
             ),
             recognizer: TapGestureRecognizer()
               ..onTap = () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const TermsOfUseScreen()),
+                  MaterialPageRoute(
+                      builder: (context) => const TermsOfUseScreen()),
                 );
               },
           ),
@@ -283,7 +315,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _showLoadingDialog();
     final String token = response['token'];
     final String? username = response['username'];
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService =
+        Provider.of<APIIntegrationService>(context, listen: false);
     final prefs = await SharedPreferences.getInstance();
 
     await prefs.setString('auth_token', token);
@@ -292,7 +325,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     apiService.token = token;
 
-    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    final profileProvider =
+        Provider.of<ProfileProvider>(context, listen: false);
     await profileProvider.loadInterests();
 
     if (!mounted) return;
@@ -301,7 +335,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (profileProvider.interests.isEmpty) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => HashtagScreen(apiService: apiService)),
+        MaterialPageRoute(
+            builder: (context) => HashtagScreen(apiService: apiService)),
       );
     } else if (username == null || username.contains('@')) {
       Navigator.pushReplacement(
@@ -364,7 +399,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!mounted) return;
     _hideLoadingDialog();
     await _handleSocialLogin(response);
-  } 
+  }
 
   // Builds the Google sign in button
   Widget _buildGoogleButton() {
@@ -374,7 +409,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         try {
           final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
           if (googleUser != null) {
-            final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+            final GoogleSignInAuthentication googleAuth =
+                await googleUser.authentication;
             final String? token = googleAuth.idToken;
 
             if (token != null) {
@@ -383,7 +419,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               print('Failed to get Google sign-in token');
 
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Google sign in failed. Please try again later.')),
+                const SnackBar(
+                    content:
+                        Text('Google sign in failed. Please try again later.')),
               );
             }
           }
@@ -391,7 +429,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           print('Error during Google sign-in: $error');
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Google sign in failed. Please try again later.')),
+            const SnackBar(
+                content:
+                    Text('Google sign in failed. Please try again later.')),
           );
         }
       },
@@ -468,9 +508,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return ElevatedButton.icon(
       onPressed: () async {
         final LoginResult result = await FacebookAuth.instance.login(
-          permissions: ['email', 'public_profile'],
-          loginTracking: LoginTracking.enabled
-        );
+            permissions: ['email', 'public_profile'],
+            loginTracking: LoginTracking.enabled);
         if (result.status == LoginStatus.success) {
           final userData = await FacebookAuth.instance.getUserData();
           _loginFacebook(userData);
@@ -478,7 +517,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           print('Facebook login failed: ${result.message}');
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Facebook sign in failed. Please try again later.')),
+            const SnackBar(
+                content:
+                    Text('Facebook sign in failed. Please try again later.')),
           );
         }
       },
@@ -520,14 +561,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
               AppleIDAuthorizationScopes.fullName,
             ],
           );
-          
+
           _loginApple(credential.authorizationCode);
-          
         } catch (error) {
           print('Apple sign in failed: $error');
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Apple sign in failed. Please try again later.')),
+            const SnackBar(
+                content: Text('Apple sign in failed. Please try again later.')),
           );
         }
       },
@@ -596,7 +637,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Widget _buildTextField(String label, TextEditingController controller,
       Color surface, Color onSurface,
-      {bool isPassword = false, bool isEmail = false}) {
+      {bool isPassword = false,
+      bool isEmail = false,
+      String? Function(String?)? validator}) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -606,15 +649,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: TextFormField(
         controller: controller,
         obscureText: isPassword,
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter $label';
-          }
-          if (isEmail && !EmailValidator.validate(value)) {
-            return 'Please enter a valid email address';
-          }
-          return null;
-        },
+        validator: validator ??
+            (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter $label';
+              }
+              if (isEmail && !EmailValidator.validate(value)) {
+                return 'Please enter a valid email address';
+              }
+              return null;
+            },
         decoration: InputDecoration(
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 20),

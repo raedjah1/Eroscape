@@ -24,7 +24,7 @@ class WelcomePage extends StatelessWidget {
             _buildWelcomeText(colorScheme),
             const SizedBox(height: 20),
             // Logo section
-            _buildLogo(),
+            _buildLogo(Theme.of(context).brightness),
             const SizedBox(height: 20),
             // Tagline text
             _buildTagline(colorScheme),
@@ -55,9 +55,11 @@ class WelcomePage extends StatelessWidget {
   }
 
   // Logo widget with fade-in animation
-  Widget _buildLogo() {
+  Widget _buildLogo(Brightness brightness) {
     return Image.asset(
-      'assets/images/logo.png',
+      brightness == Brightness.light
+          ? 'assets/images/black_logo_transparent.png'
+          : 'assets/images/logo.png',
       width: 288,
       height: 207,
     ).animate().fadeIn(delay: 700.ms, duration: 500.ms);
