@@ -45,6 +45,22 @@ class _EventsScreenState extends State<EventsScreen> {
     _fetchRecommendedEvents();
   }
 
+  Future<void> _onRefresh() async {
+    setState(() {
+      _popularPage = 1;
+      _recommendedPage = 1;
+      _popularEvents = [];
+      _recommendedEvents = [];
+      _isLoadingPopular = true;
+      _isLoadingRecommended = true;
+    });
+    await Future.wait([
+      _fetchUserInterests(),
+      _fetchPopularEvents(),
+      _fetchRecommendedEvents()
+    ]);
+  }
+
   void _onScroll() {
     if (_scrollController.position.pixels ==
         _scrollController.position.maxScrollExtent) {
@@ -64,6 +80,7 @@ class _EventsScreenState extends State<EventsScreen> {
       setState(() {
         _isLoadingHashtags = false;
       });
+      _showErrorSnackBar('Failed to load interests');
     }
   }
 
@@ -94,6 +111,7 @@ class _EventsScreenState extends State<EventsScreen> {
       }
     } catch (error) {
       print('Error fetching popular events: $error');
+      _showErrorSnackBar('Failed to load popular events');
     } finally {
       setState(() {
         _isLoadingMorePopular = false;
@@ -140,6 +158,7 @@ class _EventsScreenState extends State<EventsScreen> {
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
+      _showErrorSnackBar('Failed to load recommended events');
     } finally {
       setState(() {
         _isLoadingMoreRecommended = false;
@@ -148,32 +167,43 @@ class _EventsScreenState extends State<EventsScreen> {
     }
   }
 
+  void _showErrorSnackBar(String message) {
+    final colorScheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: colorScheme.error,
+        content: Text(
+          message,
+          style: TextStyle(color: colorScheme.onError),
+        ),
+        action: SnackBarAction(
+          label: 'Retry',
+          textColor: colorScheme.onError,
+          onPressed: _onRefresh,
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleReminder(Event event) async {
     try {
       final response =
           await apiService.eventService.addOrRemoveFromRemindMe(event.pk);
       if (response['error'] != true) {
+        final colorScheme = Theme.of(context).colorScheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Theme.of(context).colorScheme.surface,
+            backgroundColor: colorScheme.error,
             content: Text(
               event.isInRemindMeList ? 'Reminder removed' : 'Reminder set',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+              style: TextStyle(color: colorScheme.onError),
             ),
           ),
         );
       }
     } catch (error) {
       print('Error toggling reminder: $error');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Theme.of(context).colorScheme.error,
-          content: Text(
-            'Failed to update reminder',
-            style: TextStyle(color: Theme.of(context).colorScheme.onError),
-          ),
-        ),
-      );
+      _showErrorSnackBar('Failed to update reminder');
     }
   }
 
@@ -184,7 +214,6 @@ class _EventsScreenState extends State<EventsScreen> {
       } else {
         _selectedInterest = interest;
       }
-      // Reset pages and data
       _recommendedPage = 1;
       _recommendedEvents = [];
       _isLoadingRecommended = true;
@@ -194,151 +223,191 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
-    return CustomScrollView(
-      controller: _scrollController,
-      slivers: [
-        // Hashtag Bar
-        SliverToBoxAdapter(
-          child: Container(
-            color: theme.colorScheme.surface,
-            height: 55,
-            child: _hashtags.isEmpty
-                ? _buildHashtagLoadingIndicator()
-                : SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    child: Row(
-                      children: _hashtags.map((hashtag) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: HomeHashtagButton(
-                            hashtag: hashtag.name,
-                            isSelected: _selectedInterest == hashtag.name,
-                            onPressed: () => _onInterestSelected(hashtag.name),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-          ),
-        ),
-
-        // Popular Events Section
-        SliverToBoxAdapter(
-          child: Container(
-            color: theme.colorScheme.surface,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Popular Events',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSurface,
+    return Container(
+      color: colorScheme.surface,
+      child: RefreshIndicator(
+        onRefresh: _onRefresh,
+        child: CustomScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverAppBar(
+              floating: true,
+              automaticallyImplyLeading: false,
+              backgroundColor: colorScheme.surface,
+              toolbarHeight: 55,
+              flexibleSpace: Container(
+                height: 55,
+                child: _hashtags.isEmpty
+                    ? _buildHashtagLoadingIndicator()
+                    : SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        child: Row(
+                          children: _hashtags.map((hashtag) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: HomeHashtagButton(
+                                hashtag: hashtag.name,
+                                isSelected: _selectedInterest == hashtag.name,
+                                onPressed: () =>
+                                    _onInterestSelected(hashtag.name),
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  height: 320,
-                  child: _isLoadingPopular
-                      ? ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: 3, // Show 3 shimmer cards while loading
-                          itemBuilder: (context, index) => ShimmerEventCard(),
-                        )
-                      : ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _popularEvents.length +
-                              (_isLoadingMorePopular ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == _popularEvents.length) {
-                              return ShimmerEventCard();
-                            }
-                            return EventCard(
-                              event: _popularEvents[index],
-                              onTap: () {
-                                // Handle event tap
-                              },
-                              onToggleReminder: () =>
-                                  _handleReminder(_popularEvents[index]),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        // Recommendations Section
-        SliverToBoxAdapter(
-          child: Container(
-            color: theme.colorScheme.surface,
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-            child: Text(
-              'Recommendations For Me',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
               ),
             ),
-          ),
-        ),
 
-        // Recommended Events List
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: _isLoadingRecommended
-              ? SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => const Padding(
-                      padding: EdgeInsets.only(bottom: 16),
-                      child: ShimmerFullEventCard(),
+            // Popular Events Section
+            SliverToBoxAdapter(
+              child: Container(
+                color: colorScheme.surface,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Popular Events',
+                            style: textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    childCount: 3, // Show 3 shimmer cards while loading
-                  ),
-                )
-              : SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      if (index == _recommendedEvents.length) {
-                        return _isLoadingMoreRecommended
-                            ? const Padding(
-                                padding: EdgeInsets.only(bottom: 16),
-                                child: ShimmerFullEventCard(),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: SizedBox(
+                        height: 320,
+                        child: _isLoadingPopular
+                            ? ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                itemCount: 3,
+                                itemBuilder: (context, index) =>
+                                    ShimmerEventCard(),
                               )
-                            : const SizedBox.shrink();
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: FullEventCard(
-                          event: _recommendedEvents[index],
-                          onTap: () {
-                            // Handle event tap
-                          },
-                          onToggleReminder: () =>
-                              _handleReminder(_recommendedEvents[index]),
-                        ),
-                      );
-                    },
-                    childCount: _recommendedEvents.length +
-                        (_isLoadingMoreRecommended ? 1 : 0),
+                            : _popularEvents.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      'No popular events found',
+                                      style: textTheme.bodyLarge?.copyWith(
+                                        color: colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    scrollDirection: Axis.horizontal,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16),
+                                    itemCount: _popularEvents.length +
+                                        (_isLoadingMorePopular ? 1 : 0),
+                                    itemBuilder: (context, index) {
+                                      if (index == _popularEvents.length) {
+                                        return ShimmerEventCard();
+                                      }
+                                      return EventCard(
+                                        event: _popularEvents[index],
+                                        onTap: () {
+                                          // Handle event tap
+                                        },
+                                        onToggleReminder: () => _handleReminder(
+                                            _popularEvents[index]),
+                                      );
+                                    },
+                                  ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Recommendations Section
+            SliverToBoxAdapter(
+              child: Container(
+                color: colorScheme.surface,
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                child: Text(
+                  'Recommendations For Me',
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
                   ),
                 ),
+              ),
+            ),
+
+            // Recommended Events List
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: _isLoadingRecommended
+                  ? SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) => const Padding(
+                          padding: EdgeInsets.only(bottom: 16),
+                          child: ShimmerFullEventCard(),
+                        ),
+                        childCount: 3,
+                      ),
+                    )
+                  : _recommendedEvents.isEmpty
+                      ? SliverToBoxAdapter(
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32.0),
+                              child: Text(
+                                'No recommended events found',
+                                style: textTheme.bodyLarge?.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              if (index == _recommendedEvents.length) {
+                                return _isLoadingMoreRecommended
+                                    ? const Padding(
+                                        padding: EdgeInsets.only(bottom: 16),
+                                        child: ShimmerFullEventCard(),
+                                      )
+                                    : const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: FullEventCard(
+                                  event: _recommendedEvents[index],
+                                  onTap: () {
+                                    // Handle event tap
+                                  },
+                                  onToggleReminder: () => _handleReminder(
+                                      _recommendedEvents[index]),
+                                ),
+                              );
+                            },
+                            childCount: _recommendedEvents.length +
+                                (_isLoadingMoreRecommended ? 1 : 0),
+                          ),
+                        ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 

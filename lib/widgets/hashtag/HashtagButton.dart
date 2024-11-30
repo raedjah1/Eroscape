@@ -22,26 +22,30 @@ class HashtagButton extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), // Add a border
+            color: Theme.of(context)
+                .colorScheme
+                .primary
+                .withOpacity(0.2), // Add a border
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              spreadRadius: 1,
-              blurRadius: 1,
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+              spreadRadius: 0.2,
+              blurRadius: 0.2,
             ),
           ],
         ),
         child: Text(
           '#$hashtag',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color:Theme.of(context).colorScheme.onSurface, // Use a contrasting color for text
-            fontWeight: FontWeight.bold,
-          ),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface, // Use a contrasting color for text
+                fontWeight: FontWeight.bold,
+              ),
         ),
       ),
     );
   }
 }
-

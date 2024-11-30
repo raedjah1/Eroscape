@@ -70,13 +70,27 @@ class ProfileProvider with ChangeNotifier {
 
   Future<void> _initializeData() async {
     _setLoading(true);
-    await Future.wait([
-      loadSpectator(),
-      loadInterests(),
-      loadBadges(),
-      loadCreatorAccount(),
-      _loadBlockedUsers(),
-    ]);
+
+    // Try to load creator account first
+    final hasCreator = await loadCreatorAccount();
+
+    // Only load spectator and other data if creator load failed
+    if (!hasCreator) {
+      await Future.wait([
+        loadSpectator(),
+        loadInterests(),
+        loadBadges(),
+        _loadBlockedUsers(),
+      ]);
+    } else {
+      // If creator exists, just load supporting data
+      await Future.wait([
+        loadInterests(),
+        loadBadges(),
+        _loadBlockedUsers(),
+      ]);
+    }
+
     _isInitialized = true;
     _setLoading(false);
   }

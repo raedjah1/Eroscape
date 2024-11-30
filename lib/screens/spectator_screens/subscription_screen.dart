@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:pov/models/hashtag.dart';
 import 'package:provider/provider.dart';
 import '../../models/creator.dart';
 import '../../models/visions.dart';
 import '../../services/api/api_integration_service.dart';
 import '../../widgets/subscriptions/MiniSubscribtionCard.dart';
-import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
-import '../../widgets/visions/TrendingVisionCard.dart'; // Assuming this widget exists
+import '../../widgets/visions/TrendingVisionCard.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import 'dart:math';
@@ -34,7 +34,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   bool _isLoadingMore = false;
   int _currentPage = 1;
   final int _perPage = 10;
-  
+
   // Add animation controller and positions for bouncing effect
   late AnimationController _bouncingController;
   late List<Offset> _positions;
@@ -42,7 +42,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   List<HashTag> _hashtags = [];
   bool _isLoadingHashtags = true;
   String? _selectedInterest;
-  final double _circleRadius = 40.0; // Define circle size for collision detection
+  final double _circleRadius =
+      40.0; // Define circle size for collision detection
 
   @override
   void initState() {
@@ -51,8 +52,28 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     _fetchUserInterests();
   }
 
+  Future<void> _onRefresh() async {
+    setState(() {
+      _isLoading = true;
+      _currentPage = 1;
+      _subscribedCreators = [];
+      _popularCreators = [];
+      _creatorVisions = {};
+      _hashtags = [];
+      _isLoadingHashtags = true;
+      _selectedInterest = null;
+    });
+
+    await Future.wait([
+      _fetchSubscribedCreators(),
+      _fetchUserInterests(),
+      _fetchPopularCreators()
+    ]);
+  }
+
   Future<void> _fetchPopularCreators() async {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService =
+        Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final creators = await apiService.profileService.getPopularCreators();
       setState(() {
@@ -68,7 +89,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _fetchUserInterests() async {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService =
+        Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final interests = await apiService.profileService.getUserInterests();
       setState(() {
@@ -96,52 +118,37 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        if (_subscribedCreators.isEmpty) ...[
-          const SizedBox(height: 16),
-          const Text(
-            'Discover Popular Creators',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Subscribe to creators to see their content here',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey,
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        _buildHashtagBar(),
-        Expanded(
-          child: _isLoading
-              ? _buildShimmerGrid()
-              : _subscribedCreators.isEmpty
-                  ? _buildPopularCreatorsGrid()
-                  : SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildSectionTitle('Subscribed Creators'),
-                          _buildSubscribedCreators(),
-                          _buildFeaturedVisions(),
-                        ],
+    return RefreshIndicator(
+      onRefresh: _onRefresh,
+      child: Column(
+        children: [
+          _buildHashtagBar(),
+          Expanded(
+            child: _isLoading
+                ? _buildShimmerGrid()
+                : _subscribedCreators.isEmpty
+                    ? _buildPopularCreatorsGrid()
+                    : SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildSectionTitle('Subscribed Creators'),
+                            _buildSubscribedCreators(),
+                            _buildFeaturedVisions(),
+                          ],
+                        ),
                       ),
-                    ),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildPopularCreatorsGrid() {
     return NotificationListener<ScrollNotification>(
       onNotification: (ScrollNotification scrollInfo) {
-        if (!_isLoadingMore && 
+        if (!_isLoadingMore &&
             scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
           _fetchMorePopularCreators();
           return true;
@@ -195,9 +202,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     });
 
     try {
-      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+      final apiService =
+          Provider.of<APIIntegrationService>(context, listen: false);
       final creators = await apiService.profileService.getPopularCreators();
-      
+
       setState(() {
         _popularCreators.addAll(creators);
         _isLoadingMore = false;
@@ -215,7 +223,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       height: 120,
       child: NotificationListener<ScrollNotification>(
         onNotification: (ScrollNotification scrollInfo) {
-          if (!_isLoadingMore && scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
+          if (!_isLoadingMore &&
+              scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
             setState(() {
               _isLoadingMore = true;
               _currentPage++;
@@ -261,44 +270,47 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         final visions = _creatorVisions[creator.pk] ?? [];
         return visions.isNotEmpty
             ? Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 8.0, top: 8.0),
-              child: CircleAvatar(
-                backgroundImage: creator.profilePicUrl != null && creator.profilePicUrl!.isNotEmpty
-                    ? NetworkImage(creator.profilePicUrl!)
-                    : const AssetImage('assets/images/default_profile.png') as ImageProvider,
-                radius: 16, // Small profile picture
-                onBackgroundImageError: (error, stackTrace) {
-                  print('Error loading profile picture: $error');
-                },
-              ),
-            ),
-            SizedBox(
-              height: 200, // Height for horizontal scroll visions
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: visions.length,
-                itemBuilder: (context, visionIndex) {
-                  final vision = visions[visionIndex];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: TrendingVisionCard(
-                      vision: vision,
-                      onPressed: () {
-                        print('Vision selected: ${vision.title}');
-                      },
-                      onShare: () {
-                        // Handle share action
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8.0, top: 8.0),
+                    child: CircleAvatar(
+                      backgroundImage: creator.profilePicUrl != null &&
+                              creator.profilePicUrl!.isNotEmpty
+                          ? NetworkImage(creator.profilePicUrl!)
+                          : const AssetImage(
+                                  'assets/images/default_profile.png')
+                              as ImageProvider,
+                      radius: 16, // Small profile picture
+                      onBackgroundImageError: (error, stackTrace) {
+                        print('Error loading profile picture: $error');
                       },
                     ),
-                  );
-                },
-              ),
-            ),
-          ],
-        )
+                  ),
+                  SizedBox(
+                    height: 200, // Height for horizontal scroll visions
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: visions.length,
+                      itemBuilder: (context, visionIndex) {
+                        final vision = visions[visionIndex];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                          child: TrendingVisionCard(
+                            vision: vision,
+                            onPressed: () {
+                              print('Vision selected: ${vision.title}');
+                            },
+                            onShare: () {
+                              // Handle share action
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              )
             : const SizedBox.shrink();
       },
     );
@@ -310,9 +322,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       child: Text(
         title,
         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
       ),
     );
   }
@@ -359,9 +371,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _fetchSubscribedCreators({int page = 1}) async {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService =
+        Provider.of<APIIntegrationService>(context, listen: false);
     try {
-      final creators = await apiService.subscriptionsService.getSubscribedCreators(page: page, perPage: _perPage);
+      final creators = await apiService.subscriptionsService
+          .getSubscribedCreators(page: page, perPage: _perPage);
       setState(() {
         if (page == 1) {
           _subscribedCreators = creators;
@@ -391,11 +405,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _fetchVisionsByCreator(int creatorId) async {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService =
+        Provider.of<APIIntegrationService>(context, listen: false);
     try {
-      final response = await apiService.visionService.getVisionsByCreator(creatorId);
+      final response =
+          await apiService.visionService.getVisionsByCreator(creatorId);
       if (response != null && response.containsKey('results')) {
-        List<Vision> visions = (response['results'] as List).map((data) => Vision.fromJson(data)).toList();
+        List<Vision> visions = (response['results'] as List)
+            .map((data) => Vision.fromJson(data))
+            .toList();
         setState(() {
           _creatorVisions[creatorId] = visions;
         });

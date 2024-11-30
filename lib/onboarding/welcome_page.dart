@@ -58,7 +58,7 @@ class WelcomePage extends StatelessWidget {
   Widget _buildLogo(Brightness brightness) {
     return Image.asset(
       brightness == Brightness.light
-          ? 'assets/images/black_logo_transparent.png'
+          ? 'assets/images/black_logo_transparent_background.png'
           : 'assets/images/logo.png',
       width: 288,
       height: 207,

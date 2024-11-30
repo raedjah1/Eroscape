@@ -124,7 +124,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.background,
+      backgroundColor: colorScheme.surface,
       body: Column(
         children: [
           const SizedBox(height: 20),

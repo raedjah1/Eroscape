@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late PageController _pageController;
   final List<String> _pageTitles = [
     'Home',
-    'Discover', 
+    'Discover',
     'Highlights',
     'Subscriptions',
     'Events'
@@ -95,12 +95,24 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
+  Future<void> _refreshData() async {
+    setState(() {
+      _currentPage = 1;
+      _eventsPage = 1;
+      _recommendedEvents = [];
+      _recommendedVisions = [];
+    });
+    await _initializeData();
+  }
+
   void _onScroll() {
-    if (_scrollController.position.userScrollDirection == ScrollDirection.forward) {
+    if (_scrollController.position.userScrollDirection ==
+        ScrollDirection.forward) {
       setState(() {
         _showHashtags = true;
       });
-    } else if (_scrollController.position.userScrollDirection == ScrollDirection.reverse) {
+    } else if (_scrollController.position.userScrollDirection ==
+        ScrollDirection.reverse) {
       if (_scrollController.offset > 200) {
         setState(() {
           _showHashtags = false;
@@ -133,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
               builder: (context) => HashtagScreen(apiService: apiService),
             ),
           );
-          
+
           return;
         }
 
@@ -219,7 +231,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
       setState(() {
         if (_currentPage == 1) {
-          _recommendedVisions = results.map((data) => Vision.fromJson(data)).toList();
+          _recommendedVisions =
+              results.map((data) => Vision.fromJson(data)).toList();
         } else {
           _recommendedVisions.addAll(
             results.map((data) => Vision.fromJson(data)).toList(),
@@ -269,19 +282,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _currentIndex == 2 ? null : TopNavigationBar(
-        title: _pageTitles[_currentIndex],
-        onSearchTap: _openSearch,
-        onNotificationsTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ActivityScreen(),
+      appBar: _currentIndex == 2
+          ? null
+          : TopNavigationBar(
+              title: _pageTitles[_currentIndex],
+              onSearchTap: _openSearch,
+              onNotificationsTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ActivityScreen(),
+                  ),
+                );
+              },
+              profileImageUrl: _profileImageUrl,
             ),
-          );
-        },
-        profileImageUrl: _profileImageUrl,
-      ),
       body: _getBody(_currentIndex),
       bottomNavigationBar: BottomNavBar(
         currentIndex: _currentIndex,
@@ -306,111 +321,117 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHomeContent() {
-    return CustomScrollView(
-      controller: _scrollController,
-      slivers: [
-        SliverToBoxAdapter(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: _showHashtags ? 55 : 0,
-            child: _hashtags.isEmpty
-                ? _buildHashtagLoadingIndicator()
-                : SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    child: Row(
-                      children: _hashtags.map((hashtag) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: HomeHashtagButton(
-                            hashtag: hashtag.name,
-                            isSelected: _selectedInterest == hashtag.name,
-                            onPressed: () => _onInterestSelected(hashtag.name),
-                          ),
+    return RefreshIndicator(
+      color: Theme.of(context).colorScheme.primary,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      onRefresh: _refreshData,
+      child: CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          SliverToBoxAdapter(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: _showHashtags ? 55 : 0,
+              child: _hashtags.isEmpty
+                  ? _buildHashtagLoadingIndicator()
+                  : SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      child: Row(
+                        children: _hashtags.map((hashtag) {
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: HomeHashtagButton(
+                              hashtag: hashtag.name,
+                              isSelected: _selectedInterest == hashtag.name,
+                              onPressed: () =>
+                                  _onInterestSelected(hashtag.name),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'Recommended Events',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 320,
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (ScrollNotification scrollInfo) {
+                      if (!_isLoadingMoreEvents &&
+                          scrollInfo.metrics.pixels ==
+                              scrollInfo.metrics.maxScrollExtent) {
+                        _fetchRecommendedEvents();
+                      }
+                      return true;
+                    },
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: _recommendedEvents.length + 1,
+                      itemBuilder: (context, index) {
+                        if (index == _recommendedEvents.length) {
+                          return _isLoadingMoreEvents
+                              ? ShimmerEventCard()
+                              : const SizedBox.shrink();
+                        }
+                        return EventCard(
+                          event: _recommendedEvents[index],
+                          onTap: () {},
+                          onToggleReminder: () {},
                         );
-                      }).toList(),
+                      },
                     ),
                   ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'Recommended Visions',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
-        ),
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Recommended Events',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 320,
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (ScrollNotification scrollInfo) {
-                    if (!_isLoadingMoreEvents &&
-                        scrollInfo.metrics.pixels ==
-                            scrollInfo.metrics.maxScrollExtent) {
-                      _fetchRecommendedEvents();
-                    }
-                    return true;
-                  },
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _recommendedEvents.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == _recommendedEvents.length) {
-                        return _isLoadingMoreEvents
-                            ? ShimmerEventCard()
-                            : const SizedBox.shrink();
-                      }
-                      return EventCard(
-                        event: _recommendedEvents[index],
-                        onTap: () {},
-                        onToggleReminder: () {},
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Recommended Visions',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                if (index == _recommendedVisions.length) {
-                  return _isLoadingMoreVisions
-                      ? ShimmerVisionCard()
-                      : const SizedBox.shrink();
-                }
-                return VisionCard(
-                  vision: _recommendedVisions[index],
-                  onPressed: () {
-                    // Move selected vision to top of list
-                    final selectedVision = _recommendedVisions[index];
-                    _recommendedVisions.removeAt(index);
-                    _recommendedVisions.insert(0, selectedVision);
-                    
-                    Navigator.push(
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index == _recommendedVisions.length) {
+                    return _isLoadingMoreVisions
+                        ? ShimmerVisionCard()
+                        : const SizedBox.shrink();
+                  }
+                  return VisionCard(
+                    vision: _recommendedVisions[index],
+                    onPressed: () {
+                      // Move selected vision to top of list
+                      final selectedVision = _recommendedVisions[index];
+                      _recommendedVisions.removeAt(index);
+                      _recommendedVisions.insert(0, selectedVision);
+
+                      Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => WatchVisionScreen(
@@ -419,14 +440,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       );
-                  },
-                );
-              },
-              childCount: _recommendedVisions.length + 1,
+                    },
+                  );
+                },
+                childCount: _recommendedVisions.length + 1,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -494,9 +516,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return Text(
       title,
       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: Theme.of(context).colorScheme.onSurface,
-      ),
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
     );
   }
 

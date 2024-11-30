@@ -74,7 +74,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       body: _isLoading
           ? Center(
               child:
@@ -436,7 +436,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               'Collab Invites',
               style: TextStyle(
-                  color: theme.colorScheme.onBackground,
+                  color: theme.colorScheme.onSurface,
                   fontFamily: AppFonts.gilroyBold,
                   fontSize: 18),
             ),

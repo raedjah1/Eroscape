@@ -19,7 +19,8 @@ class DiscoverScreen extends StatefulWidget {
   _DiscoverScreenState createState() => _DiscoverScreenState();
 }
 
-class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAliveClientMixin {
+class _DiscoverScreenState extends State<DiscoverScreen>
+    with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
@@ -54,12 +55,32 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
     _fetchTrendingVisions();
   }
 
+  Future<void> _onRefresh() async {
+    setState(() {
+      _currentPage = 1;
+      _trendingVisions = [];
+      _popularCreators = [];
+      _popularInterests = [];
+      _isLoadingCreators = true;
+      _isLoadingVisions = true;
+      _isLoadingInterests = true;
+    });
+    await Future.wait([
+      _fetchUserInterests(),
+      _fetchPopularInterests(),
+      _fetchPopularCreators(),
+      _fetchTrendingVisions(),
+    ]);
+  }
+
   void _onScroll() {
-    if (_scrollController.position.userScrollDirection == ScrollDirection.forward) {
+    if (_scrollController.position.userScrollDirection ==
+        ScrollDirection.forward) {
       setState(() {
         _showHashtags = true;
       });
-    } else if (_scrollController.position.userScrollDirection == ScrollDirection.reverse) {
+    } else if (_scrollController.position.userScrollDirection ==
+        ScrollDirection.reverse) {
       if (_scrollController.offset > 200) {
         setState(() {
           _showHashtags = false;
@@ -67,7 +88,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
       }
     }
 
-    if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+    if (_scrollController.position.pixels ==
+        _scrollController.position.maxScrollExtent) {
       _fetchTrendingVisions();
     }
   }
@@ -145,7 +167,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
 
       setState(() {
         if (_currentPage == 1) {
-          _trendingVisions = results.map((data) => Vision.fromJson(data)).toList();
+          _trendingVisions =
+              results.map((data) => Vision.fromJson(data)).toList();
         } else {
           _trendingVisions.addAll(
             results.map((data) => Vision.fromJson(data)).toList(),
@@ -181,119 +204,133 @@ class _DiscoverScreenState extends State<DiscoverScreen> with AutomaticKeepAlive
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
-    
-    return CustomScrollView(
-      controller: _scrollController,
-      slivers: [
-        // Popular Hashtags Section
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+
+    return RefreshIndicator(
+      color: theme.colorScheme.primary,
+      backgroundColor: theme.colorScheme.surface,
+      onRefresh: _onRefresh,
+      child: CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          // Popular Hashtags Section
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Popular Hashtags',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _isLoadingInterests
+                      ? Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: List.generate(
+                            6,
+                            (index) => const PlaceholderHashtagButton(),
+                          ),
+                        )
+                      : Center(
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: _popularInterests.map((hashtag) {
+                              final isSelected =
+                                  _selectedInterest == hashtag.name;
+                              return HashtagButton(
+                                hashtag: hashtag.name,
+                                onPressed: () =>
+                                    _onInterestSelected(hashtag.name),
+                                color: isSelected
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.surface,
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                ],
+              ),
+            ),
+          ),
+
+          // Popular Creators Section
+          SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Popular Hashtags',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text(
+                    'Popular Creators',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                _isLoadingInterests
-                    ? const Center(child: CircularProgressIndicator())
-                    : Center(
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: _popularInterests.map((hashtag) {
-                            final isSelected = _selectedInterest == hashtag.name;
-                            return HashtagButton(
-                              hashtag: hashtag.name,
-                              onPressed: () => _onInterestSelected(hashtag.name),
-                              color: isSelected
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.surface,
-                            );
-                          }).toList(),
-                        ),
-                      ),
+                SizedBox(
+                  height: 300,
+                  child: _isLoadingCreators
+                      ? _buildCreatorLoadingIndicator()
+                      : _buildPopularCreators(),
+                ),
               ],
             ),
           ),
-        ),
 
-        // Popular Creators Section
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  'Popular Creators',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+          // Trending Visions Section
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                'Trending Visions',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              SizedBox(
-                height: 300,
-                child: _isLoadingCreators
-                    ? _buildCreatorLoadingIndicator()
-                    : _buildPopularCreators(),
-              ),
-            ],
-          ),
-        ),
-
-        // Trending Visions Section
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text(
-              'Trending Visions',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
             ),
           ),
-        ),
 
-        // Visions List
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                if (index == _trendingVisions.length) {
-                  return _isLoadingMoreVisions
-                      ? ShimmerVisionCard()
-                      : const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: VisionCard(
-                    vision: _trendingVisions[index],
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => WatchVisionScreen(
-                            singleVision: _trendingVisions[index],
-                            enableRecommendations: true,
+          // Visions List
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index == _trendingVisions.length) {
+                    return _isLoadingMoreVisions
+                        ? ShimmerVisionCard()
+                        : const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: VisionCard(
+                      vision: _trendingVisions[index],
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => WatchVisionScreen(
+                              singleVision: _trendingVisions[index],
+                              enableRecommendations: true,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-              childCount: _trendingVisions.length + 1,
+                        );
+                      },
+                    ),
+                  );
+                },
+                childCount: _trendingVisions.length + 1,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
