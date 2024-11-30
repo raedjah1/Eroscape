@@ -330,37 +330,43 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Widget _buildHashtagBar() {
-    return SizedBox(
-      height: 55,
-      child: _isLoadingHashtags
-          ? _buildHashtagLoadingIndicator()
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                children: _hashtags.map((hashtag) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: HomeHashtagButton(
-                      hashtag: hashtag.name,
-                      isSelected: _selectedInterest == hashtag.name,
-                      onPressed: () => _onInterestSelected(hashtag.name),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-    );
+    if (_hashtags.isEmpty) {
+      return _buildHashtagLoadingIndicator();
+    }
+    return _buildHashtagList();
   }
 
   Widget _buildHashtagLoadingIndicator() {
-    return ListView.builder(
+    return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: 5,
-      itemBuilder: (context, index) => const Padding(
-        padding: EdgeInsets.only(right: 8),
-        child: PlaceholderHashtagButton(),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: List.generate(
+          5,
+          (index) => const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: PlaceholderHashtagButton(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHashtagList() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: _hashtags.map((hashtag) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: HomeHashtagButton(
+              hashtag: hashtag.name,
+              isSelected: _selectedInterest == hashtag.name,
+              onPressed: () => _onInterestSelected(hashtag.name),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
