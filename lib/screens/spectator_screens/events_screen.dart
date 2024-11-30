@@ -227,7 +227,6 @@ class _EventsScreenState extends State<EventsScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      color: colorScheme.surface,
       child: RefreshIndicator(
         onRefresh: _onRefresh,
         child: CustomScrollView(
@@ -237,7 +236,6 @@ class _EventsScreenState extends State<EventsScreen> {
             SliverAppBar(
               floating: true,
               automaticallyImplyLeading: false,
-              backgroundColor: colorScheme.surface,
               toolbarHeight: 55,
               flexibleSpace: Container(
                 height: 55,
@@ -338,7 +336,6 @@ class _EventsScreenState extends State<EventsScreen> {
             // Recommendations Section
             SliverToBoxAdapter(
               child: Container(
-                color: colorScheme.surface,
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
                 child: Text(
                   'Recommendations For Me',
