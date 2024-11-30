@@ -22,18 +22,17 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
     final profileProvider = Provider.of<ProfileProvider>(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           '2-Factor Auth',
           style: TextStyle(
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
             fontFamily: 'GilroyBold',
           ),
         ),
@@ -46,7 +45,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
             Text(
               'Phone Number',
               style: TextStyle(
-                color: theme.colorScheme.onBackground,
+                color: theme.colorScheme.onSurface,
                 fontFamily: 'GilroyMedium',
               ),
             ),
@@ -91,12 +90,15 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () async {
-                  String fullPhoneNumber = '$_selectedCountryCode${_phoneNumberController.text}';
-                  final result = await profileProvider.initiateTwoFactorAuth(fullPhoneNumber);
+                  String fullPhoneNumber =
+                      '$_selectedCountryCode${_phoneNumberController.text}';
+                  final result = await profileProvider
+                      .initiateTwoFactorAuth(fullPhoneNumber);
                   if (result['success']) {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => TwoFactorVerificationScreen(phoneNumber: fullPhoneNumber),
+                        builder: (context) => TwoFactorVerificationScreen(
+                            phoneNumber: fullPhoneNumber),
                       ),
                     );
                   } else {
@@ -106,13 +108,13 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF9ADE7B),
+                  backgroundColor: const Color(0xFF9ADE7B),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: Text(
+                child: const Text(
                   'Send Verification Text',
                   style: TextStyle(
                     fontFamily: 'GilroyBold',

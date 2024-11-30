@@ -7,13 +7,15 @@ import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/services/stripe_service.dart';
 
 class PurchasesAndSubscriptionsScreen extends StatefulWidget {
-  const PurchasesAndSubscriptionsScreen({Key? key}) : super(key: key);
+  const PurchasesAndSubscriptionsScreen({super.key});
 
   @override
-  _PurchasesAndSubscriptionsScreenState createState() => _PurchasesAndSubscriptionsScreenState();
+  _PurchasesAndSubscriptionsScreenState createState() =>
+      _PurchasesAndSubscriptionsScreenState();
 }
 
-class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscriptionsScreen> {
+class _PurchasesAndSubscriptionsScreenState
+    extends State<PurchasesAndSubscriptionsScreen> {
   List<Map<String, dynamic>> _paymentMethods = [];
 
   @override
@@ -31,7 +33,8 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
   }
 
   Future<void> _loadSubscriptions() async {
-    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+    final subscriptionProvider =
+        Provider.of<SubscriptionProvider>(context, listen: false);
     await subscriptionProvider.fetchSubscribedCreators();
   }
 
@@ -42,18 +45,17 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
     final subscriptionProvider = Provider.of<SubscriptionProvider>(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Purchases & Subscriptions',
           style: TextStyle(
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
             fontFamily: AppFonts.gilroyBold,
             fontSize: 20,
           ),
@@ -88,7 +90,7 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
       child: Text(
         title,
         style: TextStyle(
-          color: theme.colorScheme.onBackground,
+          color: theme.colorScheme.onSurface,
           fontFamily: AppFonts.gilroyBold,
           fontSize: 18,
         ),
@@ -98,13 +100,17 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
 
   Widget _buildPaymentMethodsList(BuildContext context) {
     return Column(
-      children: _paymentMethods.map((method) => _buildPaymentMethodTile(context, method)).toList(),
+      children: _paymentMethods
+          .map((method) => _buildPaymentMethodTile(context, method))
+          .toList(),
     );
   }
 
-  Widget _buildPaymentMethodTile(BuildContext context, Map<String, dynamic> method) {
+  Widget _buildPaymentMethodTile(
+      BuildContext context, Map<String, dynamic> method) {
     final theme = Theme.of(context);
-    final isDefault = method == _paymentMethods.first; // Assuming the first one is default
+    final isDefault =
+        method == _paymentMethods.first; // Assuming the first one is default
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -115,7 +121,8 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
       ),
       child: Row(
         children: [
-          Icon(Icons.credit_card, color: isDefault ? Colors.white : theme.colorScheme.onSurface),
+          Icon(Icons.credit_card,
+              color: isDefault ? Colors.white : theme.colorScheme.onSurface),
           const SizedBox(width: 16),
           Expanded(
             child: Text(
@@ -137,7 +144,8 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
           ),
           const SizedBox(width: 8),
           IconButton(
-            icon: Icon(Icons.star, color: isDefault ? Colors.white : theme.colorScheme.onSurface),
+            icon: Icon(Icons.star,
+                color: isDefault ? Colors.white : theme.colorScheme.onSurface),
             onPressed: () => _setDefaultPaymentMethod(method['id']),
           ),
         ],
@@ -179,7 +187,8 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
   Future<void> _addPaymentMethod() async {
     final result = await StripeService.createPaymentMethod();
     if (result['success']) {
-      final addResult = await StripeService.addPaymentMethod(result['paymentMethod'].id);
+      final addResult =
+          await StripeService.addPaymentMethod(result['paymentMethod'].id);
       if (addResult['success']) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Payment method added successfully')),
@@ -187,33 +196,44 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
         _loadPaymentMethods();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to add payment method: ${addResult['error']}')),
+          SnackBar(
+              content:
+                  Text('Failed to add payment method: ${addResult['error']}')),
         );
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to create payment method: ${result['error']}')),
+        SnackBar(
+            content:
+                Text('Failed to create payment method: ${result['error']}')),
       );
     }
   }
 
   Future<void> _setDefaultPaymentMethod(String paymentMethodId) async {
-    final result = await StripeService.updateDefaultPaymentMethod(paymentMethodId);
+    final result =
+        await StripeService.updateDefaultPaymentMethod(paymentMethodId);
     if (result['success']) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Default payment method updated successfully')),
+        const SnackBar(
+            content: Text('Default payment method updated successfully')),
       );
       _loadPaymentMethods();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update default payment method: ${result['error']}')),
+        SnackBar(
+            content: Text(
+                'Failed to update default payment method: ${result['error']}')),
       );
     }
   }
 
-  Widget _buildSubscriptionsList(BuildContext context, SubscriptionProvider subscriptionProvider) {
+  Widget _buildSubscriptionsList(
+      BuildContext context, SubscriptionProvider subscriptionProvider) {
     return Column(
-      children: subscriptionProvider.subscribedCreators.map((creator) => _buildSubscriptionTile(context, creator)).toList(),
+      children: subscriptionProvider.subscribedCreators
+          .map((creator) => _buildSubscriptionTile(context, creator))
+          .toList(),
     );
   }
 
@@ -230,7 +250,8 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundImage: NetworkImage(creator.profilePicUrl ?? 'assets/images/profile_placeholder.png'),
+            backgroundImage: NetworkImage(creator.profilePicUrl ??
+                'assets/images/profile_placeholder.png'),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -280,15 +301,19 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
   }
 
   Future<void> _unsubscribe(Creator creator) async {
-    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+    final subscriptionProvider =
+        Provider.of<SubscriptionProvider>(context, listen: false);
     final result = await subscriptionProvider.unsubscribe(creator.pk);
     if (result) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Successfully unsubscribed from ${creator.username}')),
+        SnackBar(
+            content:
+                Text('Successfully unsubscribed from ${creator.username}')),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to unsubscribe from ${creator.username}')),
+        SnackBar(
+            content: Text('Failed to unsubscribe from ${creator.username}')),
       );
     }
   }
@@ -312,12 +337,15 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
     );
   }
 
-  Widget _buildRecentTipsList(BuildContext context, ProfileProvider profileProvider) {
+  Widget _buildRecentTipsList(
+      BuildContext context, ProfileProvider profileProvider) {
     // TODO: Implement actual recent tips list
-    return _buildRecentTipTile(context, 'Mothuso Malunga', '\$10 tip • 2023/05/01 12:33 PM');
+    return _buildRecentTipTile(
+        context, 'Mothuso Malunga', '\$10 tip • 2023/05/01 12:33 PM');
   }
 
-  Widget _buildRecentTipTile(BuildContext context, String name, String details) {
+  Widget _buildRecentTipTile(
+      BuildContext context, String name, String details) {
     final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -330,7 +358,8 @@ class _PurchasesAndSubscriptionsScreenState extends State<PurchasesAndSubscripti
         children: [
           const CircleAvatar(
             radius: 24,
-            backgroundImage: AssetImage('assets/images/profile_placeholder.png'),
+            backgroundImage:
+                AssetImage('assets/images/profile_placeholder.png'),
           ),
           const SizedBox(width: 16),
           Expanded(

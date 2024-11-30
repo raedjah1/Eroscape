@@ -4,7 +4,7 @@ import 'package:pov/themes/app_fonts.dart';
 import 'package:provider/provider.dart';
 
 class GetSupportScreen extends StatefulWidget {
-  const GetSupportScreen({Key? key}) : super(key: key);
+  const GetSupportScreen({super.key});
 
   @override
   _GetSupportScreenState createState() => _GetSupportScreenState();
@@ -12,7 +12,8 @@ class GetSupportScreen extends StatefulWidget {
 
 class _GetSupportScreenState extends State<GetSupportScreen> {
   String? _selectedIssueType;
-  final TextEditingController _additionalInfoController = TextEditingController();
+  final TextEditingController _additionalInfoController =
+      TextEditingController();
   final List<String> _issueTypes = [
     'Issue with the App (bugs, crashes etc.)',
     'Issue with user (inappropriate content/behaviour)',
@@ -24,18 +25,17 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Contact Support',
           style: TextStyle(
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
             fontFamily: AppFonts.gilroyBold,
           ),
         ),
@@ -48,7 +48,7 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
             Text(
               'What type of issue are you experiencing?',
               style: TextStyle(
-                color: theme.colorScheme.onBackground,
+                color: theme.colorScheme.onSurface,
                 fontFamily: AppFonts.gilroyMedium,
                 fontSize: 16,
               ),
@@ -59,7 +59,7 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
             Text(
               'Provide additional information about the issue',
               style: TextStyle(
-                color: theme.colorScheme.onBackground,
+                color: theme.colorScheme.onSurface,
                 fontFamily: AppFonts.gilroyMedium,
                 fontSize: 16,
               ),
@@ -93,16 +93,17 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
             _selectedIssueType = newValue;
           });
         },
-        style: TextStyle(color: theme.colorScheme.onBackground),
+        style: TextStyle(color: theme.colorScheme.onSurface),
         dropdownColor: const Color(0xFF343434),
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           border: InputBorder.none,
           hintText: 'Select issue type',
           hintStyle: TextStyle(
             fontFamily: AppFonts.gilroyMedium,
             fontSize: 16,
-            color: theme.colorScheme.onBackground.withOpacity(0.45),
+            color: theme.colorScheme.onSurface.withOpacity(0.45),
           ),
         ),
       ),
@@ -117,15 +118,16 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       ),
       child: TextFormField(
         controller: _additionalInfoController,
-        style: TextStyle(color: theme.colorScheme.onBackground),
+        style: TextStyle(color: theme.colorScheme.onSurface),
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           border: InputBorder.none,
           hintText: 'Type here',
           hintStyle: TextStyle(
             fontFamily: AppFonts.gilroyMedium,
             fontSize: 16,
-            color: theme.colorScheme.onBackground.withOpacity(0.45),
+            color: theme.colorScheme.onSurface.withOpacity(0.45),
           ),
         ),
         maxLines: 5,
@@ -160,11 +162,13 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
 
   void _sendSupportRequest() async {
     if (_selectedIssueType == null || _additionalInfoController.text.isEmpty) {
-      _showErrorDialog('Please select an issue type and provide additional information.');
+      _showErrorDialog(
+          'Please select an issue type and provide additional information.');
       return;
     }
 
-    final result = await Provider.of<ProfileProvider>(context, listen: false).sendSupportRequest(
+    final result = await Provider.of<ProfileProvider>(context, listen: false)
+        .sendSupportRequest(
       _selectedIssueType!,
       _additionalInfoController.text,
     );
@@ -182,7 +186,8 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Support Request Sent'),
-          content: const Text('Thank you for contacting support. We will get back to you soon.'),
+          content: const Text(
+              'Thank you for contacting support. We will get back to you soon.'),
           actions: [
             TextButton(
               child: const Text('OK'),

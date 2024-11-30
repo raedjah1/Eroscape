@@ -14,14 +14,14 @@ class FilterSortScreen extends StatefulWidget {
   final bool isFiltered;
 
   const FilterSortScreen({
-    Key? key,
+    super.key,
     this.startDate,
     this.endDate,
     this.draftsOnly = false,
     this.sortBy = 'Newest',
     this.hashtags = const [],
     this.isFiltered = false,
-  }) : super(key: key);
+  });
 
   @override
   _FilterSortScreenState createState() => _FilterSortScreenState();
@@ -72,9 +72,8 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: theme.colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: theme.colorScheme.surface,
+          backgroundColor: theme.colorScheme.secondary,
           elevation: 0,
           title: Text(
             'Filter and Sort',
@@ -194,7 +193,7 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                       'hashtags': _tempHashtags,
                     });
                   },
-                  child: Text(
+                  child: const Text(
                     'Apply Changes',
                     style: TextStyle(
                       fontFamily: AppFonts.gilroyBold,

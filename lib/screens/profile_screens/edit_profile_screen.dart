@@ -29,7 +29,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _initializeData() async {
-    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    final profileProvider =
+        Provider.of<ProfileProvider>(context, listen: false);
     await profileProvider.loadSpectator();
     setState(() {
       _usernameController.text = profileProvider.creator?.username ?? '';
@@ -51,8 +52,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     try {
-      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-      final isAvailable = await profileProvider.checkUsernameAvailability(username);
+      final profileProvider =
+          Provider.of<ProfileProvider>(context, listen: false);
+      final isAvailable =
+          await profileProvider.checkUsernameAvailability(username);
 
       setState(() {
         _isUsernameAvailable = isAvailable;
@@ -77,7 +80,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Text(
           'Username',
           style: TextStyle(
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
             fontFamily: 'GilroyMedium',
           ),
         ),
@@ -92,7 +95,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             controller: _usernameController,
             onChanged: _checkUsernameAvailability,
             decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               border: InputBorder.none,
               hintText: 'Pick a Username',
               hintStyle: TextStyle(
@@ -144,7 +148,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   String _getUsernameErrorMessage() {
-    if (_usernameController.text.length < 4 || _usernameController.text.length > 25) {
+    if (_usernameController.text.length < 4 ||
+        _usernameController.text.length > 25) {
       return 'Username should be between 4 - 25 characters';
     } else if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(_usernameController.text)) {
       return 'Username can only consist of letters, numbers and underscore';
@@ -157,134 +162,143 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final profileProvider = Provider.of<ProfileProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           'Edit Profile',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: 'GilroyBold',
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            UploadImageItem(
-              label: 'Profile Picture',
-              defaultThumbnailUrl: profileProvider.creator?.profilePicUrl,
-              onImageSelected: (File? image, String? _) {
-                setState(() {
-                  _profilePicture = image;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            UploadImageItem(
-              label: 'Profile Banner',
-              defaultThumbnailUrl: profileProvider.creator?.coverPicUrl,
-              onImageSelected: (File? image, String? _) {
-                setState(() {
-                  _profileBanner = image;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            _buildUsernameField(),
-            const SizedBox(height: 16),
-            Text(
-              'Bio',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onBackground,
-                fontFamily: 'GilroyMedium',
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              UploadImageItem(
+                label: 'Profile Picture',
+                defaultThumbnailUrl: profileProvider.creator?.profilePicUrl,
+                onImageSelected: (File? image, String? _) {
+                  setState(() {
+                    _profilePicture = image;
+                  });
+                },
               ),
-            ),
-            const SizedBox(height: 8),
-            GeneralTextFormField(
-              TextController: _bioController,
-              hintText: 'Change your bio',
-              radius: 8,
-              maxLines: 3,
-              maxLength: 250,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
-                  if (_isUsernameAvailable && _usernameController.text.isNotEmpty) {
-                    final success = await profileProvider.updateUserDetails(
-                      _usernameController.text,
-                      _bioController.text,
-                      _profilePicture,
-                      _profileBanner,
-                    );
-                    if (success) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Profile updated successfully')),
+              const SizedBox(height: 24),
+              UploadImageItem(
+                label: 'Profile Banner',
+                defaultThumbnailUrl: profileProvider.creator?.coverPicUrl,
+                onImageSelected: (File? image, String? _) {
+                  setState(() {
+                    _profileBanner = image;
+                  });
+                },
+              ),
+              const SizedBox(height: 24),
+              _buildUsernameField(),
+              const SizedBox(height: 24),
+              Text(
+                'Bio',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: 'GilroyMedium',
+                ),
+              ),
+              const SizedBox(height: 8),
+              GeneralTextFormField(
+                TextController: _bioController,
+                hintText: 'Change your bio',
+                radius: 8,
+                maxLines: 3,
+                maxLength: 250,
+              ),
+              const SizedBox(height: 32),
+              Container(
+                width: screenWidth,
+                height: 56,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                child: ElevatedButton(
+                  onPressed: () async {
+                    if (_isUsernameAvailable &&
+                        _usernameController.text.isNotEmpty) {
+                      final success = await profileProvider.updateUserDetails(
+                        _usernameController.text,
+                        _bioController.text,
+                        _profilePicture,
+                        _profileBanner,
                       );
-                      Navigator.pop(context);
+                      if (success) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Profile updated successfully')),
+                        );
+                        Navigator.pop(context);
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Failed to update profile')),
+                        );
+                      }
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed to update profile')),
+                        const SnackBar(
+                            content: Text('Please enter a valid username')),
                       );
                     }
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Please enter a valid username')),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  'Save Changes',
-                  style: TextStyle(
-                    fontFamily: 'GilroyBold',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                  child: const Text(
+                    'Save Changes',
+                    style: TextStyle(
+                      fontFamily: 'GilroyBold',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  // Handle delete account logic
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+              const SizedBox(height: 16),
+              Container(
+                width: screenWidth,
+                height: 56,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                child: ElevatedButton(
+                  onPressed: () {
+                    // Handle delete account logic
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  'Delete Account',
-                  style: TextStyle(
-                    fontFamily: 'GilroyBold',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                  child: const Text(
+                    'Delete Account',
+                    style: TextStyle(
+                      fontFamily: 'GilroyBold',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+            ],
+          ),
         ),
       ),
     );

@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
-  const NotificationSettingsScreen({Key? key}) : super(key: key);
+  const NotificationSettingsScreen({super.key});
 
   @override
-  _NotificationSettingsScreenState createState() => _NotificationSettingsScreenState();
+  _NotificationSettingsScreenState createState() =>
+      _NotificationSettingsScreenState();
 }
 
-class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
+class _NotificationSettingsScreenState
+    extends State<NotificationSettingsScreen> {
   late SharedPreferences _prefs;
   bool _subscriptions = false;
   bool _recommendedVisions = true;
@@ -25,9 +27,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     _prefs = await SharedPreferences.getInstance();
     setState(() {
       _subscriptions = _prefs.getBool('notifications_subscriptions') ?? false;
-      _recommendedVisions = _prefs.getBool('notifications_recommended_visions') ?? true;
+      _recommendedVisions =
+          _prefs.getBool('notifications_recommended_visions') ?? true;
       _replies = _prefs.getBool('notifications_replies') ?? false;
-      _activityOnVisions = _prefs.getBool('notifications_activity_on_visions') ?? false;
+      _activityOnVisions =
+          _prefs.getBool('notifications_activity_on_visions') ?? false;
     });
   }
 
@@ -41,7 +45,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -51,7 +54,8 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         ),
         title: Text(
           'Notifications',
-          style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
+          style: TextStyle(
+              color: colorScheme.onSurface, fontWeight: FontWeight.bold),
         ),
       ),
       body: ListView(
@@ -105,17 +109,20 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     );
   }
 
-  Widget _buildSwitchListTile(String title, String subtitle, bool value, Function(bool) onChanged) {
+  Widget _buildSwitchListTile(
+      String title, String subtitle, bool value, Function(bool) onChanged) {
     final colorScheme = Theme.of(context).colorScheme;
-    
+
     return ListTile(
       title: Text(
         title,
-        style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
+        style: TextStyle(
+            color: colorScheme.onSurface, fontWeight: FontWeight.bold),
       ),
       subtitle: Text(
         subtitle,
-        style: TextStyle(color: colorScheme.onSurface.withOpacity(0.6), fontSize: 12),
+        style: TextStyle(
+            color: colorScheme.onSurface.withOpacity(0.6), fontSize: 12),
       ),
       trailing: Switch(
         value: value,

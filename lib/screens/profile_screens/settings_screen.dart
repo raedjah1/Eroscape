@@ -4,7 +4,7 @@ import 'package:pov/screens/profile_screens/notification_settings.dart';
 import 'package:pov/screens/profile_screens/security_privacy_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -12,12 +12,11 @@ class SettingsScreen extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
           onPressed: () {
             Navigator.pop(context);
           },
@@ -25,7 +24,7 @@ class SettingsScreen extends StatelessWidget {
         title: Text(
           'Settings',
           style: theme.textTheme.titleLarge?.copyWith(
-            color: colorScheme.onBackground,
+            color: colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -39,7 +38,8 @@ class SettingsScreen extends StatelessWidget {
             'Edit Profile',
             () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => EditProfileScreen()),
+              MaterialPageRoute(
+                  builder: (context) => const EditProfileScreen()),
             ),
           ),
           _buildSettingsOption(
@@ -48,7 +48,8 @@ class SettingsScreen extends StatelessWidget {
             'Notifications',
             () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const NotificationSettingsScreen()),
+              MaterialPageRoute(
+                  builder: (context) => const NotificationSettingsScreen()),
             ),
           ),
           _buildSettingsOption(
@@ -57,7 +58,8 @@ class SettingsScreen extends StatelessWidget {
             'Security & Privacy',
             () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const SecurityPrivacyScreen()),
+              MaterialPageRoute(
+                  builder: (context) => const SecurityPrivacyScreen()),
             ),
           ),
         ],
@@ -65,22 +67,23 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingsOption(BuildContext context, IconData icon, String title, VoidCallback onTap) {
+  Widget _buildSettingsOption(
+      BuildContext context, IconData icon, String title, VoidCallback onTap) {
     final colorScheme = Theme.of(context).colorScheme;
-    
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
-        leading: Icon(icon, color: colorScheme.onBackground),
+        leading: Icon(icon, color: colorScheme.onSurface),
         title: Text(
           title,
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: colorScheme.onBackground,
-          ),
+                color: colorScheme.onSurface,
+              ),
         ),
         trailing: Icon(
           Icons.arrow_forward_ios_rounded,
-          color: colorScheme.onBackground,
+          color: colorScheme.onSurface,
           size: 16,
         ),
         onTap: onTap,
