@@ -18,8 +18,7 @@ import 'connect_vr_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
-  const ProfileScreen({Key? key, this.showBackButton = false})
-      : super(key: key);
+  const ProfileScreen({super.key, this.showBackButton = false});
 
   @override
   _ProfileScreenState createState() => _ProfileScreenState();
@@ -47,9 +46,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
+        backgroundColor: theme.colorScheme.secondary,
         elevation: 0,
         leading: widget.showBackButton
             ? IconButton(
@@ -111,7 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               MaterialPageRoute(
                                 builder: (context) =>
                                     profileProvider.isCreatorMode
-                                        ? CreatorMainScreen()
+                                        ? const CreatorMainScreen()
                                         : HomeScreen(),
                               ),
                             );
@@ -228,7 +226,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     apiService.token = '';
 
                     Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (context) => LoginScreen()),
+                      MaterialPageRoute(
+                          builder: (context) => const LoginScreen()),
                       (Route<dynamic> route) => false,
                     );
                   },
