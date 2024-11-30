@@ -99,7 +99,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
         child: TabBar(

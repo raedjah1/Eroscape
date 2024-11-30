@@ -48,7 +48,6 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),

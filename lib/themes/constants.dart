@@ -19,7 +19,7 @@ const secondaryColorDark = Color.fromARGB(255, 0, 0, 0);
 const backgroundColorLight = Color(0xFFEFEFEF);
 const backgroundColorDark = Color.fromARGB(255, 0, 0, 0);
 const surfaceColorLight = Color(0xFFFFFFFF);
-const surfaceColorDark = Color.fromARGB(255, 0, 0, 0);
+const surfaceColorDark = Color(0xFF1E1E1E);
 //
 //
 //

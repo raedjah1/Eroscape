@@ -38,7 +38,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       appBar: CreatorAppBar(),
       body: ListView(
         children: [

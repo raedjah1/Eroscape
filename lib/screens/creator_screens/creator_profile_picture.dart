@@ -15,7 +15,6 @@ class CreatorProfilePicture extends StatelessWidget {
       left: MediaQuery.of(context).size.width / 2 - 50, // Centering the image
       child: CircleAvatar(
         radius: 50,
-        backgroundColor: colorScheme.surface,
         child: CircleAvatar(
           radius: 48,
           backgroundImage:
