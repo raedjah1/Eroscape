@@ -9,7 +9,8 @@ class CommentProvider with ChangeNotifier {
   bool loadingComments = true;
   int beingLoaded = -1;
   bool errorLoadingComments = false;
-  Map<int, List<Comment>> replies = {}; // A map from comment id to list of replies
+  Map<int, List<Comment>> replies =
+      {}; // A map from comment id to list of replies
   bool loadingReplies = false;
   bool errorLoadingReplies = false;
   Map<int, int> replyLength = {};
