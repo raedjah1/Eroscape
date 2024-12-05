@@ -18,14 +18,14 @@ class TextInputItem extends StatelessWidget {
   final bool isPassword;
 
   const TextInputItem({
-    Key? key,
+    super.key,
     required this.label,
     this.placeholder,
     required this.controller,
     this.keyboardType = TextInputType.text,
     this.validator,
     this.isPassword = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

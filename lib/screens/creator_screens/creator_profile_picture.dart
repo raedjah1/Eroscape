@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 class CreatorProfilePicture extends StatelessWidget {
   final String? profileImageUrl;
 
-  const CreatorProfilePicture({Key? key, this.profileImageUrl})
-      : super(key: key);
+  const CreatorProfilePicture({super.key, this.profileImageUrl});
 
   @override
   Widget build(BuildContext context) {

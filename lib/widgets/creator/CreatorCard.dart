@@ -8,10 +8,10 @@ class CreatorCard extends StatelessWidget {
   final VoidCallback onSubscribe;
 
   const CreatorCard({
-    Key? key,
+    super.key,
     required this.creator,
     required this.onSubscribe,
-  }) : super(key: key);
+  });
 
   // Utility function to format subscriber numbers
   String formatSubscribers(int count) {

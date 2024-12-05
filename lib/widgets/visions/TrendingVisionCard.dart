@@ -11,11 +11,11 @@ class TrendingVisionCard extends StatefulWidget {
   final VoidCallback onShare;
 
   const TrendingVisionCard({
-    Key? key,
+    super.key,
     required this.vision,
     required this.onPressed,
     required this.onShare,
-  }) : super(key: key);
+  });
 
   @override
   _TrendingVisionCardState createState() => _TrendingVisionCardState();

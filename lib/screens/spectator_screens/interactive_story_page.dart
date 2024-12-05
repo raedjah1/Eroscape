@@ -31,7 +31,7 @@ class _InteractiveVisionStoryPageState
     extends State<InteractiveVisionStoryPage> {
   VideoPlayerController? _currentController;
   VideoPlayerController? _nextController;
-  AudioPlayer _audioPlayer = AudioPlayer();
+  final AudioPlayer _audioPlayer = AudioPlayer();
   late ConcatenatingAudioSource _playlist;
   int _currentNodeIndex = 0;
   bool _showChoices = false;
@@ -338,7 +338,7 @@ class _InteractiveVisionStoryPageState
   void _rewind() {
     if (_currentController != null) {
       final newPosition =
-          _currentController!.value.position - Duration(seconds: 10);
+          _currentController!.value.position - const Duration(seconds: 10);
       _currentController!
           .seekTo(newPosition < Duration.zero ? Duration.zero : newPosition);
       _audioPlayer
@@ -349,7 +349,7 @@ class _InteractiveVisionStoryPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       extendBodyBehindAppBar: true,
       extendBody: true,
       body: SafeArea(
@@ -393,7 +393,7 @@ class _InteractiveVisionStoryPageState
               child: IconButton(
                 icon: Icon(
                   Icons.arrow_back,
-                  color: Theme.of(context).colorScheme.onBackground,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 onPressed: () => Navigator.of(context).pop(),
               ),
@@ -404,7 +404,7 @@ class _InteractiveVisionStoryPageState
               child: SquareIconTextButton(
                 icon: Icon(
                   Icons.replay_10,
-                  color: Theme.of(context).colorScheme.onBackground,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 text: 'Rewind',
                 onPressed: _rewind,
@@ -500,7 +500,7 @@ class ChoiceCard extends StatelessWidget {
         children: [
           LinearProgressIndicator(
             value: 1 - timerProgress,
-            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             valueColor: AlwaysStoppedAnimation<Color>(
               Theme.of(context).colorScheme.primary,
             ),
@@ -531,7 +531,7 @@ class ChoiceCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             child: LinearProgressIndicator(
                               value: index == selectedIndex ? 1 : 0,
-                              backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+                              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 Theme.of(context).colorScheme.primary,
                               ),

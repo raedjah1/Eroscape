@@ -9,9 +9,9 @@ class EventDetailScreen extends StatefulWidget {
   final Event event;
 
   const EventDetailScreen({
-    Key? key,
+    super.key,
     required this.event,
-  }) : super(key: key);
+  });
 
   @override
   State<EventDetailScreen> createState() => _EventDetailScreenState();
@@ -68,7 +68,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     
     if (widget.event.thumbnail == null || widget.event.thumbnail!.isEmpty) {
       return Container(
-        color: theme.colorScheme.surfaceVariant,
+        color: theme.colorScheme.surfaceContainerHighest,
         child: Center(
           child: Icon(
             Icons.event,
@@ -83,7 +83,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       imageUrl: widget.event.thumbnail!,
       fit: BoxFit.cover,
       placeholder: (context, url) => Container(
-        color: theme.colorScheme.surfaceVariant,
+        color: theme.colorScheme.surfaceContainerHighest,
         child: Center(
           child: CircularProgressIndicator(
             color: theme.colorScheme.primary,
@@ -91,7 +91,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ),
       ),
       errorWidget: (context, url, error) => Container(
-        color: theme.colorScheme.surfaceVariant,
+        color: theme.colorScheme.surfaceContainerHighest,
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -121,7 +121,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final isLive = widget.event.vision?.live ?? false;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(

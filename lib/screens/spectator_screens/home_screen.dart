@@ -28,6 +28,8 @@ import '../../providers/ProfileProvider.dart';
 import '../authentication_screens/HashTagScreen.dart';
 
 class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
   @override
   _HomeScreenState createState() => _HomeScreenState();
 }
@@ -38,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<HashTag> _hashtags = [];
   List<Event> _recommendedEvents = [];
   List<Vision> _recommendedVisions = [];
-  Set<int> _selectedHashtags = {};
+  final Set<int> _selectedHashtags = {};
   late APIIntegrationService apiService;
   bool _isLoadingMoreVisions = false;
   int _currentPage = 1;
@@ -61,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SearchScreen(),
+        builder: (context) => const SearchScreen(),
       ),
     );
   }

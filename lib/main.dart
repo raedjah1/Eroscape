@@ -153,7 +153,7 @@ class _InitialScreenState extends State<InitialScreen> {
                 return UploadProfilePictureScreen();
               }
             } else {
-              return LoginScreen();
+              return const LoginScreen();
             }
           }
 

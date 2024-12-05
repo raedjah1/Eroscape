@@ -15,6 +15,8 @@ import 'package:pov/widgets/hashtag/HashtagButton.dart';
 import '../../models/visions.dart';
 
 class DiscoverScreen extends StatefulWidget {
+  const DiscoverScreen({super.key});
+
   @override
   _DiscoverScreenState createState() => _DiscoverScreenState();
 }

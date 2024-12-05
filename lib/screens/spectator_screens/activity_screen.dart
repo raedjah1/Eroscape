@@ -6,6 +6,8 @@ import 'package:pov/widgets/activity/activity_card.dart';
 import 'package:pov/models/activity_item.dart';
 
 class ActivityScreen extends StatefulWidget {
+  const ActivityScreen({super.key});
+
   @override
   _ActivityScreenState createState() => _ActivityScreenState();
 }
@@ -46,7 +48,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Activity',
@@ -188,7 +190,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     child: ActivityCard(activity: activity),
                   ),
                 ))
-            .toList(),
+            ,
       ],
     );
   }

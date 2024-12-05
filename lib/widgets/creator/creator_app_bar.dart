@@ -4,9 +4,8 @@ class CreatorAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   final Size preferredSize;
 
-  const CreatorAppBar({Key? key})
-      : preferredSize = const Size.fromHeight(56.0),
-        super(key: key);
+  const CreatorAppBar({super.key})
+      : preferredSize = const Size.fromHeight(56.0);
 
   @override
   Widget build(BuildContext context) {

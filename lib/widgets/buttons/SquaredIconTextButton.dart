@@ -8,7 +8,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bounceable/flutter_bounceable.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 class SquareIconTextButton extends StatelessWidget {
   final Widget icon;

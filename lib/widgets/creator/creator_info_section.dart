@@ -7,12 +7,12 @@ class CreatorInfoSection extends StatelessWidget {
   final bool isVerified;
 
   const CreatorInfoSection({
-    Key? key,
+    super.key,
     required this.creatorName,
     required this.subscriberCount,
     required this.bio,
     this.isVerified = false,
-  }) : super(key: key);
+  });
 
   // Utility function to format subscriber numbers
   String formatSubscribers(int count) {
@@ -43,7 +43,7 @@ class CreatorInfoSection extends StatelessWidget {
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
             blurRadius: 15,
-            offset: Offset(0, 10),
+            offset: const Offset(0, 10),
           ),
         ],
       ),

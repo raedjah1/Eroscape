@@ -6,11 +6,11 @@ class HashtagButton extends StatelessWidget {
   final Color color;
 
   const HashtagButton({
-    Key? key,
+    super.key,
     required this.hashtag,
     required this.onPressed,
     required this.color,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -33,7 +33,7 @@ class _EventCardState extends State<EventCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Container(
       width: widget.width,
       margin: const EdgeInsets.only(right: 12),
@@ -59,7 +59,8 @@ class _EventCardState extends State<EventCard> {
               Stack(
                 children: [
                   ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(12)),
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
                       child: Image.network(
@@ -68,7 +69,8 @@ class _EventCardState extends State<EventCard> {
                         errorBuilder: (_, __, ___) => Container(
                           color: theme.colorScheme.surfaceVariant,
                           child: Icon(Icons.event,
-                              size: 40, color: theme.colorScheme.onSurfaceVariant),
+                              size: 40,
+                              color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ),
                     ),
@@ -78,7 +80,8 @@ class _EventCardState extends State<EventCard> {
                       top: 8,
                       right: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.red,
                           borderRadius: BorderRadius.circular(4),
@@ -134,7 +137,8 @@ class _EventCardState extends State<EventCard> {
                               Text(
                                 'Hosted by:',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                  color: theme.colorScheme.onSurface
+                                      .withOpacity(0.7),
                                 ),
                               ),
                               Text(
@@ -148,8 +152,11 @@ class _EventCardState extends State<EventCard> {
                         ),
                         IconButton(
                           icon: Icon(
-                            _isReminded ? Icons.notifications_active : Icons.notifications_none,
-                            color: _isReminded ? theme.colorScheme.primary : null,
+                            _isReminded
+                                ? Icons.notifications_active
+                                : Icons.notifications_none,
+                            color:
+                                _isReminded ? theme.colorScheme.primary : null,
                           ),
                           onPressed: () {
                             setState(() => _isReminded = !_isReminded);

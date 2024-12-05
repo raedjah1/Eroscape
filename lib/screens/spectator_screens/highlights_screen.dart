@@ -5,6 +5,8 @@ import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
 
 class HighlightsScreen extends StatefulWidget {
+  const HighlightsScreen({super.key});
+
   @override
   _HighlightsScreenState createState() => _HighlightsScreenState();
 }

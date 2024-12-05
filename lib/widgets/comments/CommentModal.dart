@@ -138,7 +138,7 @@ class _CommentModalState extends State<CommentModal> {
                 decoration: InputDecoration(
                   hintText: 'Add comment',
                   hintStyle: commentTypedTextStyle,
-                  fillColor: const Color(0x343434),
+                  fillColor: const Color(0x00343434),
                   filled: true,
                   suffixIcon: Consumer<CommentProvider>(
                     builder: (context, provider, child) {

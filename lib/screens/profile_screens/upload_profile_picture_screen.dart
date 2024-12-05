@@ -7,6 +7,8 @@ import 'package:pov/services/api/api_integration_service.dart';
 import 'dart:io';
 
 class UploadProfilePictureScreen extends StatefulWidget {
+  const UploadProfilePictureScreen({super.key});
+
   @override
   _UploadProfilePictureScreenState createState() =>
       _UploadProfilePictureScreenState();

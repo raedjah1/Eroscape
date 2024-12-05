@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 class ShimmerFullEventCard extends StatelessWidget {
-  const ShimmerFullEventCard({Key? key}) : super(key: key);
+  const ShimmerFullEventCard({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +69,7 @@ class ShimmerFullEventCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       // Profile picture
-                      CircleAvatar(
+                      const CircleAvatar(
                         radius: 16,
                         backgroundColor: Colors.white,
                       ),

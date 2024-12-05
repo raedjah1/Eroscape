@@ -116,7 +116,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
         Text(
           'Aspect Ratio',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium
           ),
         ),
@@ -160,7 +160,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
         Text(
           'Stereo Mapping',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium
           ),
         ),
@@ -209,7 +209,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
         Text(
           'Preferred Video Style',
           style: TextStyle(
-              color: Theme.of(context).colorScheme.onBackground,
+              color: Theme.of(context).colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),

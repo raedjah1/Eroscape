@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class CreatorTabBar extends StatelessWidget {
   final TabController tabController;
 
-  const CreatorTabBar({Key? key, required this.tabController}) : super(key: key);
+  const CreatorTabBar({super.key, required this.tabController});
 
   @override
   Widget build(BuildContext context) {

@@ -22,9 +22,18 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
   ];
 
   @override
+  void dispose() {
+    _additionalInfoController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final size = MediaQuery.of(context).size;
+
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -37,38 +46,44 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
           style: TextStyle(
             color: theme.colorScheme.onSurface,
             fontFamily: AppFonts.gilroyBold,
+            fontSize: 20,
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'What type of issue are you experiencing?',
-              style: TextStyle(
-                color: theme.colorScheme.onSurface,
-                fontFamily: AppFonts.gilroyMedium,
-                fontSize: 16,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: size.width * 0.04,
+            vertical: size.height * 0.02,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'What type of issue are you experiencing?',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium,
+                  fontSize: 16,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            _buildDropdown(theme),
-            const SizedBox(height: 16),
-            Text(
-              'Provide additional information about the issue',
-              style: TextStyle(
-                color: theme.colorScheme.onSurface,
-                fontFamily: AppFonts.gilroyMedium,
-                fontSize: 16,
+              SizedBox(height: size.height * 0.01),
+              _buildDropdown(theme),
+              SizedBox(height: size.height * 0.02),
+              Text(
+                'Provide additional information about the issue',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium,
+                  fontSize: 16,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            _buildTextField(theme),
-            const SizedBox(height: 24),
-            _buildSendButton(theme),
-          ],
+              SizedBox(height: size.height * 0.01),
+              _buildTextField(theme),
+              SizedBox(height: size.height * 0.03),
+              _buildSendButton(theme, size),
+            ],
+          ),
         ),
       ),
     );
@@ -79,32 +94,48 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFF343434),
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.transparent),
       ),
-      child: DropdownButtonFormField<String>(
-        value: _selectedIssueType,
-        items: _issueTypes.map((String value) {
-          return DropdownMenuItem<String>(
-            value: value,
-            child: Text(value),
-          );
-        }).toList(),
-        onChanged: (String? newValue) {
-          setState(() {
-            _selectedIssueType = newValue;
-          });
-        },
-        style: TextStyle(color: theme.colorScheme.onSurface),
-        dropdownColor: const Color(0xFF343434),
-        decoration: InputDecoration(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          border: InputBorder.none,
-          hintText: 'Select issue type',
-          hintStyle: TextStyle(
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          canvasColor: const Color(0xFF343434),
+        ),
+        child: DropdownButtonFormField<String>(
+          value: _selectedIssueType,
+          items: _issueTypes.map((String value) {
+            return DropdownMenuItem<String>(
+              value: value,
+              child: Text(
+                value,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium,
+                ),
+              ),
+            );
+          }).toList(),
+          onChanged: (String? newValue) {
+            setState(() {
+              _selectedIssueType = newValue;
+            });
+          },
+          style: TextStyle(
+            color: theme.colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium,
-            fontSize: 16,
-            color: theme.colorScheme.onSurface.withOpacity(0.45),
           ),
+          dropdownColor: const Color(0xFF343434),
+          decoration: InputDecoration(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            border: InputBorder.none,
+            hintText: 'Select issue type',
+            hintStyle: TextStyle(
+              fontFamily: AppFonts.gilroyMedium,
+              fontSize: 16,
+              color: theme.colorScheme.onSurface.withOpacity(0.45),
+            ),
+          ),
+          isExpanded: true,
         ),
       ),
     );
@@ -118,7 +149,10 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       ),
       child: TextFormField(
         controller: _additionalInfoController,
-        style: TextStyle(color: theme.colorScheme.onSurface),
+        style: TextStyle(
+          color: theme.colorScheme.onSurface,
+          fontFamily: AppFonts.gilroyMedium,
+        ),
         decoration: InputDecoration(
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -131,14 +165,15 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
           ),
         ),
         maxLines: 5,
+        textCapitalization: TextCapitalization.sentences,
       ),
     );
   }
 
-  Widget _buildSendButton(ThemeData theme) {
+  Widget _buildSendButton(ThemeData theme, Size size) {
     return SizedBox(
       width: double.infinity,
-      height: 56,
+      height: size.height * 0.06,
       child: ElevatedButton(
         onPressed: _sendSupportRequest,
         style: ElevatedButton.styleFrom(
@@ -146,14 +181,15 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
+          elevation: 0,
         ),
-        child: const Text(
+        child: Text(
           'Send',
           style: TextStyle(
             fontFamily: AppFonts.gilroyBold,
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: theme.colorScheme.onPrimary,
           ),
         ),
       ),
@@ -167,30 +203,53 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       return;
     }
 
-    final result = await Provider.of<ProfileProvider>(context, listen: false)
-        .sendSupportRequest(
-      _selectedIssueType!,
-      _additionalInfoController.text,
-    );
+    try {
+      final result = await Provider.of<ProfileProvider>(context, listen: false)
+          .sendSupportRequest(
+        _selectedIssueType!,
+        _additionalInfoController.text,
+      );
 
-    if (result['success']) {
-      _showSuccessDialog();
-    } else {
-      _showErrorDialog(result['message']);
+      if (result['success']) {
+        _showSuccessDialog();
+      } else {
+        _showErrorDialog(result['message']);
+      }
+    } catch (e) {
+      _showErrorDialog('An error occurred. Please try again later.');
     }
   }
 
   void _showSuccessDialog() {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Support Request Sent'),
-          content: const Text(
-              'Thank you for contacting support. We will get back to you soon.'),
+          backgroundColor: Theme.of(context).dialogBackgroundColor,
+          title: Text(
+            'Support Request Sent',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyBold,
+            ),
+          ),
+          content: Text(
+            'Thank you for contacting support. We will get back to you soon.',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
           actions: [
             TextButton(
-              child: const Text('OK'),
+              child: Text(
+                'OK',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontFamily: AppFonts.gilroyBold,
+                ),
+              ),
               onPressed: () {
                 Navigator.of(context).pop(); // Close the dialog
                 Navigator.of(context).pop(); // Go back to the previous screen
@@ -207,14 +266,31 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Error'),
-          content: Text(message),
+          backgroundColor: Theme.of(context).dialogBackgroundColor,
+          title: Text(
+            'Error',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyBold,
+            ),
+          ),
+          content: Text(
+            message,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
           actions: [
             TextButton(
-              child: const Text('OK'),
-              onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
-              },
+              child: Text(
+                'OK',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontFamily: AppFonts.gilroyBold,
+                ),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         );

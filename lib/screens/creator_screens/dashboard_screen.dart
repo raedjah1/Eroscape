@@ -133,7 +133,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildInviteCard(ThemeData theme, Map<String, dynamic> invite_data) {
+  Widget _buildInviteCard(ThemeData theme, Map<String, dynamic> inviteData) {
     return Card(
       color: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
@@ -147,7 +147,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               radius: 24,
               backgroundColor: theme.colorScheme.primary,
               child: Text(
-                invite_data['host_creator'][0].toUpperCase(),
+                inviteData['host_creator'][0].toUpperCase(),
                 style: theme.textTheme.titleLarge
                     ?.copyWith(color: theme.colorScheme.onPrimary),
               ),
@@ -158,14 +158,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Invite from ${invite_data['host_creator']}',
+                    'Invite from ${inviteData['host_creator']}',
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontFamily: AppFonts.gilroyBold,
                     ),
                   ),
                   Text(
-                    invite_data['vision'] != null ? 'Vision' : 'Event',
+                    inviteData['vision'] != null ? 'Vision' : 'Event',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.7),
                       fontFamily: AppFonts.gilroyRegular,
@@ -180,7 +180,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onPressed: () async {
                   final profileProvider =
                       Provider.of<ProfileProvider>(context, listen: false);
-                  await profileProvider.acceptCollabInvite(invite_data['id']);
+                  await profileProvider.acceptCollabInvite(inviteData['id']);
                   // Refresh invites after accepting
                   // You might want to implement a method to refresh the invites list
                 },

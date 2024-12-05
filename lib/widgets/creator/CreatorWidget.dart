@@ -7,10 +7,10 @@ class CreatorWidget extends StatelessWidget {
   final bool isDetailed;
 
   const CreatorWidget({
-    Key? key,
+    super.key,
     required this.creator,
     this.isDetailed = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

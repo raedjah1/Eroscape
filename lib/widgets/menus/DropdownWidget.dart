@@ -13,19 +13,19 @@ class DropdownWidget extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   const DropdownWidget({
-    Key? key,
+    super.key,
     required this.hint,
     required this.options,
     required this.selectedOption,
     required this.onChanged,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
     return DropdownButton<String>(
       hint: Text(hint),
       value: selectedOption,
-      icon: Icon(Icons.arrow_downward),
+      icon: const Icon(Icons.arrow_downward),
       iconSize: 24,
       elevation: 16,
       style: TextStyle(color: Theme.of(context).colorScheme.onSurface),

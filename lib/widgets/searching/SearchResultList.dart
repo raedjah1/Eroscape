@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class SearchResultsList extends StatelessWidget {
   final String query;
 
-  const SearchResultsList({required this.query});
+  const SearchResultsList({super.key, required this.query});
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +124,7 @@ class SearchResultsList extends StatelessWidget {
 
   Future<List<String>> _fetchSearchResults(String query) async {
     // Simulate fetching search results based on query
-    await Future.delayed(Duration(seconds: 2)); // Simulate network delay
+    await Future.delayed(const Duration(seconds: 2)); // Simulate network delay
     return List.generate(5, (index) => 'Result for "$query" $index');
   }
 }

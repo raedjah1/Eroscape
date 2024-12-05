@@ -10,8 +10,7 @@ import 'creator_profile_picture.dart';
 class CreatorProfileScreen extends StatefulWidget {
   final Creator creator;
 
-  const CreatorProfileScreen({Key? key, required this.creator})
-      : super(key: key);
+  const CreatorProfileScreen({super.key, required this.creator});
 
   @override
   _CreatorProfileScreenState createState() => _CreatorProfileScreenState();
@@ -38,7 +37,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: CreatorAppBar(),
+      appBar: const CreatorAppBar(),
       body: ListView(
         children: [
           Stack(

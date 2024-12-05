@@ -18,7 +18,7 @@ class GoogleDrivePicker {
       final AuthClient authClient = authenticatedClient(
         http.Client(),
         AccessCredentials(
-          AccessToken('Bearer', auth.accessToken!, DateTime.now().toUtc().add(Duration(seconds: 3600))),
+          AccessToken('Bearer', auth.accessToken!, DateTime.now().toUtc().add(const Duration(seconds: 3600))),
           null,
           [drive.DriveApi.driveReadonlyScope],
         ),
@@ -58,8 +58,8 @@ class GoogleDrivePicker {
                   itemBuilder: (context, index) {
                     if (index == 0 && currentFolderId != 'root') {
                       return ListTile(
-                        leading: Icon(Icons.arrow_upward),
-                        title: Text('..'),
+                        leading: const Icon(Icons.arrow_upward),
+                        title: const Text('..'),
                         onTap: () => Navigator.of(context).pop(drive.File()..id = '..'),
                       );
                     }

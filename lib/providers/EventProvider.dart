@@ -10,9 +10,9 @@ class EventProvider with ChangeNotifier {
   List<Event> _events = [];
   List<Event> _recommendedEvents = [];
   List<Event> _upcomingEvents = [];
-  Map<int, List<Event>> _creatorEvents = {};
+  final Map<int, List<Event>> _creatorEvents = {};
   bool _isLoading = false;
-  Map<String, List<Event>> _dailyEvents = {};
+  final Map<String, List<Event>> _dailyEvents = {};
 
   List<Event> get events => _events;
   List<Event> get recommendedEvents => _recommendedEvents;

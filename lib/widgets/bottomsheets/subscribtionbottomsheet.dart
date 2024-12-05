@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class SubscriptionBottomSheet extends StatelessWidget {
   final double subscriptionPrice;
 
-  const SubscriptionBottomSheet({Key? key, required this.subscriptionPrice}) : super(key: key);
+  const SubscriptionBottomSheet({super.key, required this.subscriptionPrice});
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +58,7 @@ class SubscriptionBottomSheet extends StatelessWidget {
           PlanOption(
             title: "Premium Plan",
             price: '\$${subscriptionPrice.toStringAsFixed(2)}/month',
-            features: [
+            features: const [
               "Unlimited access to all features",
               "Priority support",
               "Exclusive content",
@@ -78,12 +78,12 @@ class PlanOption extends StatelessWidget {
   final bool isPremium;
 
   const PlanOption({
-    Key? key,
+    super.key,
     required this.title,
     required this.price,
     required this.features,
     this.isPremium = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

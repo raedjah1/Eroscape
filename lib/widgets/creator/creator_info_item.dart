@@ -1,6 +1,7 @@
 /// A sub-widget for displaying the creator info of a vision block.
 /// This widget includes the creator's profile picture, username,
 /// and subscriber count, and handles navigation to the profile screen.
+library;
 //Displays: Creator’s profile picture, username, verification status, and subscriber count.
 // Uses: Theme data for styling, and SVG for the user icon.
 import 'package:flutter/material.dart';
@@ -14,10 +15,10 @@ class CreatorInfoItem extends StatelessWidget {
   final bool isHost;
 
   const CreatorInfoItem({
-    Key? key,
+    super.key,
     required this.creator,
     this.isHost = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

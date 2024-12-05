@@ -98,7 +98,7 @@ class ProfileProvider with ChangeNotifier {
   Future<bool> loadSpectator() async {
     try {
       final result = await _profileService.getSpectator();
-      if (result is Map<String, dynamic> && result.containsKey('data')) {
+      if (result.containsKey('data')) {
         final data = result['data'];
         if (data is Map<String, dynamic>) {
           _spectator = Spectator.fromJson(data);

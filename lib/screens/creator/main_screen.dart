@@ -239,8 +239,8 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
       physics: const NeverScrollableScrollPhysics(),
       onPageChanged: _onTabSelected,
       children: [
-        KeepAliveWrapper(child: DashboardScreen()),
-        KeepAliveWrapper(child: const AnalyticsScreen()),
+        const KeepAliveWrapper(child: DashboardScreen()),
+        const KeepAliveWrapper(child: AnalyticsScreen()),
         KeepAliveWrapper(
           child: Consumer<ProfileProvider>(
             builder: (context, profileProvider, _) {

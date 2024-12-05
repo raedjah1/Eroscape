@@ -11,7 +11,7 @@ import 'package:pov/widgets/visions/VisionCard.dart';
 import 'package:pov/widgets/searching/CreatorSearchCard.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({Key? key}) : super(key: key);
+  const SearchScreen({super.key});
 
   @override
   _SearchScreenState createState() => _SearchScreenState();

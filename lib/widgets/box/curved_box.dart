@@ -18,7 +18,7 @@ class CurvedBox extends StatefulWidget {
   final double verticalPadding;
   final double horizontalPadding;
 
-  CurvedBox({
+  const CurvedBox({
     required this.text,
     this.selected = false,
     this.action,
@@ -27,8 +27,8 @@ class CurvedBox extends StatefulWidget {
     this.color,
     this.verticalPadding = 15,
     this.horizontalPadding = 30,
-    Key? key,
-  }) : super(key: key);
+    super.key,
+  });
 
   @override
   State<CurvedBox> createState() => _CurvedBoxState();

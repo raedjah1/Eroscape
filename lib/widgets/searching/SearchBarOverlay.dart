@@ -3,7 +3,7 @@ import 'SearchResultList.dart';
 class SearchBarOverlay extends StatelessWidget {
   final VoidCallback onClose;
 
-  const SearchBarOverlay({required this.onClose});
+  const SearchBarOverlay({super.key, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -14,20 +14,20 @@ class SearchBarOverlay extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: theme.colorScheme.surface,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back),
           onPressed: onClose,
         ),
         title: TextField(
           autofocus: true,  // Focus on search bar automatically
           style: TextStyle(fontSize: 18, color: theme.colorScheme.onSurface),
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: 'Search...',
             border: InputBorder.none,
           ),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list),
+            icon: const Icon(Icons.filter_list),
             tooltip: 'Filter',  // Filter options
             onPressed: () {
               // Add filter logic here
@@ -50,12 +50,12 @@ class SearchBarOverlay extends StatelessWidget {
   Widget _buildSearchResults(BuildContext context) {
     // Example of grouped search results
     return ListView(
-      padding: EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(16.0),
       children: [
         _buildSectionHeader('Creators'),
         _buildResultItem(context, 'John Doe', 'Creator', Icons.person),
         _buildResultItem(context, 'Jane Smith', 'Creator', Icons.person),
-        Divider(),
+        const Divider(),
         _buildSectionHeader('Videos'),
         _buildResultItem(context, 'Basketball Highlights', 'Video', Icons.videocam),
         _buildResultItem(context, 'Cooking with Sara', 'Video', Icons.videocam),
@@ -68,7 +68,7 @@ class SearchBarOverlay extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Text(
         title,
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
       ),
     );
   }

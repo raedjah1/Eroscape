@@ -32,14 +32,14 @@ class CreatorProfileHeader extends StatelessWidget {
   final VoidCallback onSubscribe;
 
   const CreatorProfileHeader({
-    Key? key,
+    super.key,
     this.coverImageUrl,
     this.profileImageUrl,
     this.creatorName,
     this.subscriberCount,
     this.isVerified = false,
     required this.onSubscribe,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

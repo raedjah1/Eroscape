@@ -8,17 +8,17 @@ class MiniSubscriptionCard extends StatelessWidget {
   static const int maxNameLength = 10; // Max length before truncation
 
   const MiniSubscriptionCard({
-    Key? key,
+    super.key,
     required this.creator,
     required this.onUnsubscribe,
-  }) : super(key: key);
+  });
 
   // Function to truncate the creator's name if it's too long
   String _truncateName(String name, int maxLength) {
     if (name.length <= maxLength) {
       return name;
     } else {
-      return name.substring(0, maxLength) + '...'; // Concatenate with ellipsis
+      return '${name.substring(0, maxLength)}...'; // Concatenate with ellipsis
     }
   }
 

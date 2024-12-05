@@ -5,7 +5,7 @@ String rtmpStreamBaseUrl =
 String liveStreamPlaybackUrl =
     'https://stream.mux.com/'; //add your playbaack id.m3u8
 // String apiBaseUrl = 'http://127.0.0.1:8000/';
-String apiBaseUrl = 'https://8fe5-129-59-122-31.ngrok-free.app/';
+String apiBaseUrl = 'https://7763-129-59-122-31.ngrok-free.app/';
 // https://pov-a5977ac860ee.herokuapp.com/
 
 // Default Images

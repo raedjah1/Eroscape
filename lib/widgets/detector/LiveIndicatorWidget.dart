@@ -1,12 +1,13 @@
 /// A widget to display a live indicator for visions.
 /// Displays a "LIVE" or "PREVIEW" text based on the `live` status.
 /// Customizable for colors and padding for better UX.
+library;
 
 import 'package:flutter/material.dart';
 
 class LiveIndicatorWidget extends StatelessWidget {
   const LiveIndicatorWidget({
-    Key? key,
+    super.key,
     this.live = false,
     this.text = 'LIVE',
     this.activeColor = const Color(0xFFEA4335),
@@ -16,7 +17,7 @@ class LiveIndicatorWidget extends StatelessWidget {
     this.fontWeight = FontWeight.w600,
     this.horizontalPadding = 10,
     this.verticalPadding = 6,
-  }) : super(key: key);
+  });
 
   final bool live;
   final String text;

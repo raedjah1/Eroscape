@@ -11,6 +11,8 @@ import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
 import 'package:provider/provider.dart';
 
 class EventsScreen extends StatefulWidget {
+  const EventsScreen({super.key});
+
   @override
   _EventsScreenState createState() => _EventsScreenState();
 }
@@ -29,7 +31,7 @@ class _EventsScreenState extends State<EventsScreen> {
   late APIIntegrationService apiService;
   int _popularPage = 1;
   int _recommendedPage = 1;
-  bool _showHashtags = true;
+  final bool _showHashtags = true;
 
   @override
   void initState() {
@@ -226,7 +228,7 @@ class _EventsScreenState extends State<EventsScreen> {
             automaticallyImplyLeading: false,
             toolbarHeight: 55,
             backgroundColor: Theme.of(context).colorScheme.secondary,
-            flexibleSpace: Container(
+            flexibleSpace: SizedBox(
               height: 55,
               child: _hashtags.isEmpty
                   ? _buildHashtagLoadingIndicator()

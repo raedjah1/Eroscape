@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 class ShimmerTrendingVisionCard extends StatelessWidget {
-  const ShimmerTrendingVisionCard({Key? key}) : super(key: key);
+  const ShimmerTrendingVisionCard({super.key});
 
   @override
   Widget build(BuildContext context) {

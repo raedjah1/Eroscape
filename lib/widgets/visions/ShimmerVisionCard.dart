@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 class ShimmerVisionCard extends StatelessWidget {
+  const ShimmerVisionCard({super.key});
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

@@ -30,12 +30,12 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.background,
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
         toolbarHeight: 100,
@@ -46,14 +46,14 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             Text(
               'Schedule an event',
               style: TextStyle(
-                  color: colorScheme.onBackground,
+                  color: colorScheme.onSurface,
                   fontFamily: AppFonts.gilroyBold),
             ),
             const SizedBox(height: 8),
             Text(
               "Let's set up your future POV event!",
               style: TextStyle(
-                color: colorScheme.onBackground.withOpacity(0.6),
+                color: colorScheme.onSurface.withOpacity(0.6),
                 fontFamily: AppFonts.gilroyMedium,
                 fontSize: theme.textTheme.bodyMedium?.fontSize,
               ),
@@ -184,7 +184,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
           hintText: label,
           hintStyle: TextStyle(
             fontFamily: AppFonts.gilroyLight,
-            color: colorScheme.onBackground.withOpacity(0.6),
+            color: colorScheme.onSurface.withOpacity(0.6),
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
@@ -195,7 +195,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         ),
-        style: TextStyle(color: colorScheme.onBackground),
+        style: TextStyle(color: colorScheme.onSurface),
         maxLines: multiline ? null : 1,
         minLines: multiline ? 3 : 1,
         keyboardType: multiline ? TextInputType.multiline : TextInputType.text,
@@ -231,7 +231,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               border: InputBorder.none,
               hintText: _hashtags.isEmpty ? 'Add hashtags...' : '',
               hintStyle:
-                  TextStyle(color: colorScheme.onBackground.withOpacity(0.6)),
+                  TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
             ),
             onTagChanged: (newValue) {
               setState(() {
@@ -302,7 +302,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               border: InputBorder.none,
               hintText: _invitedCreators.isEmpty ? 'Add creators...' : '',
               hintStyle:
-                  TextStyle(color: colorScheme.onBackground.withOpacity(0.6)),
+                  TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
             ),
             onTagChanged: (newValue) {
               setState(() {
@@ -383,9 +383,9 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               children: [
                 Text(
                   '${_eventDateTime.day}/${_eventDateTime.month}/${_eventDateTime.year} at ${_eventDateTime.hour}:${_eventDateTime.minute.toString().padLeft(2, '0')}',
-                  style: TextStyle(color: colorScheme.onBackground),
+                  style: TextStyle(color: colorScheme.onSurface),
                 ),
-                Icon(Icons.calendar_today, color: colorScheme.onBackground),
+                Icon(Icons.calendar_today, color: colorScheme.onSurface),
               ],
             ),
           ),

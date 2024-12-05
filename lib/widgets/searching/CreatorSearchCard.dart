@@ -6,10 +6,10 @@ class CreatorSearchCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const CreatorSearchCard({
-    Key? key,
+    super.key,
     required this.creator,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -58,14 +58,14 @@ class CreatorSearchCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    if (creator.interests?.isNotEmpty ?? false)
+                    if (creator.interests.isNotEmpty ?? false)
                       Wrap(
                         spacing: 4,
                         children: (creator.interests ?? []).take(2).map((interest) {
                           return Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceVariant,
+                              color: theme.colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(

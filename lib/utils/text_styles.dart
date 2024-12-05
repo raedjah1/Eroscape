@@ -151,7 +151,7 @@ final TextStyle uploadingCommentTextStyle = TextStyle(
 );
 
 final TextStyle commentTextButtonsTextStyle = TextStyle(
-  color: Color(0xFF9ccc65).withOpacity(0.9),
+  color: const Color(0xFF9ccc65).withOpacity(0.9),
   fontSize: 9,
   fontWeight: FontWeight.w600,
 );
@@ -163,7 +163,7 @@ final TextStyle commentLikeTextStyle = TextStyle(
 );
 
 final TextStyle showRepliesTextStyle = TextStyle(
-  color: Color(0xFFC4C4C4).withOpacity(0.85),
+  color: const Color(0xFFC4C4C4).withOpacity(0.85),
   fontSize: 9,
   fontWeight: FontWeight.w400,
 );
