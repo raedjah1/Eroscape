@@ -57,29 +57,31 @@ class CreatorProfileHeader extends StatelessWidget {
               image: NetworkImage(coverImageUrl ?? ''),
               fit: BoxFit.cover,
               onError: (error, stackTrace) {
-                // Error handling for image loading
                 print('Error loading cover image: $error');
               },
             ),
-            color: isDarkMode ? Colors.black12 : Colors.grey[200],
+            color:
+                isDarkMode ? Colors.black.withOpacity(0.1) : Colors.grey[100],
           ),
           child: coverImageUrl == null || coverImageUrl!.isEmpty
               ? Image.asset(
-            'assets/images/default_cover.jpg', // Default cover image
-            height: 200,
-            width: double.infinity,
-            fit: BoxFit.cover,
-          )
+                  'assets/images/default_cover.jpg',
+                  height: 200,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                )
               : null,
         ),
-        // Gradient Overlay
+        // Subtle Gradient Overlay
         Positioned.fill(
           child: Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  isDarkMode ? Colors.black54 : Colors.white70,
+                  isDarkMode
+                      ? Colors.black.withOpacity(0.4)
+                      : Colors.white.withOpacity(0.5),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -97,11 +99,14 @@ class CreatorProfileHeader extends StatelessWidget {
               // Profile Image with Fallback
               CircleAvatar(
                 radius: 40,
-                backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty
-                    ? NetworkImage(profileImageUrl!)
-                    : const AssetImage('assets/images/default_avatar.png') as ImageProvider,
+                backgroundImage:
+                    profileImageUrl != null && profileImageUrl!.isNotEmpty
+                        ? NetworkImage(profileImageUrl!)
+                        : const AssetImage('assets/images/default_avatar.png')
+                            as ImageProvider,
+                backgroundColor:
+                    isDarkMode ? Colors.grey[900] : Colors.grey[100],
                 onBackgroundImageError: (error, stackTrace) {
-                  // Error handling for profile image
                   print('Error loading profile image: $error');
                 },
               ),
@@ -118,17 +123,16 @@ class CreatorProfileHeader extends StatelessWidget {
                             creatorName ?? 'Unknown Creator',
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: isDarkMode ? Colors.white : theme.colorScheme.onSurface,
+                              color: isDarkMode ? Colors.white : Colors.black87,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
-                        if (isVerified)
-                          const SizedBox(width: 8),
+                        if (isVerified) const SizedBox(width: 8),
                         if (isVerified)
                           Icon(
                             Icons.check_circle,
-                            color: theme.colorScheme.primary,
+                            color: isDarkMode ? Colors.white : Colors.black87,
                             size: 24,
                           ),
                       ],
@@ -137,24 +141,28 @@ class CreatorProfileHeader extends StatelessWidget {
                     Text(
                       subscriberCount ?? '0 Subscribers',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: isDarkMode ? Colors.white70 : theme.colorScheme.onSurface.withOpacity(0.7),
+                        color: isDarkMode ? Colors.white60 : Colors.black54,
                       ),
                     ),
                   ],
                 ),
               ),
-              // Subscribe Button
+              // Modern Subscribe Button
               ElevatedButton(
                 onPressed: onSubscribe,
                 style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), backgroundColor: theme.colorScheme.primary,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  backgroundColor: isDarkMode ? Colors.white : Colors.black87,
+                  foregroundColor: isDarkMode ? Colors.black87 : Colors.white,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
                 child: const Text(
                   'Subscribe',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ],
