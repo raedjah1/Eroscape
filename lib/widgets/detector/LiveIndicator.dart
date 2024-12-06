@@ -1,5 +1,3 @@
-
-
 /// A sub-widget for displaying the live indicator of a vision.
 /// This widget handles the display and positioning of the live
 /// indicator based on whether the vision is live or a preview.
