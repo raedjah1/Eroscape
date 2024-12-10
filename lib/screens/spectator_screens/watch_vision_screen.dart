@@ -16,7 +16,6 @@ import 'package:pov/widgets/bottomsheets/share_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
-
 /// A screen that displays and controls the playback of Vision content.
 ///
 /// This screen supports VR content, gyroscope-based camera rotation,

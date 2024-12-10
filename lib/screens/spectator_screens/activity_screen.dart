@@ -48,7 +48,6 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Activity',
@@ -166,31 +165,29 @@ class _ActivityScreenState extends State<ActivityScreen> {
             ),
           ),
         ),
-        ...activities
-            .map((activity) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: Dismissible(
-                    key: Key(activity.hashCode.toString()),
-                    direction: DismissDirection.endToStart,
-                    onDismissed: (direction) {
-                      _removeActivity(activity);
-                    },
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20.0),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.delete,
-                        color: theme.colorScheme.onError,
-                      ),
-                    ),
-                    child: ActivityCard(activity: activity),
+        ...activities.map((activity) => Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Dismissible(
+                key: Key(activity.hashCode.toString()),
+                direction: DismissDirection.endToStart,
+                onDismissed: (direction) {
+                  _removeActivity(activity);
+                },
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20.0),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ))
-            ,
+                  child: Icon(
+                    Icons.delete,
+                    color: theme.colorScheme.onError,
+                  ),
+                ),
+                child: ActivityCard(activity: activity),
+              ),
+            )),
       ],
     );
   }

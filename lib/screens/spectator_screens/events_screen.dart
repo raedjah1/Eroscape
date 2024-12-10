@@ -227,7 +227,9 @@ class _EventsScreenState extends State<EventsScreen> {
             floating: true,
             automaticallyImplyLeading: false,
             toolbarHeight: 55,
-            backgroundColor: Theme.of(context).colorScheme.secondary,
+            backgroundColor: Theme.of(context).brightness == Brightness.light
+                ? Theme.of(context).colorScheme.secondary
+                : Colors.black,
             flexibleSpace: SizedBox(
               height: 55,
               child: _hashtags.isEmpty

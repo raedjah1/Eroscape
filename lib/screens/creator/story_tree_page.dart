@@ -9,7 +9,7 @@ import 'package:pov/utils/google_drive_picker.dart';
 import 'package:pov/widgets/dialogs/create_interactive_poll_dialog.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:pov/screens/creator/vision_upload_form.dart'; // Add this import
+import 'package:pov/screens/creator/vision_upload_form.dart';
 
 class StoryTreePage extends StatefulWidget {
   const StoryTreePage({super.key});
@@ -93,7 +93,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
           videoUrl: mainVideoPath,
           options: options,
           isLocalVideo: mainVideoPath.isNotEmpty,
-          question: question, // Add this line
+          question: question,
         ));
 
         for (var childNode in childNodes) {
@@ -108,42 +108,58 @@ class _StoryTreePageState extends State<StoryTreePage> {
     return storyNodes;
   }
 
-
   Widget _buildAspectRatioSelector() {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Aspect Ratio',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium
+            color: theme.colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium,
+            fontSize: 16,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Row(
           children: ['16:9', 'VR180', 'VR360']
               .map((ratio) => Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ElevatedButton(
-                        onPressed: () => setState(() => _selectedAspectRatio = ratio),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedAspectRatio == ratio
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(
-                              color: _selectedAspectRatio == ratio
-                                  ? Colors.transparent
-                                  : Colors.white,
-                              width: 1,
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: _selectedAspectRatio == ratio
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _selectedAspectRatio == ratio
+                                ? Colors.transparent
+                                : theme.colorScheme.onSurface.withOpacity(0.1),
+                          ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () =>
+                                setState(() => _selectedAspectRatio = ratio),
+                            child: Center(
+                              child: Text(
+                                ratio,
+                                style: TextStyle(
+                                  color: _selectedAspectRatio == ratio
+                                      ? theme.colorScheme.onPrimary
+                                      : theme.colorScheme.onSurface,
+                                  fontFamily: AppFonts.gilroyMedium,
+                                  fontSize: 14,
+                                ),
+                              ),
                             ),
                           ),
-                          minimumSize: const Size(0, 64),
                         ),
-                        child: Text(ratio),
                       ),
                     ),
                   ))
@@ -154,43 +170,55 @@ class _StoryTreePageState extends State<StoryTreePage> {
   }
 
   Widget _buildStereoMappingSelector() {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Stereo Mapping',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium
+            color: theme.colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium,
+            fontSize: 16,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Row(
           children: ['Normal', 'Side By Side', 'Top Bottom']
               .map((mapping) => Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ElevatedButton(
-                        onPressed: () => setState(() => _selectedStereoMapping = mapping),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedStereoMapping == mapping
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(
-                              color: _selectedStereoMapping == mapping
-                                  ? Colors.transparent
-                                  : Colors.white,
-                              width: 1,
-                            ),
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: _selectedStereoMapping == mapping
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _selectedStereoMapping == mapping
+                                ? Colors.transparent
+                                : theme.colorScheme.onSurface.withOpacity(0.1),
                           ),
-                          minimumSize: const Size(0, 64),
                         ),
-                        child: Center(
-                          child: Text(
-                            mapping,
-                            textAlign: TextAlign.center,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => setState(
+                                () => _selectedStereoMapping = mapping),
+                            child: Center(
+                              child: Text(
+                                mapping,
+                                style: TextStyle(
+                                  color: _selectedStereoMapping == mapping
+                                      ? theme.colorScheme.onPrimary
+                                      : theme.colorScheme.onSurface,
+                                  fontFamily: AppFonts.gilroyMedium,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -203,42 +231,55 @@ class _StoryTreePageState extends State<StoryTreePage> {
   }
 
   Widget _buildVideoStyleSelector() {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Preferred Video Style',
           style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontFamily: AppFonts.gilroyMedium),
+            color: theme.colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium,
+            fontSize: 16,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Row(
           children: ['Fill', 'Fit']
               .map((style) => Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ElevatedButton(
-                        onPressed: () => setState(() => _selectedVideoStyle = style),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedVideoStyle == style
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(
-                              color: _selectedVideoStyle == style
-                                  ? Colors.transparent
-                                  : Colors.white,
-                              width: 1,
-                            ),
+                      child: Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: _selectedVideoStyle == style
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _selectedVideoStyle == style
+                                ? Colors.transparent
+                                : theme.colorScheme.onSurface.withOpacity(0.1),
                           ),
-                          minimumSize: const Size(0, 64),
                         ),
-                        child: Center(
-                          child: Text(
-                            style,
-                            textAlign: TextAlign.center,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () =>
+                                setState(() => _selectedVideoStyle = style),
+                            child: Center(
+                              child: Text(
+                                style,
+                                style: TextStyle(
+                                  color: _selectedVideoStyle == style
+                                      ? theme.colorScheme.onPrimary
+                                      : theme.colorScheme.onSurface,
+                                  fontFamily: AppFonts.gilroyMedium,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -253,13 +294,25 @@ class _StoryTreePageState extends State<StoryTreePage> {
   void _playInteractiveStory() {
     List<StoryNode> storyNodes = _convertGraphToStoryNodes();
     if (storyNodes.isNotEmpty) {
-      storyNodes = storyNodes.where((node) => node.videoUrl.isNotEmpty).toList();
-      
+      storyNodes =
+          storyNodes.where((node) => node.videoUrl.isNotEmpty).toList();
       showDialog(
         context: context,
         builder: (BuildContext context) {
+          final theme = Theme.of(context);
           return AlertDialog(
-            title: const Text('Playback Options'),
+            backgroundColor: theme.colorScheme.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Text(
+              'Playback Options',
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyBold,
+                fontSize: 20,
+              ),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -270,13 +323,31 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 _buildVideoStyleSelector(),
               ],
             ),
-            actions: [
+            actions: <Widget>[
               TextButton(
-                child: const Text('Cancel'),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: theme.colorScheme.primary,
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                ),
                 onPressed: () => Navigator.of(context).pop(),
               ),
-              TextButton(
-                child: const Text('Play'),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Text(
+                  'Play',
+                  style: TextStyle(
+                    color: theme.colorScheme.onPrimary,
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                ),
                 onPressed: () {
                   Navigator.of(context).pop();
                   Navigator.push(
@@ -298,8 +369,14 @@ class _StoryTreePageState extends State<StoryTreePage> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please add at least one video to your story.'),
+        SnackBar(
+          content: Text(
+            'Please add at least one video to your story.',
+            style: TextStyle(
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -307,33 +384,76 @@ class _StoryTreePageState extends State<StoryTreePage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Interactive Vision'),
+        backgroundColor: theme.colorScheme.surface,
+        elevation: 0,
+        title: Text(
+          'Interactive Vision',
+          style: TextStyle(
+            color: theme.colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyBold,
+            fontSize: 20,
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.play_arrow),
+            icon: Icon(
+              Icons.play_arrow,
+              color: theme.colorScheme.primary,
+            ),
             onPressed: _playInteractiveStory,
           ),
         ],
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios),
+          icon: Icon(
+            Icons.arrow_back_ios,
+            color: theme.colorScheme.onSurface,
+          ),
           onPressed: () {
             showDialog(
               context: context,
               builder: (BuildContext context) {
                 return AlertDialog(
-                  title: const Text('Confirm Exit'),
-                  content: const Text('Are you sure you want to exit? Your progress will not be saved.'),
-                  actions: <Widget>[
-                    TextButton(
-                      child: const Text('Cancel'),
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
+                  backgroundColor: theme.colorScheme.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: Alignment.center,
+                  title: Text(
+                    'Confirm Exit',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: AppFonts.gilroyBold,
                     ),
-                    TextButton(
-                      child: const Text('Exit'),
+                  ),
+                  content: Text(
+                    'Are you sure you want to exit? Your progress will not be saved.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
+                  ),
+                  actionsAlignment: MainAxisAlignment.center,
+                  actions: <Widget>[
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.error,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        'Exit',
+                        style: TextStyle(
+                          color: theme.colorScheme.onError,
+                          fontFamily: AppFonts.gilroyMedium,
+                        ),
+                      ),
                       onPressed: () {
                         Navigator.of(context).pop();
                         Navigator.of(context).pop();
@@ -346,7 +466,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
           },
         ),
       ),
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: theme.colorScheme.surface,
       body: InteractiveViewer(
         constrained: false,
         interactionEndFrictionCoefficient: 0.06,
@@ -358,7 +478,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
           algorithm:
               BuchheimWalkerAlgorithm(builder, TreeEdgeRenderer(builder)),
           paint: Paint()
-            ..color = Theme.of(context).colorScheme.primary
+            ..color = theme.colorScheme.primary
             ..strokeWidth = 1
             ..style = PaintingStyle.stroke,
           builder: (Node node) {
@@ -370,23 +490,52 @@ class _StoryTreePageState extends State<StoryTreePage> {
         onPressed: () {
           if (graph.nodeCount() < 3) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Please add at least 3 nodes and a branch to your story.'),
+              SnackBar(
+                content: Text(
+                  'Please add at least 3 nodes and a branch to your story.',
+                  style: TextStyle(
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                ),
+                backgroundColor: theme.colorScheme.error,
               ),
             );
           } else {
             List<StoryNode> storyNodes = _convertGraphToStoryNodes();
-            
-            if (storyNodes.isEmpty || !storyNodes.any((node) => node.options.isNotEmpty)) {
+
+            if (storyNodes.isEmpty ||
+                !storyNodes.any((node) => node.options.isNotEmpty)) {
               showDialog(
                 context: context,
                 builder: (BuildContext context) {
                   return AlertDialog(
-                    title: const Text('No Story Options'),
-                    content: const Text('Your story tree has no branching story options. Interactive visions require at least one video node with a branch.'),
+                    backgroundColor: theme.colorScheme.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    title: Text(
+                      'No Story Options',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontFamily: AppFonts.gilroyBold,
+                      ),
+                    ),
+                    content: Text(
+                      'Your story tree has no branching story options. Interactive visions require at least one video node with a branch.',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
+                    ),
                     actions: <Widget>[
                       TextButton(
-                        child: const Text('OK'),
+                        child: Text(
+                          'OK',
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
                         onPressed: () {
                           Navigator.of(context).pop();
                         },
@@ -398,20 +547,27 @@ class _StoryTreePageState extends State<StoryTreePage> {
             } else {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => VisionUploadForm(storyNodes: storyNodes)),
+                MaterialPageRoute(
+                    builder: (context) =>
+                        VisionUploadForm(storyNodes: storyNodes)),
               );
             }
           }
         },
-        backgroundColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: theme.colorScheme.primary,
         shape: const CircleBorder(),
-                child: const Icon(Icons.upload, color: Colors.white, size: 28),
+        child: Icon(
+          Icons.upload,
+          color: theme.colorScheme.onPrimary,
+          size: 28,
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
   Widget nodeWidget(Node node) {
+    final theme = Theme.of(context);
     bool isVideo = isVideoNode[node.key!.value] ?? false;
     String optionText = _getNodeOption(node);
     bool hasChildren = graph.edges.any((edge) => edge.source == node);
@@ -423,18 +579,24 @@ class _StoryTreePageState extends State<StoryTreePage> {
         width: 132,
         height: 96,
         decoration: BoxDecoration(
-          color: isVideo ? Colors.transparent : Colors.grey[800],
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: const [
+          color: isVideo ? Colors.transparent : theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: theme.colorScheme.onSurface.withOpacity(0.1),
+          ),
+          boxShadow: [
             BoxShadow(
-                color: Colors.black26, blurRadius: 3, offset: Offset(0, 2)),
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
           ],
         ),
         child: Stack(
           children: [
             if (isVideo)
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 child: Image.file(
                   File(videoThumbnails[node.key!.value]!),
                   fit: BoxFit.cover,
@@ -443,31 +605,40 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 ),
               )
             else
-              const Center(child: Icon(Icons.add, color: Colors.white)),
+              Center(
+                child: Icon(
+                  Icons.add,
+                  color: theme.colorScheme.onSurface,
+                  size: 32,
+                ),
+              ),
             if (optionText != '')
               Positioned(
-                bottom: 5,
-                left: 5,
+                bottom: 8,
+                left: 8,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black.withOpacity(0.7),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     optionText,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontFamily: 'GilroyMedium'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
                   ),
                 ),
               ),
             if (isVideo && !hasChildren)
               Positioned(
-                top: 5,
-                right: 5,
+                top: 8,
+                right: 8,
                 child: GestureDetector(
                   onTap: () => _deleteNode(node),
                   child: Container(
@@ -476,8 +647,11 @@ class _StoryTreePageState extends State<StoryTreePage> {
                       color: Colors.black.withOpacity(0.7),
                       shape: BoxShape.circle,
                     ),
-                    child:
-                        const Icon(Icons.delete, color: Colors.white, size: 16),
+                    child: Icon(
+                      Icons.delete,
+                      color: theme.colorScheme.error,
+                      size: 16,
+                    ),
                   ),
                 ),
               ),
@@ -517,23 +691,21 @@ class _StoryTreePageState extends State<StoryTreePage> {
 
     if (isVideo) {
       if (childNodes.isEmpty) {
-        _showOptions(
-            node); // Show "Create Branch" for video nodes without children
+        _showOptions(node);
       } else if (childNodes.length == 1) {
-        _showOptions(
-            node); // Show "Create Branch" for video nodes with one child
+        _showOptions(node);
       } else {
-        _showPollOptions(
-            node); // Show options for video nodes with multiple children
+        _showPollOptions(node);
       }
     } else if (pollQuestions.containsKey(node.key!.value)) {
-      _showPollOptions(node); // Show poll options for poll nodes
+      _showPollOptions(node);
     } else {
-      _showVideoSourceDialog(node); // Show video source dialog for empty nodes
+      _showVideoSourceDialog(node);
     }
   }
 
   void _showPollOptions(Node node) {
+    final theme = Theme.of(context);
     final question = pollQuestions[node.key!.value];
     final options = pollOptions[node.key!.value];
     final childNodes = graph.edges
@@ -542,22 +714,37 @@ class _StoryTreePageState extends State<StoryTreePage> {
         .toList();
 
     if (childNodes.length == 1) {
-      _showOptions(node); // This will show "Create Branch"
+      _showOptions(node);
       return;
     }
 
     if (question == null || options == null) {
-      // This is a branched video node, show its child options
       showDialog(
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: const Text('Choose an option'),
+            backgroundColor: theme.colorScheme.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Text(
+              'Choose an option',
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyBold,
+              ),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: childNodes.asMap().entries.map((entry) {
                 return ListTile(
-                  title: Text(_getNodeOption(entry.value)),
+                  title: Text(
+                    _getNodeOption(entry.value),
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
+                  ),
                   onTap: () {
                     Navigator.of(context).pop();
                     _handleNodeTap(entry.value);
@@ -569,19 +756,41 @@ class _StoryTreePageState extends State<StoryTreePage> {
         },
       );
     } else {
-      // This is a poll node, show its options
       showDialog(
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: Text(question),
+            backgroundColor: theme.colorScheme.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Text(
+              question,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyBold,
+              ),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: options.asMap().entries.map((entry) {
                 return ListTile(
-                  title: Text(entry.value),
+                  title: Text(
+                    entry.value,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
+                  ),
                   leading: CircleAvatar(
-                    child: Text('${entry.key + 1}'),
+                    backgroundColor: theme.colorScheme.primary,
+                    child: Text(
+                      '${entry.key + 1}',
+                      style: TextStyle(
+                        color: theme.colorScheme.onPrimary,
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
+                    ),
                   ),
                   onTap: () {
                     Navigator.of(context).pop();
@@ -597,33 +806,71 @@ class _StoryTreePageState extends State<StoryTreePage> {
   }
 
   void _showVideoSourceDialog(Node node) {
+    final theme = Theme.of(context);
     showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Choose Video Source'),
+          backgroundColor: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'Choose Video Source',
+            style: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyBold,
+            ),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text('Gallery'),
+                leading: Icon(
+                  Icons.photo_library,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(
+                  'Gallery',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   _addVideo(node, ImageSource.gallery);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt),
-                title: const Text('Camera'),
+                leading: Icon(
+                  Icons.camera_alt,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(
+                  'Camera',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   _addVideo(node, ImageSource.camera);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.add_to_drive),
-                title: const Text('Google Drive'),
+                leading: Icon(
+                  Icons.add_to_drive,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(
+                  'Google Drive',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   _addDriveVideo(node);
@@ -639,22 +886,18 @@ class _StoryTreePageState extends State<StoryTreePage> {
   Future<void> _addDriveVideo(Node node) async {
     final fileInfo = await GoogleDrivePicker.pickFileAndGetDownloadUrl(context);
     print("File info: $fileInfo");
-    
+
     if (fileInfo != null) {
       try {
-        // Use the URL directly
         final String videoUrl = fileInfo['downloadUrl']!;
-
-        // Generate thumbnail
         final thumbnailPath = await _generateThumbnail(videoUrl);
-        
+
         if (thumbnailPath != null) {
           setState(() {
             videoThumbnails[node.key!.value] = thumbnailPath;
             videoPaths[node.key!.value] = videoUrl;
             isVideoNode[node.key!.value] = true;
 
-            // Remove any existing poll options for this node
             pollOptions.remove(node.key!.value);
             pollQuestions.remove(node.key!.value);
 
@@ -668,7 +911,6 @@ class _StoryTreePageState extends State<StoryTreePage> {
         }
       } catch (e) {
         print("Error adding video from Google Drive: $e");
-        // Optionally show an error message to the user
       }
     } else {
       print("No video selected from Google Drive");
