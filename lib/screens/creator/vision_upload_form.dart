@@ -94,12 +94,12 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
         toolbarHeight: 100,
@@ -109,13 +109,13 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             const SizedBox(height: 8),
             Text(
               'Upload a Vision',
-              style: TextStyle(color: Theme.of(context).colorScheme.onBackground, fontFamily: AppFonts.gilroyBold),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontFamily: AppFonts.gilroyBold),
             ),
             const SizedBox(height: 8),
             Text(
               "Let's get creative!",
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                 fontFamily: AppFonts.gilroyMedium,
                 fontSize: Theme.of(context).textTheme.bodyLarge?.fontSize,
               ),
@@ -131,7 +131,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             Text(
           'Title',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium
           ),
             ),
@@ -141,7 +141,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             Text(
           'Description',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium
           ),
             ),
@@ -232,7 +232,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             fontFamily: 'GilroyMedium',
             fontSize: 16,
             fontWeight: FontWeight.w500,
-            color: Theme.of(context).colorScheme.onBackground.withOpacity(0.45),
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.45),
           ),
         ),
         maxLines: multiline ? null : 1,
@@ -248,7 +248,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'Add some Hashtags',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium
           ),
         ),
@@ -297,7 +297,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           Text(
             'Interactive Story Preview:',
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onBackground,
+              color: Theme.of(context).colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium,
               fontSize: 16,
             ),
@@ -380,7 +380,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             Text(
               'No interactive story nodes available.',
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                 fontFamily: AppFonts.gilroyRegular,
                 fontStyle: FontStyle.italic,
               ),
@@ -523,7 +523,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'Aspect Ratio',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium
           ),
         ),
@@ -567,7 +567,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'Stereo Mapping',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onBackground,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: AppFonts.gilroyMedium
           ),
         ),
@@ -616,7 +616,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'Preferred Video Style',
           style: TextStyle(
-              color: Theme.of(context).colorScheme.onBackground,
+              color: Theme.of(context).colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),
@@ -669,7 +669,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
         initialTime: _eventDateTime != null
-            ? TimeOfDay.fromDateTime(_eventDateTime!)
+            ? TimeOfDay.fromDateTime(_eventDateTime)
             : TimeOfDay.now(),
       );
 
@@ -694,7 +694,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'When should we post your Vision ?',
           style: TextStyle(
-              color: Theme.of(context).colorScheme.onBackground,
+              color: Theme.of(context).colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),
@@ -706,10 +706,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           child: DropdownButtonFormField<String>(
             value: _postTime,
             icon: Icon(Icons.arrow_drop_down,
-                color: Theme.of(context).colorScheme.onBackground),
+                color: Theme.of(context).colorScheme.onSurface),
             iconSize: 24,
             elevation: 16,
-            style: TextStyle(color: Theme.of(context).colorScheme.onBackground),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             decoration: const InputDecoration(
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -755,10 +755,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${_eventDateTime?.day}/${_eventDateTime?.month}/${_eventDateTime?.year} at ${_eventDateTime?.hour}:${_eventDateTime?.minute.toString().padLeft(2, '0')}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.onBackground),
+                  '${_eventDateTime.day}/${_eventDateTime.month}/${_eventDateTime.year} at ${_eventDateTime.hour}:${_eventDateTime.minute.toString().padLeft(2, '0')}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 ),
-                Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.onBackground),
+                Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.onSurface),
               ],
             ),
           ),

@@ -1,6 +1,7 @@
 /// A sub-widget for displaying the info column of a vision block.
 /// This widget includes the title, views, creation time, and
 /// combines the creator info sub-widget.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:pov/models/visions.dart';
@@ -14,7 +15,7 @@ class InfoColumn extends StatelessWidget {
   final Vision vision;
   final bool preview;
 
-  const InfoColumn({
+  const InfoColumn({super.key, 
     required this.vision,
     required this.preview,
   });

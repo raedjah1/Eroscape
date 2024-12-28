@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 
 class CreatorInfoSection extends StatelessWidget {
   final String creatorName;
-  final int subscriberCount; // Change to int to match the CreatorCard methodology
+  final int
+      subscriberCount; // Change to int to match the CreatorCard methodology
   final String bio;
   final bool isVerified;
 
   const CreatorInfoSection({
-    Key? key,
+    super.key,
     required this.creatorName,
     required this.subscriberCount,
     required this.bio,
     this.isVerified = false,
-  }) : super(key: key);
+  });
 
   // Utility function to format subscriber numbers
   String formatSubscribers(int count) {
@@ -35,7 +36,10 @@ class CreatorInfoSection extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20.0),
         gradient: LinearGradient(
-          colors: [Colors.blueGrey.withOpacity(0.05), Colors.blueGrey.withOpacity(0.1)],
+          colors: [
+            Colors.blueGrey.withOpacity(0.2),
+            Colors.blueGrey.withOpacity(0.2)
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -43,7 +47,7 @@ class CreatorInfoSection extends StatelessWidget {
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
             blurRadius: 15,
-            offset: Offset(0, 10),
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -67,7 +71,8 @@ class CreatorInfoSection extends StatelessWidget {
               if (isVerified)
                 Tooltip(
                   message: "Verified Creator",
-                  child: Icon(Icons.check_circle, color: theme.colorScheme.primary, size: 20.0),
+                  child: Icon(Icons.check_circle,
+                      color: theme.colorScheme.primary, size: 20.0),
                 ),
             ],
           ),

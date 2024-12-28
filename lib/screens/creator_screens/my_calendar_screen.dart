@@ -6,6 +6,8 @@ import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/widgets/creator/creator_event_card.dart';
 
 class MyCalendarScreen extends StatefulWidget {
+  const MyCalendarScreen({super.key});
+
   @override
   _MyCalendarScreenState createState() => _MyCalendarScreenState();
 }
@@ -27,7 +29,7 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
     });
 
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
-    final creatorId = 1; // Replace with actual creator ID
+    const creatorId = 1; // Replace with actual creator ID
 
     eventProvider
         .fetchCreatorEventsByDay(creatorId, _selectedDate)

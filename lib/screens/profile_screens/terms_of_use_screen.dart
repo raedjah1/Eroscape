@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class TermsOfUseScreen extends StatelessWidget {
-  const TermsOfUseScreen({Key? key}) : super(key: key);
+  const TermsOfUseScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -19,17 +19,17 @@ class TermsOfUseScreen extends StatelessWidget {
         ),
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+      body: const SingleChildScrollView(
+        padding: EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Welcome to our application. By using this app, you agree to comply with and be bound by the following terms and conditions of use. Please review these terms carefully. If you do not agree to these terms, you should not use this app.',
               style: TextStyle(color: Colors.white, fontSize: 16),
             ),
-            const SizedBox(height: 16),
-            const Text(
+            SizedBox(height: 16),
+            Text(
               '1. The content of this app is for your general information and use only. It is subject to change without notice.\n\n'
               '2. Neither we nor any third parties provide any warranty or guarantee as to the accuracy, timeliness, performance, completeness or suitability of the information and materials found or offered on this app for any particular purpose.\n\n'
               '3. Your use of any information or materials on this app is entirely at your own risk, for which we shall not be liable.\n\n'

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/spectator.dart';
 

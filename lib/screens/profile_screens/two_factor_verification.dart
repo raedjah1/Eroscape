@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 class TwoFactorVerificationScreen extends StatefulWidget {
   final String phoneNumber;
 
-  const TwoFactorVerificationScreen({Key? key, required this.phoneNumber}) : super(key: key);
+  const TwoFactorVerificationScreen({super.key, required this.phoneNumber});
 
   @override
   _TwoFactorVerificationScreenState createState() => _TwoFactorVerificationScreenState();
@@ -87,9 +87,9 @@ class _TwoFactorVerificationScreenState extends State<TwoFactorVerificationScree
                 child: RichText(
                   text: TextSpan(
                     style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
-                    children: [
-                      const TextSpan(text: "Didn't receive a text? "),
-                      const TextSpan(
+                    children: const [
+                      TextSpan(text: "Didn't receive a text? "),
+                      TextSpan(
                         text: "Resend text",
                         style: TextStyle(color: Colors.green),
                       ),
@@ -110,12 +110,12 @@ class _TwoFactorVerificationScreenState extends State<TwoFactorVerificationScree
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _isCodeComplete && !_isLoading ? _verifyCode : null,
-                  child: const Text('Continue', style: TextStyle(fontSize: 18)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     disabledBackgroundColor: Colors.grey,
                   ),
+                  child: const Text('Continue', style: TextStyle(fontSize: 18)),
                 ),
               ),
             ],

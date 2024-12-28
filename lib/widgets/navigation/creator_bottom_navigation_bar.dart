@@ -9,11 +9,11 @@ class CreatorBottomNavBar extends StatelessWidget {
   final VoidCallback onActionPressed;
 
   const CreatorBottomNavBar({
-    Key? key,
+    super.key,
     required this.currentIndex,
     required this.onTabSelected,
     required this.onActionPressed,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -17,8 +17,6 @@ import 'package:pov/widgets/bottomsheets/share_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
-import 'package:provider/provider.dart';
-
 /// A screen that displays and controls the playback of Vision content.
 ///
 /// This screen supports VR content, gyroscope-based camera rotation,
@@ -43,11 +41,11 @@ class WatchVisionScreen extends StatefulWidget {
 
 class _WatchVisionScreenState extends State<WatchVisionScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  Map<int, VideoPlayerController> _controllers = {};
+  final Map<int, VideoPlayerController> _controllers = {};
   late final PageController _pageController;
   late List<Vision> _visionList;
   int _currentIndex = 0;
-  bool _isSwipingPage = false;
+  final bool _isSwipingPage = false;
   bool _controlsVisible = true;
   Timer? _inactivityTimer;
   int _watchingHours = 0;
@@ -55,8 +53,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
   KeyboardState keyboardState = KeyboardState.hidden;
-  Map<int, bool> _hasVideoError = {};
-  Map<int, String?> _errorMessages = {};
+  final Map<int, bool> _hasVideoError = {};
+  final Map<int, String?> _errorMessages = {};
 
   // Define the maximum number of videos to keep loaded
   static const int _maxLoadedVideos = 3;
@@ -1009,14 +1007,14 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, color: Colors.white, size: 48),
-            SizedBox(height: 16),
+            const Icon(Icons.error_outline, color: Colors.white, size: 48),
+            const SizedBox(height: 16),
             Text(
               _errorMessages[index] ?? 'Video playback error',
-              style: TextStyle(color: Colors.white),
+              style: const TextStyle(color: Colors.white),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
                 setState(() {
@@ -1025,7 +1023,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                 });
                 _initializeVideoPlayer(index);
               },
-              child: Text('Retry'),
+              child: const Text('Retry'),
             ),
           ],
         ),

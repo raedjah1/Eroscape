@@ -11,8 +11,7 @@ import 'package:pov/themes/constants.dart';
 class CreateInteractivePollDialog extends StatefulWidget {
   final Function(String question, List<String> options) onCreatePoll;
 
-  const CreateInteractivePollDialog({Key? key, required this.onCreatePoll})
-      : super(key: key);
+  const CreateInteractivePollDialog({super.key, required this.onCreatePoll});
 
   @override
   _CreateInteractivePollDialogState createState() => _CreateInteractivePollDialogState();

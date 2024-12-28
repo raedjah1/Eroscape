@@ -1,8 +1,7 @@
-
-
 /// A sub-widget for displaying the live indicator of a vision.
 /// This widget handles the display and positioning of the live
 /// indicator based on whether the vision is live or a preview.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:pov/models/visions.dart';
@@ -14,11 +13,11 @@ class LiveIndicator extends StatelessWidget {
   final bool preview;
 
   const LiveIndicator({
-    Key? key,
+    super.key,
     required this.width,
     required this.vision,
     required this.preview,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

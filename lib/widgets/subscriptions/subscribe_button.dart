@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class SubscribeButton extends StatelessWidget {
   final VoidCallback onSubscribe;
 
-  const SubscribeButton({Key? key, required this.onSubscribe}) : super(key: key);
+  const SubscribeButton({super.key, required this.onSubscribe});
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +58,7 @@ class SubscribeButton extends StatelessWidget {
 class SubscriptionBottomSheet extends StatelessWidget {
   final ValueChanged<bool> onConfirmSubscription;
 
-  const SubscriptionBottomSheet({Key? key, required this.onConfirmSubscription}) : super(key: key);
+  const SubscriptionBottomSheet({super.key, required this.onConfirmSubscription});
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +97,7 @@ class SubscriptionBottomSheet extends StatelessWidget {
             PlanOption(
               title: "Free Plan",
               price: "\$0",
-              features: [
+              features: const [
                 "Limited access to features",
                 "Basic support",
               ],
@@ -111,7 +111,7 @@ class SubscriptionBottomSheet extends StatelessWidget {
             PlanOption(
               title: "Premium Plan",
               price: "\$9.99/month",  // Replace this with dynamic pricing if necessary
-              features: [
+              features: const [
                 "Unlimited access to all features",
                 "Priority support",
                 "Exclusive content",
@@ -137,13 +137,13 @@ class PlanOption extends StatelessWidget {
   final VoidCallback onSelected;
 
   const PlanOption({
-    Key? key,
+    super.key,
     required this.title,
     required this.price,
     required this.features,
     this.isPremium = false,
     required this.onSelected,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

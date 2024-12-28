@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class CreatorCoverImage extends StatelessWidget {
   final String? coverImageUrl;
 
-  const CreatorCoverImage({Key? key, this.coverImageUrl}) : super(key: key);
+  const CreatorCoverImage({super.key, this.coverImageUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +17,7 @@ class CreatorCoverImage extends StatelessWidget {
           BoxShadow(
             color: Colors.black.withOpacity(0.2), // Soft shadow for depth
             blurRadius: 8,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),

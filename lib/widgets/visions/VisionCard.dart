@@ -12,11 +12,11 @@ class VisionCard extends StatelessWidget {
   final bool showFullDetails;
 
   const VisionCard({
-    Key? key,
+    super.key,
     required this.vision,
     required this.onPressed,
     this.showFullDetails = true,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -49,13 +49,13 @@ class VisionCard extends StatelessWidget {
                       imageUrl: thumbnailUrl,
                       fit: BoxFit.cover,
                       placeholder: (context, url) => Container(
-                        color: theme.colorScheme.surfaceVariant,
+                        color: theme.colorScheme.surfaceContainerHighest,
                       ),
                       errorWidget: (context, url, error) => CachedNetworkImage(
                         imageUrl: defaultThumbnailUrl, // Use default image on error
                         fit: BoxFit.cover,
                         errorWidget: (context, url, error) => Container(
-                          color: theme.colorScheme.surfaceVariant,
+                          color: theme.colorScheme.surfaceContainerHighest,
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -133,7 +133,7 @@ class VisionCard extends StatelessWidget {
                             size: 14, color: Colors.white),
                         const SizedBox(width: 4),
                         Text(
-                          '${_formatViews(vision.views)}',
+                          _formatViews(vision.views),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,

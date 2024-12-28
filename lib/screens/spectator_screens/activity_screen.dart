@@ -6,6 +6,8 @@ import 'package:pov/widgets/activity/activity_card.dart';
 import 'package:pov/models/activity_item.dart';
 
 class ActivityScreen extends StatefulWidget {
+  const ActivityScreen({super.key});
+
   @override
   _ActivityScreenState createState() => _ActivityScreenState();
 }
@@ -46,7 +48,6 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
       appBar: AppBar(
         title: Text(
           'Activity',
@@ -164,31 +165,29 @@ class _ActivityScreenState extends State<ActivityScreen> {
             ),
           ),
         ),
-        ...activities
-            .map((activity) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: Dismissible(
-                    key: Key(activity.hashCode.toString()),
-                    direction: DismissDirection.endToStart,
-                    onDismissed: (direction) {
-                      _removeActivity(activity);
-                    },
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20.0),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.error,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.delete,
-                        color: theme.colorScheme.onError,
-                      ),
-                    ),
-                    child: ActivityCard(activity: activity),
+        ...activities.map((activity) => Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Dismissible(
+                key: Key(activity.hashCode.toString()),
+                direction: DismissDirection.endToStart,
+                onDismissed: (direction) {
+                  _removeActivity(activity);
+                },
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20.0),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ))
-            .toList(),
+                  child: Icon(
+                    Icons.delete,
+                    color: theme.colorScheme.onError,
+                  ),
+                ),
+                child: ActivityCard(activity: activity),
+              ),
+            )),
       ],
     );
   }

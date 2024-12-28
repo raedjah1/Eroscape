@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pov/themes/app_fonts.dart';
 
 class TagChip extends StatelessWidget {
-  const TagChip({
+  const TagChip({super.key, 
     required this.label,
     required this.onDeleted,
     required this.index,

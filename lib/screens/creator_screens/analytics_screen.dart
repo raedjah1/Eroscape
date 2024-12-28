@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/widgets/analytics/analytics_chart_card.dart.dart';
 import 'package:pov/widgets/analytics/dashboard_analytics_card.dart';
 import 'package:provider/provider.dart';

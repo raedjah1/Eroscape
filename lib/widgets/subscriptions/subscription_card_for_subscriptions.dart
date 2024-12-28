@@ -8,11 +8,11 @@ class SubscriptionCardForSubscriptions extends StatelessWidget {
   final VoidCallback onUnsubscribe;
 
   const SubscriptionCardForSubscriptions({
-    Key? key,
+    super.key,
     required this.creator,  // Change to Creator
     required this.onUpgradeOrDowngrade,
     required this.onUnsubscribe,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -97,11 +97,11 @@ class SubscriptionCardForSubscriptions extends StatelessWidget {
   }
 
   Widget _buildSubscriptionPricing(ThemeData theme) {
-    final isFree = creator.subscriptionPrice == null || creator.subscriptionPrice == 0.0;
+    final isFree = creator.subscriptionPrice == 0.0;
     return Text(
       isFree
           ? 'Free Subscription'
-          : '\$${creator.subscriptionPrice?.toStringAsFixed(2) ?? '0.00'} per month',
+          : '\$${creator.subscriptionPrice.toStringAsFixed(2) ?? '0.00'} per month',
       style: TextStyle(
         fontSize: 14.0,
         fontWeight: FontWeight.bold,

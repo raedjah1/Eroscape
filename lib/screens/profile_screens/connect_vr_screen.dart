@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:pov/providers/VisionProvider.dart';
 
 class ConnectVRScreen extends StatefulWidget {
+  const ConnectVRScreen({super.key});
+
   @override
   _ConnectVRScreenState createState() => _ConnectVRScreenState();
 }
@@ -74,13 +76,13 @@ class _ConnectVRScreenState extends State<ConnectVRScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _isCodeComplete && !_isLoading ? _verifyCode : null,
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Continue', style: TextStyle(fontSize: 18)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _isCodeComplete ? theme.colorScheme.primary : Colors.grey,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text('Continue', style: TextStyle(fontSize: 18)),
               ),
             ),
           ],
@@ -171,7 +173,7 @@ class _ConnectVRScreenState extends State<ConnectVRScreen> {
                 Navigator.of(context).pop(); // Return to previous screen on success
               }
             },
-            child: Text('OK'),
+            child: const Text('OK'),
           ),
         ],
       ),

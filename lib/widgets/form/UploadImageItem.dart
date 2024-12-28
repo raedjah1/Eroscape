@@ -8,11 +8,11 @@ class UploadImageItem extends StatefulWidget {
   final String? defaultThumbnailUrl;
 
   const UploadImageItem({
-    Key? key,
+    super.key,
     required this.label,
     required this.onImageSelected,
     this.defaultThumbnailUrl,
-  }) : super(key: key);
+  });
 
   @override
   _UploadImageItemState createState() => _UploadImageItemState();

@@ -143,7 +143,7 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                  builder: (context) => StoryTreePage()),
+                                  builder: (context) => const StoryTreePage()),
                             );
                           },
                         ),

@@ -20,6 +20,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final profileProvider = Provider.of<ProfileProvider>(context);
+    final size = MediaQuery.of(context).size;
 
     return Scaffold(
       appBar: AppBar(
@@ -34,11 +35,12 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
           style: TextStyle(
             color: theme.colorScheme.onSurface,
             fontFamily: 'GilroyBold',
+            fontSize: size.width * 0.05,
           ),
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.all(size.width * 0.04),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -47,13 +49,15 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
               style: TextStyle(
                 color: theme.colorScheme.onSurface,
                 fontFamily: 'GilroyMedium',
+                fontSize: size.width * 0.04,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: size.height * 0.01),
             Container(
+              height: size.height * 0.07,
               decoration: BoxDecoration(
                 color: theme.colorScheme.onSurface.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(size.width * 0.02),
               ),
               child: Row(
                 children: [
@@ -72,6 +76,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                     textStyle: TextStyle(
                       color: theme.colorScheme.onSurface,
                       fontFamily: 'GilroyMedium',
+                      fontSize: size.width * 0.04,
                     ),
                   ),
                   Expanded(
@@ -79,15 +84,16 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                       TextController: _phoneNumberController,
                       hintText: 'Your phone number',
                       keyboardType: TextInputType.phone,
-                      radius: 8,
+                      radius: size.width * 0.02,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: size.height * 0.03),
             SizedBox(
               width: double.infinity,
+              height: size.height * 0.06,
               child: ElevatedButton(
                 onPressed: () async {
                   String fullPhoneNumber =
@@ -108,19 +114,18 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF9ADE7B),
+                  backgroundColor: theme.colorScheme.primary,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(size.width * 0.02),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: const Text(
+                child: Text(
                   'Send Verification Text',
                   style: TextStyle(
                     fontFamily: 'GilroyBold',
-                    fontSize: 16,
+                    fontSize: size.width * 0.04,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: theme.colorScheme.onPrimary,
                   ),
                 ),
               ),

@@ -9,9 +9,9 @@ class EventDetailScreen extends StatefulWidget {
   final Event event;
 
   const EventDetailScreen({
-    Key? key,
+    super.key,
     required this.event,
-  }) : super(key: key);
+  });
 
   @override
   State<EventDetailScreen> createState() => _EventDetailScreenState();
@@ -38,7 +38,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (widget.event.vision?.live == true) {
       final eventProvider = Provider.of<EventProvider>(context, listen: false);
       final success = await eventProvider.joinEvent(widget.event.pk);
-      
+
       if (success && mounted) {
         // Navigate to live stream view or handle successful join
         // Navigator.push(
@@ -65,10 +65,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   Widget _buildThumbnailImage() {
     final theme = Theme.of(context);
-    
+
     if (widget.event.thumbnail == null || widget.event.thumbnail!.isEmpty) {
       return Container(
-        color: theme.colorScheme.surfaceVariant,
+        color: theme.colorScheme.surfaceContainerHighest,
         child: Center(
           child: Icon(
             Icons.event,
@@ -83,7 +83,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       imageUrl: widget.event.thumbnail!,
       fit: BoxFit.cover,
       placeholder: (context, url) => Container(
-        color: theme.colorScheme.surfaceVariant,
+        color: theme.colorScheme.surfaceContainerHighest,
         child: Center(
           child: CircularProgressIndicator(
             color: theme.colorScheme.primary,
@@ -91,7 +91,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ),
       ),
       errorWidget: (context, url, error) => Container(
-        color: theme.colorScheme.surfaceVariant,
+        color: theme.colorScheme.surfaceContainerHighest,
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -121,7 +121,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final isLive = widget.event.vision?.live ?? false;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -133,37 +133,51 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 fit: StackFit.expand,
                 children: [
                   _buildThumbnailImage(),
-                  Positioned(
-                    bottom: 16,
-                    right: 16,
+                  // Gradient overlay to improve text visibility on thumbnail
+                  Positioned.fill(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surface.withOpacity(0.8),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.vrpano,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'VR Available',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
+                        gradient: LinearGradient(
+                          colors: [
+                            theme.colorScheme.surface.withOpacity(0),
+                            theme.colorScheme.surface.withOpacity(0.8),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
                       ),
                     ),
                   ),
+                  if (widget.event.vision?.live == true)
+                    Positioned(
+                      top: 16,
+                      right: 16,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withOpacity(0.7),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.videocam,
+                              size: 16,
+                              color: theme.colorScheme.onPrimary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'LIVE NOW',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -174,6 +188,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Event Title
                   Text(
                     widget.event.title,
                     style: theme.textTheme.headlineMedium?.copyWith(
@@ -182,6 +197,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  // Event Description
                   Text(
                     widget.event.description,
                     style: theme.textTheme.bodyLarge?.copyWith(
@@ -189,6 +205,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  // Hosted By Section
                   Text(
                     'Hosted By:',
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -202,6 +219,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       isHost: true,
                     ),
                   const SizedBox(height: 16),
+                  // Guests Section
                   Text(
                     'Guests:',
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -218,6 +236,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ],
                     ),
                   const SizedBox(height: 16),
+                  // Reminder Button
                   if (!isLive)
                     SizedBox(
                       width: double.infinity,
@@ -227,6 +246,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           foregroundColor: theme.colorScheme.primary,
                           side: BorderSide(color: theme.colorScheme.primary),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(12), // Rounded edges
+                          ),
                         ),
                         child: Text(_isReminded ? 'Reminded' : 'Remind Me'),
                       ),
@@ -237,32 +260,38 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: isLive ? Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          border: Border(
-            top: BorderSide(
-              color: theme.colorScheme.outlineVariant,
-              width: 0.5,
-            ),
-          ),
-        ),
-        child: SafeArea(
-          child: SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _joinEvent,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: theme.colorScheme.onPrimary,
+      bottomNavigationBar: isLive
+          ? Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: theme.colorScheme.outlineVariant,
+                    width: 0.5,
+                  ),
+                ),
               ),
-              child: const Text('Join'),
-            ),
-          ),
-        ),
-      ) : null,
+              child: SafeArea(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _joinEvent,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: theme.colorScheme.onPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(12), // Softer button edges
+                      ),
+                    ),
+                    child: const Text('Join'),
+                  ),
+                ),
+              ),
+            )
+          : null,
     );
   }
 }

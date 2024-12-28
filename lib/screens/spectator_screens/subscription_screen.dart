@@ -22,6 +22,8 @@ extension OffsetExtension on Offset {
 }
 
 class SubscriptionsScreen extends StatefulWidget {
+  const SubscriptionsScreen({super.key});
+
   @override
   _SubscriptionsScreenState createState() => _SubscriptionsScreenState();
 }
@@ -416,7 +418,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     try {
       final response =
           await apiService.visionService.getVisionsByCreator(creatorId);
-      if (response != null && response.containsKey('results')) {
+      if (response.containsKey('results')) {
         List<Vision> visions = (response['results'] as List)
             .map((data) => Vision.fromJson(data))
             .toList();

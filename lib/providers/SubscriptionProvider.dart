@@ -11,7 +11,7 @@ class SubscriptionProvider with ChangeNotifier {
 
   List<Creator> _subscriptions = [];
   List<Creator> _subscribedCreators = [];
-  Map<int, bool> _subscriptionStatus = {};
+  final Map<int, bool> _subscriptionStatus = {};
   Promotion? _currentPromotion;
   bool _isLoading = false;
 

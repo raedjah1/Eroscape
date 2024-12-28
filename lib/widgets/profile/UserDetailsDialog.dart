@@ -9,9 +9,9 @@ class UserDetailsDialog extends StatelessWidget {
   final User user;
 
   const UserDetailsDialog({
-    Key? key,
+    super.key,
     required this.user,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +26,7 @@ class UserDetailsDialog extends StatelessWidget {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                   child: Image.network(
                     user.coverPictureUrl,
                     height: 150,
@@ -72,7 +72,7 @@ class UserDetailsDialog extends StatelessWidget {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text('Close'),
+                    child: const Text('Close'),
                   ),
                 ],
               ),

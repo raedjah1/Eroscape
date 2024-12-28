@@ -59,7 +59,7 @@ class CreatorHighlightItem extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white),
                       ),
                       IconButton(
-                        icon: Icon(Icons.more_horiz, color: Colors.white),
+                        icon: const Icon(Icons.more_horiz, color: Colors.white),
                         onPressed: onOptionsPressed,
                       ),
                     ],

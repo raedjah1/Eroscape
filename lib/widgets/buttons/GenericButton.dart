@@ -12,14 +12,14 @@ import 'package:flutter/material.dart';
 
 class GenericButton extends StatelessWidget {
   const GenericButton({
-    Key? key,
+    super.key,
     required this.child,
     required this.action,
     this.width = double.infinity,
     this.height = 62,
     this.color,
     this.radius = 8,
-  }) : super(key: key);
+  });
 
   final Widget child;
   final VoidCallback action;
@@ -52,13 +52,13 @@ class GenericButton extends StatelessWidget {
 
 class GenericButtonInverted extends StatelessWidget {
   const GenericButtonInverted({
-    Key? key,
+    super.key,
     required this.child,
     required this.action,
     this.width = double.infinity,
     this.height = 62,
     this.radius = 8,
-  }) : super(key: key);
+  });
 
   final Widget child;
   final VoidCallback action;

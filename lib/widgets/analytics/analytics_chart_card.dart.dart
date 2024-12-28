@@ -114,8 +114,8 @@ class AnalyticsChartCard extends StatelessWidget {
   LineChartData _createChartData(ThemeData theme) {
     if (spots.isEmpty) {
       return LineChartData(
-        gridData: FlGridData(show: false),
-        titlesData: FlTitlesData(show: false),
+        gridData: const FlGridData(show: false),
+        titlesData: const FlTitlesData(show: false),
         borderData: FlBorderData(show: false),
       );
     }

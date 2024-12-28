@@ -5,7 +5,6 @@
 // Interactivity: Allows navigation to the creator's profile screen when the avatar is tapped.
 
 import 'package:flutter/material.dart';
-import 'package:pov/models/user.dart';
 
 import '../../models/creator.dart';
 

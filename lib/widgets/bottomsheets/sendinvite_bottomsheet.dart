@@ -9,9 +9,9 @@ class SendInviteBottomSheet extends StatefulWidget {
   final Function(Creator) onInvite;
 
   const SendInviteBottomSheet({
-    Key? key,
+    super.key,
     required this.onInvite,
-  }) : super(key: key);
+  });
 
   @override
   _SendInviteBottomSheetState createState() => _SendInviteBottomSheetState();

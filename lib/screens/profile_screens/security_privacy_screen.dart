@@ -8,26 +8,25 @@ import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 
 class SecurityPrivacyScreen extends StatelessWidget {
-  const SecurityPrivacyScreen({Key? key}) : super(key: key);
+  const SecurityPrivacyScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final profileProvider = Provider.of<ProfileProvider>(context);
-    
+
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Security & Privacy',
           style: TextStyle(
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
             fontFamily: AppFonts.gilroyBold,
             fontSize: 20,
           ),
@@ -40,19 +39,28 @@ class SecurityPrivacyScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildOptionTile(context, 'Change Password', () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => ChangePasswordScreen()));
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => ChangePasswordScreen()));
               }),
               _buildOptionTile(context, '2-Factor Authentication', () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const TwoFactorAuthScreen()));
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const TwoFactorAuthScreen()));
               }),
               _buildOptionTile(context, 'Privacy Policy', () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const PrivacyPolicyScreen()));
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const PrivacyPolicyScreen()));
               }),
               const SizedBox(height: 24),
               Text(
                 'Blocked Users',
                 style: TextStyle(
-                  color: theme.colorScheme.onBackground,
+                  color: theme.colorScheme.onSurface,
                   fontFamily: AppFonts.gilroyBold,
                   fontSize: 18,
                 ),
@@ -66,7 +74,8 @@ class SecurityPrivacyScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildOptionTile(BuildContext context, String title, VoidCallback onTap) {
+  Widget _buildOptionTile(
+      BuildContext context, String title, VoidCallback onTap) {
     final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -92,7 +101,8 @@ class SecurityPrivacyScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBlockedUsersList(BuildContext context, ProfileProvider profileProvider) {
+  Widget _buildBlockedUsersList(
+      BuildContext context, ProfileProvider profileProvider) {
     final theme = Theme.of(context);
     final blockedUsers = profileProvider.blockedUsers;
 
@@ -135,7 +145,8 @@ class SecurityPrivacyScreen extends StatelessWidget {
                     final result = await profileProvider.unblockUser(user.pk);
                     if (result) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('User unblocked successfully')),
+                        const SnackBar(
+                            content: Text('User unblocked successfully')),
                       );
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -148,7 +159,8 @@ class SecurityPrivacyScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
                   child: Text(
                     'Unblock',

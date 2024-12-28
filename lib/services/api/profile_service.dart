@@ -122,7 +122,7 @@ class ProfileService {
 
   Future<Map<String, dynamic>> getSpectator() async {
     try {
-      print("Token: " + apiService.token);
+      print("Token: ${apiService.token}");
 
       final request = await http.get(
         Uri.parse('$baseUrl/users/spectator-account/'),
@@ -140,7 +140,7 @@ class ProfileService {
 
   Future<List<HashTag>> getInterests() async {
     try {
-      print("MyToken: " + apiService.token);
+      print("MyToken: ${apiService.token}");
 
       final response = await http.get(
         Uri.parse('$baseUrl/users/interest/'),

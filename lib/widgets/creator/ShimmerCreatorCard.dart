@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 class ShimmerCreatorCard extends StatelessWidget {
-  const ShimmerCreatorCard({Key? key}) : super(key: key);
+  const ShimmerCreatorCard({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -1,6 +1,7 @@
 /// A sub-widget for displaying the background container of a vision block.
 /// This widget includes the main background styling and combines the
 /// info column and more options icon.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:pov/models/visions.dart';
@@ -14,7 +15,7 @@ class BackgroundContainer extends StatelessWidget {
   final Function? modal;
   final bool preview;
 
-  const BackgroundContainer({
+  const BackgroundContainer({super.key, 
     required this.height,
     required this.width,
     required this.vision,

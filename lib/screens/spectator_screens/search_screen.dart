@@ -7,11 +7,14 @@ import 'package:pov/models/visions.dart';
 import 'package:pov/models/event.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/widgets/events/EventCard.dart';
+import 'package:pov/widgets/events/ShimmerEventCard.dart';
 import 'package:pov/widgets/visions/VisionCard.dart';
 import 'package:pov/widgets/searching/CreatorSearchCard.dart';
+import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
+import 'package:pov/services/api/api_integration_service.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({Key? key}) : super(key: key);
+  const SearchScreen({super.key});
 
   @override
   _SearchScreenState createState() => _SearchScreenState();
@@ -24,6 +27,13 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Event> _events = [];
   List<Creator> _creators = [];
   bool _isLoading = false;
+  late APIIntegrationService apiService;
+
+  @override
+  void initState() {
+    super.initState();
+    apiService = Provider.of<APIIntegrationService>(context, listen: false);
+  }
 
   Future<void> _performSearch(String query) async {
     if (query.isEmpty) return;
@@ -55,8 +65,40 @@ class _SearchScreenState extends State<SearchScreen> {
       }
     } catch (e) {
       print('Error performing search: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error performing search: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
     } finally {
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleReminder(Event event) async {
+    try {
+      final response =
+          await apiService.eventService.addOrRemoveFromRemindMe(event.pk);
+      if (response['error'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              event.isInRemindMeList ? 'Reminder removed' : 'Reminder set',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      print('Error toggling reminder: $error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Failed to update reminder'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     }
   }
 
@@ -154,7 +196,14 @@ class _SearchScreenState extends State<SearchScreen> {
             // Results
             Expanded(
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: 3,
+                      itemBuilder: (context, index) => const Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: ShimmerEventCard(),
+                      ),
+                    )
                   : _buildResults(),
             ),
           ],
@@ -178,7 +227,10 @@ class _SearchScreenState extends State<SearchScreen> {
           itemBuilder: (context, index) => VisionCard(
             vision: _visions[index],
             onPressed: () {
-              // Navigate to vision detail
+              // TODO: Implement vision detail navigation when screen is available
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Vision detail coming soon')),
+              );
             },
           ),
         );
@@ -187,14 +239,22 @@ class _SearchScreenState extends State<SearchScreen> {
         return ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: _events.length,
-          itemBuilder: (context, index) => EventCard(
-            event: _events[index],
-            onTap: () {
-              // Navigate to event detail
-            },
-            onToggleReminder: () {
-              // Toggle reminder
-            },
+          itemBuilder: (context, index) => Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: EventCard(
+              event: _events[index],
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => EventDetailScreen(
+                      event: _events[index],
+                    ),
+                  ),
+                );
+              },
+              onToggleReminder: () => _handleReminder(_events[index]),
+            ),
           ),
         );
 
@@ -205,7 +265,10 @@ class _SearchScreenState extends State<SearchScreen> {
           itemBuilder: (context, index) => CreatorSearchCard(
             creator: _creators[index],
             onTap: () {
-              // Navigate to creator profile
+              // TODO: Implement creator profile navigation when screen is available
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Creator profile coming soon')),
+              );
             },
           ),
         );

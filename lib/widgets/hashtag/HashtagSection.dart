@@ -43,7 +43,7 @@ class _HashtagSectionState extends State<HashtagSection> {
               border: InputBorder.none,
               hintText: userInterests.isEmpty ? 'Add Hashtags...' : '',
               hintStyle: TextStyle(
-                color: Theme.of(context).colorScheme.onBackground.withOpacity(0.6),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                 fontFamily: AppFonts.gilroyMedium,
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -65,11 +65,11 @@ class _HashtagSectionState extends State<HashtagSection> {
                   context: context,
                   builder: (BuildContext context) {
                     return AlertDialog(
-                      title: Text('Invalid Hashtag'),
-                      content: Text('Hashtags must be longer than 3 characters.'),
+                      title: const Text('Invalid Hashtag'),
+                      content: const Text('Hashtags must be longer than 3 characters.'),
                       actions: <Widget>[
                         TextButton(
-                          child: Text('OK'),
+                          child: const Text('OK'),
                           onPressed: () {
                             Navigator.of(context).pop();
                           },

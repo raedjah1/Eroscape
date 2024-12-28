@@ -1,6 +1,7 @@
 /// A sub-widget for displaying the thumbnail image of a vision.
 /// This widget handles the display and styling of the thumbnail,
 /// including loading the image from a URL.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -11,7 +12,7 @@ class Thumbnail extends StatelessWidget {
   final double width;
   final Vision vision;
 
-  const Thumbnail({
+  const Thumbnail({super.key, 
     required this.imgHeight,
     required this.width,
     required this.vision,

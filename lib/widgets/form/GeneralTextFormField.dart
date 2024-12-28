@@ -11,8 +11,8 @@ import 'package:flutter/material.dart';
 import '../box/curved_box.dart';
 
 class GeneralTextFormField extends StatefulWidget {
-  GeneralTextFormField({
-    Key? key,
+  const GeneralTextFormField({
+    super.key,
     required this.TextController,
     required this.hintText,
     required this.radius,
@@ -26,7 +26,7 @@ class GeneralTextFormField extends StatefulWidget {
     this.hashtags,
     this.onHashtagEntered,
     this.keyboardType, // Add this line
-  }) : super(key: key);
+  });
 
   final TextEditingController TextController;
   final String hintText;
