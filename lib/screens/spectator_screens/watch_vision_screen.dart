@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:keyboard_detection/keyboard_detection.dart';
+import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/utils/app_state.dart'; // Ensure this import exists
 import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
@@ -16,6 +17,7 @@ import 'package:pov/widgets/bottomsheets/share_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
+import 'package:provider/provider.dart';
 
 /// A screen that displays and controls the playback of Vision content.
 ///
@@ -58,6 +60,10 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   // Define the maximum number of videos to keep loaded
   static const int _maxLoadedVideos = 3;
+
+  // Add these new properties
+  final Map<int, bool> _viewsCounted = {};
+  final Map<int, Timer?> _viewTimers = {};
 
   /// Listener callback for highlights tab changes
   void _handleHighlightsActive() {
@@ -131,6 +137,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
           _tryEnableVRFormat(_visionList[index], index);
           if (index == _currentIndex) {
             _controllers[index]?.play();
+            // Start view counting when video starts playing
+            _handleViewCount(index);
           }
         });
       }).catchError((error) {
@@ -262,6 +270,11 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       DeviceOrientation.portraitUp,
     ]);
 
+    // Cancel all view timers
+    _viewTimers.forEach((index, timer) {
+      timer?.cancel();
+    });
+
     super.dispose();
   }
 
@@ -287,6 +300,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void _onPageChanged(int index) {
     if (!mounted) return;
 
+    // Cancel view timer for previous video
+    _viewTimers[_currentIndex]?.cancel();
+
     // Pause all currently playing videos except the new one
     _controllers.forEach((idx, controller) {
       if (idx != index && controller.value.isPlaying) {
@@ -310,6 +326,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       _controllers[index]?.seekTo(Duration.zero);
       _controllers[index]?.play();
       print('Playing existing video at index $index');
+      
+      // Start view counting for the new video
+      _handleViewCount(index);
     }
 
     // Preload adjacent videos within the maxLoadedVideos range
@@ -325,6 +344,11 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
     // Cleanup distant controllers
     _cleanupDistantControllers(index);
+
+    // Add this check
+    if (index >= _visionList.length - 2) { // Load more when 2 items from end
+      _loadMoreRecommendations();
+    }
   }
 
   void _cleanupDistantControllers(int currentIndex) {
@@ -432,15 +456,45 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  // TODO: Implement this
+  Future<List<Vision>> fetchRecommendations() async {
+    try {
+      if (!mounted) return [];
+      
+      // Get the VisionProvider instance
+      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      
+      // Calculate the next page number based on current visions
+      final nextPage = (_visionList.length ~/ 10) + 1; // Assuming 10 items per page
+      
+      // Fetch recommended visions using the provider
+      final visions = await visionProvider.getRecommendedVisions(page: nextPage);
+      
+      // Filter out any visions that are already in the list
+      final existingIds = _visionList.map((v) => v.pk).toSet();
+      return visions.where((vision) => !existingIds.contains(vision.pk)).toList();
+      
+    } catch (error) {
+      print('Error fetching recommendations: $error');
+      return []; // Return empty list on error
+    }
+  }
+
   void _loadMoreRecommendations() async {
     if (widget.enableRecommendations &&
         _currentIndex == _visionList.length - 1) {
-      // Implement API call to fetch more recommendations
-      List<Vision> newRecommendations = await fetchRecommendations();
-      setState(() {
-        _visionList.addAll(newRecommendations);
-      });
+      
+      final newRecommendations = await fetchRecommendations();
+      
+      if (mounted && newRecommendations.isNotEmpty) {
+        setState(() {
+          _visionList.addAll(newRecommendations);
+        });
+        
+        // Preload the first new video
+        if (newRecommendations.isNotEmpty) {
+          _initializeVideoPlayer(_visionList.length - 1);
+        }
+      }
     }
   }
 
@@ -1005,30 +1059,47 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  Future<List<Vision>> fetchRecommendations() async {
-    // TODO: Implement actual API call to fetch recommendations
-    // This is a placeholder implementation
-    await Future.delayed(
-        const Duration(seconds: 2)); // Simulating network delay
-    return List.generate(
-      5,
-      (index) => Vision(
-        pk: 1000 + index,
-        title: 'Recommended Vision ${index + 1}',
-        thumbnail: 'https://example.com/thumbnail${index + 1}.jpg',
-        description: 'This is a recommended vision',
-        views: 1000,
-        url: 'https://example.com/video${index + 1}.mp4',
-        createdAt: DateTime.now(),
-      ),
-    );
-  }
-
   void playCurrentVideo() {
     if (_controllers.containsKey(_currentIndex) &&
         !_controllers[_currentIndex]!.value.isPlaying) {
       _controllers[_currentIndex]?.play();
     }
+  }
+
+  void _handleViewCount(int index) {
+    if (_viewsCounted[index] == true) return;
+    
+    final controller = _controllers[index];
+    if (controller == null) return;
+    
+    // Cancel any existing timer for this video
+    _viewTimers[index]?.cancel();
+    
+    final duration = controller.value.duration;
+    const minViewDuration = Duration(seconds: 30);
+    
+    // For videos shorter than 30 seconds, use 80% of duration
+    final viewThreshold = duration < minViewDuration 
+        ? (duration.inMilliseconds * 0.8).round() 
+        : minViewDuration.inMilliseconds;
+        
+    _viewTimers[index] = Timer(Duration(milliseconds: viewThreshold), () async {
+      if (!mounted) return;
+      
+      // Only count the view if the video is still playing and we haven't counted it yet
+      if (controller.value.isPlaying && 
+          (_viewsCounted[index] != true) &&
+          _currentIndex == index) {
+        
+        final success = await Provider.of<VisionProvider>(context, listen: false)
+            .addView(_visionList[index].pk);
+            
+        if (success) {
+          _viewsCounted[index] = true;
+          print('View counted for vision ${_visionList[index].pk}');
+        }
+      }
+    });
   }
 }
 

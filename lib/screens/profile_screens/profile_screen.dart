@@ -101,16 +101,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             : 'Switch to Creator Mode',
                         () async {
                           try {
-                            await profileProvider.toggleCreatorMode();
+                            profileProvider.toggleCreatorMode();
                             if (!mounted) return;
 
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    profileProvider.isCreatorMode
-                                        ? const CreatorMainScreen()
-                                        : HomeScreen(),
+                                builder: (context) => !isCreatorMode
+                                    ? const CreatorMainScreen()
+                                    : HomeScreen(),
                               ),
                             );
                           } catch (e) {

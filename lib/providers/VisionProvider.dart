@@ -415,4 +415,23 @@ class VisionProvider with ChangeNotifier {
       _setLoading(false);
     }
   }
+
+  Future<bool> addView(int visionPk) async {
+    try {
+      final result = await _visionService.addView(visionPk);
+      
+      if (!result.containsKey('error')) {
+        // Update the view count in all relevant vision lists
+        _updateVisionInLists(visionPk, (vision) {
+          vision.views = result['views'];
+          return vision;
+        });
+        return true;
+      }
+      return false;
+    } catch (error) {
+      _setError('Failed to update view count: $error');
+      return false;
+    }
+  }
 }

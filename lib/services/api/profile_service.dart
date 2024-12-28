@@ -370,7 +370,12 @@ class ProfileService {
         }),
       );
       final data = jsonDecode(response.body);
-      return (data['results'] as List).map((c) => Creator.fromJson(c)).toList();
+      
+      if (data['results'] != null) {
+        return (data['results'] as List).map((c) => Creator.fromJson(c)).toList();
+      }
+
+      return [];
     } catch (e) {
       print('Error searching creators: $e');
       return [];

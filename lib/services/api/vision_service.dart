@@ -752,4 +752,26 @@ class VisionService {
       return {'error': true, 'message': 'Error getting filtered visions: $error'};
     }
   }
+
+  // URL: /add-view/{vision_pk}/
+  Future<Map<String, dynamic>> addView(int visionPk) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/add-view/$visionPk/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to update view count. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error adding view: $error');
+      return {'error': true, 'message': 'Error adding view: $error'};
+    }
+  }
 }
