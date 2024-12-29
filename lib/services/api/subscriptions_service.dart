@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api_integration_service.dart';
 import '../../models/creator.dart';
 import '../../models/promotion.dart';
+import '../../providers/SubscriptionProvider.dart';
 
 class SubscriptionsService {
   final APIIntegrationService apiService;
@@ -13,7 +14,7 @@ class SubscriptionsService {
   // Assuming apiBaseUrl is like "https://example.com/api/"
   final String baseUrl = '${apiBaseUrl}subscriptions';
 
-  Future<Map<String, dynamic>> subscribe(int creatorId) async {
+  Future<Map<String, dynamic>> subscribe(int creatorId, SubscriptionType type) async {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/subscribe/$creatorId/'),
@@ -21,9 +22,13 @@ class SubscriptionsService {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
         },
+        body: jsonEncode({
+          'subscription_type': type == SubscriptionType.free ? 'free' : 'paid',
+        }),
       );
       return jsonDecode(response.body);
     } catch (error) {
+      print('Error subscribing: $error');
       return {'error': true, 'message': 'Error subscribing: $error'};
     }
   }
@@ -114,9 +119,19 @@ class SubscriptionsService {
         Uri.parse('$baseUrl/subscription-status/$creatorId/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
-      return jsonDecode(response.body);
+      final data = jsonDecode(response.body);
+      return {
+        'is_subscribed': data['is_subscribed'] ?? false,
+        'subscription_type': data['subscription_type'] ?? 'none',
+      };
     } catch (error) {
-      return {'error': true, 'message': 'Error checking subscription status: $error'};
+      print('Error checking subscription status: $error');
+      return {
+        'error': true,
+        'message': 'Error checking subscription status: $error',
+        'is_subscribed': false,
+        'subscription_type': 'none',
+      };
     }
   }
 

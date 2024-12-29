@@ -9,7 +9,8 @@ class Creator {
   String? username;
   String? bio;
   bool isVerified;
-  List<String> interests; // Added interests field
+  List<String> interests;
+  String? subscriptionId;
 
   Creator({
     required this.pk,
@@ -22,7 +23,8 @@ class Creator {
     this.username,
     this.bio,
     this.isVerified = false,
-    this.interests = const [], // Default to empty list
+    this.interests = const [],
+    this.subscriptionId,
   });
 
   // Factory method to create a Creator object from JSON with error handling
@@ -54,7 +56,8 @@ class Creator {
       username: user['username'] ?? 'Unknown',
       bio: user['bio'],
       isVerified: user['is_verified'] ?? false,
-      interests: parseInterests(data['interests']), // Parse interests from JSON
+      interests: parseInterests(data['interests']),
+      subscriptionId: data['subscription_id'],
     );
   }
 
@@ -85,7 +88,8 @@ class Creator {
       username: user['username'] ?? 'Unknown',
       bio: user['bio'],
       isVerified: user['is_verified'] ?? false,
-      interests: parseInterests(data['interests']), // Parse interests from JSON
+      interests: parseInterests(data['interests']),
+      subscriptionId: data['subscription_id'],
     );
   }
 
@@ -102,7 +106,8 @@ class Creator {
       'username': username,
       'bio': bio,
       'is_verified': isVerified,
-      'interests': interests, // Include interests in JSON output
+      'interests': interests,
+      'subscription_id': subscriptionId,
     };
   }
 }

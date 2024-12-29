@@ -374,7 +374,7 @@ class _InteractiveVisionStoryPageState
                     question: widget.storyNodes[_currentNodeIndex].question,
                     items: widget.storyNodes[_currentNodeIndex].options
                         .map((option) => PollItem(
-                            text: option.text, percentage: 0, votes: 0))
+                            text: option.text, percentage: 0, votes: 0, selected: false))
                         .toList(),
                     totalVotes: 0,
                   ),

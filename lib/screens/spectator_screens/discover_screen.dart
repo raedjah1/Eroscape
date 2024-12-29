@@ -286,51 +286,60 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           ),
 
           // Trending Visions Section
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                'Trending Visions',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+          if (_trendingVisions.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  'Trending Visions',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
-          ),
 
-          // Visions List
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  if (index == _trendingVisions.length) {
-                    return _isLoadingMoreVisions
-                        ? ShimmerVisionCard()
-                        : const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: VisionCard(
-                      vision: _trendingVisions[index],
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => WatchVisionScreen(
-                              singleVision: _trendingVisions[index],
-                              enableRecommendations: true,
+            // Visions List
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    if (index == _trendingVisions.length) {
+                      return _isLoadingMoreVisions
+                          ? ShimmerVisionCard()
+                          : const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: VisionCard(
+                        vision: _trendingVisions[index],
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => WatchVisionScreen(
+                                singleVision: _trendingVisions[index],
+                                enableRecommendations: true,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-                childCount: _trendingVisions.length + 1,
+                          );
+                        },
+                      ),
+                    );
+                  },
+                  childCount: _trendingVisions.length + 1,
+                ),
               ),
             ),
-          ),
+          ] else if (_isLoadingVisions) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: ShimmerVisionCard(),
+              ),
+            ),
+          ],
         ],
       ),
     );

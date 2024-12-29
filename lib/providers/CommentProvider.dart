@@ -27,7 +27,7 @@ class CommentProvider with ChangeNotifier {
     final response = await commentService.getComments(visionId);
     loadingComments = false;
     if (!response.containsKey('error')) {
-      comments = (response['data'] as List)
+      comments = ((response['data'] ?? []) as List)
           .map((comment) => Comment.fromJson(comment))
           .toList();
       for (var comment in comments) {
@@ -74,7 +74,7 @@ class CommentProvider with ChangeNotifier {
     }
     notifyListeners();
 
-    final response = await commentService.likeOrDislikeComment(comment.pk!);
+    final response = liked ? await commentService.unlikeComment(comment.pk!) : await commentService.likeComment(comment.pk!);
     if (response.containsKey('error')) {
       comment.likesCount = oldLikes;
       if (liked) {

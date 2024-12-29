@@ -9,6 +9,7 @@ class Vision {
   String url;
   Creator? creator;
   int likes;
+  int comments;
   List<String>? interests;
   bool live;
   String? aspectRatio;
@@ -25,6 +26,7 @@ class Vision {
     required this.url,
     this.creator,
     this.likes = 0,
+    this.comments = 0,
     this.interests,
     this.live = false,
     this.aspectRatio,
@@ -46,6 +48,7 @@ class Vision {
           ? Creator.fromJsonWithoutStats(response['creator'] as Map<String, dynamic>)
           : null,
       likes: response['likes'] as int? ?? 0,
+      comments: response['comments'] as int? ?? 0,
       interests: (response['interests'] as List<dynamic>?)
           ?.map((item) => item.toString())
           .toList(),
@@ -68,6 +71,7 @@ class Vision {
       'url': url,
       'creator': creator?.toJson(), // Safely convert creator to JSON
       'likes': likes,
+      'comments': comments,
       'interests': interests,
       'live': live,
       'aspect_ratio': aspectRatio,

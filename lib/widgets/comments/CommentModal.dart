@@ -18,7 +18,6 @@ import 'package:pov/widgets/detector/delayed_gesture_detector.dart';
 import 'package:pov/utils/functions.dart';
 
 import '../../providers/CommentProvider.dart';
- // Ensure this file exists
 
 
 class CommentModal extends StatefulWidget {

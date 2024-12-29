@@ -8,23 +8,38 @@ class CreatorTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return TabBar(
-      controller: tabController,
-      labelStyle: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.bold,
+    
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.onSurface.withOpacity(0.1),
+            width: 1,
+          ),
+        ),
       ),
-      unselectedLabelStyle: theme.textTheme.bodyMedium,
-      labelColor: colorScheme.primary,
-      unselectedLabelColor: colorScheme.onSurface.withOpacity(0.6),
-      indicatorColor: colorScheme.primary,
-      indicatorSize: TabBarIndicatorSize.label,
-      tabs: const [
-        Tab(text: 'Visions'),
-        Tab(text: 'Highlights'),
-        Tab(text: 'Events'),
-      ],
+      child: TabBar(
+        controller: tabController,
+        labelColor: theme.colorScheme.primary,
+        unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.5),
+        indicatorColor: theme.colorScheme.primary,
+        indicatorWeight: 2,
+        labelStyle: theme.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
+        ),
+        unselectedLabelStyle: theme.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.normal,
+          fontSize: 15,
+        ),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 8.0),
+        tabs: const [
+          Tab(text: 'Visions'),
+          Tab(text: 'Highlights'),
+          Tab(text: 'Events'),
+          Tab(text: 'For Me'),
+        ],
+      ),
     );
   }
 }

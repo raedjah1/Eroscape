@@ -15,6 +15,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart';
 import 'connect_vr_screen.dart';
+import 'package:pov/screens/creator_screens/promotions_screen.dart';
+import 'package:pov/screens/creator_screens/manage_subscriptions_screen.dart';
+import 'package:pov/screens/creator_screens/withdraw_earnings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -151,27 +154,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         builder: (context) => const SettingsScreen()),
                   ),
                 ),
-                _buildProfileOption(
-                  theme,
-                  Icons.subscriptions_rounded,
-                  'Purchases and subscriptions',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          const PurchasesAndSubscriptionsScreen(),
-                    ),
-                  ),
-                ),
-                _buildProfileOption(
-                  theme,
-                  Icons.history_rounded,
-                  'Watch history',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) => WatchHistoryScreen()),
-                  ),
+                Consumer<ProfileProvider>(
+                  builder: (context, profileProvider, _) {
+                    if (profileProvider.isCreatorMode) {
+                      return Column(
+                        children: [
+                          _buildProfileOption(
+                            theme,
+                            Icons.card_giftcard,
+                            'My Promotions',
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const PromotionsScreen(),
+                              ),
+                            ),
+                          ),
+                          _buildProfileOption(
+                            theme,
+                            Icons.people_outline,
+                            'Manage Subscriptions',
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ManageSubscriptionsScreen(),
+                              ),
+                            ),
+                          ),
+                          _buildProfileOption(
+                            theme,
+                            Icons.account_balance_wallet,
+                            'Withdraw Earnings',
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const WithdrawEarningsScreen(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    } else {
+                      return Column(
+                        children: [
+                          _buildProfileOption(
+                            theme,
+                            Icons.subscriptions_rounded,
+                            'Purchases and subscriptions',
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const PurchasesAndSubscriptionsScreen(),
+                              ),
+                            ),
+                          ),
+                          _buildProfileOption(
+                            theme,
+                            Icons.history_rounded,
+                            'Watch history',
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => WatchHistoryScreen()),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                  },
                 ),
                 _buildProfileOption(
                   theme,

@@ -10,7 +10,7 @@ class CreatorCoverImage extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      height: 220.0, // Slightly increased height for a more dramatic effect
+      height: 196.0,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20.0), // Rounded corners for a modern look
         boxShadow: [

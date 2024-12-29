@@ -4,6 +4,11 @@ import 'package:pov/models/promotion.dart';
 import 'package:pov/services/api/subscriptions_service.dart';
 import 'package:pov/services/stripe_service.dart';
 
+enum SubscriptionType {
+  free,
+  paid,
+}
+
 class SubscriptionProvider with ChangeNotifier {
   final SubscriptionsService _subscriptionsService;
 
@@ -22,11 +27,12 @@ class SubscriptionProvider with ChangeNotifier {
 
   void _setLoading(bool value) {
     _isLoading = value;
+    //notifyListeners();
   }
 
-  Future<bool> subscribe(int creatorId) async {
+  Future<bool> subscribe(int creatorId, SubscriptionType type) async {
     _setLoading(true);
-    final result = await _subscriptionsService.subscribe(creatorId);
+    final result = await _subscriptionsService.subscribe(creatorId, type);
     _setLoading(false);
     if (!result.containsKey('error')) {
       await fetchSubscriptions();
@@ -47,7 +53,6 @@ class SubscriptionProvider with ChangeNotifier {
     final result = await _subscriptionsService.updateCreatorPrice(newPrice);
     _setLoading(false);
     if (!result.containsKey('error')) {
-      // You might want to update some local state here if needed
       notifyListeners();
       return true;
     }
@@ -61,17 +66,21 @@ class SubscriptionProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> checkSubscriptionStatus(int creatorId) async {
+  Future<Map<String, dynamic>> checkSubscriptionStatus(int creatorId) async {
     if (!_subscriptionStatus.containsKey(creatorId)) {
       _setLoading(true);
       final result = await _subscriptionsService.checkSubscriptionStatus(creatorId);
       _setLoading(false);
       if (!result.containsKey('error')) {
-        _subscriptionStatus[creatorId] = result['is_subscribed'];
+        _subscriptionStatus[creatorId] = result['is_subscribed'] ?? false;
         notifyListeners();
       }
+      return result;
     }
-    return _subscriptionStatus[creatorId] ?? false;
+    return {
+      'is_subscribed': _subscriptionStatus[creatorId] ?? false,
+      'subscription_type': 'none'
+    };
   }
 
   Future<bool> unsubscribe(int creatorId) async {
@@ -114,7 +123,6 @@ class SubscriptionProvider with ChangeNotifier {
     return false;
   }
 
-  // Method to manually trigger a refresh of all data
   Future<void> refreshAllData() async {
     _setLoading(true);
     await Future.wait([
@@ -140,7 +148,6 @@ class SubscriptionProvider with ChangeNotifier {
     final result = await StripeService.sendTip(amount, creatorId, commentText);
     _setLoading(false);
     if (result['success']) {
-      // You might want to update some local state here if needed
       notifyListeners();
       return true;
     }

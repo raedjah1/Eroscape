@@ -6,6 +6,7 @@ import 'package:pov/services/api/vision_service.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/providers/EventProvider.dart';
+import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/widgets/creator/creator_app_bar.dart';
 import 'package:pov/widgets/creator/creator_tab_bar.dart';
 import 'package:pov/widgets/subscriptions/subscribe_button.dart';
@@ -17,6 +18,35 @@ import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import '../../widgets/creator/creator_cover_image.dart';
 import '../../widgets/creator/creator_info_section.dart';
 import 'creator_profile_picture.dart';
+
+class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+  final Color backgroundColor;
+
+  _StickyTabBarDelegate({
+    required this.tabBar,
+    required this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return Container(
+      color: backgroundColor,
+      child: tabBar,
+    );
+  }
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  bool shouldRebuild(SliverPersistentHeaderDelegate oldDelegate) {
+    return false;
+  }
+}
 
 class CreatorProfileScreen extends StatefulWidget {
   final Creator creator;
@@ -34,17 +64,22 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   List<Event> _events = [];
   bool _isLoading = false;
   bool _isLoadingEvents = false;
+  bool _isSubscribed = false;
+  bool _isLoadingSubscription = false;
+  bool _isCheckingSubscription = true;
   int _currentPage = 1;
   int _eventsPage = 1;
   final ScrollController _scrollController = ScrollController();
   final ScrollController _eventsScrollController = ScrollController();
+  bool _isFreePlan = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _fetchVisions();
     _fetchEvents();
+    _checkSubscriptionStatus();
     _scrollController.addListener(_onScroll);
     _eventsScrollController.addListener(_onEventsScroll);
   }
@@ -89,10 +124,15 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         _currentPage++;
       });
     } catch (error) {
-      print('Error fetching visions: $error');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to load visions. Please try again.'),
+        SnackBar(
+          content: const Text('Failed to load visions. Please try again.'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          action: SnackBarAction(
+            label: 'Retry',
+            textColor: Colors.white,
+            onPressed: _fetchVisions,
+          ),
         ),
       );
     } finally {
@@ -123,15 +163,117 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         _eventsPage++;
       });
     } catch (error) {
-      print('Error fetching events: $error');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to load events. Please try again.'),
+        SnackBar(
+          content: const Text('Failed to load events. Please try again.'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          action: SnackBarAction(
+            label: 'Retry',
+            textColor: Colors.white,
+            onPressed: _fetchEvents,
+          ),
         ),
       );
     } finally {
       setState(() {
         _isLoadingEvents = false;
+      });
+    }
+  }
+
+  Future<void> _checkSubscriptionStatus() async {
+    setState(() {
+      _isCheckingSubscription = true;
+    });
+    
+    try {
+      final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+      final Map<String, dynamic> result = await subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
+      
+      setState(() {
+        _isSubscribed = result['is_subscribed'] ?? false;
+        _isFreePlan = result['subscription_type'] == 'free';
+      });
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to check subscription status: ${error.toString()}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+      setState(() {
+        _isSubscribed = false;
+        _isFreePlan = false;
+      });
+    } finally {
+      setState(() {
+        _isCheckingSubscription = false;
+      });
+    }
+  }
+
+  Future<void> _handleSubscription() async {
+    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+    
+    setState(() {
+      _isLoadingSubscription = true;
+    });
+    
+    try {
+      if (_isSubscribed) {
+        final success = await subscriptionProvider.unsubscribe(widget.creator.pk);
+        if (success) {
+          setState(() {
+            _isSubscribed = false;
+            _isFreePlan = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Successfully unsubscribed'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
+            ),
+          );
+        } else {
+          throw Exception('Failed to unsubscribe');
+        }
+      } else {
+        final type = widget.creator.subscriptionPrice > 0 
+          ? SubscriptionType.paid 
+          : SubscriptionType.free;
+          
+        final success = await subscriptionProvider.subscribe(widget.creator.pk, type);
+        if (success) {
+          setState(() {
+            _isSubscribed = true;
+            _isFreePlan = type == SubscriptionType.free;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(type == SubscriptionType.free ? 'Successfully subscribed to free plan' : 'Successfully subscribed to premium plan'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
+            ),
+          );
+        } else {
+          throw Exception('Failed to subscribe');
+        }
+      }
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Error: ${error.toString().replaceAll('Exception: ', '')}',
+          ),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          action: SnackBarAction(
+            label: 'Retry',
+            textColor: Colors.white,
+            onPressed: _handleSubscription,
+          ),
+        ),
+      );
+    } finally {
+      setState(() {
+        _isLoadingSubscription = false;
       });
     }
   }
@@ -149,124 +291,323 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: const CreatorAppBar(),
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
+    if (_isCheckingSubscription) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Loading creator profile...',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      children: [
+        Scaffold(
+          appBar: const CreatorAppBar(),
+          body: NestedScrollView(
+            physics: const ClampingScrollPhysics(),
+            headerSliverBuilder: (context, innerBoxIsScrolled) {
+              return [
+                SliverToBoxAdapter(
+                  child: Column(
                     children: [
-                      CreatorCoverImage(
-                          coverImageUrl: widget.creator.coverPicUrl),
-                      CreatorProfilePicture(
-                          profileImageUrl: widget.creator.profilePicUrl),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          CreatorCoverImage(
+                              coverImageUrl: widget.creator.coverPicUrl),
+                          CreatorProfilePicture(
+                              profileImageUrl: widget.creator.profilePicUrl),
+                        ],
+                      ),
+                      const SizedBox(height: 64),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CreatorInfoSection(
+                              creatorName:
+                                  widget.creator.username ?? 'Unknown Creator',
+                              subscriberCount: widget.creator.subscribers,
+                              bio: widget.creator.bio ?? 'No bio available',
+                              isVerified: widget.creator.isVerified,
+                            ),
+                            Center(
+                              child: SubscribeButton(
+                                isSubscribed: _isSubscribed,
+                                isFreePlan: _isFreePlan,
+                                subscriptionPrice: widget.creator.subscriptionPrice,
+                                onSubscribe: _handleSubscription,
+                                isLoading: _isLoadingSubscription,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 72),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CreatorInfoSection(
-                          creatorName:
-                              widget.creator.username ?? 'Unknown Creator',
-                          subscriberCount: widget.creator.subscribers,
-                          bio: widget.creator.bio ?? 'No bio available',
-                          isVerified: widget.creator.isVerified,
+                ),
+                SliverOverlapAbsorber(
+                  handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                  sliver: SliverPersistentHeader(
+                    delegate: _StickyTabBarDelegate(
+                      tabBar: TabBar(
+                        controller: _tabController,
+                        labelColor: theme.colorScheme.primary,
+                        unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.5),
+                        indicatorColor: theme.colorScheme.primary,
+                        indicatorWeight: 2,
+                        labelStyle: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
                         ),
-                        const SizedBox(height: 16),
-                        Center(
-                          child: SubscribeButton(
-                            onSubscribe: () {
-                              print('Subscribed to ${widget.creator.username}');
-                            },
+                        unselectedLabelStyle: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.normal,
+                          fontSize: 13,
+                        ),
+                        labelPadding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        tabs: const [
+                          Tab(text: 'Visions'),
+                          Tab(text: 'Highlights'),
+                          Tab(text: 'Events'),
+                          Tab(text: 'For Me'),
+                        ],
+                      ),
+                      backgroundColor: theme.scaffoldBackgroundColor,
+                    ),
+                    pinned: true,
+                  ),
+                ),
+              ];
+            },
+            body: TabBarView(
+              controller: _tabController,
+              children: [
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Builder(
+                    builder: (BuildContext context) {
+                      return CustomScrollView(
+                        key: PageStorageKey<String>('Visions'),
+                        slivers: <Widget>[
+                          SliverOverlapInjector(
+                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        CreatorTabBar(tabController: _tabController),
-                      ],
+                          SliverPadding(
+                            padding: const EdgeInsets.all(8.0),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (BuildContext context, int index) {
+                                  if (_isLoading && _visions.isEmpty) {
+                                    return _buildLoadingIndicator(theme, colorScheme);
+                                  }
+                                  if (_visions.isEmpty && !_isLoading) {
+                                    return _buildEmptyState(theme, colorScheme, 'No visions available');
+                                  }
+                                  if (index >= _visions.length) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 16.0),
+                                      child: ShimmerVisionCard(),
+                                    );
+                                  }
+                                  return VisionCard(
+                                    vision: _visions[index],
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => WatchVisionScreen(
+                                            visions: _visions,
+                                            enableRecommendations: true,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
+                                childCount: _visions.length + (_isLoading ? 3 : 0),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Builder(
+                    builder: (BuildContext context) {
+                      return CustomScrollView(
+                        key: PageStorageKey<String>('Highlights'),
+                        slivers: <Widget>[
+                          SliverOverlapInjector(
+                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                          ),
+                          SliverFillRemaining(
+                            child: _buildHighlightsTab(theme, colorScheme),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Builder(
+                    builder: (BuildContext context) {
+                      return CustomScrollView(
+                        key: PageStorageKey<String>('Events'),
+                        slivers: <Widget>[
+                          SliverOverlapInjector(
+                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.all(8.0),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (BuildContext context, int index) {
+                                  if (_isLoadingEvents && _events.isEmpty) {
+                                    return _buildLoadingIndicator(theme, colorScheme);
+                                  }
+                                  if (_events.isEmpty && !_isLoadingEvents) {
+                                    return _buildEmptyState(theme, colorScheme, 'No events available');
+                                  }
+                                  if (index >= _events.length) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 16.0),
+                                      child: ShimmerEventCard(),
+                                    );
+                                  }
+                                  return EventCard(
+                                    event: _events[index],
+                                    onTap: () {},
+                                    onToggleReminder: () {},
+                                  );
+                                },
+                                childCount: _events.length + (_isLoadingEvents ? 3 : 0),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Builder(
+                    builder: (BuildContext context) {
+                      return CustomScrollView(
+                        key: PageStorageKey<String>('ForMe'),
+                        slivers: <Widget>[
+                          SliverOverlapInjector(
+                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                          ),
+                          SliverFillRemaining(
+                            child: _buildForMeTab(theme, colorScheme),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_isLoadingSubscription)
+          Container(
+            color: Colors.black.withOpacity(0.5),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _isSubscribed ? 'Unsubscribing...' : 'Subscribing...',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: Colors.white,
                     ),
                   ),
                 ],
               ),
             ),
-          ];
-        },
-        body: TabBarView(
-          controller: _tabController,
-          children: [
-            _visions.isEmpty && !_isLoading
-                ? Center(
-                    child: Text('No visions available',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurface,
-                        )))
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _visions.length +
-                        (_isLoading
-                            ? 3
-                            : 0), // Show 3 shimmer cards while loading
-                    itemBuilder: (context, index) {
-                      if (index >= _visions.length) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16.0),
-                          child: ShimmerVisionCard(),
-                        );
-                      }
-                      return VisionCard(
-                        vision: _visions[index],
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => WatchVisionScreen(
-                                visions: _visions,
-                                enableRecommendations: true,
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-            Center(
-                child: Text('Highlights',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: colorScheme.onSurface,
-                    ))),
-            _events.isEmpty && !_isLoadingEvents
-                ? Center(
-                    child: Text('No events available',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurface,
-                        )))
-                : ListView.builder(
-                    controller: _eventsScrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _events.length + (_isLoadingEvents ? 3 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= _events.length) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16.0),
-                          child: ShimmerEventCard(),
-                        );
-                      }
-                      return EventCard(
-                        event: _events[index],
-                        onTap: () {},
-                        onToggleReminder: () {},
-                      );
-                    },
-                  ),
-          ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLoadingIndicator(ThemeData theme, ColorScheme colorScheme) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Loading...',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: colorScheme.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(ThemeData theme, ColorScheme colorScheme, String message) {
+    return Center(
+      child: Text(
+        message,
+        style: theme.textTheme.bodyLarge?.copyWith(
+          color: colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHighlightsTab(ThemeData theme, ColorScheme colorScheme) {
+    return Center(
+      child: Text(
+        'Highlights',
+        style: theme.textTheme.titleLarge?.copyWith(
+          color: colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForMeTab(ThemeData theme, ColorScheme colorScheme) {
+    return Center(
+      child: Text(
+        'For Me',
+        style: theme.textTheme.titleLarge?.copyWith(
+          color: colorScheme.onSurface,
         ),
       ),
     );

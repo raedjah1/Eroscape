@@ -30,7 +30,7 @@ class FirestoreService {
         items: (data['items'] as List).map((item) => PollItem(
           text: item['text'],
           votes: item['votes'],
-          percentage: (item['votes'] / data['total_votes'] * 100).round(),
+          percentage: (item['votes'] / data['total_votes'] * 100).round(), selected: false,
         )).toList(),
         totalVotes: data['total_votes'],
       );

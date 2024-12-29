@@ -1,36 +1,280 @@
 import 'package:flutter/material.dart';
+import 'package:pov/providers/SubscriptionProvider.dart';
 
 class SubscribeButton extends StatelessWidget {
   final VoidCallback onSubscribe;
+  final bool isSubscribed;
+  final double subscriptionPrice;
+  final bool isLoading;
+  final bool isFreePlan;
 
-  const SubscribeButton({super.key, required this.onSubscribe});
+  const SubscribeButton({
+    super.key, 
+    required this.onSubscribe,
+    required this.isSubscribed,
+    required this.subscriptionPrice,
+    required this.isFreePlan,
+    this.isLoading = false,
+  });
+
+  Future<bool> _showSubscriptionConfirmation(BuildContext context) async {
+    final theme = Theme.of(context);
+    
+    return await showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            isFreePlan ? 'Upgrade Subscription' : 'Confirm Subscription',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isFreePlan 
+                  ? 'You are about to upgrade your subscription to premium for'
+                  : 'You are about to subscribe for',
+                style: theme.textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '\$${subscriptionPrice.toStringAsFixed(2)}/month',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Would you like to proceed?',
+                style: theme.textTheme.bodyLarge,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
+              ),
+              child: Text(isFreePlan ? 'Upgrade' : 'Subscribe'),
+            ),
+          ],
+        );
+      },
+    ) ?? false;
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryColor = theme.colorScheme.primary;
+    final buttonColor = isSubscribed ? theme.colorScheme.error : primaryColor;
 
+    if (isSubscribed) {
+      // Show both unsubscribe and upgrade buttons
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            SizedBox(
+              width: 140,
+              child: OutlinedButton(
+                onPressed: isLoading ? null : () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AlertDialog(
+                        title: Text(
+                          'Confirm Unsubscribe',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        content: const Text(
+                          'Are you sure you want to unsubscribe?',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(false),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(true),
+                            style: TextButton.styleFrom(
+                              foregroundColor: theme.colorScheme.error,
+                            ),
+                            child: const Text('Unsubscribe'),
+                          ),
+                        ],
+                      );
+                    },
+                  ) ?? false;
+
+                  if (confirmed) {
+                    onSubscribe();
+                  }
+                },
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: isLoading ? buttonColor.withOpacity(0.5) : buttonColor, width: 2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLoading)
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(buttonColor),
+                        ),
+                      )
+                    else
+                      Icon(Icons.close, color: buttonColor, size: 20.0),
+                    const SizedBox(width: 8),
+                    Text(
+                      'CANCEL',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: isLoading ? buttonColor.withOpacity(0.5) : buttonColor,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 140,
+              child: ElevatedButton(
+                onPressed: isLoading ? null : () async {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: Colors.transparent,
+                    builder: (BuildContext context) {
+                      return SubscriptionBottomSheet(
+                        subscriptionPrice: subscriptionPrice,
+                        showFreeOption: false,
+                        onConfirmSubscription: (confirmed) {
+                          if (confirmed) {
+                            onSubscribe();
+                          }
+                          Navigator.pop(context);
+                        },
+                      );
+                    },
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFFD700), // Gold color
+                  foregroundColor: Colors.black87,
+                  elevation: 2,
+                  shadowColor: const Color(0xFFFFD700).withOpacity(0.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.workspace_premium, size: 20.0),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'PREMIUM',
+                      style: TextStyle(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Regular subscribe/unsubscribe button
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16.0),
       child: OutlinedButton(
-        onPressed: () {
-          showModalBottomSheet(
-            context: context,
-            backgroundColor: Colors.transparent,
-            builder: (BuildContext context) {
-              return SubscriptionBottomSheet(
-                onConfirmSubscription: (isSubscribed) {
-                  if (isSubscribed) {
-                    print('Subscribed');
-                  }
-                  onSubscribe();
-                },
-              );
-            },
-          );
+        onPressed: isLoading ? null : () async {
+          if (!isSubscribed) {
+            showModalBottomSheet(
+              context: context,
+              backgroundColor: Colors.transparent,
+              builder: (BuildContext context) {
+                return SubscriptionBottomSheet(
+                  subscriptionPrice: subscriptionPrice,
+                  onConfirmSubscription: (confirmed) {
+                    if (confirmed) {
+                      onSubscribe();
+                    }
+                    Navigator.pop(context);
+                  },
+                );
+              },
+            );
+          } else {
+            final confirmed = await showDialog<bool>(
+              context: context,
+              builder: (BuildContext context) {
+                return AlertDialog(
+                  title: Text(
+                    'Confirm Unsubscribe',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  content: const Text(
+                    'Are you sure you want to unsubscribe?',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                      ),
+                      child: const Text('Unsubscribe'),
+                    ),
+                  ],
+                );
+              },
+            ) ?? false;
+
+            if (confirmed) {
+              onSubscribe();
+            }
+          }
         },
         style: OutlinedButton.styleFrom(
-          side: BorderSide(color: primaryColor, width: 2),
+          side: BorderSide(color: isLoading ? buttonColor.withOpacity(0.5) : buttonColor, width: 2),
           minimumSize: const Size(160, 50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(25),
@@ -39,12 +283,28 @@ class SubscribeButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.subscriptions, color: primaryColor, size: 20.0),
+            if (isLoading)
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(buttonColor),
+                ),
+              )
+            else
+              Icon(
+                isSubscribed ? Icons.cancel : Icons.subscriptions,
+                color: buttonColor,
+                size: 20.0
+              ),
             const SizedBox(width: 8),
             Text(
-              'SUBSCRIBE',
+              isLoading 
+                ? (isSubscribed ? 'UNSUBSCRIBING...' : 'SUBSCRIBING...')
+                : (isSubscribed ? 'UNSUBSCRIBE' : 'SUBSCRIBE'),
               style: theme.textTheme.labelMedium?.copyWith(
-                color: primaryColor,
+                color: isLoading ? buttonColor.withOpacity(0.5) : buttonColor,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -56,9 +316,16 @@ class SubscribeButton extends StatelessWidget {
 }
 
 class SubscriptionBottomSheet extends StatelessWidget {
-  final ValueChanged<bool> onConfirmSubscription;
+  final double subscriptionPrice;
+  final Function(bool) onConfirmSubscription;
+  final bool showFreeOption;
 
-  const SubscriptionBottomSheet({super.key, required this.onConfirmSubscription});
+  const SubscriptionBottomSheet({
+    super.key,
+    required this.subscriptionPrice,
+    required this.onConfirmSubscription,
+    this.showFreeOption = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -87,40 +354,36 @@ class SubscriptionBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              "Choose Your Plan",
+              showFreeOption ? "Choose Your Plan" : "Premium Plan",
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 24),
-            PlanOption(
-              title: "Free Plan",
-              price: "\$0",
-              features: const [
-                "Limited access to features",
-                "Basic support",
-              ],
-              isPremium: false,
-              onSelected: () {
-                onConfirmSubscription(false);
-                Navigator.pop(context);
-              },
-            ),
-            const SizedBox(height: 16),
+            if (showFreeOption) ...[
+              PlanOption(
+                title: "Free Plan",
+                price: "\$0",
+                features: const [
+                  "Limited access to features",
+                  "Basic support",
+                ],
+                isPremium: false,
+                onSelected: () => onConfirmSubscription(false),
+              ),
+              const SizedBox(height: 16),
+            ],
             PlanOption(
               title: "Premium Plan",
-              price: "\$9.99/month",  // Replace this with dynamic pricing if necessary
+              price: "\$${subscriptionPrice.toStringAsFixed(2)}/month",
               features: const [
                 "Unlimited access to all features",
                 "Priority support",
                 "Exclusive content",
               ],
               isPremium: true,
-              onSelected: () {
-                onConfirmSubscription(true);
-                Navigator.pop(context);
-              },
+              onSelected: () => onConfirmSubscription(true),
             ),
           ],
         ),
@@ -157,12 +420,12 @@ class PlanOption extends StatelessWidget {
         border: isPremium ? Border.all(color: theme.colorScheme.primary, width: 2) : null,
         boxShadow: isPremium
             ? [
-          BoxShadow(
-            color: theme.colorScheme.primary.withOpacity(0.2),
-            blurRadius: 10,
-            spreadRadius: 5,
-          ),
-        ]
+                BoxShadow(
+                  color: theme.colorScheme.primary.withOpacity(0.2),
+                  blurRadius: 10,
+                  spreadRadius: 5,
+                ),
+              ]
             : [],
       ),
       child: Column(

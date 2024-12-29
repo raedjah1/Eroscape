@@ -38,7 +38,7 @@ void main() async {
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   // Initialize Stripe
-  Stripe.publishableKey = 'your_publishable_key_here';
+  Stripe.publishableKey = 'pk_test_51PXxegE6W84H0thTc1TExROVrY2OSpkHBi7rZ0jVRx2Wf4CZ6Zns0uT8z3U5kYupW3FY7VYKElIWlTNQePCTQVQ400lP3nxLeH';
   await Stripe.instance.applySettings();
 
   //Load our .env file that contains our Stripe Secret key
