@@ -72,6 +72,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
               text: optionText,
               videoUrl: videoPath,
               isLocalVideo: videoPath.isNotEmpty,
+              nextNodeId: childNodes[i].key!.value.toString(),
             ));
           }
         } else {
@@ -83,6 +84,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
               text: _getNodeOption(childNode),
               videoUrl: videoPath,
               isLocalVideo: videoPath.isNotEmpty,
+              nextNodeId: childNode.key!.value.toString(),
             ));
           }
         }
@@ -90,6 +92,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
         String mainVideoPath = videoPaths[node.key!.value] ?? '';
         print("Main video path: $mainVideoPath");
         nodes.add(StoryNode(
+          id: node.key!.value.toString(),
           videoUrl: mainVideoPath,
           options: options,
           isLocalVideo: mainVideoPath.isNotEmpty,

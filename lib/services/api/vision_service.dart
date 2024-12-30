@@ -106,7 +106,7 @@ class VisionService {
 
       // 3. Send URL to backend for encoding
       final encodingResponse = await dio.post(
-        'http://34.222.141.193:8080/api/upload',
+        '$streamingEnvBaseUrl/api/upload',
         data: jsonEncode({
           'vision_key': visionKey,
           'url': metadataResponse.data['get_url'],

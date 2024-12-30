@@ -70,6 +70,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '463338251017',
     projectId: 'pov-test-a1da9',
     storageBucket: 'pov-test-a1da9.appspot.com',
+    iosClientId: '463338251017-oa8iputvnojstuuga6e8rflnfivb18vk.apps.googleusercontent.com',
     iosBundleId: 'com.example.newPagesProject',
   );
 
