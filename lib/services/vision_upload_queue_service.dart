@@ -11,6 +11,7 @@ enum UploadTaskStatus {
   queued,
   uploading,
   publishing,
+  encoding,
   completed,
   failed,
   cancelled
@@ -145,7 +146,7 @@ class VisionUploadQueueService extends ChangeNotifier {
       print('Error: ${result['message']}');
     }
 
-    task.status = UploadTaskStatus.completed;
+    task.status = UploadTaskStatus.encoding;
     _completedTasks.add(task);
     _uploadQueue.removeFirst();
     notifyListeners();

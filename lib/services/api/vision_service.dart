@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:pov/models/visions.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,7 +118,7 @@ class VisionService {
         data: jsonEncode({
           'vision_key': visionKey,
           'url': metadataResponse.data['get_url'],
-          'max_resolution': '1080p'
+          'max_resolution': '2160p'
         }),
         options: Options(
           headers: {
@@ -775,6 +776,29 @@ class VisionService {
     } catch (error) {
       print('Error adding view: $error');
       return {'error': true, 'message': 'Error adding view: $error'};
+    }
+  }
+
+  // URL: /encoding-visions/
+  Future<List<Vision>> getEncodingVisions() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/encoding-visions/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      print('EncodingVisions Response status: ${response.statusCode}');
+      print('EncodingVisions Response body: ${response.body}');
+      
+      if (response.statusCode == 200) {
+        final List<dynamic> visionJsonList = jsonDecode(response.body);
+        return visionJsonList.map((json) => Vision.fromJson(json)).toList();
+      } else {
+        throw Exception('Failed to fetch encoding visions. Status: ${response.statusCode}');
+      }
+    } catch (error) {
+      print('Error getting encoding visions: $error');
+      return [];
     }
   }
 }

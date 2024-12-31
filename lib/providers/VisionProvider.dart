@@ -23,6 +23,7 @@ class VisionProvider with ChangeNotifier {
   final Map<String, Map<int, List<Vision>>> _interestVisions = {};
   final Map<int, Map<int, List<Comment>>> _visionComments = {};
   final Map<int, Poll> _polls = {};
+  List<Vision> _encodingVisions = [];
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -31,6 +32,7 @@ class VisionProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get hasError => _hasError;
+  List<Vision> get encodingVisions => List.unmodifiable(_encodingVisions);
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -39,7 +41,19 @@ class VisionProvider with ChangeNotifier {
   void _setError(String? message) {
     _errorMessage = message;
     _hasError = message != null;
-    // notifyListeners();
+  }
+
+  Future<List<Vision>> getEncodingVisions() async {
+    try {
+      List<Vision> _encodingVisionsList = await _visionService.getEncodingVisions();
+      notifyListeners();
+      print('Encoding visions fetched: ${_encodingVisionsList}');
+
+      return _encodingVisionsList;
+    } catch (e) {
+      print('Error fetching encoding visions: $e');
+      return [];
+    }
   }
 
   Future<Map<String, dynamic>> uploadVision(

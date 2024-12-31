@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:pov/models/visions.dart';
 import 'package:pov/services/vision_upload_queue_service.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:provider/provider.dart';
 
 class UploadQueueBottomSheet extends StatelessWidget {
-  const UploadQueueBottomSheet({super.key});
+  final List<Vision> encodingVisions;
+
+  const UploadQueueBottomSheet({
+    super.key,
+    required this.encodingVisions,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +33,9 @@ class UploadQueueBottomSheet extends StatelessWidget {
                 children: [
                   _buildHandle(context),
                   Expanded(
-                    child: uploadService.uploadQueue.isEmpty && uploadService.completedTasks.isEmpty
+                    child: uploadService.uploadQueue.isEmpty && 
+                           uploadService.completedTasks.isEmpty &&
+                           encodingVisions.isEmpty
                       ? Center(
                           child: Text(
                             'No current uploads',
@@ -42,8 +50,12 @@ class UploadQueueBottomSheet extends StatelessWidget {
                               _buildSectionHeader(context, 'Upload Queue'),
                               ..._buildUploadQueueList(uploadService.uploadQueue, context),
                             ],
+                            if (encodingVisions.isNotEmpty) ...[
+                              _buildSectionHeader(context, 'Encoding'),
+                              ..._buildEncodingList(encodingVisions, context),
+                            ],
                             if (uploadService.completedTasks.isNotEmpty) ...[
-                              _buildSectionHeader(context, 'Completed Uploads'),
+                              _buildSectionHeader(context, 'Recently Uploaded'),
                               ..._buildCompletedUploadsList(uploadService.completedTasks, uploadService, context),
                             ],
                             const SizedBox(height: 16),
@@ -126,6 +138,25 @@ class UploadQueueBottomSheet extends StatelessWidget {
                 },
               )
             : null,
+      );
+    }).toList();
+  }
+
+  List<Widget> _buildEncodingList(List<Vision> visions, BuildContext context) {
+    return visions.map((vision) {
+      return ListTile(
+        leading: Padding(
+          padding: const EdgeInsets.only(right: 8.0),
+          child: SvgPicture.asset(
+            'assets/icons/creator/create_vision_glasses.svg',
+            width: 24,
+            height: 24,
+            colorFilter: ColorFilter.mode(Theme.of(context).iconTheme.color!, BlendMode.srcIn),
+          ),
+        ),
+        title: Text(vision.title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFamily: AppFonts.gilroyMedium)), 
+        subtitle: Text('${vision.title.length > 20 ? '${vision.title.substring(0, 20)}...' : vision.title} • Encoding', 
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontFamily: AppFonts.gilroyLight)),
       );
     }).toList();
   }

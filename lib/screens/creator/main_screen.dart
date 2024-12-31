@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:gauge_indicator/gauge_indicator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:pov/models/visions.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/screens/creator/creator_povs_screen.dart';
 import 'package:pov/screens/creator/pov_screen.dart';
 import 'package:pov/screens/creator/schedule_event_form.dart';
@@ -37,6 +39,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   APIIntegrationService? apiService;
   String _appBarTitle = 'Dashboard';
   late PageController _pageController;
+  List<Vision> _encodingVisions = [];
 
   @override
   void initState() {
@@ -44,6 +47,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
     _pageController = PageController(initialPage: _currentIndex);
     _initializeServices();
     _fetchUserProfile();
+    _fetchEncodingVisions();
   }
 
   void _initializeServices() {
@@ -71,6 +75,17 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
     } else {
       print('APIIntegrationService is not initialized.');
     }
+  }
+
+  Future<void> _fetchEncodingVisions() async {
+    final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+    final encodingVisions = await visionProvider.getEncodingVisions();
+
+    print('Encoding visions main screen: ${encodingVisions}');
+
+    setState(() {
+      _encodingVisions = encodingVisions;
+    });
   }
 
   void _onTabSelected(int index) {
@@ -187,7 +202,9 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
       ),
       floatingActionButton: Consumer<VisionUploadQueueService>(
         builder: (context, uploadService, child) {
-          if (uploadService.uploadQueue.isNotEmpty || uploadService.completedTasks.isNotEmpty) {
+          if (uploadService.uploadQueue.isNotEmpty || 
+              uploadService.completedTasks.isNotEmpty ||
+              _encodingVisions.isNotEmpty) {
             return Container(
               width: 72,
               height: 72,
@@ -201,7 +218,9 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
-                    builder: (context) => const UploadQueueBottomSheet(),
+                    builder: (context) => UploadQueueBottomSheet(
+                      encodingVisions: _encodingVisions,
+                    ),
                   );
                 },
                 backgroundColor: Colors.transparent,
