@@ -104,6 +104,13 @@ class VisionService {
         return {'error': true, 'message': 'Failed to upload video to S3'};
       }
 
+      print('Upload response: ${uploadResponse.toString()}');
+      print('Upload response status code: ${uploadResponse.statusCode}');
+
+      print('Streaming env base url: $streamingEnvBaseUrl');
+      print('Streaming env base url: ${streamingEnvBaseUrl}/api/upload');
+      print('Metadata response: ${metadataResponse.data}');
+
       // 3. Send URL to backend for encoding
       final encodingResponse = await dio.post(
         '$streamingEnvBaseUrl/api/upload',
@@ -114,11 +121,13 @@ class VisionService {
         }),
         options: Options(
           headers: {
-            'Authorization': 'Token ${apiService.token}',
             'Content-Type': 'application/json'
           },
         ),
       );
+
+      print('Encoding response: ${encodingResponse.toString()}');
+      print('Encoding response status code: ${encodingResponse.statusCode}');
 
       if (encodingResponse.statusCode != 200) {
         onError('There was an error encoding the vision. Please try again');
@@ -317,11 +326,6 @@ class VisionService {
           'Content-Type': 'application/json',
         },
       );
-
-      // Debugging: Print request headers, status, and body
-      print('VisionsByCreator Request headers: ${response.request?.headers}');
-      print('VisionsByCreator Response status code: ${response.statusCode}');
-      print('VisionsByCreator Response body: ${response.body}');
 
       // Check if the response is successful
       if (response.statusCode == 200) {

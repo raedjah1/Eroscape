@@ -30,7 +30,9 @@ class VisionControls extends StatelessWidget {
       valueListenable: controller,
       builder: (context, VideoPlayerValue value, child) {
         final position = value.position;
-        final duration = value.duration;
+        final duration = isLive 
+            ? const Duration(minutes: 15) // 15 minutes for live streams
+            : value.duration;
 
         return GestureDetector(
           onTap: onPlayPause,
@@ -82,84 +84,86 @@ class VisionControls extends StatelessWidget {
                 const SizedBox(height: 32),
                 
                 // Progress bar and time
-                if (!isLive) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        // Custom progress bar
-                        Stack(
-                          children: [
-                            // Background track
-                            Container(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: [
+                      // Custom progress bar
+                      Stack(
+                        children: [
+                          // Background track
+                          Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.3),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          // Progress track
+                          FractionallySizedBox(
+                            widthFactor: isLive 
+                                ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+                                : (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
+                            child: Container(
                               height: 4,
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.3),
+                                color: isLive ? Colors.red : Colors.green,
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
-                            // Progress track
-                            FractionallySizedBox(
-                              widthFactor: position.inMilliseconds / duration.inMilliseconds,
-                              child: Container(
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
+                          ),
+                          // Slider for seeking
+                          SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              trackHeight: 4,
+                              activeTrackColor: Colors.transparent,
+                              inactiveTrackColor: Colors.transparent,
+                              thumbColor: isLive ? Colors.red : Colors.green,
+                              overlayColor: (isLive ? Colors.red : Colors.green).withOpacity(0.2),
+                              thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 6,
+                              ),
+                              overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 12,
                               ),
                             ),
-                            // Slider for seeking
-                            SliderTheme(
-                              data: SliderTheme.of(context).copyWith(
-                                trackHeight: 4,
-                                activeTrackColor: Colors.transparent,
-                                inactiveTrackColor: Colors.transparent,
-                                thumbColor: Colors.green,
-                                overlayColor: Colors.green.withOpacity(0.2),
-                                thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 6,
-                                ),
-                                overlayShape: const RoundSliderOverlayShape(
-                                  overlayRadius: 12,
-                                ),
-                              ),
-                              child: Slider(
-                                value: position.inMilliseconds.toDouble(),
-                                min: 0.0,
-                                max: duration.inMilliseconds.toDouble(),
-                                onChanged: (newPosition) {
-                                  controller.seekTo(Duration(milliseconds: newPosition.round()));
-                                },
-                              ),
+                            child: Slider(
+                              value: (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
+                              min: 0.0,
+                              max: 1.0,
+                              onChanged: (value) {
+                                final newPosition = value * duration.inMilliseconds;
+                                controller.seekTo(Duration(milliseconds: newPosition.round()));
+                              },
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        // Time indicators
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              _formatDuration(position),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                              ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // Time indicators
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            isLive ? '-${_formatDuration(duration - position)}' : _formatDuration(position),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
                             ),
-                            Text(
-                              _formatDuration(duration),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                              ),
+                          ),
+                          Text(
+                            isLive ? 'LIVE' : _formatDuration(duration),
+                            style: TextStyle(
+                              color: isLive ? Colors.red : Colors.white,
+                              fontSize: 14,
+                              fontWeight: isLive ? FontWeight.bold : FontWeight.normal,
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ],
             ),
           ),

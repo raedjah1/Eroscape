@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/themes/constants.dart';
 import 'package:pov/widgets/bottomsheets/sendinvite_bottomsheet.dart';
 import 'package:pov/widgets/dialogs/create_poll_dialog.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
@@ -43,7 +46,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   bool _isCameraVisible = false;
 
   String _streamName = '';
-  String rtmpLink = 'rtmp://10.71.160.234:1935/stream4k/';
+  String rtmpLink = '';
   String rtmpStreamKey = 'testing123';
   String _description = '';
   List<String> _interests = [];
@@ -565,7 +568,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
 
   Future<void> _startStreaming() async {
     try {
-      await _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
+      print(rtmpLink);
+     _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
       //TODO: _connection?.connect(rtmpLink);
       setState(() {
         _isStreaming = true;
@@ -868,14 +872,19 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                                 _thumbnail!.path,
                               );
 
-                              print(response['vision']);
-                              print(response['rtmp_stream_link']);
+                              print(response);
                               print(response['rtmp_stream_key']);
 
+                              final ipResponse = await http.get(Uri.parse('$streamingEnvBaseUrl/api/ip'));
+                              final ipData = jsonDecode(ipResponse.body);
+                              final publicIp = ipData['ip'];
+
+                              print(ipResponse);
+                              print(publicIp);
+                              
                               setState(() {
-                                rtmpLink = response['rtmp_stream_link'] ?? '';
+                                rtmpLink = 'rtmp://$publicIp:1935/stream4k/';
                                 rtmpStreamKey = response['rtmp_stream_key'].toString();
-                                // _currentVision = Vision.fromJson(response['vision']);
                               });
 
                               Navigator.of(context).pop();

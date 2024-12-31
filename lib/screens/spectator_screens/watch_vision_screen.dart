@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:keyboard_detection/keyboard_detection.dart';
-import 'package:pov/models/creator.dart';
 import 'package:pov/models/poll.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/VisionProvider.dart';
@@ -87,6 +86,11 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   @override
   void initState() {
     super.initState();
+    // Print vision information
+    debugPrint('Vision List Information:');
+    for (int i = 0; i < widget.visions!.length; i++) {
+      debugPrint('Vision $i: ${widget.visions![i].toJson()}');
+    }
     _initializeFadeAnimation();
     _initializeBasics();
   }
@@ -136,64 +140,91 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   Future<void> _initializeVideoPlayer(int index) async {
     if (index >= _visionList.length) return;
     
-    // Check if controller already exists and is healthy
-    if (_controllers.containsKey(index)) {
-      final existingController = _controllers[index];
-      if (existingController != null && existingController.value.isInitialized) {
-        return;
-      } else {
-        // Dispose unhealthy controller
-        await existingController?.dispose();
-        _controllers.remove(index);
-      }
-    }
-
+    // Cleanup any existing controller first
+    await _cleanupControllerAtIndex(index);
+    
     try {
       final vision = _visionList[index];
+      print('Vision URL: ${vision.url}');
+      
+      // Add delay between initializations to prevent resource conflicts
+      await Future.delayed(const Duration(milliseconds: 100));
+      
       final controller = VideoPlayerController.network(
         vision.url,
         videoPlayerOptions: VideoPlayerOptions(
           mixWithOthers: true,
-          mediaFormat: MediaFormat.STANDARD,
+          mediaFormat: _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? ''),
         ),
       );
 
-      await controller.initialize();
+      // Set up error listeners before initialization
+      controller.addListener(() {
+        if (controller.value.hasError && mounted) {
+          setState(() {
+            _hasVideoError[index] = true;
+            _errorMessages[index] = 'Video playback error occurred';
+          });
+        }
+      });
+
+      // Initialize with timeout
+      await controller.initialize().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          throw TimeoutException('Video initialization timed out');
+        },
+      );
       
       if (!mounted) {
-        controller.dispose();
+        await controller.dispose();
         return;
       }
 
       setState(() {
         _controllers[index] = controller;
-        _tryEnableVRFormat(vision, index);
+        _hasVideoError[index] = false;
+        _errorMessages[index] = null;
         
         if (index == _currentIndex) {
           controller.play();
           _handleViewCount(index);
         }
       });
-    } catch (e) {
-      debugPrint('Error initializing video at index $index: $e');
+    } catch (e, stack) {
+      debugPrint('Error initializing video at index $index: $e\n$stack');
       if (!mounted) return;
       
       setState(() {
         _hasVideoError[index] = true;
-        _errorMessages[index] = 'Unable to play this video. Please check your internet connection and try again.';
+        _errorMessages[index] = 'Unable to play this video. Please try again.';
       });
     }
   }
 
-  void _tryEnableVRFormat(Vision vision, int index) {
+  Future<void> _cleanupControllerAtIndex(int index) async {
     try {
-      if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360') {
-        int format = _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? '');
-        _controllers[index]?.setMediaFormat(format);
+      final controller = _controllers[index];
+      if (controller != null) {
+        // Cancel any pending operations
+        await controller.pause();
+        
+        // Remove listeners before disposal
+        controller.removeListener(() {});
+        
+        // Ensure disposal happens
+        await controller.dispose();
+        
+        if (mounted) {
+          setState(() {
+            _controllers.remove(index);
+            _viewTimers[index]?.cancel();
+            _viewTimers.remove(index);
+          });
+        }
       }
     } catch (e) {
-      debugPrint('VR format not supported: $e');
-      _controllers[index]?.setMediaFormat(MediaFormat.STANDARD);
+      debugPrint('Error cleaning up controller at index $index: $e');
     }
   }
 
@@ -660,95 +691,60 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  void _onPageChanged(int index) {
+  void _onPageChanged(int index) async {
+    if (!mounted) return;
+    
+    // Cancel current view timer
     _viewTimers[_currentIndex]?.cancel();
+    
+    // Pause all videos first
     _pauseAllVideos();
-
-    // Calculate real index after list modifications
-    final realIndex = index;
+    
     final previousIndex = _currentIndex;
-    final isScrollingBack = realIndex < previousIndex;
+    final isScrollingBack = index < previousIndex;
 
     setState(() {
-      _currentIndex = realIndex;
-      _hasVideoError[realIndex] = false;
-      _errorMessages[realIndex] = null;
+      _currentIndex = index;
     });
 
-    // Handle cleanup based on scroll direction
-    if (!isScrollingBack && realIndex > 1) {
-      // Only cleanup when scrolling forward
-      final cutoff = realIndex - 1;
-      for (var i = 0; i < cutoff; i++) {
-        _cleanupControllerAtIndex(i);
-        _viewTimers[i]?.cancel();
-        _viewTimers.remove(i);
-        _viewsCounted.remove(i);
-        _hasVideoError.remove(i);
-        _errorMessages.remove(i);
-      }
-      // Remove old visions from list
-      if (_visionList.length > cutoff) {
-        _visionList.removeRange(0, cutoff);
-        // Adjust page controller offset after removing items
-        _pageController.jumpToPage(0);
-      }
-    }
+    // Cleanup distant controllers before initializing new ones
+    await _cleanupDistantControllers(index);
 
-    // Initialize or play current video
-    if (!_controllers.containsKey(realIndex)) {
-      _initializeVideoPlayer(realIndex);
+    // Initialize current video if needed
+    if (!_controllers.containsKey(index)) {
+      await _initializeVideoPlayer(index);
     } else {
-      final controller = _controllers[realIndex];
+      final controller = _controllers[index];
       if (controller != null) {
-        controller.seekTo(Duration.zero);
-        controller.play();
-        _handleViewCount(realIndex);
+        await controller.seekTo(Duration.zero);
+        await controller.play();
+        _handleViewCount(index);
       }
     }
 
-    // Preload adjacent videos based on scroll direction
-    if (isScrollingBack) {
-      // Preload previous video when scrolling back
-      final prevIndex = realIndex - 1;
-      if (prevIndex >= 0 && !_controllers.containsKey(prevIndex)) {
-        _initializeVideoPlayer(prevIndex);
-      }
-    } else {
-      // Preload next video when scrolling forward
-      final nextIndex = realIndex + 1;
-      if (nextIndex < _visionList.length && !_controllers.containsKey(nextIndex)) {
-        _initializeVideoPlayer(nextIndex);
-      }
+    // Preload adjacent video
+    final nextIndex = isScrollingBack ? index - 1 : index + 1;
+    if (nextIndex >= 0 && 
+        nextIndex < _visionList.length && 
+        !_controllers.containsKey(nextIndex)) {
+      await _initializeVideoPlayer(nextIndex);
     }
-
-    // Cleanup distant controllers
-    _cleanupDistantControllers(realIndex);
 
     // Load more recommendations if needed
-    if (!isScrollingBack && realIndex >= _visionList.length - 2) {
+    if (!isScrollingBack && index >= _visionList.length - 2) {
       _loadMoreRecommendations();
     }
   }
 
-  void _cleanupControllerAtIndex(int index) {
-    final controller = _controllers[index];
-    if (controller != null) {
-      if (controller.value.isPlaying) {
-        controller.pause();
-      }
-      controller.dispose();
-      _controllers.remove(index);
-    }
-  }
+  
 
-  void _cleanupDistantControllers(int currentIndex) {
+  Future<void> _cleanupDistantControllers(int currentIndex) async {
     final indicesToCleanup = _controllers.keys
         .where((index) => (index - currentIndex).abs() > _maxLoadedVideos)
         .toList();
 
     for (var index in indicesToCleanup) {
-      _cleanupControllerAtIndex(index);
+      await _cleanupControllerAtIndex(index);
     }
   }
 
