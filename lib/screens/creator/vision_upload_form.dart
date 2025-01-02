@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:pov/models/story_node.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
@@ -305,7 +306,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           const SizedBox(height: 12),
           if (widget.storyNodes != null && widget.storyNodes!.isNotEmpty)
             FutureBuilder<String?>(
-              future: _generateThumbnailFromVideo(widget.storyNodes![0].videoUrl),
+              future: _generateThumbnailFromVideo(widget.storyNodes![0].options[0].videoUrl),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.done) {
                   final thumbnailPath = snapshot.data;

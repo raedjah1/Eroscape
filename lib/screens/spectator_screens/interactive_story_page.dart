@@ -7,35 +7,49 @@ import 'package:pov/themes/constants.dart';
 import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 import 'package:video_player_extra/video_player.dart';
+import 'package:pov/models/story_node.dart';
+import 'package:pov/models/story_option.dart';
+import 'package:pov/widgets/visions/vision_controls.dart';
+import 'package:pov/widgets/visions/vision_action_buttons.dart';
+import 'package:pov/models/visions.dart';
 
-/// Represents a node in the interactive story.
-class StoryNode {
+/// Internal model that matches the working example's structure
+class _InternalStoryNode {
   final String id;
   final String videoUrl;
-  final List<StoryOption> options;
+  final List<_InternalStoryOption> options;
   final bool isLocalVideo;
   final String question;
 
-  StoryNode({
+  _InternalStoryNode({
     required this.id,
     required this.videoUrl,
     this.options = const [],
     this.isLocalVideo = true,
     this.question = '',
   });
+
+  // Create a new instance with updated video info
+  _InternalStoryNode copyWith({
+    String? videoUrl,
+    bool? isLocalVideo,
+  }) {
+    return _InternalStoryNode(
+      id: id,
+      videoUrl: videoUrl ?? this.videoUrl,
+      isLocalVideo: isLocalVideo ?? this.isLocalVideo,
+      question: question,
+      options: options,
+    );
+  }
 }
 
-/// An option offered by a StoryNode: text label, nextNodeId, etc.
-class StoryOption {
+class _InternalStoryOption {
   final String text;
-  final String videoUrl;
-  final bool isLocalVideo;
   final String nextNodeId;
 
-  StoryOption({
+  _InternalStoryOption({
     required this.text,
-    required this.videoUrl,
-    this.isLocalVideo = true,
     required this.nextNodeId,
   });
 }
@@ -182,6 +196,43 @@ class InteractiveVisionStoryPage extends StatefulWidget {
 
 class _InteractiveVisionStoryPageState
     extends State<InteractiveVisionStoryPage> {
+  // Convert the external model to internal model
+  late final List<_InternalStoryNode> _internalNodes;
+  
+  @override
+  void initState() {
+    super.initState();
+    _internalNodes = _convertToInternalModel(widget.storyNodes);
+    _initAudioPlaylist();
+    _initCurrentVideo();
+  }
+
+  List<_InternalStoryNode> _convertToInternalModel(List<StoryNode> externalNodes) {
+    final List<_InternalStoryNode> result = [];
+    
+    for (var i = 0; i < externalNodes.length; i++) {
+      final node = externalNodes[i];
+      
+      // Get the first option's video URL for initial setup
+      final firstOption = node.options.isNotEmpty ? node.options.first : null;
+      final videoUrl = firstOption?.videoUrl ?? '';
+      final isLocalVideo = firstOption?.isLocalVideo ?? true;
+      
+      result.add(_InternalStoryNode(
+        id: node.id,
+        videoUrl: videoUrl,
+        isLocalVideo: isLocalVideo,
+        question: node.question,
+        options: node.options.map((opt) => _InternalStoryOption(
+          text: opt.text,
+          nextNodeId: opt.nextNodeId ?? '',
+        )).toList(),
+      ));
+    }
+    
+    return result;
+  }
+
   // We'll store references to three controllers:
   VideoPlayerController? _oldController;
   VideoPlayerController? _currentController;
@@ -206,21 +257,16 @@ class _InteractiveVisionStoryPageState
   // Keep track if the next video is already playing for partial overlap
   bool _nextHasStartedPlaying = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _initAudioPlaylist();
-    _initCurrentVideo();
-  }
-
-  /// Load an audio playlist for all storyline clips (optional).
+  /// Load an audio playlist for all storyline clips
   void _initAudioPlaylist() {
     final children = widget.storyNodes
-        .where((n) => n.videoUrl.isNotEmpty)
-        .map((node) => node.isLocalVideo
-            ? AudioSource.file(node.videoUrl)
-            : AudioSource.uri(Uri.parse(node.videoUrl)))
+        .expand((node) => node.options)  // Get all options from all nodes
+        .where((option) => option.videoUrl.isNotEmpty)
+        .map((option) => option.isLocalVideo
+            ? AudioSource.file(option.videoUrl)
+            : AudioSource.uri(Uri.parse(option.videoUrl)))
         .toList();
+
     if (children.isEmpty) return;
 
     final playlist = ConcatenatingAudioSource(
@@ -240,27 +286,26 @@ class _InteractiveVisionStoryPageState
 
   /// Initialize the first/current video
   Future<void> _initCurrentVideo() async {
-    if (_isDisposed || widget.storyNodes.isEmpty) return;
+    if (_isDisposed || _internalNodes.isEmpty) return;
 
     // If no first node URL, mark ended
-    if (widget.storyNodes[0].videoUrl.isEmpty) {
+    if (_internalNodes[0].videoUrl.isEmpty) {
       setState(() => _isEnded = true);
       return;
     }
 
     try {
       _currentController = await _createController(
-        widget.storyNodes[0].videoUrl,
-        widget.storyNodes[0].isLocalVideo,
+        _internalNodes[0].videoUrl,
+        _internalNodes[0].isLocalVideo,
       );
       _currentController?.addListener(_videoListener);
       _currentController?.play();
       _currentController?.setVolume(0);
-      // Start audio as well
       _audioPlayer.seek(Duration.zero, index: 0).then((_) => _audioPlayer.play());
 
       // Preload second node
-      if (widget.storyNodes.length > 1) {
+      if (_internalNodes.length > 1) {
         _setupNextController(1);
       }
       setState(() {});
@@ -299,13 +344,13 @@ class _InteractiveVisionStoryPageState
     return controller;
   }
 
-  /// Preload (or rebuild) _nextController for the node with nextNodeIndex
+  /// Preload next controller for the node with nextNodeIndex
   Future<void> _setupNextController(int nextNodeIndex) async {
-    if (nextNodeIndex < 0 || nextNodeIndex >= widget.storyNodes.length) return;
+    if (nextNodeIndex < 0 || nextNodeIndex >= _internalNodes.length) return;
     _nextController?.dispose();
     _nextController = null;
 
-    final nextNode = widget.storyNodes[nextNodeIndex];
+    final nextNode = _internalNodes[nextNodeIndex];
     if (nextNode.videoUrl.isEmpty) return;
 
     try {
@@ -340,7 +385,7 @@ class _InteractiveVisionStoryPageState
     }
 
     // Reveal branching choices 15s before the end
-    if (widget.storyNodes[_currentNodeIndex].options.isNotEmpty &&
+    if (_internalNodes[_currentNodeIndex].options.isNotEmpty &&
         !_showChoices) {
       final difference = duration - position;
       if (difference <= const Duration(seconds: 15)) {
@@ -360,7 +405,7 @@ class _InteractiveVisionStoryPageState
         _nextHasStartedPlaying = true;
         // Also prime next audio
         final nextIndex = _findNextNodeIndex();
-        if (nextIndex < widget.storyNodes.length) {
+        if (nextIndex < _internalNodes.length) {
           _audioPlayer.pause();
           _audioPlayer
               .seek(Duration.zero, index: nextIndex)
@@ -408,38 +453,57 @@ class _InteractiveVisionStoryPageState
 
   /// Figures out index of the next node we want to jump to.
   int _findNextNodeIndex() {
-    final current = widget.storyNodes[_currentNodeIndex];
+    final current = _internalNodes[_currentNodeIndex];
     if (current.options.isEmpty) {
       return _currentNodeIndex + 1;
     }
     // We have multiple branching options
     final nextId = current.options[_selectedOptionIndex].nextNodeId;
-    final foundIndex =
-        widget.storyNodes.indexWhere((node) => node.id == nextId);
-    if (foundIndex == -1) {
-      return _currentNodeIndex + 1;
-    }
-    return foundIndex;
+    final foundIndex = _internalNodes.indexWhere((node) => node.id == nextId);
+    return foundIndex == -1 ? _currentNodeIndex + 1 : foundIndex;
   }
 
-  /// The user selects a branch choice
+  /// Handle when user selects a choice
   void _handleChoiceSelected(int index) async {
     setState(() => _selectedOptionIndex = index);
+    
+    // Get the selected option's video URL from the original model
+    final currentNode = _internalNodes[_currentNodeIndex];
+    final originalNode = widget.storyNodes[_currentNodeIndex];
+    final originalOption = originalNode.options[index];
+    
+    // Update the current node's video URL to match the selected option
+    _internalNodes[_currentNodeIndex] = currentNode.copyWith(
+      videoUrl: originalOption.videoUrl,
+      isLocalVideo: originalOption.isLocalVideo,
+    );
+
+    // Find the index of this option in the flattened audio playlist
+    int audioIndex = 0;
+    for (var node in widget.storyNodes.take(_currentNodeIndex)) {
+      audioIndex += node.options.length;
+    }
+    audioIndex += index;
+
+    // Update audio to play the selected option's audio
+    _audioPlayer.pause();
+    await _audioPlayer.seek(Duration.zero, index: audioIndex);
+    _audioPlayer.play();
+    
+    // Find and setup the next node
     final nextIndex = _findNextNodeIndex();
-    if (nextIndex < widget.storyNodes.length) {
+    if (nextIndex < _internalNodes.length) {
       await _setupNextController(nextIndex);
     }
   }
 
-  /// Move to next node, discarding oldController, making current->old,
-  /// next->current, etc. Also preloads the new next. If there's no next,
-  /// we might handle the end of story.
+  /// Move to next node
   Future<void> _transitionToNextScene() async {
     if (_isDisposed || _isTransitioning) return;
 
     // If there's no further node to show, end
     final nextNodeIndex = _findNextNodeIndex();
-    if (nextNodeIndex >= widget.storyNodes.length) {
+    if (nextNodeIndex >= _internalNodes.length) {
       setState(() => _isEnded = true);
       _showEndDialog();
       return;
@@ -451,10 +515,15 @@ class _InteractiveVisionStoryPageState
       _timerProgress = 0.0;
     });
 
-    // Swap so old = current, current = next
-    // Remove the old video listener from current
+    // Calculate the audio index for the next node's first option
+    int audioIndex = 0;
+    for (var node in widget.storyNodes.take(nextNodeIndex)) {
+      audioIndex += node.options.length;
+    }
+
+    // Swap controllers and update state
     _currentController?.removeListener(_videoListener);
-    _oldController?.dispose(); // old no longer relevant after we move forward
+    _oldController?.dispose();
     _oldController = _currentController;
     _currentController = _nextController;
     _nextController = null;
@@ -462,24 +531,27 @@ class _InteractiveVisionStoryPageState
     _nextHasStartedPlaying = false;
     _selectedOptionIndex = 0;
 
-    // Switch the active player index to always show the "current"
-    // i.e. we keep an IndexedStack with [old, current], and ensure
-    // that we are showing '1' for the "current" in normal flow.
+    // Switch to show current player
     _activePlayerIndex = 1;
 
-    // Expect we've preloaded the newly assigned _currentController
+    // Setup new current controller
     if (_currentController != null) {
       _currentController!.addListener(_videoListener);
+      _currentController!.play();
+      
+      // Update audio
+      _audioPlayer.pause();
+      await _audioPlayer.seek(Duration.zero, index: audioIndex);
+      _audioPlayer.play();
     } else {
-      // If there's no actual next, we are effectively ended
       setState(() => _isEnded = true);
       _showEndDialog();
       setState(() => _isTransitioning = false);
       return;
     }
 
-    // Preload the node after next, if any
-    if (_currentNodeIndex + 1 < widget.storyNodes.length) {
+    // Preload next node
+    if (_currentNodeIndex + 1 < _internalNodes.length) {
       await _setupNextController(_currentNodeIndex + 1);
     }
 
@@ -581,6 +653,25 @@ class _InteractiveVisionStoryPageState
     });
   }
 
+  /// Create Vision object for action buttons
+  Vision _createDummyVision(_InternalStoryNode node) {
+    return Vision(
+      pk: int.tryParse(node.id) ?? _currentNodeIndex,
+      title: node.question,
+      thumbnail: 'assets/images/placeholder.png',
+      url: node.videoUrl,
+      description: node.question,
+      views: 0,
+      createdAt: DateTime.now(),
+      aspectRatio: widget.aspectRatio,
+      stereoMapping: widget.stereoMapping,
+      likes: 0,
+      comments: 0,
+      live: false,
+      isInteractive: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // If no more content and no end dialog shown, show fallback
@@ -592,6 +683,9 @@ class _InteractiveVisionStoryPageState
         ),
       );
     }
+
+    final currentNode = _internalNodes[_currentNodeIndex];
+    final dummyVision = _createDummyVision(currentNode);
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -611,6 +705,46 @@ class _InteractiveVisionStoryPageState
               ],
             ),
 
+            // Vision Controls
+            if (_currentController != null && !_isEnded)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: _showChoices ? 200 : 36,
+                child: VisionControls(
+                  controller: _currentController!,
+                  onClose: () => Navigator.of(context).pop(),
+                  onPlayPause: _togglePlayPause,
+                  isLive: false,
+                ),
+              ),
+
+            // Vision Action Buttons
+            Positioned(
+              right: 16,
+              top: MediaQuery.of(context).size.height * 0.15,
+              child: VisionActionButtons(
+                vision: dummyVision,
+                onInfoPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(currentNode.question)),
+                  );
+                },
+                onSharePressed: () {
+                  // Implement share functionality
+                },
+                onPollPressed: () {
+                  if (currentNode.options.isNotEmpty && !_showChoices) {
+                    setState(() => _showChoices = true);
+                    _startChoiceTimer();
+                  }
+                },
+                onVRPressed: () {
+                  // Handle VR mode toggle
+                },
+              ),
+            ),
+
             // If we have branching choices showing:
             if (_showChoices && !_isTransitioning)
               Positioned(
@@ -620,8 +754,8 @@ class _InteractiveVisionStoryPageState
                 child: ChoiceCard(
                   poll: Poll(
                     pk: 0,
-                    question: widget.storyNodes[_currentNodeIndex].question,
-                    items: widget.storyNodes[_currentNodeIndex].options
+                    question: currentNode.question,
+                    items: currentNode.options
                         .map((option) => PollItem(
                               text: option.text,
                               percentage: 0,
@@ -676,18 +810,15 @@ class _InteractiveVisionStoryPageState
       return const SizedBox.expand();
     }
 
-    return GestureDetector(
-      onTap: _togglePlayPause,
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: controller.value.size.width,
-            height: controller.value.size.height,
-            child: VRVideoPlayer(
-              controller: controller,
-              mediaFormat: _vrMediaFormat(),
-            ),
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: controller.value.size.width,
+          height: controller.value.size.height,
+          child: VRVideoPlayer(
+            controller: controller,
+            mediaFormat: _vrMediaFormat(),
           ),
         ),
       ),

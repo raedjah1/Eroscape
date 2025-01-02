@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/services/api/vision_service.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:pov/models/story_node.dart';
+import 'package:pov/models/story_option.dart';
 
 enum UploadTaskStatus {
   queued,
@@ -31,9 +33,10 @@ class VisionUploadTask {
   UploadTaskStatus status;
   double progress;
   int retryCount;
+  String? visionId;
   
   // Fields for interactive story
-  final List<StoryNode>? storyNodes;
+  List<StoryNode>? storyNodes;
 
   VisionUploadTask({
     required this.id,
@@ -50,6 +53,7 @@ class VisionUploadTask {
     this.progress = 0.0,
     this.retryCount = 0,
     this.storyNodes,
+    this.visionId,
   });
 }
 
@@ -193,6 +197,10 @@ class VisionUploadQueueService extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> _uploadLiveVision(VisionUploadTask task) async {
+    if (task.videoFile == null) {
+      return {'error': true, 'message': 'No video file provided'};
+    }
+
     // Check if thumbnail exists, if not, generate it
     if (task.thumbnailFile == null) {
       print('Thumbnail does not exist. Generating thumbnail...');
@@ -203,24 +211,27 @@ class VisionUploadQueueService extends ChangeNotifier {
         print('Thumbnail generated successfully.');
       } catch (e) {
         print('Error generating thumbnail: $e');
-        // If thumbnail generation fails, we'll proceed with the upload without it
+        return {'error': true, 'message': 'Failed to generate thumbnail: $e'};
       }
     }
 
-    Map<String, dynamic> result = await _visionService.uploadVision(
-      task.videoFile!.path,
-      task.thumbnailFile!.path,
-      task.title,
-      task.description,
-      task.hashtags,
-      task.isHighlight,
-      (progress) => _updateProgress(task, progress),
-      (error) => _handleUploadError(task, error),
-    );
-
-    return result;
+    try {
+      Map<String, dynamic> result = await _visionService.uploadVision(
+        task.videoFile!.path,
+        task.thumbnailFile!.path,
+        task.title,
+        task.description,
+        task.hashtags,
+        task.isHighlight,
+        (progress) => _updateProgress(task, progress),
+        (error) => _handleUploadError(task, error),
+      );
+      return result;
+    } catch (e) {
+      print('Error uploading vision: $e');
+      return {'error': true, 'message': 'Failed to upload vision: $e'};
+    }
   }
-
 
   Future<Map<String, dynamic>> _uploadGoogleDriveVision(
       VisionUploadTask task) async {
@@ -238,32 +249,73 @@ class VisionUploadQueueService extends ChangeNotifier {
 
     return {'error': true, 'message': 'No Google Drive file info provided'};
   }
-
+  
   Future<Map<String, dynamic>> _uploadInteractiveStory(VisionUploadTask task) async {
-    if (task.storyNodes != null) {
-      double overallProgress = 0.0;
-      int totalNodes = task.storyNodes!.length;
-      List<StoryNode> uploadedNodes = [];
+    if (task.storyNodes == null || task.storyNodes!.isEmpty) {
+      return {'error': true, 'message': 'No story nodes provided'};
+    }
 
-      for (int i = 0; i < totalNodes; i++) {
-        await _uploadLiveVision(task);
+    double overallProgress = 0.0;
+    int totalNodes = task.storyNodes!.length;
+    List<StoryNode> uploadedNodes = [];
 
-        uploadedNodes.add(task.storyNodes![i]);
-        overallProgress += 1.0 / totalNodes;
-        
-        _updateProgress(task, overallProgress);
-      }
-
-      // After all nodes are uploaded, create the interactive story
-      return await _visionService.createInteractiveStory(
+    // First create the interactive story to get the vision_id
+    try {
+      Map<String, dynamic> mainVisionResult = await _visionService.createInteractiveStory(
         task.title,
         task.description,
         task.hashtags,
-        uploadedNodes,
+        task.storyNodes!,
       );
+
+      if (mainVisionResult['error'] == true) {
+        return mainVisionResult;
+      }
+
+      task.visionId = mainVisionResult['id'].toString();
+      
+      // Update story nodes with data from backend response
+      if (mainVisionResult['story_nodes'] != null) {
+        List<dynamic> nodesData = mainVisionResult['story_nodes'];
+        task.storyNodes = nodesData.map((nodeData) => StoryNode.fromJson(nodeData)).toList();
+      }
+
+      _updateProgress(task, 0.2); // 20% for main vision creation
+    } catch (e) {
+      print('Error creating interactive story: $e');
+      return {'error': true, 'message': 'Failed to create interactive story: $e'};
     }
 
-    return {'error': true, 'message': 'No story nodes provided'};
+    // Then upload each node
+    for (int i = 0; i < totalNodes; i++) {
+      StoryNode currentNode = task.storyNodes![i];
+      
+      // Now upload each option that is local
+      for (StoryOption option in currentNode.options) {
+        if (option.isLocalVideo) {
+          Map<String, dynamic> optionResult = await _visionService.uploadInteractiveVisionOption(
+            currentNode,
+            option,
+            task.visionId!,
+            (progress) {
+              double nodeProgress = 0.2 + ((i + progress) / totalNodes) * 0.8;
+              _updateProgress(task, nodeProgress);
+            },
+            (error) => _handleUploadError(task, error),
+          );
+
+          if (optionResult['error'] == true) {
+            return optionResult; // Return error if any option upload fails
+          }
+        }
+      }
+
+      uploadedNodes.add(currentNode);
+      overallProgress = 0.2 + ((i + 1.0) / totalNodes) * 0.8;
+      _updateProgress(task, overallProgress);
+    }
+
+    return {'success': true, 'id': task.visionId};
   }
 
   void _updateProgress(VisionUploadTask task, double progress) {
@@ -277,7 +329,7 @@ class VisionUploadQueueService extends ChangeNotifier {
     print('Task hashtags: ${task.hashtags}');
     print('Task isHighlight: ${task.isHighlight}');
     print('Task googleDriveFileInfo: ${task.googleDriveFileInfo}');
-    print('Task storyNodes: ${task.storyNodes}');
+    print('Task storyNodes: ${task.storyNodes?.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'Option(text: ${opt.text}, videoUrl: ${opt.videoUrl}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     print('Task id: ${task.id}');
     
     task.progress = progress;

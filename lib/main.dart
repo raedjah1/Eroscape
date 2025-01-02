@@ -144,9 +144,9 @@ class _InitialScreenState extends State<InitialScreen> {
               if (username != null &&
                   username.isNotEmpty &&
                   !username.contains('@')) {
-                return HomeScreen();
+                return const HomeScreen();
               } else {
-                return UploadProfilePictureScreen();
+                return const UploadProfilePictureScreen();
               }
             } else {
               return const LoginScreen();

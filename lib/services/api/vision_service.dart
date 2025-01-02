@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:pov/models/story_option.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/poll.dart';
+import '../../models/story_node.dart';
 import 'api_integration_service.dart';
 import 'package:dio/dio.dart';
+import 'dart:io';
 
 class VisionService {
   final APIIntegrationService apiService;
@@ -149,6 +152,54 @@ class VisionService {
     }
   }
 
+  // URL: /create-interactive-story/
+  Future<Map<String, dynamic>> createInteractiveStory(
+    String title,
+    String description,
+    List<String> hashtags,
+    List<StoryNode> storyNodes,
+  ) async {
+    print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, videoUrl: ${opt.videoUrl}, isLocalVideo: ${opt.isLocalVideo}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
+    try {
+      final payload = {
+        'title': title,
+        'description': description,
+        'hashtags': hashtags.join(','),
+        'nodes': storyNodes.map((node) => node.toJson()).toList(),
+      };
+
+      final dio = Dio();
+      final response = await dio.post(
+        '$baseUrl/create-interactive-story/',
+        data: jsonEncode(payload),
+        options: Options(
+          headers: {
+            'Authorization': 'Token ${apiService.token}',
+            'Content-Type': 'application/json',
+          },
+          validateStatus: (status) => status! < 500,
+        ),
+      );
+
+      print('Interactive story response: ${response.data}');
+
+      if (response.statusCode != 200) {
+        return {
+          'error': true,
+          'message': 'Failed to create interactive story: ${response.data}'
+        };
+      }
+
+      return response.data;
+    } catch (error) {
+      print('Error creating interactive story: $error');
+      return {
+        'error': true,
+        'message': 'Error creating interactive story: $error'
+      };
+    }
+  }
+
   // URL: /create-live-vision/
   Future<Map<String, dynamic>> createLiveVision(String title,
       String description, List<String> interests, String thumbnailPath) async {
@@ -178,61 +229,6 @@ class VisionService {
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error creating live vision: $error'};
-    }
-  }
-
-  // URL: /create-interactive-story/
-  Future<Map<String, dynamic>> createInteractiveStory(
-    String title,
-    String description,
-    List<String> hashtags,
-    List<StoryNode> storyNodes,
-  ) async {
-    try {
-      final request = http.MultipartRequest(
-        "POST",
-        Uri.parse('$baseUrl/create-interactive-story/'),
-      );
-
-      request.fields['title'] = title;
-      request.fields['description'] = description;
-      request.fields['hashtags'] = hashtags.join(',');
-
-      // Convert StoryNodes to JSON
-      List<Map<String, dynamic>> nodesJson = storyNodes.map((StoryNode node) {
-        return {
-          'video_url': node.videoUrl,
-          'is_local_video': node.isLocalVideo,
-          'question': node.question,
-          'options': node.options.map((option) {
-            return {
-              'text': option.text,
-              'video_url': option.videoUrl,
-              'is_local_video': option.isLocalVideo,
-            };
-          }).toList(),
-        };
-      }).toList();
-
-      request.fields['story_nodes'] = jsonEncode(nodesJson);
-
-      request.headers['Authorization'] = 'Token ${apiService.token}';
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-      
-      if (response.statusCode == 201) {
-        return jsonDecode(response.body);
-      } else {
-        return {
-          'error': true,
-          'message': 'Error creating interactive story: ${response.body}',
-        };
-      }
-    } catch (error) {
-      return {
-        'error': true,
-        'message': 'Error creating interactive story: $error',
-      };
     }
   }
 
@@ -799,6 +795,105 @@ class VisionService {
     } catch (error) {
       print('Error getting encoding visions: $error');
       return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> uploadInteractiveVisionOption(
+    StoryNode node,
+    StoryOption option,
+    String visionId,
+    Function(double) onProgress,
+    Function(String) onError
+  ) async {
+    try {
+      // Validate video URL
+      if (option.videoUrl.isEmpty) {
+        onError('No video URL provided for option');
+        return {'error': true, 'message': 'No video URL provided for option'};
+      }
+
+      // Verify file exists if it's a local video
+      if (option.isLocalVideo && !File(option.videoUrl).existsSync()) {
+        onError('Video file not found: ${option.videoUrl}');
+        return {'error': true, 'message': 'Video file not found'};
+      }
+
+      final dio = Dio();
+      dio.options.connectTimeout = const Duration(seconds: 30);
+      dio.options.receiveTimeout = const Duration(seconds: 30);
+      dio.options.sendTimeout = const Duration(minutes: 30);
+
+      // Get S3 upload URL for this option
+      final s3Response = await dio.get(
+        '$baseUrl/get-option-upload-url/$visionId/${node.id}/${option.pk}/',
+        options: Options(
+          headers: {'Authorization': 'Token ${apiService.token}'},
+          validateStatus: (status) => status! < 500,
+        ),
+      );
+
+      if (s3Response.statusCode != 200) {
+        onError('Failed to get upload URL for option video: ${s3Response.data}');
+        return {'error': true, 'message': 'Failed to get upload URL for option'};
+      }
+
+      final Map<String, dynamic> s3Data = s3Response.data['s3data'];
+      final formData = FormData();
+      formData.fields.addAll([
+        MapEntry('acl', s3Data['fields']['acl']),
+        MapEntry('key', s3Data['fields']['key']),
+        MapEntry('x-amz-date', s3Data['fields']['x-amz-date']),
+        MapEntry('x-amz-credential', s3Data['fields']['x-amz-credential']),
+        MapEntry('x-amz-algorithm', s3Data['fields']['x-amz-algorithm']),
+        MapEntry('policy', s3Data['fields']['policy']),
+        MapEntry('x-amz-signature', s3Data['fields']['x-amz-signature']),
+      ]);
+
+      final optionFile = await MultipartFile.fromFile(option.videoUrl);
+      formData.files.add(MapEntry('file', optionFile));
+
+      // Upload file
+      final uploadResponse = await dio.post(
+        s3Data['url'],
+        data: formData,
+        options: Options(sendTimeout: const Duration(minutes: 30)),
+        onSendProgress: (int sent, int total) {
+          final progress = sent / total;
+          onProgress(progress);
+        },
+      );
+
+      if (uploadResponse.statusCode! >= 300) {
+        onError('Failed to upload option video to S3: ${uploadResponse.statusMessage}');
+        return {'error': true, 'message': 'Failed to upload option video to S3'};
+      }
+
+      print('node pk: ${node.id}');
+
+      // Now encode
+      final encodingResponse = await dio.post(
+        'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/api/upload',
+        data: jsonEncode({
+          'vision_key': visionId,
+          'node_pk': node.id,
+          'option_pk': option.pk,
+          'url': s3Response.data['get_url'],
+          'max_resolution': '2160p',
+          'is_interactive_option': true,
+        }),
+        options: Options(headers: {'Content-Type': 'application/json'}),
+      );
+
+      if (encodingResponse.statusCode != 200) {
+        onError('Error encoding option video. Please try again');
+        return {'error': true, 'message': 'Error encoding option video'};
+      }
+
+      return encodingResponse.data;
+    } catch (error) {
+      print('Error uploading the option video: $error');
+      onError('There was an error uploading the option video: $error');
+      return {'error': true, 'message': 'Error uploading the option video'};
     }
   }
 }

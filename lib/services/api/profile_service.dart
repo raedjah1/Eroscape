@@ -1041,4 +1041,36 @@ class ProfileService {
     }
   }
 
+  Future<Map<String, dynamic>> updateFCMToken(String fcmToken) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/update-fcm-token/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'fcm_token': fcmToken}),
+      );
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': 'FCM token updated successfully'
+        };
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'success': false,
+          'message': errorData['message'] ?? 'Failed to update FCM token'
+        };
+      }
+    } catch (e) {
+      print('Error updating FCM token: $e');
+      return {
+        'success': false,
+        'message': 'An unexpected error occurred'
+      };
+    }
+  }
+
 }

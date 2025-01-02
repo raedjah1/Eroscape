@@ -26,6 +26,7 @@ import '../../utils/app_state.dart';
 import 'package:provider/provider.dart';
 import '../../providers/ProfileProvider.dart';
 import '../authentication_screens/HashTagScreen.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -86,6 +87,42 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _initializeServices() async {
     apiService = APIIntegrationService();
+    
+    // Get FCM token and update it on the backend
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final fcmToken = await messaging.getToken();
+      
+      if (fcmToken != null) {
+        final result = await apiService.profileService.updateFCMToken(fcmToken);
+        
+        if (!result['success']) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(result['message'] ?? 'Failed to update notification token'),
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                ),
+              );
+            }
+          });
+        }
+      }
+    } catch (e) {
+      print('Error initializing FCM: $e');
+      // Show error snackbar after build is complete
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Failed to initialize notifications'),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
+      });
+    }
   }
 
   Future<void> _initializeData() async {

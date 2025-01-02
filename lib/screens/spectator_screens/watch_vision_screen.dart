@@ -5,6 +5,7 @@ import 'package:keyboard_detection/keyboard_detection.dart';
 import 'package:pov/models/poll.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/utils/app_state.dart';
 import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/bottomsheets/breakreminder_bottomsheet.dart';
@@ -120,10 +121,12 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_initError != null) {
-      _showErrorSnackBar(_initError!);
-      _initError = null;
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_initError != null) {
+        _showErrorSnackBar(_initError!);
+        _initError = null;
+      }
+    });
   }
 
   void _initializeVisionList() {
@@ -139,6 +142,13 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   Future<void> _initializeVideoPlayer(int index) async {
     if (index >= _visionList.length) return;
+    
+    // Skip initialization for interactive visions as they are handled by InteractiveVisionStoryPage
+    if (_visionList[index].isInteractive && 
+        _visionList[index].storyNodes != null && 
+        _visionList[index].storyNodes!.isNotEmpty) {
+      return;
+    }
     
     // Cleanup any existing controller first
     await _cleanupControllerAtIndex(index);
@@ -483,6 +493,16 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     final vision = _visionList[index];
     final controller = _controllers[index];
 
+    // If this is an interactive vision with story nodes, use InteractiveVisionStoryPage
+    if (vision.isInteractive && vision.storyNodes != null && vision.storyNodes!.isNotEmpty) {
+      return InteractiveVisionStoryPage(
+        storyNodes: vision.storyNodes!,
+        aspectRatio: vision.aspectRatio ?? '16:9',
+        stereoMapping: vision.stereoMapping ?? 'Mono',
+        videoStyle: 'Fill',
+      );
+    }
+
     return GestureDetector(
       onTap: () {
         if (controller != null) {
@@ -697,8 +717,10 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     // Cancel current view timer
     _viewTimers[_currentIndex]?.cancel();
     
-    // Pause all videos first
-    _pauseAllVideos();
+    // Pause all videos first (skip for interactive visions)
+    if (!_visionList[_currentIndex].isInteractive) {
+      _pauseAllVideos();
+    }
     
     final previousIndex = _currentIndex;
     final isScrollingBack = index < previousIndex;
@@ -710,23 +732,27 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     // Cleanup distant controllers before initializing new ones
     await _cleanupDistantControllers(index);
 
-    // Initialize current video if needed
-    if (!_controllers.containsKey(index)) {
-      await _initializeVideoPlayer(index);
-    } else {
-      final controller = _controllers[index];
-      if (controller != null) {
-        await controller.seekTo(Duration.zero);
-        await controller.play();
-        _handleViewCount(index);
+    // Initialize current video if needed (skip for interactive visions)
+    final currentVision = _visionList[index];
+    if (!currentVision.isInteractive) {
+      if (!_controllers.containsKey(index)) {
+        await _initializeVideoPlayer(index);
+      } else {
+        final controller = _controllers[index];
+        if (controller != null) {
+          await controller.seekTo(Duration.zero);
+          await controller.play();
+          _handleViewCount(index);
+        }
       }
     }
 
-    // Preload adjacent video
+    // Preload adjacent video (skip for interactive visions)
     final nextIndex = isScrollingBack ? index - 1 : index + 1;
     if (nextIndex >= 0 && 
         nextIndex < _visionList.length && 
-        !_controllers.containsKey(nextIndex)) {
+        !_controllers.containsKey(nextIndex) &&
+        !_visionList[nextIndex].isInteractive) {
       await _initializeVideoPlayer(nextIndex);
     }
 

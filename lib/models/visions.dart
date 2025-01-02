@@ -1,4 +1,5 @@
 import 'creator.dart';
+import 'story_node.dart';
 
 class Vision {
   int pk;
@@ -16,6 +17,9 @@ class Vision {
   DateTime createdAt;
   String? stereoMapping;
   bool isLocked;
+  bool isInteractive;
+  String? status;
+  List<StoryNode>? storyNodes;
 
   Vision({
     required this.pk,
@@ -33,12 +37,15 @@ class Vision {
     required this.createdAt,
     this.stereoMapping,
     this.isLocked = false,
+    this.isInteractive = false,
+    this.status,
+    this.storyNodes,
   });
 
   // Factory method to create a Vision object from JSON
   factory Vision.fromJson(Map<String, dynamic> response) {
     return Vision(
-      pk: response['pk'] as int? ?? 0, // Default to 0 if pk is missing
+      pk: response['pk'] as int? ?? 0,
       title: response['title'] as String? ?? 'Untitled Vision',
       thumbnail: response['thumbnail'] as String? ?? '',
       description: response['description'] as String? ?? 'No description provided',
@@ -57,6 +64,11 @@ class Vision {
       createdAt: DateTime.tryParse(response['created_at'] as String? ?? '') ?? DateTime.now(),
       stereoMapping: response['stereo_mapping']?.toString(),
       isLocked: response['is_locked'] as bool? ?? false,
+      isInteractive: response['is_interactive'] as bool? ?? false,
+      status: response['status']?.toString(),
+      storyNodes: (response['story_nodes'] as List<dynamic>?)
+          ?.map((node) => StoryNode.fromJson(node as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -69,7 +81,7 @@ class Vision {
       'description': description,
       'views': views,
       'url': url,
-      'creator': creator?.toJson(), // Safely convert creator to JSON
+      'creator': creator?.toJson(),
       'likes': likes,
       'comments': comments,
       'interests': interests,
@@ -78,6 +90,9 @@ class Vision {
       'created_at': createdAt.toIso8601String(),
       'stereo_mapping': stereoMapping,
       'is_locked': isLocked,
+      'is_interactive': isInteractive,
+      'status': status,
+      'story_nodes': storyNodes?.map((node) => node.toJson()).toList(),
     };
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bounceable/flutter_bounceable.dart';
 import 'package:graphview/graphview.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:pov/models/story_node.dart';
+import 'package:pov/models/story_option.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/utils/google_drive_picker.dart';
@@ -56,18 +58,31 @@ class _StoryTreePageState extends State<StoryTreePage> {
             .map((e) => e.destination)
             .toList();
 
-        String question =
-            pollQuestions[node.key!.value] ?? "What happens next?";
+        String question = pollQuestions[node.key!.value] ?? "What happens next?";
 
+        // Add the main video as the first option
+        String mainVideoPath = videoPaths[node.key!.value] ?? '';
+        print('Main video path for node ${node.key!.value}: $mainVideoPath'); // Debug
+        if (mainVideoPath.isNotEmpty) {
+          options.add(StoryOption(
+            text: "Main Video",
+            videoUrl: mainVideoPath,
+            isLocalVideo: true,
+            nextNodeId: childNodes.isNotEmpty ? childNodes.first.key!.value.toString() : null,
+          ));
+        }
+
+        // Add the branching options
         if (pollOptions.containsKey(node.key!.value)) {
           List<String> pollOptionTexts = pollOptions[node.key!.value]!;
           for (int i = 0; i < pollOptionTexts.length; i++) {
             String optionText = pollOptionTexts[i];
             String videoPath = '';
             if (i < childNodes.length) {
-              videoPath = videoPaths[childNodes[i].key!.value] ?? '';
+              int childNodeKey = childNodes[i].key!.value;
+              videoPath = videoPaths[childNodeKey] ?? '';
+              print('Option video path for node ${node.key!.value}, child $childNodeKey: $videoPath'); // Debug
             }
-            print("Poll option: $optionText, Video path: $videoPath");
             options.add(StoryOption(
               text: optionText,
               videoUrl: videoPath,
@@ -75,27 +90,17 @@ class _StoryTreePageState extends State<StoryTreePage> {
               nextNodeId: childNodes[i].key!.value.toString(),
             ));
           }
-        } else {
-          // If no poll options, use the old method
-          for (var childNode in childNodes) {
-            String videoPath = videoPaths[childNode.key!.value] ?? '';
-            print("Option video path: $videoPath");
-            options.add(StoryOption(
-              text: _getNodeOption(childNode),
-              videoUrl: videoPath,
-              isLocalVideo: videoPath.isNotEmpty,
-              nextNodeId: childNode.key!.value.toString(),
-            ));
-          }
         }
 
-        String mainVideoPath = videoPaths[node.key!.value] ?? '';
-        print("Main video path: $mainVideoPath");
+        print('Created node ${node.key!.value} with ${options.length} options'); // Debug
+        for (var opt in options) {
+          print('Option: text=${opt.text}, videoUrl=${opt.videoUrl}, isLocal=${opt.isLocalVideo}');
+        }
+
         nodes.add(StoryNode(
           id: node.key!.value.toString(),
-          videoUrl: mainVideoPath,
           options: options,
-          isLocalVideo: mainVideoPath.isNotEmpty,
+          isLocalVideo: false,
           question: question,
         ));
 
@@ -297,8 +302,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
   void _playInteractiveStory() {
     List<StoryNode> storyNodes = _convertGraphToStoryNodes();
     if (storyNodes.isNotEmpty) {
-      storyNodes =
-          storyNodes.where((node) => node.videoUrl.isNotEmpty).toList();
+      storyNodes = storyNodes.where((node) => node.options.isNotEmpty && node.options.first.videoUrl.isNotEmpty).toList();
       showDialog(
         context: context,
         builder: (BuildContext context) {
@@ -505,6 +509,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
             );
           } else {
             List<StoryNode> storyNodes = _convertGraphToStoryNodes();
+            print('StoryNodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, videoUrl: ${opt.videoUrl}, isLocalVideo: ${opt.isLocalVideo}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
 
             if (storyNodes.isEmpty ||
                 !storyNodes.any((node) => node.options.isNotEmpty)) {
@@ -930,6 +935,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
           setState(() {
             videoThumbnails[node.key!.value] = thumbnailPath;
             videoPaths[node.key!.value] = video.path;
+            print('Added video path for node ${node.key!.value}: ${video.path}'); // Debug
             isVideoNode[node.key!.value] = true;
 
             // Remove any existing poll options for this node
