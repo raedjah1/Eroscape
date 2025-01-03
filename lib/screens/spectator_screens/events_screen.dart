@@ -390,13 +390,17 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   Widget _buildHashtagLoadingIndicator() {
-    return ListView.builder(
+    return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: 5,
-      itemBuilder: (context, index) => const Padding(
-        padding: EdgeInsets.only(right: 8),
-        child: PlaceholderHashtagButton(),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: List.generate(
+          5,
+          (index) => const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: PlaceholderHashtagButton(),
+          ),
+        ),
       ),
     );
   }

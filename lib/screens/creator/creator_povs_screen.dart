@@ -252,12 +252,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
         return FutureBuilder<List<Vision>>(
           future: visions,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                _currentPage == 1) {
-              return Center(
-                  child: CircularProgressIndicator(color: colorScheme.primary));
-            }
-
             if (snapshot.hasError || visionProvider.hasError) {
               return Card(
                 margin: const EdgeInsets.all(16),
@@ -380,10 +374,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                       },
                     ),
                   );
-                } else if (visionProvider.isLoading) {
-                  return Center(
-                      child: CircularProgressIndicator(
-                          color: colorScheme.primary));
                 } else {
                   return const SizedBox.shrink();
                 }

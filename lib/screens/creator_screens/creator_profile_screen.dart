@@ -29,7 +29,8 @@ class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
   });
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
       color: backgroundColor,
       child: tabBar,
@@ -185,11 +186,13 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     setState(() {
       _isCheckingSubscription = true;
     });
-    
+
     try {
-      final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
-      final Map<String, dynamic> result = await subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
-      
+      final subscriptionProvider =
+          Provider.of<SubscriptionProvider>(context, listen: false);
+      final Map<String, dynamic> result =
+          await subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
+
       setState(() {
         _isSubscribed = result['is_subscribed'] ?? false;
         _isFreePlan = result['subscription_type'] == 'free';
@@ -197,7 +200,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     } catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to check subscription status: ${error.toString()}'),
+          content:
+              Text('Failed to check subscription status: ${error.toString()}'),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -213,15 +217,17 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   }
 
   Future<void> _handleSubscription() async {
-    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
-    
+    final subscriptionProvider =
+        Provider.of<SubscriptionProvider>(context, listen: false);
+
     setState(() {
       _isLoadingSubscription = true;
     });
-    
+
     try {
       if (_isSubscribed) {
-        final success = await subscriptionProvider.unsubscribe(widget.creator.pk);
+        final success =
+            await subscriptionProvider.unsubscribe(widget.creator.pk);
         if (success) {
           setState(() {
             _isSubscribed = false;
@@ -237,11 +243,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
           throw Exception('Failed to unsubscribe');
         }
       } else {
-        final type = widget.creator.subscriptionPrice > 0 
-          ? SubscriptionType.paid 
-          : SubscriptionType.free;
-          
-        final success = await subscriptionProvider.subscribe(widget.creator.pk, type);
+        final type = widget.creator.subscriptionPrice > 0
+            ? SubscriptionType.paid
+            : SubscriptionType.free;
+
+        final success =
+            await subscriptionProvider.subscribe(widget.creator.pk, type);
         if (success) {
           setState(() {
             _isSubscribed = true;
@@ -249,7 +256,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(type == SubscriptionType.free ? 'Successfully subscribed to free plan' : 'Successfully subscribed to premium plan'),
+              content: Text(type == SubscriptionType.free
+                  ? 'Successfully subscribed to free plan'
+                  : 'Successfully subscribed to premium plan'),
               backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
@@ -292,22 +301,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     final colorScheme = theme.colorScheme;
 
     if (_isCheckingSubscription) {
-      return Scaffold(
+      return const Scaffold(
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Loading creator profile...',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ],
           ),
         ),
       );
@@ -351,7 +348,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               child: SubscribeButton(
                                 isSubscribed: _isSubscribed,
                                 isFreePlan: _isFreePlan,
-                                subscriptionPrice: widget.creator.subscriptionPrice,
+                                subscriptionPrice:
+                                    widget.creator.subscriptionPrice,
                                 onSubscribe: _handleSubscription,
                                 isLoading: _isLoadingSubscription,
                               ),
@@ -363,24 +361,28 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                   ),
                 ),
                 SliverOverlapAbsorber(
-                  handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                  handle:
+                      NestedScrollView.sliverOverlapAbsorberHandleFor(context),
                   sliver: SliverPersistentHeader(
                     delegate: _StickyTabBarDelegate(
                       tabBar: TabBar(
                         controller: _tabController,
                         labelColor: theme.colorScheme.primary,
-                        unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.5),
+                        unselectedLabelColor:
+                            theme.colorScheme.onSurface.withOpacity(0.5),
                         indicatorColor: theme.colorScheme.primary,
                         indicatorWeight: 2,
                         labelStyle: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
-                        unselectedLabelStyle: theme.textTheme.bodyMedium?.copyWith(
+                        unselectedLabelStyle:
+                            theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.normal,
                           fontSize: 13,
                         ),
-                        labelPadding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        labelPadding:
+                            const EdgeInsets.symmetric(horizontal: 8.0),
                         tabs: const [
                           Tab(text: 'Visions'),
                           Tab(text: 'Highlights'),
@@ -404,10 +406,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                   child: Builder(
                     builder: (BuildContext context) {
                       return CustomScrollView(
-                        key: PageStorageKey<String>('Visions'),
+                        key: const PageStorageKey<String>('Visions'),
                         slivers: <Widget>[
                           SliverOverlapInjector(
-                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                    context),
                           ),
                           SliverPadding(
                             padding: const EdgeInsets.all(8.0),
@@ -415,14 +419,16 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               delegate: SliverChildBuilderDelegate(
                                 (BuildContext context, int index) {
                                   if (_isLoading && _visions.isEmpty) {
-                                    return _buildLoadingIndicator(theme, colorScheme);
+                                    return _buildLoadingIndicator(
+                                        theme, colorScheme);
                                   }
                                   if (_visions.isEmpty && !_isLoading) {
-                                    return _buildEmptyState(theme, colorScheme, 'No visions available');
+                                    return _buildEmptyState(theme, colorScheme,
+                                        'No visions available');
                                   }
                                   if (index >= _visions.length) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(bottom: 16.0),
+                                    return const Padding(
+                                      padding: EdgeInsets.only(bottom: 16.0),
                                       child: ShimmerVisionCard(),
                                     );
                                   }
@@ -432,7 +438,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) => WatchVisionScreen(
+                                          builder: (context) =>
+                                              WatchVisionScreen(
                                             visions: _visions,
                                             enableRecommendations: true,
                                           ),
@@ -441,7 +448,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     },
                                   );
                                 },
-                                childCount: _visions.length + (_isLoading ? 3 : 0),
+                                childCount:
+                                    _visions.length + (_isLoading ? 3 : 0),
                               ),
                             ),
                           ),
@@ -456,10 +464,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                   child: Builder(
                     builder: (BuildContext context) {
                       return CustomScrollView(
-                        key: PageStorageKey<String>('Highlights'),
+                        key: const PageStorageKey<String>('Highlights'),
                         slivers: <Widget>[
                           SliverOverlapInjector(
-                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                    context),
                           ),
                           SliverFillRemaining(
                             child: _buildHighlightsTab(theme, colorScheme),
@@ -475,10 +485,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                   child: Builder(
                     builder: (BuildContext context) {
                       return CustomScrollView(
-                        key: PageStorageKey<String>('Events'),
+                        key: const PageStorageKey<String>('Events'),
                         slivers: <Widget>[
                           SliverOverlapInjector(
-                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                    context),
                           ),
                           SliverPadding(
                             padding: const EdgeInsets.all(8.0),
@@ -486,14 +498,16 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               delegate: SliverChildBuilderDelegate(
                                 (BuildContext context, int index) {
                                   if (_isLoadingEvents && _events.isEmpty) {
-                                    return _buildLoadingIndicator(theme, colorScheme);
+                                    return _buildLoadingIndicator(
+                                        theme, colorScheme);
                                   }
                                   if (_events.isEmpty && !_isLoadingEvents) {
-                                    return _buildEmptyState(theme, colorScheme, 'No events available');
+                                    return _buildEmptyState(theme, colorScheme,
+                                        'No events available');
                                   }
                                   if (index >= _events.length) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(bottom: 16.0),
+                                    return const Padding(
+                                      padding: EdgeInsets.only(bottom: 16.0),
                                       child: ShimmerEventCard(),
                                     );
                                   }
@@ -503,7 +517,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     onToggleReminder: () {},
                                   );
                                 },
-                                childCount: _events.length + (_isLoadingEvents ? 3 : 0),
+                                childCount:
+                                    _events.length + (_isLoadingEvents ? 3 : 0),
                               ),
                             ),
                           ),
@@ -518,10 +533,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                   child: Builder(
                     builder: (BuildContext context) {
                       return CustomScrollView(
-                        key: PageStorageKey<String>('ForMe'),
+                        key: const PageStorageKey<String>('ForMe'),
                         slivers: <Widget>[
                           SliverOverlapInjector(
-                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                    context),
                           ),
                           SliverFillRemaining(
                             child: _buildForMeTab(theme, colorScheme),
@@ -543,7 +560,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(colorScheme.primary),
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -580,7 +598,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme, ColorScheme colorScheme, String message) {
+  Widget _buildEmptyState(
+      ThemeData theme, ColorScheme colorScheme, String message) {
     return Center(
       child: Text(
         message,
