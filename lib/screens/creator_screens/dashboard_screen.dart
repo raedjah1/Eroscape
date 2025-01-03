@@ -74,36 +74,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: _isLoading
-          ? Center(
-              child:
-                  CircularProgressIndicator(color: theme.colorScheme.primary))
-          : SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildCreatorCard(theme),
-                    const SizedBox(height: 24),
-                    _buildLatestAnalytics(),
-                    const SizedBox(height: 24),
-                    if (_collabInvites.any((invite) =>
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildCreatorCard(theme),
+              const SizedBox(height: 24),
+              _buildLatestAnalytics(),
+              const SizedBox(height: 24),
+              if (_collabInvites.any((invite) =>
+                  invite['vision'] != null &&
+                  Vision.fromJson(invite['vision']).live))
+                _buildInviteCard(
+                    theme,
+                    _collabInvites.firstWhere((invite) =>
                         invite['vision'] != null &&
-                        Vision.fromJson(invite['vision']).live))
-                      _buildInviteCard(
-                          theme,
-                          _collabInvites.firstWhere((invite) =>
-                              invite['vision'] != null &&
-                              Vision.fromJson(invite['vision']).live)),
-                    const SizedBox(height: 16),
-                    _buildActivePromotion(theme),
-                    const SizedBox(height: 24),
-                    if (_collabInvites.isNotEmpty) _buildCollabInvites(),
-                  ],
-                ),
-              ),
-            ),
+                        Vision.fromJson(invite['vision']).live)),
+              const SizedBox(height: 16),
+              _buildActivePromotion(theme),
+              const SizedBox(height: 24),
+              if (_collabInvites.isNotEmpty) _buildCollabInvites(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

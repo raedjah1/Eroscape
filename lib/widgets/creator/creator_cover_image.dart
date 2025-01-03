@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 
 class CreatorCoverImage extends StatelessWidget {
   final String? coverImageUrl;
@@ -12,7 +13,8 @@ class CreatorCoverImage extends StatelessWidget {
     return Container(
       height: 196.0,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20.0), // Rounded corners for a modern look
+        borderRadius:
+            BorderRadius.circular(20.0), // Rounded corners for a modern look
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.2), // Soft shadow for depth
@@ -26,6 +28,15 @@ class CreatorCoverImage extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            // Shimmer for loading state
+            if (coverImageUrl == null || coverImageUrl!.isEmpty)
+              Shimmer.fromColors(
+                baseColor: theme.colorScheme.surfaceVariant,
+                highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
+                child: Container(
+                  color: theme.colorScheme.surface,
+                ),
+              ),
             // Cover Image
             Image.network(
               coverImageUrl ?? '',
@@ -38,10 +49,11 @@ class CreatorCoverImage extends StatelessWidget {
               },
               loadingBuilder: (context, child, progress) {
                 if (progress == null) return child;
-                return Center(
-                  child: CircularProgressIndicator(
-                    color: theme.colorScheme.primary,
-                    strokeWidth: 2.0,
+                return Shimmer.fromColors(
+                  baseColor: theme.colorScheme.surfaceVariant,
+                  highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
+                  child: Container(
+                    color: theme.colorScheme.surface,
                   ),
                 );
               },
@@ -76,4 +88,3 @@ class CreatorCoverImage extends StatelessWidget {
     );
   }
 }
-

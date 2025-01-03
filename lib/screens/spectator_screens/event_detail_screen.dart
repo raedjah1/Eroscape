@@ -40,13 +40,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       final success = await eventProvider.joinEvent(widget.event.pk);
 
       if (success && mounted) {
-        // Navigate to live stream view or handle successful join
-        // Navigator.push(
-        //   context,
-        //   MaterialPageRoute(
-        //     builder: (context) => WatchVisionScreen(vision: widget.event.vision!),
-        //   ),
-        // );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            content: Text(
+              'Joined successfully!',
+              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+            ),
+          ),
+        );
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -68,7 +70,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
     if (widget.event.thumbnail == null || widget.event.thumbnail!.isEmpty) {
       return Container(
-        color: theme.colorScheme.surfaceContainerHighest,
+        color: theme.colorScheme.surfaceVariant,
         child: Center(
           child: Icon(
             Icons.event,
@@ -84,11 +86,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       fit: BoxFit.cover,
       placeholder: (context, url) => Container(
         color: theme.colorScheme.surfaceContainerHighest,
-        child: Center(
-          child: CircularProgressIndicator(
-            color: theme.colorScheme.primary,
-          ),
-        ),
       ),
       errorWidget: (context, url, error) => Container(
         color: theme.colorScheme.surfaceContainerHighest,
@@ -121,7 +118,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final isLive = widget.event.vision?.live ?? false;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -133,7 +129,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 fit: StackFit.expand,
                 children: [
                   _buildThumbnailImage(),
-                  // Gradient overlay to improve text visibility on thumbnail
                   Positioned.fill(
                     child: Container(
                       decoration: BoxDecoration(
@@ -148,7 +143,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     ),
                   ),
-                  if (widget.event.vision?.live == true)
+                  if (isLive)
                     Positioned(
                       top: 16,
                       right: 16,
@@ -188,7 +183,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Event Title
                   Text(
                     widget.event.title,
                     style: theme.textTheme.headlineMedium?.copyWith(
@@ -197,7 +191,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Event Description
                   Text(
                     widget.event.description,
                     style: theme.textTheme.bodyLarge?.copyWith(
@@ -205,7 +198,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // Hosted By Section
                   Text(
                     'Hosted By:',
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -219,7 +211,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       isHost: true,
                     ),
                   const SizedBox(height: 16),
-                  // Guests Section
                   Text(
                     'Guests:',
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -236,7 +227,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ],
                     ),
                   const SizedBox(height: 16),
-                  // Reminder Button
                   if (!isLive)
                     SizedBox(
                       width: double.infinity,
@@ -247,8 +237,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           foregroundColor: theme.colorScheme.primary,
                           side: BorderSide(color: theme.colorScheme.primary),
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(12), // Rounded edges
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                         child: Text(_isReminded ? 'Reminded' : 'Remind Me'),
@@ -282,8 +271,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       backgroundColor: theme.colorScheme.primary,
                       foregroundColor: theme.colorScheme.onPrimary,
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(12), // Softer button edges
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: const Text('Join'),
