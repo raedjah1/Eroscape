@@ -9,8 +9,8 @@ class ShimmerVisionCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5),
-      highlightColor: theme.cardColor.withOpacity(0.3),
+      baseColor: theme.cardColor.withValues(),
+      highlightColor: theme.cardColor.withValues(),
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8.0),
         shape: RoundedRectangleBorder(
@@ -21,7 +21,8 @@ class ShimmerVisionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16.0)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(16.0)),
               child: Container(
                 color: theme.cardColor,
                 height: 180.0, // Placeholder for the video thumbnail

@@ -9,8 +9,8 @@ class ShimmerTrendingVisionCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5),
-      highlightColor: theme.cardColor.withOpacity(0.3),
+      baseColor: theme.cardColor.withValues(),
+      highlightColor: theme.cardColor.withValues(),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
         decoration: BoxDecoration(

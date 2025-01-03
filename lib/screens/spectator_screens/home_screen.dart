@@ -87,21 +87,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _initializeServices() async {
     apiService = APIIntegrationService();
-    
+
     // Get FCM token and update it on the backend
     try {
       final messaging = FirebaseMessaging.instance;
       final fcmToken = await messaging.getToken();
-      
+
       if (fcmToken != null) {
         final result = await apiService.profileService.updateFCMToken(fcmToken);
-        
+
         if (!result['success']) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(result['message'] ?? 'Failed to update notification token'),
+                  content: Text(result['message'] ??
+                      'Failed to update notification token'),
                   backgroundColor: Theme.of(context).colorScheme.error,
                 ),
               );
@@ -397,7 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(

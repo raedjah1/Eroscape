@@ -9,8 +9,9 @@ class ShimmerEventCard extends StatelessWidget {
     final theme = Theme.of(context); // Access the theme for consistency
 
     return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5), // Match the event card background
-      highlightColor: theme.cardColor.withOpacity(0.3),
+      baseColor:
+          theme.cardColor.withValues(), // Match the event card background
+      highlightColor: theme.cardColor.withValues(),
       child: SizedBox(
         width: 356, // Fixed width for horizontal list
         child: Card(
@@ -23,7 +24,8 @@ class ShimmerEventCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16.0)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16.0)),
                 child: Container(
                   color: theme.cardColor,
                   height: 90.0, // Placeholder for the image

@@ -29,7 +29,8 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
   void initState() {
     super.initState();
     // Initialize like state and count from the Vision model
-    _isLiked = false; // Assuming the Vision model does not have a direct field for checking if the user liked it
+    _isLiked =
+        false; // Assuming the Vision model does not have a direct field for checking if the user liked it
     _likesCount = widget.vision.likes;
   }
 
@@ -41,13 +42,15 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
 
     // Assuming your API has an endpoint to handle likes
     final response = await http.post(
-      Uri.parse('${widget.vision.url}/like'), // Assuming the like endpoint is appended to the vision URL
+      Uri.parse(
+          '${widget.vision.url}/like'), // Assuming the like endpoint is appended to the vision URL
       headers: {
-        'Authorization': 'Token YOUR_AUTH_TOKEN_HERE', // You should pass the user's auth token here
+        'Authorization':
+            'Token YOUR_AUTH_TOKEN_HERE', // You should pass the user's auth token here
         'Content-Type': 'application/json',
       },
       body: jsonEncode({
-        'like': _isLiked,  // Send whether the vision is liked or not
+        'like': _isLiked, // Send whether the vision is liked or not
       }),
     );
 
@@ -121,12 +124,15 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                     padding: const EdgeInsets.all(12.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min, // Ensures column does not exceed bounds
+                      mainAxisSize: MainAxisSize
+                          .min, // Ensures column does not exceed bounds
                       children: [
                         Text(
                           widget.vision.title,
                           style: theme.textTheme.titleSmall?.copyWith(
-                            color: isDarkMode ? Colors.white : colorScheme.onSurface,
+                            color: isDarkMode
+                                ? Colors.white
+                                : colorScheme.onSurface,
                             fontWeight: FontWeight.bold,
                           ),
                           maxLines: 2,
@@ -136,17 +142,25 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                         Row(
                           children: [
                             CircleAvatar(
-                              backgroundImage: widget.vision.creator?.profilePicUrl != null
-                                  ? NetworkImage(widget.vision.creator!.profilePicUrl!)
-                                  : const AssetImage('assets/images/default_avatar.png') as ImageProvider,
+                              backgroundImage: widget
+                                          .vision.creator?.profilePicUrl !=
+                                      null
+                                  ? NetworkImage(
+                                      widget.vision.creator!.profilePicUrl!)
+                                  : const AssetImage(
+                                          'assets/images/default_avatar.png')
+                                      as ImageProvider,
                               radius: 14,
                             ),
                             const SizedBox(width: 8.0),
                             Expanded(
                               child: Text(
-                                widget.vision.creator?.username ?? 'Unknown Creator',
+                                widget.vision.creator?.username ??
+                                    'Unknown Creator',
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: isDarkMode ? Colors.white : colorScheme.onSurface,
+                                  color: isDarkMode
+                                      ? Colors.white
+                                      : colorScheme.onSurface,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -155,7 +169,9 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                             if (widget.vision.creator?.isVerified == true)
                               Icon(
                                 Icons.check_circle,
-                                color: isDarkMode ? Colors.blueAccent : colorScheme.primary,
+                                color: isDarkMode
+                                    ? Colors.blueAccent
+                                    : colorScheme.primary,
                                 size: 16.0,
                               ),
                           ],
@@ -166,7 +182,9 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                             _buildIconText(
                               icon: Icons.visibility,
                               text: '${widget.vision.views} views',
-                              color: isDarkMode ? colorScheme.onSurface.withOpacity(0.7) : colorScheme.onSurface.withOpacity(0.7),
+                              color: isDarkMode
+                                  ? colorScheme.onSurface.withOpacity(0.7)
+                                  : colorScheme.onSurface.withOpacity(0.7),
                             ),
                             const SizedBox(width: 16.0),
                             _buildLikeButton(
@@ -175,8 +193,8 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                               color: _isLiked
                                   ? colorScheme.primary
                                   : (isDarkMode
-                                  ? colorScheme.onSurface.withOpacity(0.7)
-                                  : colorScheme.onSurface.withOpacity(0.9)),
+                                      ? colorScheme.onSurface.withOpacity(0.7)
+                                      : colorScheme.onSurface.withOpacity(0.9)),
                               text: '$_likesCount likes',
                             ),
                           ],
@@ -193,13 +211,17 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                             if (widget.vision.isLocked)
                               Icon(
                                 Icons.lock,
-                                color: isDarkMode ? Colors.white70 : colorScheme.onSurface.withOpacity(0.7),
+                                color: isDarkMode
+                                    ? Colors.white70
+                                    : colorScheme.onSurface.withOpacity(0.7),
                                 size: 20.0,
                               ),
                             IconButton(
                               icon: SvgPicture.asset(
                                 'assets/icons/share.svg',
-                                color: isDarkMode ? Colors.white70 : colorScheme.onSurface.withOpacity(0.7),
+                                color: isDarkMode
+                                    ? Colors.white70
+                                    : colorScheme.onSurface.withOpacity(0.7),
                                 width: 20.0,
                               ),
                               onPressed: widget.onShare,
@@ -280,4 +302,3 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
     );
   }
 }
-

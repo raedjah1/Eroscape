@@ -9,11 +9,11 @@ class ShimmerFullEventCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5),
-      highlightColor: theme.cardColor.withOpacity(0.3),
+      baseColor: theme.cardColor.withValues(),
+      highlightColor: theme.cardColor.withValues(),
       child: Card(
         elevation: 0,
-        color: theme.colorScheme.surface.withOpacity(0.8),
+        color: theme.colorScheme.surface.withValues(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
@@ -28,7 +28,7 @@ class ShimmerFullEventCard extends StatelessWidget {
                 color: Colors.white,
               ),
             ),
-            
+
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -41,7 +41,7 @@ class ShimmerFullEventCard extends StatelessWidget {
                     color: Colors.white,
                   ),
                   const SizedBox(height: 8),
-                  
+
                   // Title
                   Container(
                     width: double.infinity,
@@ -49,7 +49,7 @@ class ShimmerFullEventCard extends StatelessWidget {
                     color: Colors.white,
                   ),
                   const SizedBox(height: 8),
-                  
+
                   // Description
                   Container(
                     width: double.infinity,
@@ -57,7 +57,7 @@ class ShimmerFullEventCard extends StatelessWidget {
                     color: Colors.white,
                   ),
                   const SizedBox(height: 16),
-                  
+
                   // Host section
                   Row(
                     children: [
@@ -94,7 +94,7 @@ class ShimmerFullEventCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  
+
                   // Remind Me button
                   Container(
                     width: double.infinity,
