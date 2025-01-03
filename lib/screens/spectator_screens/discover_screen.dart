@@ -217,7 +217,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           // Popular Hashtags Section
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

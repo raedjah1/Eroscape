@@ -30,7 +30,7 @@ class VisionControls extends StatelessWidget {
       valueListenable: controller,
       builder: (context, VideoPlayerValue value, child) {
         final position = value.position;
-        final duration = isLive 
+        final duration = isLive
             ? const Duration(minutes: 15) // 15 minutes for live streams
             : value.duration;
 
@@ -48,12 +48,13 @@ class VisionControls extends StatelessWidget {
                   children: [
                     // Back 10 seconds
                     _buildSkipButton(
-                      onTap: () => controller.seekTo(position - const Duration(seconds: 10)),
+                      onTap: () => controller
+                          .seekTo(position - const Duration(seconds: 10)),
                       icon: Icons.replay_10_outlined,
                       label: '10',
                     ),
                     const SizedBox(width: 48),
-                    
+
                     // Play/Pause button
                     Container(
                       width: 64,
@@ -72,17 +73,18 @@ class VisionControls extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 48),
-                    
+
                     // Forward 10 seconds
                     _buildSkipButton(
-                      onTap: () => controller.seekTo(position + const Duration(seconds: 10)),
+                      onTap: () => controller
+                          .seekTo(position + const Duration(seconds: 10)),
                       icon: Icons.forward_10_outlined,
                       label: '10',
                     ),
                   ],
                 ),
                 const SizedBox(height: 32),
-                
+
                 // Progress bar and time
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -101,13 +103,19 @@ class VisionControls extends StatelessWidget {
                           ),
                           // Progress track
                           FractionallySizedBox(
-                            widthFactor: isLive 
-                                ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
-                                : (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
+                            widthFactor: isLive
+                                ? (position.inMilliseconds /
+                                        duration.inMilliseconds)
+                                    .clamp(0.0, 1.0)
+                                : (position.inMilliseconds /
+                                        duration.inMilliseconds)
+                                    .clamp(0.0, 1.0),
                             child: Container(
                               height: 4,
                               decoration: BoxDecoration(
-                                color: isLive ? Colors.red : Colors.green,
+                                color: isLive
+                                    ? Colors.red
+                                    : Theme.of(context).colorScheme.primary,
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -118,8 +126,13 @@ class VisionControls extends StatelessWidget {
                               trackHeight: 4,
                               activeTrackColor: Colors.transparent,
                               inactiveTrackColor: Colors.transparent,
-                              thumbColor: isLive ? Colors.red : Colors.green,
-                              overlayColor: (isLive ? Colors.red : Colors.green).withOpacity(0.2),
+                              thumbColor: isLive
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.primary,
+                              overlayColor: (isLive
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.primary)
+                                  .withValues(),
                               thumbShape: const RoundSliderThumbShape(
                                 enabledThumbRadius: 6,
                               ),
@@ -128,12 +141,16 @@ class VisionControls extends StatelessWidget {
                               ),
                             ),
                             child: Slider(
-                              value: (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
+                              value: (position.inMilliseconds /
+                                      duration.inMilliseconds)
+                                  .clamp(0.0, 1.0),
                               min: 0.0,
                               max: 1.0,
                               onChanged: (value) {
-                                final newPosition = value * duration.inMilliseconds;
-                                controller.seekTo(Duration(milliseconds: newPosition.round()));
+                                final newPosition =
+                                    value * duration.inMilliseconds;
+                                controller.seekTo(Duration(
+                                    milliseconds: newPosition.round()));
                               },
                             ),
                           ),
@@ -145,7 +162,9 @@ class VisionControls extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            isLive ? '-${_formatDuration(duration - position)}' : _formatDuration(position),
+                            isLive
+                                ? '-${_formatDuration(duration - position)}'
+                                : _formatDuration(position),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,
@@ -156,7 +175,8 @@ class VisionControls extends StatelessWidget {
                             style: TextStyle(
                               color: isLive ? Colors.red : Colors.white,
                               fontSize: 14,
-                              fontWeight: isLive ? FontWeight.bold : FontWeight.normal,
+                              fontWeight:
+                                  isLive ? FontWeight.bold : FontWeight.normal,
                             ),
                           ),
                         ],
@@ -194,4 +214,4 @@ class VisionControls extends StatelessWidget {
       ],
     );
   }
-} 
+}

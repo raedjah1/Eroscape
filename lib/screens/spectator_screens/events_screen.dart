@@ -228,7 +228,7 @@ class _EventsScreenState extends State<EventsScreen> {
             automaticallyImplyLeading: false,
             toolbarHeight: 55,
             backgroundColor: Theme.of(context).brightness == Brightness.light
-                ? Theme.of(context).colorScheme.secondary
+                ? Colors.grey[100]
                 : Colors.black,
             flexibleSpace: SizedBox(
               height: 55,
@@ -237,7 +237,7 @@ class _EventsScreenState extends State<EventsScreen> {
                   : SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                          horizontal: 8, vertical: 10),
                       child: Row(
                         children: _hashtags.map((hashtag) {
                           return Padding(
@@ -281,7 +281,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     child: _isLoadingPopular
                         ? ListView.builder(
                             scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             itemCount: 3,
                             itemBuilder: (context, index) => ShimmerEventCard(),
                           )
@@ -368,7 +368,7 @@ class _EventsScreenState extends State<EventsScreen> {
                                   : const SizedBox.shrink();
                             }
                             return Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.only(bottom: 8),
                               child: FullEventCard(
                                 event: _recommendedEvents[index],
                                 onTap: () {

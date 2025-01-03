@@ -142,29 +142,30 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   Future<void> _initializeVideoPlayer(int index) async {
     if (index >= _visionList.length) return;
-    
+
     // Skip initialization for interactive visions as they are handled by InteractiveVisionStoryPage
-    if (_visionList[index].isInteractive && 
-        _visionList[index].storyNodes != null && 
+    if (_visionList[index].isInteractive &&
+        _visionList[index].storyNodes != null &&
         _visionList[index].storyNodes!.isNotEmpty) {
       return;
     }
-    
+
     // Cleanup any existing controller first
     await _cleanupControllerAtIndex(index);
-    
+
     try {
       final vision = _visionList[index];
       print('Vision URL: ${vision.url}');
-      
+
       // Add delay between initializations to prevent resource conflicts
       await Future.delayed(const Duration(milliseconds: 100));
-      
+
       final controller = VideoPlayerController.network(
         vision.url,
         videoPlayerOptions: VideoPlayerOptions(
           mixWithOthers: true,
-          mediaFormat: _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? ''),
+          mediaFormat: _getMediaFormat(
+              vision.aspectRatio ?? '', vision.stereoMapping ?? ''),
         ),
       );
 
@@ -185,7 +186,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
           throw TimeoutException('Video initialization timed out');
         },
       );
-      
+
       if (!mounted) {
         await controller.dispose();
         return;
@@ -195,7 +196,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         _controllers[index] = controller;
         _hasVideoError[index] = false;
         _errorMessages[index] = null;
-        
+
         if (index == _currentIndex) {
           controller.play();
           _handleViewCount(index);
@@ -204,7 +205,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     } catch (e, stack) {
       debugPrint('Error initializing video at index $index: $e\n$stack');
       if (!mounted) return;
-      
+
       setState(() {
         _hasVideoError[index] = true;
         _errorMessages[index] = 'Unable to play this video. Please try again.';
@@ -218,13 +219,13 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       if (controller != null) {
         // Cancel any pending operations
         await controller.pause();
-        
+
         // Remove listeners before disposal
         controller.removeListener(() {});
-        
+
         // Ensure disposal happens
         await controller.dispose();
-        
+
         if (mounted) {
           setState(() {
             _controllers.remove(index);
@@ -240,8 +241,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   int _getMediaFormat(String aspectRatio, String stereoMapping) {
     if (aspectRatio == 'VR180') {
-      return stereoMapping == 'Side By Side' 
-          ? MediaFormat.VR3D180_SBS 
+      return stereoMapping == 'Side By Side'
+          ? MediaFormat.VR3D180_SBS
           : stereoMapping == 'Top Bottom'
               ? MediaFormat.VR3D180_OU
               : MediaFormat.VR2D180;
@@ -257,27 +258,28 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   void _handleViewCount(int index) {
     if (_viewsCounted[index] == true) return;
-    
+
     final controller = _controllers[index];
     if (controller == null) return;
-    
+
     _viewTimers[index]?.cancel();
-    
+
     final duration = controller.value.duration;
-    final viewThreshold = duration < _viewCountThreshold 
-        ? (duration.inMilliseconds * 0.8).round() 
+    final viewThreshold = duration < _viewCountThreshold
+        ? (duration.inMilliseconds * 0.8).round()
         : _viewCountThreshold.inMilliseconds;
-        
+
     _viewTimers[index] = Timer(Duration(milliseconds: viewThreshold), () async {
       if (!mounted) return;
-      
-      if (controller.value.isPlaying && 
+
+      if (controller.value.isPlaying &&
           (_viewsCounted[index] != true) &&
           _currentIndex == index) {
         try {
-          final success = await Provider.of<VisionProvider>(context, listen: false)
-              .addView(_visionList[index].pk);
-              
+          final success =
+              await Provider.of<VisionProvider>(context, listen: false)
+                  .addView(_visionList[index].pk);
+
           if (success) {
             setState(() => _viewsCounted[index] = true);
             debugPrint('View counted for vision ${_visionList[index].pk}');
@@ -312,9 +314,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     _inactivityTimer?.cancel();
     _fadeController.reset();
     _fadeController.stop();
-    
+
     setState(() => _controlsVisible = true);
-    
+
     _inactivityTimer = Timer(_controlsVisibleDuration, () {
       if (mounted) {
         _fadeController.forward();
@@ -348,7 +350,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   void _showErrorSnackBar(String message) {
     if (!mounted) return;
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
@@ -376,7 +378,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     AppState.isHighlightsActive.removeListener(_handleHighlightsActive);
     _inactivityTimer?.cancel();
     _watchTimer?.cancel();
-    
+
     // Cleanup video controllers
     for (var controller in _controllers.values) {
       controller.dispose();
@@ -421,7 +423,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || 
+    if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _pauseAllVideos();
     } else if (state == AppLifecycleState.resumed) {
@@ -430,14 +432,16 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   Future<void> _loadMoreRecommendations() async {
-    if (!widget.enableRecommendations || 
-        _currentIndex < _visionList.length - 1) return;
+    if (!widget.enableRecommendations || _currentIndex < _visionList.length - 1)
+      return;
 
     try {
-      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      final visionProvider =
+          Provider.of<VisionProvider>(context, listen: false);
       final nextPage = (_visionList.length ~/ 10) + 1;
-      
-      final newVisions = await visionProvider.getRecommendedVisions(page: nextPage);
+
+      final newVisions =
+          await visionProvider.getRecommendedVisions(page: nextPage);
       if (!mounted) return;
 
       final existingIds = _visionList.map((v) => v.pk).toSet();
@@ -494,7 +498,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     final controller = _controllers[index];
 
     // If this is an interactive vision with story nodes, use InteractiveVisionStoryPage
-    if (vision.isInteractive && vision.storyNodes != null && vision.storyNodes!.isNotEmpty) {
+    if (vision.isInteractive &&
+        vision.storyNodes != null &&
+        vision.storyNodes!.isNotEmpty) {
       return InteractiveVisionStoryPage(
         storyNodes: vision.storyNodes!,
         aspectRatio: vision.aspectRatio ?? '16:9',
@@ -544,7 +550,6 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                 });
               },
             ),
-
           if (_controlsVisible)
             FadeTransition(
               opacity: _fadeAnimation,
@@ -565,7 +570,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                     top: MediaQuery.of(context).size.height * 0.15,
                     child: VisionActionButtons(
                       vision: vision,
-                      onInfoPressed: () => _showVisionDescriptionBottomSheet(vision),
+                      onInfoPressed: () =>
+                          _showVisionDescriptionBottomSheet(vision),
                       onSharePressed: _showShareBottomSheet,
                       onPollPressed: _showPollResultsDialog,
                       onVRPressed: () => _showVRSupportedBottomSheet(),
@@ -632,7 +638,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                   ? NetworkImage(vision.creator!.profilePicUrl!)
                   : null,
               child: vision.creator?.profilePicUrl == null
-                  ? Text(vision.creator!.username!.substring(0, 1).toUpperCase())
+                  ? Text(
+                      vision.creator!.username!.substring(0, 1).toUpperCase())
                   : null,
             ),
             const SizedBox(width: 8),
@@ -685,7 +692,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 hintText: 'Type to chat...',
-                hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                hintStyle: TextStyle(color: Colors.white.withValues()),
                 border: InputBorder.none,
               ),
             ),
@@ -713,15 +720,15 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   void _onPageChanged(int index) async {
     if (!mounted) return;
-    
+
     // Cancel current view timer
     _viewTimers[_currentIndex]?.cancel();
-    
+
     // Pause all videos first (skip for interactive visions)
     if (!_visionList[_currentIndex].isInteractive) {
       _pauseAllVideos();
     }
-    
+
     final previousIndex = _currentIndex;
     final isScrollingBack = index < previousIndex;
 
@@ -749,8 +756,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
     // Preload adjacent video (skip for interactive visions)
     final nextIndex = isScrollingBack ? index - 1 : index + 1;
-    if (nextIndex >= 0 && 
-        nextIndex < _visionList.length && 
+    if (nextIndex >= 0 &&
+        nextIndex < _visionList.length &&
         !_controllers.containsKey(nextIndex) &&
         !_visionList[nextIndex].isInteractive) {
       await _initializeVideoPlayer(nextIndex);
@@ -761,8 +768,6 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       _loadMoreRecommendations();
     }
   }
-
-  
 
   Future<void> _cleanupDistantControllers(int currentIndex) async {
     final indicesToCleanup = _controllers.keys
@@ -824,8 +829,10 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
           question: "Sample Question",
           totalVotes: 100,
           items: [
-            PollItem(text: "Option 1", percentage: 30, selected: false, votes: 30),
-            PollItem(text: "Option 2", percentage: 70, selected: true, votes: 70),
+            PollItem(
+                text: "Option 1", percentage: 30, selected: false, votes: 30),
+            PollItem(
+                text: "Option 2", percentage: 70, selected: true, votes: 70),
           ],
         ),
         timeRemaining: "1:30",
@@ -850,5 +857,3 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 }
-
-
