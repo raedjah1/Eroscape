@@ -9,7 +9,8 @@ class ShimmerVisionCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Shimmer.fromColors(
-      baseColor: theme.cardColor.withValues(),
+      baseColor:
+          theme.cardColor.withValues(), // Match the event card background
       highlightColor: theme.cardColor.withValues(),
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8.0),

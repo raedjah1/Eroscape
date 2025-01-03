@@ -39,7 +39,7 @@ class _EventCardState extends State<EventCard> {
       margin: const EdgeInsets.only(right: 12),
       child: Card(
         elevation: 0,
-        color: theme.colorScheme.surface.withOpacity(0.8),
+        color: theme.colorScheme.surface.withValues(),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
@@ -67,7 +67,7 @@ class _EventCardState extends State<EventCard> {
                         widget.event.thumbnail ?? '',
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
-                          color: theme.colorScheme.surfaceVariant,
+                          color: theme.colorScheme.surfaceContainerHighest,
                           child: Icon(Icons.event,
                               size: 40,
                               color: theme.colorScheme.onSurfaceVariant),
@@ -115,7 +115,7 @@ class _EventCardState extends State<EventCard> {
                     Text(
                       widget.event.description,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        color: theme.colorScheme.onSurface.withValues(),
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -137,8 +137,8 @@ class _EventCardState extends State<EventCard> {
                               Text(
                                 'Hosted by:',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurface
-                                      .withOpacity(0.7),
+                                  color:
+                                      theme.colorScheme.onSurface.withValues(),
                                 ),
                               ),
                               Text(
