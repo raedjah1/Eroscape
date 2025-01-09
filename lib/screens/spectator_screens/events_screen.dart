@@ -237,7 +237,7 @@ class _EventsScreenState extends State<EventsScreen> {
                   : SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
+                          horizontal: 16, vertical: 10),
                       child: Row(
                         children: _hashtags.map((hashtag) {
                           return Padding(

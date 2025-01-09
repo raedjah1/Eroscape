@@ -17,6 +17,9 @@ import 'package:pov/widgets/events/ShimmerEventCard.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import '../../widgets/creator/creator_cover_image.dart';
 import '../../widgets/creator/creator_info_section.dart';
+import '../../widgets/creator/shimmer_creator_cover_image.dart';
+import '../../widgets/creator/shimmer_creator_info_section.dart';
+import '../../widgets/creator/shimmer_creator_profile_picture.dart';
 import 'creator_profile_picture.dart';
 
 class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
@@ -104,6 +107,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   Future<void> _fetchVisions() async {
     if (_isLoading) return;
 
+    if (!mounted) return;
+
     setState(() {
       _isLoading = true;
     });
@@ -116,35 +121,43 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         page: _currentPage,
       );
 
-      setState(() {
-        if (_currentPage == 1) {
-          _visions = visions;
-        } else {
-          _visions.addAll(visions);
-        }
-        _currentPage++;
-      });
+      if (mounted) {
+        setState(() {
+          if (_currentPage == 1) {
+            _visions = visions;
+          } else {
+            _visions.addAll(visions);
+          }
+          _currentPage++;
+        });
+      }
     } catch (error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Failed to load visions. Please try again.'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          action: SnackBarAction(
-            label: 'Retry',
-            textColor: Colors.white,
-            onPressed: _fetchVisions,
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to load visions. Please try again.'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _fetchVisions,
+            ),
           ),
-        ),
-      );
+        );
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
   Future<void> _fetchEvents() async {
     if (_isLoadingEvents) return;
+
+    if (!mounted) return;
 
     setState(() {
       _isLoadingEvents = true;
@@ -155,34 +168,42 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       await eventProvider.fetchEventsByCreator(widget.creator.pk);
       final events = eventProvider.getEventsByCreator(widget.creator.pk);
 
-      setState(() {
-        if (_eventsPage == 1) {
-          _events = events;
-        } else {
-          _events.addAll(events);
-        }
-        _eventsPage++;
-      });
+      if (mounted) {
+        setState(() {
+          if (_eventsPage == 1) {
+            _events = events;
+          } else {
+            _events.addAll(events);
+          }
+          _eventsPage++;
+        });
+      }
     } catch (error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Failed to load events. Please try again.'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          action: SnackBarAction(
-            label: 'Retry',
-            textColor: Colors.white,
-            onPressed: _fetchEvents,
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to load events. Please try again.'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _fetchEvents,
+            ),
           ),
-        ),
-      );
+        );
+      }
     } finally {
-      setState(() {
-        _isLoadingEvents = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingEvents = false;
+        });
+      }
     }
   }
 
   Future<void> _checkSubscriptionStatus() async {
+    if (!mounted) return;
+
     setState(() {
       _isCheckingSubscription = true;
     });
@@ -193,30 +214,38 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       final Map<String, dynamic> result =
           await subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
 
-      setState(() {
-        _isSubscribed = result['is_subscribed'] ?? false;
-        _isFreePlan = result['subscription_type'] == 'free';
-      });
+      if (mounted) {
+        setState(() {
+          _isSubscribed = result['is_subscribed'] ?? false;
+          _isFreePlan = result['subscription_type'] == 'free';
+        });
+      }
     } catch (error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content:
-              Text('Failed to check subscription status: ${error.toString()}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-      setState(() {
-        _isSubscribed = false;
-        _isFreePlan = false;
-      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Failed to check subscription status: ${error.toString()}'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        setState(() {
+          _isSubscribed = false;
+          _isFreePlan = false;
+        });
+      }
     } finally {
-      setState(() {
-        _isCheckingSubscription = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isCheckingSubscription = false;
+        });
+      }
     }
   }
 
   Future<void> _handleSubscription() async {
+    if (!mounted) return;
+
     final subscriptionProvider =
         Provider.of<SubscriptionProvider>(context, listen: false);
 
@@ -228,7 +257,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       if (_isSubscribed) {
         final success =
             await subscriptionProvider.unsubscribe(widget.creator.pk);
-        if (success) {
+        if (success && mounted) {
           setState(() {
             _isSubscribed = false;
             _isFreePlan = false;
@@ -249,7 +278,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
         final success =
             await subscriptionProvider.subscribe(widget.creator.pk, type);
-        if (success) {
+        if (success && mounted) {
           setState(() {
             _isSubscribed = true;
             _isFreePlan = type == SubscriptionType.free;
@@ -267,31 +296,37 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         }
       }
     } catch (error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Error: ${error.toString().replaceAll('Exception: ', '')}',
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Error: ${error.toString().replaceAll('Exception: ', '')}',
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _handleSubscription,
+            ),
           ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          action: SnackBarAction(
-            label: 'Retry',
-            textColor: Colors.white,
-            onPressed: _handleSubscription,
-          ),
-        ),
-      );
+        );
+      }
     } finally {
-      setState(() {
-        _isLoadingSubscription = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingSubscription = false;
+        });
+      }
     }
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _scrollController.removeListener(_onScroll);
+    _eventsScrollController.removeListener(_onEventsScroll);
     _scrollController.dispose();
     _eventsScrollController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -301,11 +336,28 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     final colorScheme = theme.colorScheme;
 
     if (_isCheckingSubscription) {
-      return const Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-          ),
+      return Scaffold(
+        appBar: const CreatorAppBar(),
+        body: Column(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                const ShimmerCreatorCoverImage(),
+                Positioned(
+                  bottom: -50,
+                  left: MediaQuery.of(context).size.width / 2 - 50,
+                  child: const ShimmerCreatorProfilePicture(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 64),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0),
+              child: ShimmerCreatorInfoSection(),
+            ),
+          ],
         ),
       );
     }
@@ -419,12 +471,46 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               delegate: SliverChildBuilderDelegate(
                                 (BuildContext context, int index) {
                                   if (_isLoading && _visions.isEmpty) {
-                                    return _buildLoadingIndicator(
-                                        theme, colorScheme);
+                                    return Column(
+                                      children: List.generate(
+                                        3,
+                                        (index) => const Padding(
+                                          padding:
+                                              EdgeInsets.only(bottom: 16.0),
+                                          child: ShimmerVisionCard(),
+                                        ),
+                                      ),
+                                    );
                                   }
                                   if (_visions.isEmpty && !_isLoading) {
-                                    return _buildEmptyState(theme, colorScheme,
-                                        'No visions available');
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.videocam_off,
+                                            size: 48,
+                                            color: colorScheme.onSurface
+                                                .withOpacity(0.5),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            '${widget.creator.username} hasn\'t posted any visions yet',
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                              color: colorScheme.onSurface,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextButton(
+                                            onPressed: _fetchVisions,
+                                            child: Text('Retry'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
                                   }
                                   if (index >= _visions.length) {
                                     return const Padding(
@@ -472,7 +558,27 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     context),
                           ),
                           SliverFillRemaining(
-                            child: _buildHighlightsTab(theme, colorScheme),
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.star_border,
+                                    size: 48,
+                                    color:
+                                        colorScheme.onSurface.withOpacity(0.5),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '${widget.creator.username} hasn\'t added any highlights yet',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colorScheme.onSurface,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
                       );
@@ -498,12 +604,46 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               delegate: SliverChildBuilderDelegate(
                                 (BuildContext context, int index) {
                                   if (_isLoadingEvents && _events.isEmpty) {
-                                    return _buildLoadingIndicator(
-                                        theme, colorScheme);
+                                    return Column(
+                                      children: List.generate(
+                                        3,
+                                        (index) => const Padding(
+                                          padding:
+                                              EdgeInsets.only(bottom: 16.0),
+                                          child: ShimmerEventCard(),
+                                        ),
+                                      ),
+                                    );
                                   }
                                   if (_events.isEmpty && !_isLoadingEvents) {
-                                    return _buildEmptyState(theme, colorScheme,
-                                        'No events available');
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.event_busy,
+                                            size: 48,
+                                            color: colorScheme.onSurface
+                                                .withOpacity(0.5),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            '${widget.creator.username} hasn\'t posted any events yet',
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                              color: colorScheme.onSurface,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextButton(
+                                            onPressed: _fetchEvents,
+                                            child: Text('Retry'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
                                   }
                                   if (index >= _events.length) {
                                     return const Padding(
@@ -541,7 +681,27 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     context),
                           ),
                           SliverFillRemaining(
-                            child: _buildForMeTab(theme, colorScheme),
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.person_outline,
+                                    size: 48,
+                                    color:
+                                        colorScheme.onSurface.withOpacity(0.5),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '${widget.creator.username} hasn\'t created any personalized content yet',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colorScheme.onSurface,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
                       );
@@ -563,10 +723,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                     valueColor:
                         AlwaysStoppedAnimation<Color>(colorScheme.primary),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
                   Text(
                     _isSubscribed ? 'Unsubscribing...' : 'Subscribing...',
-                    style: theme.textTheme.bodyLarge?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: Colors.white,
                     ),
                   ),
@@ -575,60 +735,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
             ),
           ),
       ],
-    );
-  }
-
-  Widget _buildLoadingIndicator(ThemeData theme, ColorScheme colorScheme) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Loading...',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurface,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(
-      ThemeData theme, ColorScheme colorScheme, String message) {
-    return Center(
-      child: Text(
-        message,
-        style: theme.textTheme.bodyLarge?.copyWith(
-          color: colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHighlightsTab(ThemeData theme, ColorScheme colorScheme) {
-    return Center(
-      child: Text(
-        'Highlights',
-        style: theme.textTheme.titleLarge?.copyWith(
-          color: colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildForMeTab(ThemeData theme, ColorScheme colorScheme) {
-    return Center(
-      child: Text(
-        'For Me',
-        style: theme.textTheme.titleLarge?.copyWith(
-          color: colorScheme.onSurface,
-        ),
-      ),
     );
   }
 }

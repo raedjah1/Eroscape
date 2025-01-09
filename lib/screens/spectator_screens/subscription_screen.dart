@@ -13,14 +13,6 @@ import 'dart:math';
 import '../../widgets/creator/CreatorCard.dart';
 import '../../widgets/creator/ShimmerCreatorCard.dart';
 
-// Add this extension at the top of the file, after the imports
-extension OffsetExtension on Offset {
-  Offset normalize() {
-    final magnitude = distance;
-    return magnitude > 0 ? this / magnitude : Offset.zero;
-  }
-}
-
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({super.key});
 
@@ -36,16 +28,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   bool _isLoadingMore = false;
   int _currentPage = 1;
   final int _perPage = 10;
-
-  // Add animation controller and positions for bouncing effect
-  late AnimationController _bouncingController;
-  late List<Offset> _positions;
-  final Random _random = Random();
   List<HashTag> _hashtags = [];
   bool _isLoadingHashtags = true;
   String? _selectedInterest;
-  final double _circleRadius =
-      40.0; // Define circle size for collision detection
 
   @override
   void initState() {
@@ -80,13 +65,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       final creators = await apiService.profileService.getPopularCreators();
       setState(() {
         _popularCreators = creators;
-        _isLoading = false;
       });
     } catch (e) {
       print('Error fetching popular creators: $e');
-      setState(() {
-        _isLoading = false;
-      });
     }
   }
 
@@ -115,7 +96,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         _selectedInterest = interest;
       }
     });
-    _fetchPopularCreators(); // Refresh popular creators with selected interest
+    _fetchPopularCreators();
   }
 
   @override
@@ -148,37 +129,26 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Widget _buildPopularCreatorsGrid() {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (ScrollNotification scrollInfo) {
-        if (!_isLoadingMore &&
-            scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
-          _fetchMorePopularCreators();
-          return true;
-        }
-        return false;
-      },
-      child: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 0.6,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-        ),
-        itemCount: _popularCreators.length + (_isLoadingMore ? 2 : 0),
-        itemBuilder: (context, index) {
-          if (index >= _popularCreators.length) {
-            return const ShimmerCreatorCard();
-          }
-          return CreatorCard(
-            creator: _popularCreators[index],
-            onSubscribe: () {
-              // Handle subscribe action
-              print('Subscribe to: ${_popularCreators[index].username}');
-            },
-          );
-        },
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.6,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
       ),
+      itemCount: _popularCreators.length + (_isLoadingMore ? 2 : 0),
+      itemBuilder: (context, index) {
+        if (index >= _popularCreators.length) {
+          return const ShimmerCreatorCard();
+        }
+        return CreatorCard(
+          creator: _popularCreators[index],
+          onSubscribe: () {
+            print('Subscribe to: ${_popularCreators[index].username}');
+          },
+        );
+      },
     );
   }
 
@@ -187,11 +157,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        childAspectRatio: 0.75,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
+        childAspectRatio: 0.6,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
       ),
-      itemCount: 6, // Show 6 shimmer cards while loading
+      itemCount: 6,
       itemBuilder: (context, index) => const ShimmerCreatorCard(),
     );
   }
@@ -223,41 +193,27 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   Widget _buildSubscribedCreators() {
     return SizedBox(
       height: 120,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (ScrollNotification scrollInfo) {
-          if (!_isLoadingMore &&
-              scrollInfo.metrics.pixels == scrollInfo.metrics.maxScrollExtent) {
-            setState(() {
-              _isLoadingMore = true;
-              _currentPage++;
-            });
-            _fetchSubscribedCreators(page: _currentPage);
-            return true;
-          }
-          return false;
-        },
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          itemCount: _subscribedCreators.length + (_isLoadingMore ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == _subscribedCreators.length) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8.0),
-                child: CircularProgressIndicator(),
-              );
-            }
-            final creator = _subscribedCreators[index];
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: MiniSubscriptionCard(
-                creator: creator,
-                onUnsubscribe: () {
-                  print('Unsubscribed from: ${creator.username}');
-                },
-              ),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: _subscribedCreators.length + (_isLoadingMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == _subscribedCreators.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8.0),
+              child: ShimmerCreatorCard(),
             );
-          },
-        ),
+          }
+          final creator = _subscribedCreators[index];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: MiniSubscriptionCard(
+              creator: creator,
+              onUnsubscribe: () {
+                print('Unsubscribed from: ${creator.username}');
+              },
+            ),
+          );
+        },
       ),
     );
   }
@@ -283,14 +239,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                           : const AssetImage(
                                   'assets/images/default_profile.png')
                               as ImageProvider,
-                      radius: 16, // Small profile picture
+                      radius: 16,
                       onBackgroundImageError: (error, stackTrace) {
                         print('Error loading profile picture: $error');
                       },
                     ),
                   ),
                   SizedBox(
-                    height: 200, // Height for horizontal scroll visions
+                    height: 200,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       itemCount: visions.length,
@@ -303,9 +259,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                             onPressed: () {
                               print('Vision selected: ${vision.title}');
                             },
-                            onShare: () {
-                              // Handle share action
-                            },
+                            onShare: () {},
                           ),
                         );
                       },
@@ -332,7 +286,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Widget _buildHashtagBar() {
-    if (_hashtags.isEmpty) {
+    if (_isLoadingHashtags) {
       return _buildHashtagLoadingIndicator();
     }
     return _buildHashtagList();
@@ -373,35 +327,36 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
   Future<void> _fetchSubscribedCreators({int page = 1}) async {
     final apiService =
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final creators = await apiService.subscriptionsService
           .getSubscribedCreators(page: page, perPage: _perPage);
+
       setState(() {
         if (page == 1) {
           _subscribedCreators = creators;
         } else {
           _subscribedCreators.addAll(creators);
         }
-        _isLoading = false;
-        _isLoadingMore = false;
       });
 
-      // If no subscriptions, fetch popular creators
       if (_subscribedCreators.isEmpty) {
         await _fetchPopularCreators();
+        setState(() {
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
       } else {
-        // Fetch visions for subscribed creators
-        for (var creator in _subscribedCreators) {
-          await _fetchVisionsByCreator(creator.pk);
-        }
+        // Fetch visions for all creators before setting loading to false
+        await Future.wait(_subscribedCreators
+            .map((creator) => _fetchVisionsByCreator(creator.pk)));
+
+        setState(() {
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
       }
     } catch (e) {
       print('Error fetching subscribed creators: $e');
@@ -425,8 +380,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         setState(() {
           _creatorVisions[creatorId] = visions;
         });
-      } else {
-        print('No visions found for creator $creatorId');
       }
     } catch (e) {
       print('Error fetching visions for creator $creatorId: $e');

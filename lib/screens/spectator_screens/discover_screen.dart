@@ -11,12 +11,11 @@ import 'package:pov/widgets/visions/VisionCard.dart';
 import 'package:pov/widgets/visions/ShimmerVisionCard.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/widgets/hashtag/HashtagButton.dart';
-
 import '../../models/visions.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
-
+  
   @override
   _DiscoverScreenState createState() => _DiscoverScreenState();
 }

@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/SubscriptionProvider.dart';
 
 class SubscriptionBottomSheet extends StatelessWidget {
   final double subscriptionPrice;
+  final int creatorId;
 
-  const SubscriptionBottomSheet({super.key, required this.subscriptionPrice});
+  const SubscriptionBottomSheet({
+    super.key,
+    required this.subscriptionPrice,
+    required this.creatorId,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final subscriptionProvider = Provider.of<SubscriptionProvider>(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -45,14 +53,22 @@ class SubscriptionBottomSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const PlanOption(
+          PlanOption(
             title: "Free Plan",
             price: "\$0",
-            features: [
+            features: const [
               "Limited access to features",
               "Basic support",
             ],
             isPremium: false,
+            onPressed: () async {
+              final success = await subscriptionProvider.subscribe(
+                  creatorId, SubscriptionType.free);
+              print('Free subscription successful: $success');
+              if (success && context.mounted) {
+                Navigator.pop(context, true);
+              }
+            },
           ),
           const SizedBox(height: 16),
           PlanOption(
@@ -64,6 +80,13 @@ class SubscriptionBottomSheet extends StatelessWidget {
               "Exclusive content",
             ],
             isPremium: true,
+            onPressed: () async {
+              final success = await subscriptionProvider.subscribe(
+                  creatorId, SubscriptionType.paid);
+              if (success && context.mounted) {
+                Navigator.pop(context, true);
+              }
+            },
           ),
         ],
       ),
@@ -76,12 +99,14 @@ class PlanOption extends StatelessWidget {
   final String price;
   final List<String> features;
   final bool isPremium;
+  final VoidCallback onPressed;
 
   const PlanOption({
     super.key,
     required this.title,
     required this.price,
     required this.features,
+    required this.onPressed,
     this.isPremium = false,
   });
 
@@ -92,17 +117,21 @@ class PlanOption extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: isPremium ? theme.colorScheme.primary.withOpacity(0.1) : theme.colorScheme.surface,
+        color: isPremium
+            ? theme.colorScheme.primary.withOpacity(0.1)
+            : theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(15),
-        border: isPremium ? Border.all(color: theme.colorScheme.primary, width: 2) : null,
+        border: isPremium
+            ? Border.all(color: theme.colorScheme.primary, width: 2)
+            : null,
         boxShadow: isPremium
             ? [
-          BoxShadow(
-            color: theme.colorScheme.primary.withOpacity(0.2),
-            blurRadius: 10,
-            spreadRadius: 5,
-          ),
-        ]
+                BoxShadow(
+                  color: theme.colorScheme.primary.withOpacity(0.2),
+                  blurRadius: 10,
+                  spreadRadius: 5,
+                ),
+              ]
             : [],
       ),
       child: Column(
@@ -112,43 +141,53 @@ class PlanOption extends StatelessWidget {
             title,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
-              color: isPremium ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+              color: isPremium
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             price,
             style: theme.textTheme.titleLarge?.copyWith(
-              color: isPremium ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+              color: isPremium
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
           ...features.map((feature) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2.0),
-            child: Row(
-              children: [
-                Icon(Icons.check, color: isPremium ? theme.colorScheme.primary : theme.colorScheme.onSurface, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    feature,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: isPremium ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+                padding: const EdgeInsets.symmetric(vertical: 2.0),
+                child: Row(
+                  children: [
+                    Icon(Icons.check,
+                        color: isPremium
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurface,
+                        size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        feature,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: isPremium
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurface,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          )),
+              )),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: () {
-              // Handle subscription logic
-              Navigator.pop(context);
-            },
+            onPressed: onPressed,
             style: ElevatedButton.styleFrom(
-              foregroundColor: isPremium ? Colors.white : theme.colorScheme.onSurface,
-              backgroundColor: isPremium ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.1),
+              foregroundColor:
+                  isPremium ? Colors.white : theme.colorScheme.onSurface,
+              backgroundColor: isPremium
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withOpacity(0.1),
               minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),

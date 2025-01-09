@@ -28,7 +28,8 @@ class SubscriptionCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundImage: NetworkImage(subscription.creator.profilePicUrl ?? ''),
+                  backgroundImage:
+                      NetworkImage(subscription.creator.profilePicUrl ?? ''),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -50,7 +51,8 @@ class SubscriptionCard extends StatelessWidget {
                           if (subscription.creator.isVerified)
                             Padding(
                               padding: const EdgeInsets.only(left: 4),
-                              child: Icon(Icons.verified, color: theme.colorScheme.primary, size: 16),
+                              child: Icon(Icons.verified,
+                                  color: theme.colorScheme.primary, size: 16),
                             ),
                         ],
                       ),
@@ -59,7 +61,9 @@ class SubscriptionCard extends StatelessWidget {
                             ? 'Free Subscription'
                             : '\$${subscription.creator.subscriptionPrice.toStringAsFixed(2)} per month',
                         style: textTheme.bodyMedium?.copyWith(
-                          color: isFreeSubscription ? theme.colorScheme.primary : theme.colorScheme.tertiary,
+                          color: isFreeSubscription
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.tertiary,
                           fontFamily: 'GilroyBold',
                         ),
                       ),
@@ -77,9 +81,12 @@ class SubscriptionCard extends StatelessWidget {
                       // TODO: Implement upgrade/downgrade logic
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isFreeSubscription ? theme.colorScheme.primary : theme.colorScheme.secondary,
+                      backgroundColor: isFreeSubscription
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.secondary,
                       foregroundColor: theme.colorScheme.onPrimary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
                     ),
                     child: Text(
                       isFreeSubscription ? 'Upgrade' : 'Downgrade',
@@ -98,7 +105,8 @@ class SubscriptionCard extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.colorScheme.error,
                       foregroundColor: theme.colorScheme.onError,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
                     ),
                     child: Text(
                       'Unsubscribe',

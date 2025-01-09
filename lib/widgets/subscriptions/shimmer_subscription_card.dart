@@ -9,16 +9,18 @@ class ShimmerSubscriptionCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5),
-      highlightColor: theme.cardColor.withOpacity(0.3),
+      baseColor: theme.cardColor.withValues(),
+      highlightColor: theme.cardColor.withValues(),
       child: Container(
         margin: const EdgeInsets.all(8.0),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20), // Matching the card's border radius
+          borderRadius:
+              BorderRadius.circular(20), // Matching the card's border radius
           color: theme.cardColor, // Match the shimmer base color
         ),
         child: Padding(
-          padding: const EdgeInsets.all(12.0), // Matching padding for a consistent look
+          padding: const EdgeInsets.all(
+              12.0), // Matching padding for a consistent look
           child: Row(
             children: [
               // Circular Avatar Placeholder
