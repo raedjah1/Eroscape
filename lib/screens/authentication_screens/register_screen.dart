@@ -10,14 +10,15 @@ import 'package:pov/screens/profile_screens/terms_of_use_screen.dart';
 import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/themes/app_fonts.dart';
-import 'package:pov/themes/constants.dart'; // Import constants if needed
-import 'package:pov/services/api/auth_service.dart'; // Import AuthService
-import 'package:pov/services/api/api_integration_service.dart'; // Import APIIntegrationService
+import 'package:pov/themes/constants.dart';
+import 'package:pov/services/api/auth_service.dart';
+import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import 'login_screen.dart'; // Import LoginScreen
-import 'package:email_validator/email_validator.dart'; // Add email validator package
+import 'login_screen.dart';
+import 'package:email_validator/email_validator.dart';
+import 'package:html_unescape/html_unescape.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -36,9 +37,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
   final AuthService _authService = AuthService(APIIntegrationService());
+  final HtmlUnescape _htmlUnescape = HtmlUnescape();
   bool _isLoading = false;
 
   final _formKey = GlobalKey<FormState>();
+
+  String _sanitizeInput(String input) {
+    // Remove HTML tags
+    String sanitized = input.replaceAll(RegExp(r'<[^>]*>'), '');
+
+    // Decode HTML entities
+    sanitized = _htmlUnescape.convert(sanitized);
+
+    // Remove special characters except basic punctuation
+    sanitized = sanitized.replaceAll(RegExp(r'[^\w\s.,!?@-]'), '');
+
+    // Trim whitespace
+    sanitized = sanitized.trim();
+
+    return sanitized;
+  }
 
   void _register() async {
     if (_formKey.currentState!.validate()) {
@@ -47,10 +65,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
 
       final response = await _authService.register(
-          _firstNameController.text,
-          _lastNameController.text,
-          _emailController.text,
-          _passwordController.text,
+          _sanitizeInput(_firstNameController.text),
+          _sanitizeInput(_lastNameController.text),
+          _sanitizeInput(_emailController.text),
+          _passwordController.text, // Don't sanitize passwords
           _confirmPasswordController.text);
 
       setState(() {
