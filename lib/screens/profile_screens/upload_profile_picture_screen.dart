@@ -5,6 +5,7 @@ import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'dart:io';
+import 'dart:async';
 
 class UploadProfilePictureScreen extends StatefulWidget {
   const UploadProfilePictureScreen({super.key});
@@ -17,9 +18,15 @@ class UploadProfilePictureScreen extends StatefulWidget {
 class _UploadProfilePictureScreenState
     extends State<UploadProfilePictureScreen> {
   bool _isUploading = false;
+  bool _isPickingImage = false; // Add flag to prevent multiple picks
   String? _selectedImagePath;
   String? _currentProfilePic;
   APIIntegrationService? apiService;
+  final _imagePicker = ImagePicker(); // Create single instance
+
+  // Add constants for image validation
+  static const int maxImageSize = 5 * 1024 * 1024; // 5MB
+  static const List<String> allowedImageTypes = ['jpg', 'jpeg', 'png'];
 
   @override
   void initState() {
@@ -50,32 +57,94 @@ class _UploadProfilePictureScreenState
     }
   }
 
-  Future<void> _pickImage() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? pickedFile =
-        await picker.pickImage(source: ImageSource.gallery);
+  Future<bool> _validateImage(File imageFile) async {
+    // Check file size
+    final size = await imageFile.length();
+    if (size > maxImageSize) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Image size should be less than 5MB')),
+        );
+      }
+      return false;
+    }
 
-    if (pickedFile != null) {
-      final CroppedFile? croppedFile = await ImageCropper().cropImage(
-        sourcePath: pickedFile.path,
-        aspectRatio: const CropAspectRatio(ratioX: 1.0, ratioY: 1.0),
-        uiSettings: [
-          AndroidUiSettings(
-            toolbarTitle: 'Crop Image',
-            toolbarColor: Theme.of(context).primaryColor,
-            toolbarWidgetColor: Colors.white,
-            initAspectRatio: CropAspectRatioPreset.original,
-            lockAspectRatio: true,
-          ),
-          IOSUiSettings(
-            title: 'Crop Image',
-          ),
-        ],
+    // Check file type
+    final extension = imageFile.path.split('.').last.toLowerCase();
+    if (!allowedImageTypes.contains(extension)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Only JPG and PNG images are allowed')),
+        );
+      }
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<void> _pickImage() async {
+    // Prevent multiple simultaneous picks
+    if (_isPickingImage) {
+      return;
+    }
+
+    try {
+      setState(() {
+        _isPickingImage = true;
+      });
+
+      final XFile? pickedFile = await _imagePicker
+          .pickImage(
+        source: ImageSource.gallery,
+      )
+          .timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {
+          throw TimeoutException('Image picking timed out');
+        },
       );
 
-      if (croppedFile != null) {
+      if (pickedFile != null && mounted) {
+        // Validate image before cropping
+        final File imageFile = File(pickedFile.path);
+        if (!await _validateImage(imageFile)) {
+          return;
+        }
+
+        final CroppedFile? croppedFile = await ImageCropper().cropImage(
+          sourcePath: pickedFile.path,
+          aspectRatio: const CropAspectRatio(ratioX: 1.0, ratioY: 1.0),
+          uiSettings: [
+            AndroidUiSettings(
+              toolbarTitle: 'Crop Image',
+              toolbarColor: Theme.of(context).primaryColor,
+              toolbarWidgetColor: Colors.white,
+              initAspectRatio: CropAspectRatioPreset.original,
+              lockAspectRatio: true,
+            ),
+            IOSUiSettings(
+              title: 'Crop Image',
+            ),
+          ],
+        );
+
+        if (croppedFile != null && mounted) {
+          setState(() {
+            _selectedImagePath = croppedFile.path;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to pick image: ${e.toString()}')),
+        );
+      }
+    } finally {
+      if (mounted) {
         setState(() {
-          _selectedImagePath = croppedFile.path;
+          _isPickingImage = false;
         });
       }
     }
@@ -94,24 +163,30 @@ class _UploadProfilePictureScreenState
         await apiService.profileService
             .updateProfilePicAndUsername(_selectedImagePath, username);
 
-        // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Profile picture uploaded successfully!')),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('Profile picture uploaded successfully!')),
+          );
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => HashtagScreen(apiService: apiService)),
-        );
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+                builder: (context) => HashtagScreen(apiService: apiService)),
+          );
+        }
       } catch (error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error uploading profile picture: $error')),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error uploading profile picture: $error')),
+          );
+        }
       } finally {
-        setState(() {
-          _isUploading = false;
-        });
+        if (mounted) {
+          setState(() {
+            _isUploading = false;
+          });
+        }
       }
     }
   }
@@ -298,7 +373,9 @@ class _UploadProfilePictureScreenState
                       bottom: 10,
                       right: 10,
                       child: GestureDetector(
-                        onTap: _isUploading ? null : _pickImage,
+                        onTap: (_isUploading || _isPickingImage)
+                            ? null
+                            : _pickImage,
                         child: CircleAvatar(
                           radius: 28,
                           backgroundColor: theme.colorScheme.primary,

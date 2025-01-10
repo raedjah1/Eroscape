@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart';
 import 'connect_vr_screen.dart';
+import 'package:pov/screens/profile_screens/choose_interests.dart';
 import 'package:pov/screens/creator_screens/promotions_screen.dart';
 import 'package:pov/screens/creator_screens/manage_subscriptions_screen.dart';
 import 'package:pov/screens/creator_screens/withdraw_earnings_screen.dart';
@@ -177,7 +178,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const ManageSubscriptionsScreen(),
+                                builder: (context) =>
+                                    const ManageSubscriptionsScreen(),
                               ),
                             ),
                           ),
@@ -188,7 +190,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const WithdrawEarningsScreen(),
+                                builder: (context) =>
+                                    const WithdrawEarningsScreen(),
                               ),
                             ),
                           ),
@@ -254,6 +257,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     context,
                     MaterialPageRoute(
                       builder: (context) => const GetSupportScreen(),
+                    ),
+                  ),
+                ),
+                _buildProfileOption(
+                  theme,
+                  Icons.interests,
+                  'Choose Interests',
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ChooseInterestsScreen(),
                     ),
                   ),
                 ),

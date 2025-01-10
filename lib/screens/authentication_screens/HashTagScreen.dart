@@ -52,9 +52,11 @@ class _HashtagScreenState extends State<HashtagScreen> {
       _isTrendingLoading = true;
       _trendingError = null;
     });
-    
+
     try {
-      List<HashTag> fetchedInterests = await Provider.of<ProfileProvider>(context, listen: false).getPopularInterests();
+      List<HashTag> fetchedInterests =
+          await Provider.of<ProfileProvider>(context, listen: false)
+              .getPopularInterests();
       print("Fetched interests: ${fetchedInterests.length}");
       if (mounted) {
         setState(() {
@@ -65,7 +67,8 @@ class _HashtagScreenState extends State<HashtagScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _trendingError = "Failed to load trending hashtags. Please try again.";
+          _trendingError =
+              "Failed to load trending hashtags. Please try again.";
           _isTrendingLoading = false;
         });
       }
@@ -92,7 +95,9 @@ class _HashtagScreenState extends State<HashtagScreen> {
       return;
     }
     try {
-      List<HashTag> searchedInterests = await Provider.of<ProfileProvider>(context, listen: false).searchInterests(query);
+      List<HashTag> searchedInterests =
+          await Provider.of<ProfileProvider>(context, listen: false)
+              .searchInterests(query);
       setState(() {
         _searchResults = searchedInterests;
         _isSearching = false;
@@ -109,7 +114,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
     try {
       setState(() {
         _showError = false;
-        _isProcessing = true;  // Show loading state
+        _isProcessing = true; // Show loading state
       });
 
       Map<String, dynamic> payload = {
@@ -117,7 +122,8 @@ class _HashtagScreenState extends State<HashtagScreen> {
         'remove_interests': []
       };
 
-      bool success = await Provider.of<ProfileProvider>(context, listen: false).addRemoveInterest(payload);
+      bool success = await Provider.of<ProfileProvider>(context, listen: false)
+          .addRemoveInterest(payload);
       if (success) {
         if (mounted) {
           Navigator.of(context).pushAndRemoveUntil(
@@ -153,7 +159,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
     } finally {
       if (mounted) {
         setState(() {
-          _isProcessing = false;  // Hide loading state
+          _isProcessing = false; // Hide loading state
         });
       }
     }
@@ -276,17 +282,15 @@ class _HashtagScreenState extends State<HashtagScreen> {
                 const SizedBox(height: 20),
 
                 // Search results section
-                if (_searchResults.isNotEmpty)
-                  _buildSearchResults(theme),
+                if (_searchResults.isNotEmpty) _buildSearchResults(theme),
                 const SizedBox(height: 20),
 
-                // Trending hashtags section  
+                // Trending hashtags section
                 _buildTrendingSection(theme),
                 const SizedBox(height: 20),
 
                 // Error message if not enough hashtags selected
-                if (_showError)
-                  _buildErrorMessage(theme),
+                if (_showError) _buildErrorMessage(theme),
                 const SizedBox(height: 220),
 
                 // Continue button
@@ -343,21 +347,26 @@ class _HashtagScreenState extends State<HashtagScreen> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         prefixIcon: Icon(
           Icons.search,
-          color: _focusNode.hasFocus ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+          color: _focusNode.hasFocus
+              ? theme.colorScheme.primary
+              : theme.colorScheme.onSurface,
         ),
-        suffixIcon: _isSearching ? const Padding(
-          padding: EdgeInsets.all(12.0),
-          child: SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-            ),
-          ),
-        ) : null,
+        suffixIcon: _isSearching
+            ? const Padding(
+                padding: EdgeInsets.all(12.0),
+                child: SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                ),
+              )
+            : null,
       ),
     );
   }
@@ -400,11 +409,13 @@ class _HashtagScreenState extends State<HashtagScreen> {
         width: double.infinity,
         height: 62,
         child: ElevatedButton(
-          onPressed: _selectedHashtags.length >= 4 ? _continue : () {
-            setState(() {
-              _showError = true;
-            });
-          },
+          onPressed: _selectedHashtags.length >= 4
+              ? _continue
+              : () {
+                  setState(() {
+                    _showError = true;
+                  });
+                },
           style: ElevatedButton.styleFrom(
             backgroundColor: theme.colorScheme.primary,
             shape: RoundedRectangleBorder(

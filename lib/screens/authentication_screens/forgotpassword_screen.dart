@@ -31,7 +31,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _sendResetLink() async {
     final email = _emailController.text.trim();
-    
+
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter your email address')),
@@ -47,10 +47,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
 
     _showLoadingDialog();
-    
-    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+
+    final profileProvider =
+        Provider.of<ProfileProvider>(context, listen: false);
     final result = await profileProvider.sendPasswordResetLink(email);
-    
+
     _hideLoadingDialog();
 
     if (!mounted) return;
@@ -62,7 +63,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       Navigator.pop(context);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to send reset link')),
+        SnackBar(
+            content: Text(result['message'] ?? 'Failed to send reset link')),
       );
     }
   }
