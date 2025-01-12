@@ -15,7 +15,7 @@ import '../../models/visions.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
-  
+
   @override
   _DiscoverScreenState createState() => _DiscoverScreenState();
 }

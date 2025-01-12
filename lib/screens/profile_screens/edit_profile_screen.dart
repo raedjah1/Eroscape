@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/form/UploadImageItem.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -19,19 +20,41 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   File? _profileBanner;
   bool _isUsernameAvailable = true;
   bool _isCheckingUsername = false;
+  bool _isLoading = false;
+  String? _apnsToken;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeData();
+      _getAPNSToken();
     });
+  }
+
+  Future<void> _getAPNSToken() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final token = await messaging.getAPNSToken();
+      setState(() {
+        _apnsToken = token;
+      });
+      print('APNS Token: $_apnsToken');
+    } catch (e) {
+      print('Error getting APNS token: $e');
+    }
   }
 
   Future<void> _initializeData() async {
     final profileProvider =
         Provider.of<ProfileProvider>(context, listen: false);
     await profileProvider.loadSpectator();
+
+    print('Profile Picture URL: ${profileProvider.creator?.profilePicUrl}');
+    print('Cover Picture URL: ${profileProvider.creator?.coverPicUrl}');
+    print('Username: ${profileProvider.creator?.username}');
+    print('Bio: ${profileProvider.creator?.bio}');
+
     setState(() {
       _usernameController.text = profileProvider.creator?.username ?? '';
       _bioController.text = profileProvider.creator?.bio ?? '';
@@ -57,18 +80,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final isAvailable =
           await profileProvider.checkUsernameAvailability(username);
 
-      setState(() {
-        _isUsernameAvailable = isAvailable;
-        _isCheckingUsername = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isUsernameAvailable = isAvailable;
+          _isCheckingUsername = false;
+        });
+      }
     } catch (error) {
-      setState(() {
-        _isUsernameAvailable = false;
-        _isCheckingUsername = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error checking username availability: $error')),
-      );
+      if (mounted) {
+        setState(() {
+          _isUsernameAvailable = false;
+          _isCheckingUsername = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error checking username: $error')),
+        );
+      }
     }
   }
 
@@ -186,6 +213,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 label: 'Profile Picture',
                 defaultThumbnailUrl: profileProvider.creator?.profilePicUrl,
                 onImageSelected: (File? image, String? _) {
+                  print('Profile Picture Selected: ${image?.path}');
                   setState(() {
                     _profilePicture = image;
                   });
@@ -196,6 +224,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 label: 'Profile Banner',
                 defaultThumbnailUrl: profileProvider.creator?.coverPicUrl,
                 onImageSelected: (File? image, String? _) {
+                  print('Profile Banner Selected: ${image?.path}');
                   setState(() {
                     _profileBanner = image;
                   });
@@ -225,49 +254,82 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 height: 56,
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 child: ElevatedButton(
-                  onPressed: () async {
-                    if (_isUsernameAvailable &&
-                        _usernameController.text.isNotEmpty) {
-                      final success = await profileProvider.updateUserDetails(
-                        _usernameController.text,
-                        _bioController.text,
-                        _profilePicture,
-                        _profileBanner,
-                      );
-                      if (success) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Profile updated successfully')),
-                        );
-                        Navigator.pop(context);
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Failed to update profile')),
-                        );
-                      }
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Please enter a valid username')),
-                      );
-                    }
-                  },
+                  onPressed: _isLoading
+                      ? null
+                      : () async {
+                          if (_isUsernameAvailable &&
+                              _usernameController.text.isNotEmpty) {
+                            setState(() {
+                              _isLoading = true;
+                            });
+                            try {
+                              final success =
+                                  await profileProvider.updateUserDetails(
+                                _usernameController.text,
+                                _bioController.text,
+                                _profilePicture,
+                                _profileBanner,
+                              );
+                              if (mounted) {
+                                if (success) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text(
+                                            'Profile updated successfully')),
+                                  );
+                                  Navigator.pop(context);
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content:
+                                            Text('Failed to update profile')),
+                                  );
+                                }
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                      content:
+                                          Text('Error updating profile: $e')),
+                                );
+                              }
+                            } finally {
+                              if (mounted) {
+                                setState(() {
+                                  _isLoading = false;
+                                });
+                              }
+                            }
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content:
+                                      Text('Please enter a valid username')),
+                            );
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Save Changes',
-                    style: TextStyle(
-                      fontFamily: 'GilroyBold',
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(color: Colors.white),
+                        )
+                      : const Text(
+                          'Save Changes',
+                          style: TextStyle(
+                            fontFamily: 'GilroyBold',
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),

@@ -61,12 +61,53 @@ class SubscriptionBottomSheet extends StatelessWidget {
               "Basic support",
             ],
             isPremium: false,
+            isLoading: subscriptionProvider.isLoading,
             onPressed: () async {
-              final success = await subscriptionProvider.subscribe(
-                  creatorId, SubscriptionType.free);
-              print('Free subscription successful: $success');
-              if (success && context.mounted) {
-                Navigator.pop(context, true);
+              try {
+                print('Attempting free subscription for creator $creatorId');
+
+                if (subscriptionProvider.isLoading) {
+                  print('Subscription already in progress');
+                  return;
+                }
+
+                final success = await subscriptionProvider.subscribe(
+                    creatorId, SubscriptionType.free);
+
+                print('Free subscription result: $success');
+
+                if (success && context.mounted) {
+                  // Refresh subscriptions data
+                  await subscriptionProvider.fetchSubscriptions();
+                  print('Subscriptions refreshed after free subscription');
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content:
+                          const Text('Successfully subscribed to free plan'),
+                      backgroundColor: theme.colorScheme.secondary,
+                    ),
+                  );
+                  Navigator.pop(context, true);
+                } else if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content:
+                          const Text('Failed to subscribe. Please try again.'),
+                      backgroundColor: theme.colorScheme.error,
+                    ),
+                  );
+                }
+              } catch (e) {
+                print('Error during free subscription: $e');
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Error: ${e.toString()}'),
+                      backgroundColor: theme.colorScheme.error,
+                    ),
+                  );
+                }
               }
             },
           ),
@@ -80,11 +121,53 @@ class SubscriptionBottomSheet extends StatelessWidget {
               "Exclusive content",
             ],
             isPremium: true,
+            isLoading: subscriptionProvider.isLoading,
             onPressed: () async {
-              final success = await subscriptionProvider.subscribe(
-                  creatorId, SubscriptionType.paid);
-              if (success && context.mounted) {
-                Navigator.pop(context, true);
+              try {
+                print('Attempting paid subscription for creator $creatorId');
+
+                if (subscriptionProvider.isLoading) {
+                  print('Subscription already in progress');
+                  return;
+                }
+
+                final success = await subscriptionProvider.subscribe(
+                    creatorId, SubscriptionType.paid);
+
+                print('Paid subscription result: $success');
+
+                if (success && context.mounted) {
+                  // Refresh subscriptions data
+                  await subscriptionProvider.fetchSubscriptions();
+                  print('Subscriptions refreshed after paid subscription');
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content:
+                          const Text('Successfully subscribed to premium plan'),
+                      backgroundColor: theme.colorScheme.secondary,
+                    ),
+                  );
+                  Navigator.pop(context, true);
+                } else if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content:
+                          const Text('Failed to subscribe. Please try again.'),
+                      backgroundColor: theme.colorScheme.error,
+                    ),
+                  );
+                }
+              } catch (e) {
+                print('Error during paid subscription: $e');
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Error: ${e.toString()}'),
+                      backgroundColor: theme.colorScheme.error,
+                    ),
+                  );
+                }
               }
             },
           ),
@@ -99,6 +182,7 @@ class PlanOption extends StatelessWidget {
   final String price;
   final List<String> features;
   final bool isPremium;
+  final bool isLoading;
   final VoidCallback onPressed;
 
   const PlanOption({
@@ -108,6 +192,7 @@ class PlanOption extends StatelessWidget {
     required this.features,
     required this.onPressed,
     this.isPremium = false,
+    this.isLoading = false,
   });
 
   @override
@@ -181,7 +266,7 @@ class PlanOption extends StatelessWidget {
               )),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: onPressed,
+            onPressed: isLoading ? null : onPressed,
             style: ElevatedButton.styleFrom(
               foregroundColor:
                   isPremium ? Colors.white : theme.colorScheme.onSurface,
@@ -194,13 +279,26 @@ class PlanOption extends StatelessWidget {
               ),
               elevation: 0,
             ),
-            child: Text(
-              isPremium ? "Subscribe Now" : "Continue with Free",
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: isPremium ? Colors.white : theme.colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            child: isLoading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        isPremium ? Colors.white : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  )
+                : Text(
+                    isPremium ? "Subscribe Now" : "Continue with Free",
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: isPremium
+                          ? Colors.white
+                          : theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
           ),
         ],
       ),

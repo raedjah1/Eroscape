@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 // String apiBaseUrl = 'https://0587-129-59-122-31.ngrok-free.app/';
-String apiBaseUrl = 'http://povbackend-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/';
-String streamingEnvBaseUrl = 'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
+String apiBaseUrl = 'http://127.0.0.1:8000/';
+String streamingEnvBaseUrl =
+    'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
 
 // Default Images
 const String defaultThumbnailUrl =

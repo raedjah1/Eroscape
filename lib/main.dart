@@ -37,7 +37,8 @@ void main() async {
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   // Initialize Stripe
-  Stripe.publishableKey = 'pk_test_51PXxegE6W84H0thTc1TExROVrY2OSpkHBi7rZ0jVRx2Wf4CZ6Zns0uT8z3U5kYupW3FY7VYKElIWlTNQePCTQVQ400lP3nxLeH';
+  Stripe.publishableKey =
+      'pk_test_51PXxegE6W84H0thTc1TExROVrY2OSpkHBi7rZ0jVRx2Wf4CZ6Zns0uT8z3U5kYupW3FY7VYKElIWlTNQePCTQVQ400lP3nxLeH';
   await Stripe.instance.applySettings();
 
   final fcmService = FCMService();
@@ -67,6 +68,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => apiService),
+        Provider<SubscriptionsService>.value(value: subscriptionService),
         ChangeNotifierProvider(
             create: (_) => VisionUploadQueueService(visionService)),
         ChangeNotifierProvider(create: (_) => CommentProvider(commentService)),
