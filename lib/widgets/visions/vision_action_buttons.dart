@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:pov/models/visions.dart';
-import 'package:pov/providers/VisionProvider.dart';
-import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
-import 'package:pov/widgets/comments/CommentModal.dart';
+import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/widgets/visions/like_button.dart';
 import 'package:provider/provider.dart';
+import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
+import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
+import 'package:pov/widgets/chat/chat_modal.dart';
+import 'package:pov/services/live_chat_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 
-/// A widget that displays action buttons for a vision (like, share, comment, etc.)
-class VisionActionButtons extends StatefulWidget {
+class VisionActionButtons extends StatelessWidget {
   final Vision vision;
   final VoidCallback onInfoPressed;
   final VoidCallback onSharePressed;
   final VoidCallback onPollPressed;
   final VoidCallback onVRPressed;
+  final VoidCallback? onRecenterPressed;
+  final VoidCallback? onGyroscopeToggle;
+  final bool? isGyroscopeEnabled;
 
   const VisionActionButtons({
     super.key,
@@ -21,76 +28,234 @@ class VisionActionButtons extends StatefulWidget {
     required this.onSharePressed,
     required this.onPollPressed,
     required this.onVRPressed,
+    this.onRecenterPressed,
+    this.onGyroscopeToggle,
+    this.isGyroscopeEnabled,
   });
 
-  @override
-  State<VisionActionButtons> createState() => _VisionActionButtonsState();
-}
-
-class _VisionActionButtonsState extends State<VisionActionButtons> {
-  bool _isLiked = false;
-
-  void _handleLike() async {
-    final visionProvider = Provider.of<VisionProvider>(context, listen: false);
-    final result = await visionProvider.likeOrDislikeVision(widget.vision.pk);
-    
-    if (!result.containsKey('error')) {
-      setState(() {
-        _isLiked = !_isLiked;
-      });
+  Future<void> _handleDoubleTapLike(BuildContext context) async {
+    if (!vision.isLiked) {
+      await Provider.of<VisionProvider>(context, listen: false)
+          .likeOrDislikeVision(vision.pk);
     }
   }
 
-  void _showComments() {
+  void _showTipBottomSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => CommentModal(visionId: widget.vision.pk),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: TipBottomSheet(
+          onSendTip: (message, amount) => _handleSendTip(context, message, amount),
+        ),
+      ),
     );
+  }
+
+  void _showChatOverlay(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: ChatModal(
+          vision: vision,
+          onTipPressed: () => _showTipBottomSheet(context),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleSendTip(BuildContext context, String message, double amount) async {
+    try {
+      if (vision.creator == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Creator not found')),
+        );
+        return;
+      }
+
+      final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
+      var tip = await paymentsProvider.sendTip(
+        amount: amount,
+        creatorId: vision.creator!.pk,
+        commentText: message,
+      );
+
+      // Get user info for chat message
+      final userId = tip.user.pk;
+      final username = tip.user.username;
+      final profilePicUrl = tip.user.profilePicUrl;
+      final isVerified = tip.user.isVerified;
+
+      debugPrint('Vision Creator: ${vision.creator?.pk}');
+      debugPrint('User ID: $userId');
+      debugPrint('Username: $username');
+      debugPrint('Profile Pic URL: $profilePicUrl');
+      debugPrint('Is Verified: $isVerified');
+
+      // Initialize chat service and send tip message
+      final chatService = LiveChatService();
+      chatService.initializeChat(vision);
+      
+      await chatService.sendTipMessage(
+        userId: userId,
+        username: username,
+        message: message,
+        profilePicUrl: profilePicUrl,
+        isVerified: isVerified,
+        amount: amount,
+      );
+
+      debugPrint('Tip message sent to chat: $message, amount: $amount');
+      chatService.dispose();
+    
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tip sent successfully!')),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error sending tip: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
-    
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        SquareIconTextButton(
-          icon: SvgPicture.asset('assets/icons/poll.svg', color: Colors.white),
-          text: 'Poll',
-          onPressed: widget.onPollPressed,
-          size: 60,
-          color: Theme.of(context).colorScheme.primary,
+    return SizedBox(
+      width: MediaQuery.of(context).size.width,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Left side buttons (Info, Share, VR)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Info Button
+                SquareIconTextButton(
+                  icon: const Icon(Icons.info_outline, color: Colors.white, size: 24),
+                  text: 'Info',
+                  onPressed: onInfoPressed,
+                  size: 60,
+                ),
+                const SizedBox(height: 16),
+
+                // Share Button
+                SquareIconTextButton(
+                  icon: const Icon(Icons.share, color: Colors.white, size: 24),
+                  text: 'Share',
+                  onPressed: onSharePressed,
+                  size: 60,
+                ),
+                const SizedBox(height: 16),
+
+                // VR Button (if VR content)
+                if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
+                  Column(
+                    children: [
+                      SquareIconTextButton(
+                        icon: const Icon(Icons.vrpano, color: Colors.white, size: 24),
+                        text: 'VR',
+                        onPressed: onVRPressed,
+                        size: 60,
+                      ),
+                      const SizedBox(height: 16),
+                      // Recenter Button
+                      if (onRecenterPressed != null)
+                        SquareIconTextButton(
+                          icon: const Icon(Icons.center_focus_strong, color: Colors.white, size: 24),
+                          text: 'Recenter',
+                          onPressed: onRecenterPressed!,
+                          size: 60,
+                        ),
+                      if (onGyroscopeToggle != null)
+                        Column(
+                          children: [
+                            const SizedBox(height: 16),
+                            SquareIconTextButton(
+                              icon: Icon(
+                                isGyroscopeEnabled == true 
+                                  ? Icons.screen_rotation 
+                                  : Icons.screen_rotation_outlined,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                              text: isGyroscopeEnabled == true ? 'Gyro On' : 'Gyro Off',
+                              onPressed: onGyroscopeToggle!,
+                              size: 60,
+                              color: isGyroscopeEnabled == true 
+                                ? Theme.of(context).primaryColor.withOpacity(0.2)
+                                : null,
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+
+            // Right side buttons (Like, Chat, Tip, Poll)
+            GestureDetector(
+              onDoubleTap: () => _handleDoubleTapLike(context),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Like Button
+                  LikeButton(vision: vision),
+                  const SizedBox(height: 16),
+
+                  // Chat Button
+                  SquareIconTextButton(
+                    icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
+                    text: 'Chat',
+                    onPressed: () => _showChatOverlay(context),
+                    size: 60,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Tip Button
+                  SquareIconTextButton(
+                    icon: const Icon(Icons.monetization_on_outlined, color: Colors.white, size: 24),
+                    text: 'Tip',
+                    onPressed: () => _showTipBottomSheet(context),
+                    size: 60,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Poll Button (if available)
+                  if (vision.live)
+                    Column(
+                      children: [
+                        SquareIconTextButton(
+                          icon: const Icon(Icons.poll, color: Colors.white, size: 24),
+                          text: 'Poll',
+                          onPressed: onPollPressed,
+                          size: 60,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        SquareIconTextButton(
-          icon: SvgPicture.asset(
-            'assets/icons/heart.svg',
-            color: _isLiked ? primaryColor : Colors.white,
-          ),
-          text: '${widget.vision.likes}',
-          onPressed: _handleLike,
-          size: 60,
-          textColor: _isLiked ? primaryColor : Colors.white,
-        ),
-        const SizedBox(height: 16),
-        SquareIconTextButton(
-          icon: SvgPicture.asset('assets/icons/comment.svg', color: Colors.white),
-          text: '${widget.vision.comments}',
-          onPressed: _showComments,
-          size: 60,
-        ),
-        const SizedBox(height: 16),
-        if (widget.vision.aspectRatio == 'VR180' || widget.vision.aspectRatio == 'VR360')
-          SquareIconTextButton(
-            icon: SvgPicture.asset('assets/icons/vr_headset.svg', color: Colors.white),
-            text: 'VR',
-            onPressed: widget.onVRPressed,
-            size: 60,
-          ),
-      ],
+      ),
     );
   }
 } 

@@ -471,6 +471,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                           createdAt: DateTime.now(),
                           stereoMapping: _selectedStereoMapping,
                           isLocked: false,
+                          isLiked: false,
+                          status: 'pending',
                         )],
                         enableRecommendations: true,
                       );

@@ -387,11 +387,27 @@ class VisionService {
         Uri.parse('$baseUrl/like-dislike-vision/$visionPk/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
-      return jsonDecode(response.body);
+      
+      if (response.statusCode == 200 || response.statusCode == 202) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'message': data['message'],
+          'likes': data['likes'],
+        };
+      } else {
+        return {
+          'success': false,
+          'message': 'Failed to like/dislike vision',
+          'likes': null,
+        };
+      }
     } catch (error) {
+      print('Error liking/disliking vision: $error');
       return {
-        'error': true,
-        'message': 'Error liking/disliking vision: $error'
+        'success': false,
+        'message': 'Error liking/disliking vision: $error',
+        'likes': null,
       };
     }
   }

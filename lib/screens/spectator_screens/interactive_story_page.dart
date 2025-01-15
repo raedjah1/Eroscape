@@ -666,9 +666,11 @@ class _InteractiveVisionStoryPageState
       aspectRatio: widget.aspectRatio,
       stereoMapping: widget.stereoMapping,
       likes: 0,
-      comments: 0,
       live: false,
       isInteractive: true,
+      status: '',
+      isLocked: false,
+      isLiked: false,
     );
   }
 

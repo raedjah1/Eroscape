@@ -7,6 +7,7 @@ class VisionDescriptionBottomSheet extends StatelessWidget {
   final Creator host;
   final List<Creator> guests;
   final VoidCallback onReport;
+  final VoidCallback onTip;
 
   const VisionDescriptionBottomSheet({
     super.key,
@@ -14,6 +15,7 @@ class VisionDescriptionBottomSheet extends StatelessWidget {
     required this.host,
     required this.guests,
     required this.onReport,
+    required this.onTip,
   });
 
   @override
@@ -75,12 +77,29 @@ class VisionDescriptionBottomSheet extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context, ThemeData theme) {
-    return Text(
-      'POV DESCRIPTION',
-      style: theme.textTheme.titleLarge?.copyWith(
-        color: theme.colorScheme.onSurface,
-        fontFamily: 'GilroyBold',
-      ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Description',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onSurface,
+            fontFamily: 'GilroyBold',
+          ),
+        ),
+        Row(
+          children: [
+            IconButton(
+              icon: Icon(Icons.attach_money, color: theme.colorScheme.primary),
+              onPressed: onTip,
+            ),
+            IconButton(
+              icon: Icon(Icons.flag_outlined, color: theme.colorScheme.error),
+              onPressed: onReport,
+            ),
+          ],
+        ),
+      ],
     );
   }
 

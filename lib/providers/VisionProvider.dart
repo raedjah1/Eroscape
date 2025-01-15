@@ -138,14 +138,43 @@ class VisionProvider with ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> likeOrDislikeVision(int visionPk) async {
-    final result = await _visionService.likeOrDislikeVision(visionPk);
-    if (!result.containsKey('error')) {
-      _updateVisionInLists(visionPk, (vision) {
-        vision.likes = result['likes'];
-        return vision;
-      });
+    try {
+      final result = await _visionService.likeOrDislikeVision(visionPk);
+      
+      if (result['success']) {
+        // Update vision in all lists
+        _updateVisionInLists(visionPk, (vision) {
+          return Vision(
+            pk: vision.pk,
+            title: vision.title,
+            thumbnail: vision.thumbnail,
+            creator: vision.creator,
+            views: vision.views,
+            url: vision.url,
+            likes: result['likes'],
+            live: vision.live,
+            aspectRatio: vision.aspectRatio,
+            stereoMapping: vision.stereoMapping,
+            description: vision.description,
+            status: vision.status,
+            isLocked: vision.isLocked,
+            isLiked: result['message'] == 'Vision liked',
+            createdAt: vision.createdAt,
+            isInteractive: vision.isInteractive,
+            storyNodes: vision.storyNodes,
+          );
+        });
+      }
+      
+      return result;
+    } catch (e) {
+      print('Error in likeOrDislikeVision: $e');
+      return {
+        'success': false,
+        'message': 'Failed to update like status',
+        'likes': null,
+      };
     }
-    return result;
   }
 
   Future<List<Vision>> getSubscriptionVisions({int page = 1}) async {
@@ -175,8 +204,25 @@ class VisionProvider with ChangeNotifier {
     final result = await _visionService.endLiveVision(visionPk);
     if (result) {
       _updateVisionInLists(visionPk, (vision) {
-        vision.live = false;
-        return vision;
+        return Vision(
+          pk: vision.pk,
+          title: vision.title,
+          thumbnail: vision.thumbnail,
+          creator: vision.creator,
+          views: vision.views,
+          url: vision.url,
+          likes: vision.likes,
+          live: false,
+          aspectRatio: vision.aspectRatio,
+          stereoMapping: vision.stereoMapping,
+          description: vision.description,
+          status: vision.status,
+          isLocked: vision.isLocked,
+          isLiked: vision.isLiked,
+          createdAt: vision.createdAt,
+          isInteractive: vision.isInteractive,
+          storyNodes: vision.storyNodes,
+        );
       });
     }
     _setLoading(false);
@@ -437,8 +483,25 @@ class VisionProvider with ChangeNotifier {
       if (!result.containsKey('error')) {
         // Update the view count in all relevant vision lists
         _updateVisionInLists(visionPk, (vision) {
-          vision.views = result['views'];
-          return vision;
+          return Vision(
+            pk: vision.pk,
+            title: vision.title,
+            thumbnail: vision.thumbnail,
+            creator: vision.creator,
+            views: result['views'],
+            url: vision.url,
+            likes: vision.likes,
+            live: vision.live,
+            aspectRatio: vision.aspectRatio,
+            stereoMapping: vision.stereoMapping,
+            description: vision.description,
+            status: vision.status,
+            isLocked: vision.isLocked,
+            isLiked: vision.isLiked,
+            createdAt: vision.createdAt,
+            isInteractive: vision.isInteractive,
+            storyNodes: vision.storyNodes,
+          );
         });
         return true;
       }

@@ -16,6 +16,7 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
   final TextEditingController _amountController = TextEditingController();
   int _charCount = 0;
   final int _maxChars = 350;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -161,11 +162,50 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 8.0),
       child: InkWell(
-        onTap: () {
+        onTap: _isLoading ? null : () async {
           final message = _messageController.text;
           final amount = double.tryParse(_amountController.text) ?? 0.0;
-          widget.onSendTip(message, amount);
-          Navigator.of(context).pop();
+          
+          if (amount <= 0) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Please enter a valid amount')),
+            );
+            return;
+          }
+
+          setState(() => _isLoading = true);
+
+          try {
+            await widget.onSendTip(message, amount);
+            Navigator.of(context).pop();
+          } catch (e) {
+            String errorMessage = 'Failed to send tip';
+            
+            // Handle specific error cases
+            if (e.toString().contains('Comment.user')) {
+              errorMessage = 'Unable to process tip: User authentication error';
+            }
+
+            if (mounted) {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Error'),
+                  content: Text(errorMessage),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              );
+            }
+          } finally {
+            if (mounted) {
+              setState(() => _isLoading = false);
+            }
+          }
         },
         child: Container(
           width: double.infinity,
@@ -173,16 +213,31 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
           decoration: BoxDecoration(
             border: Border.all(color: const Color(0xFF9ccc65).withOpacity(0.2)),
             borderRadius: BorderRadius.circular(8),
-            color: theme.colorScheme.primary,
+            color: _isLoading ? theme.colorScheme.primary.withOpacity(0.5) : theme.colorScheme.primary,
           ),
-          child: const Text(
-            'Send Tip',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (_isLoading)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                )
+              else
+                const Text(
+                  'Send Tip',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+            ],
           ),
         ),
       ),

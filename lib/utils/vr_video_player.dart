@@ -7,32 +7,95 @@ import 'package:sensors_plus/sensors_plus.dart';
 class VRVideoPlayer extends StatefulWidget {
   final VideoPlayerController controller;
   final int mediaFormat;
-  final Function(dynamic)? onError; // Add error callback
+  final Function(dynamic)? onError;
 
   const VRVideoPlayer({
     super.key,
     required this.controller,
     required this.mediaFormat,
-    this.onError, // Add to constructor
+    this.onError,
   });
 
   @override
-  _VRVideoPlayerState createState() => _VRVideoPlayerState();
+  VRVideoPlayerState createState() => VRVideoPlayerState();
 }
 
-class _VRVideoPlayerState extends State<VRVideoPlayer> {
+class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderStateMixin {
   double _gyroYaw = 0.0;
   double _gyroPitch = 0.0;
   bool _isTouchRotationEnabled = false;
+  bool _isGyroscopeEnabled = true;
   StreamSubscription<GyroscopeEvent>? _gyroscopeSubscription;
+  
+  // Add animation controller
+  late AnimationController _recenterController;
+  late Animation<double> _yawAnimation;
+  late Animation<double> _pitchAnimation;
+
+  bool get isGyroscopeEnabled => _isGyroscopeEnabled;
+
+  bool toggleGyroscope() {
+    setState(() {
+      _isGyroscopeEnabled = !_isGyroscopeEnabled;
+      if (_isGyroscopeEnabled) {
+        _initializeGyroscope();
+      } else {
+        _gyroscopeSubscription?.cancel();
+        _gyroscopeSubscription = null;
+      }
+    });
+    return _isGyroscopeEnabled;
+  }
 
   @override
   void initState() {
     super.initState();
     _initializeGyroscope();
     
+    // Initialize animation controller
+    _recenterController = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    );
+    
     // Add error listener to controller
     widget.controller.addListener(_handleControllerError);
+  }
+
+  void recenterView() {
+    if (!mounted) return;
+    
+    // Create animations from current values to 0
+    _yawAnimation = Tween<double>(
+      begin: _gyroYaw,
+      end: 0.0,
+    ).animate(CurvedAnimation(
+      parent: _recenterController,
+      curve: Curves.easeOutCubic,
+    ));
+
+    _pitchAnimation = Tween<double>(
+      begin: _gyroPitch,
+      end: 0.0,
+    ).animate(CurvedAnimation(
+      parent: _recenterController,
+      curve: Curves.easeOutCubic,
+    ));
+
+    // Add listener to update camera rotation during animation
+    _recenterController.addListener(() {
+      setState(() {
+        _gyroYaw = _yawAnimation.value;
+        _gyroPitch = _pitchAnimation.value;
+        if (widget.controller.value.isInitialized) {
+          widget.controller.setCameraRotation(0.0, -_pitchAnimation.value, -_yawAnimation.value);
+        }
+      });
+    });
+
+    // Reset and start animation
+    _recenterController.reset();
+    _recenterController.forward();
   }
 
   void _handleControllerError() {
@@ -43,21 +106,27 @@ class _VRVideoPlayerState extends State<VRVideoPlayer> {
 
   @override
   void dispose() {
+    _recenterController.dispose();
     _gyroscopeSubscription?.cancel();
     widget.controller.removeListener(_handleControllerError);
-    // Remove controller disposal from here since it's managed by parent
     super.dispose();
   }
 
   void _initializeGyroscope() {
+    // Cancel existing subscription if any
+    _gyroscopeSubscription?.cancel();
+    _gyroscopeSubscription = null;
+
+    if (!_isGyroscopeEnabled) return;
+
     // Check if gyroscope is available
     gyroscopeEventStream().first.then((_) {
-      if (!mounted) return;
+      if (!mounted || !_isGyroscopeEnabled) return;
       
       // Gyroscope is available, set up the subscription
       _gyroscopeSubscription = gyroscopeEventStream(samplingPeriod: SensorInterval.fastestInterval)
         .listen((GyroscopeEvent event) {
-          if (!mounted) return;
+          if (!mounted || !_isGyroscopeEnabled) return;
           if (!_isTouchRotationEnabled) {
             _updateRotation(event.y, event.x);
           }

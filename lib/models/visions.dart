@@ -2,97 +2,95 @@ import 'creator.dart';
 import 'story_node.dart';
 
 class Vision {
-  int pk;
-  String title;
-  String thumbnail;
-  String description;
-  int views;
-  String url;
-  Creator? creator;
-  int likes;
-  int comments;
-  List<String>? interests;
-  bool live;
-  String? aspectRatio;
-  DateTime createdAt;
-  String? stereoMapping;
-  bool isLocked;
-  bool isInteractive;
-  String? status;
-  List<StoryNode>? storyNodes;
+  final int pk;
+  final String title;
+  final String thumbnail;
+  final Creator? creator;
+  final int views;
+  final String url;
+  final int likes;
+  final bool live;
+  final String? aspectRatio;
+  final String? stereoMapping;
+  final String description;
+  final String status;
+  final bool isLocked;
+  final bool isLiked;
+  final DateTime createdAt;
+  final bool isInteractive;
+  final List<StoryNode>? storyNodes;
+  final List<String>? interests;
 
   Vision({
     required this.pk,
     required this.title,
     required this.thumbnail,
-    required this.description,
+    this.creator,
     required this.views,
     required this.url,
-    this.creator,
-    this.likes = 0,
-    this.comments = 0,
-    this.interests,
-    this.live = false,
+    required this.likes,
+    required this.live,
     this.aspectRatio,
-    required this.createdAt,
     this.stereoMapping,
-    this.isLocked = false,
+    required this.description,
+    required this.status,
+    required this.isLocked,
+    required this.isLiked,
+    required this.createdAt,
     this.isInteractive = false,
-    this.status,
     this.storyNodes,
+    this.interests,
   });
 
-  // Factory method to create a Vision object from JSON
-  factory Vision.fromJson(Map<String, dynamic> response) {
+  factory Vision.fromJson(Map<String, dynamic> json) {
     return Vision(
-      pk: response['pk'] as int? ?? 0,
-      title: response['title'] as String? ?? 'Untitled Vision',
-      thumbnail: response['thumbnail'] as String? ?? '',
-      description: response['description'] as String? ?? 'No description provided',
-      views: response['views'] as int? ?? 0,
-      url: response['url'] as String? ?? '',
-      creator: response['creator'] != null
-          ? Creator.fromJsonWithoutStats(response['creator'] as Map<String, dynamic>)
+      pk: json['pk'] ?? 0,
+      title: json['title'] ?? '',
+      thumbnail: json['thumbnail'] ?? '',
+      creator: json['creator'] != null ? Creator.fromJson(json['creator']) : null,
+      views: json['views'] ?? 0,
+      url: json['url'] ?? '',
+      likes: json['likes'] ?? 0,
+      live: json['live'] ?? false,
+      aspectRatio: json['aspect_ratio'],
+      stereoMapping: json['stereo_mapping'],
+      description: json['description'] ?? '',
+      status: json['status'] ?? '',
+      isLocked: json['is_locked'] ?? false,
+      isLiked: json['is_liked'] ?? false,
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
+      isInteractive: json['is_interactive'] ?? false,
+      storyNodes: json['story_nodes'] != null
+          ? (json['story_nodes'] as List)
+              .map((node) => StoryNode.fromJson(node))
+              .toList()
           : null,
-      likes: response['likes'] as int? ?? 0,
-      comments: response['comments'] as int? ?? 0,
-      interests: (response['interests'] as List<dynamic>?)
-          ?.map((item) => item.toString())
-          .toList(),
-      live: response['live'] as bool? ?? false,
-      aspectRatio: response['aspect_ratio']?.toString(),
-      createdAt: DateTime.tryParse(response['created_at'] as String? ?? '') ?? DateTime.now(),
-      stereoMapping: response['stereo_mapping']?.toString(),
-      isLocked: response['is_locked'] as bool? ?? false,
-      isInteractive: response['is_interactive'] as bool? ?? false,
-      status: response['status']?.toString(),
-      storyNodes: (response['story_nodes'] as List<dynamic>?)
-          ?.map((node) => StoryNode.fromJson(node as Map<String, dynamic>))
-          .toList(),
+      interests: json['interests'] != null 
+          ? List<String>.from(json['interests'])
+          : null,
     );
   }
 
-  // Convert the Vision object to JSON format
   Map<String, dynamic> toJson() {
     return {
       'pk': pk,
       'title': title,
       'thumbnail': thumbnail,
-      'description': description,
+      'creator': creator?.toJson(),
       'views': views,
       'url': url,
-      'creator': creator?.toJson(),
       'likes': likes,
-      'comments': comments,
-      'interests': interests,
       'live': live,
       'aspect_ratio': aspectRatio,
-      'created_at': createdAt.toIso8601String(),
       'stereo_mapping': stereoMapping,
-      'is_locked': isLocked,
-      'is_interactive': isInteractive,
+      'description': description,
       'status': status,
+      'is_locked': isLocked,
+      'is_liked': isLiked,
+      'created_at': createdAt.toIso8601String(),
+      'is_interactive': isInteractive,
       'story_nodes': storyNodes?.map((node) => node.toJson()).toList(),
+      'interests': interests,
     };
   }
 }

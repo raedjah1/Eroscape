@@ -8,6 +8,7 @@ class User {
   bool isCreator;
   String signInMethod;
   String bio;
+  bool isVerified;
 
   User({
     required this.pk,
@@ -19,6 +20,7 @@ class User {
     this.isCreator = false,
     this.bio = '',
     required this.signInMethod,
+    this.isVerified = false,
   });
 
   // Factory method for creating a User object from JSON with error handling
@@ -33,6 +35,7 @@ class User {
       isCreator: json['is_creator'] as bool? ?? false,
       bio: json['bio'] as String? ?? '',
       signInMethod: json['sign_in_method'] as String? ?? 'email', // Default to 'email'
+      isVerified: json['creator'] != null ? (json['creator']['is_verified'] as bool? ?? false) : false,
     );
   }
 
@@ -48,6 +51,7 @@ class User {
       'is_creator': isCreator,
       'bio': bio,
       'sign_in_method': signInMethod,
+      'is_verified': isVerified,
     };
   }
 
@@ -62,4 +66,5 @@ User Mo = User(
   username: 'Mothuso Malunga',
   bio: 'A professional DESIGNER/DEVELOPER with over 3 years of experience.',
   signInMethod: 'password',
+  isVerified: false,
 );

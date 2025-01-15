@@ -5,6 +5,7 @@ import 'package:keyboard_detection/keyboard_detection.dart';
 import 'package:pov/models/poll.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/utils/app_state.dart';
 import 'package:pov/utils/vr_video_player.dart';
@@ -13,6 +14,7 @@ import 'package:pov/widgets/bottomsheets/share_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
+import 'package:pov/widgets/chat/chat_overlay.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
 import 'package:pov/widgets/visions/vision_action_buttons.dart';
 import 'package:pov/widgets/visions/vision_controls.dart';
@@ -20,6 +22,12 @@ import 'package:pov/widgets/visions/vision_description.dart';
 import 'package:pov/widgets/visions/vision_error_display.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player_extra/video_player.dart';
+import 'package:pov/widgets/chat/chat_modal.dart';
+import 'package:pov/widgets/tips/tip_notification.dart';
+import 'package:pov/models/chat_message.dart';
+import 'package:pov/services/live_chat_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:collection';
 
 /// A screen that displays and controls the playback of Vision content.
 ///
@@ -84,9 +92,22 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   // Add error handling state
   String? _initError;
 
+  // Add tip state
+  ChatMessage? _currentTipMessage;
+  StreamSubscription<List<ChatMessage>>? _tipSubscription;
+  Timer? _tipDismissTimer;
+  LiveChatService? _chatService;
+  final Queue<ChatMessage> _tipQueue = Queue<ChatMessage>();
+  bool _isShowingTip = false;
+
+  // Add VR player reference
+  final Map<int, GlobalKey<VRVideoPlayerState>> _vrPlayerKeys = {};
+
   @override
   void initState() {
     super.initState();
+    // Initialize VR player key for current index
+    _vrPlayerKeys[_currentIndex] = GlobalKey<VRVideoPlayerState>();
     // Print vision information
     debugPrint('Vision List Information:');
     for (int i = 0; i < widget.visions!.length; i++) {
@@ -94,6 +115,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     }
     _initializeFadeAnimation();
     _initializeBasics();
+    _initializeTipListener();
   }
 
   void _initializeBasics() {
@@ -371,6 +393,10 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void dispose() {
     _fadeController.dispose();
     _cleanupResources();
+    _tipSubscription?.cancel();
+    _tipDismissTimer?.cancel();
+    _chatService?.dispose();
+    _tipQueue.clear();
     super.dispose();
   }
 
@@ -461,6 +487,248 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     }
   }
 
+  void _showVisionDescriptionBottomSheet(Vision vision) {
+    debugPrint('Opening vision description bottom sheet for vision ${vision.pk}');
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => VisionDescriptionBottomSheet(
+        description: vision.description,
+        host: vision.creator!,
+        guests: const [],
+        onReport: () {
+          // TODO: Implement report functionality
+          Navigator.pop(context);
+        },
+        onTip: () {
+          debugPrint('Tip button pressed in description sheet for vision ${vision.pk}');
+          Navigator.pop(context); // Close description sheet
+          _showTipBottomSheet(vision);
+        },
+      ),
+    );
+  }
+
+  void _showShareBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => ShareBottomSheet(
+        onInstagramShare: () {
+          // TODO: Implement Instagram sharing
+          Navigator.pop(context);
+        },
+        onTikTokShare: () {
+          // TODO: Implement TikTok sharing
+          Navigator.pop(context);
+        },
+        onTwitterShare: () {
+          // TODO: Implement Twitter sharing
+          Navigator.pop(context);
+        },
+        onOtherShare: () {
+          // TODO: Implement other sharing options
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _showPollResultsDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => PollResultsDialog(
+        poll: Poll(
+          pk: 1,
+          question: "Sample Question",
+          totalVotes: 100,
+          items: [
+            PollItem(
+                text: "Option 1", percentage: 30, selected: false, votes: 30),
+            PollItem(
+                text: "Option 2", percentage: 70, selected: true, votes: 70),
+          ],
+        ),
+        timeRemaining: "1:30",
+        onClose: () => Navigator.pop(context),
+      ),
+    );
+  }
+
+  void _showVRSupportedBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => VRSupportedBottomSheet(
+        onConnectVR: () {
+          // TODO: Implement VR connection
+          Navigator.pop(context);
+        },
+        onView180360: () {
+          // TODO: Implement 180/360 view
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _showChatModal(Vision vision) {
+    debugPrint('Opening chat modal for vision ${vision.pk}');
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: ChatModal(
+          vision: vision,
+          onTipPressed: () {
+            debugPrint('Tip button pressed in chat modal for vision ${vision.pk}');
+            Navigator.pop(context); // Close chat modal
+            _showTipBottomSheet(vision);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _initializeTipListener() {
+    final vision = widget.singleVision ?? _visionList[_currentIndex];
+    if (!vision.live) return;
+
+    _chatService = LiveChatService();
+    _chatService?.initializeChat(vision);
+    _tipSubscription = _chatService?.getTipMessages().listen((messages) {
+      if (messages.isNotEmpty && mounted) {
+        setState(() {
+          // Add new tips to the queue
+          _tipQueue.addAll(messages);
+        });
+        // Start showing tips if not already showing
+        if (!_isShowingTip) {
+          _showNextTip();
+        }
+      }
+    });
+  }
+
+  void _showNextTip() {
+    if (_tipQueue.isEmpty || !mounted) {
+      _isShowingTip = false;
+      return;
+    }
+
+    _isShowingTip = true;
+    setState(() {
+      _currentTipMessage = _tipQueue.removeFirst();
+    });
+
+    // Start timer to show the next tip
+    _tipDismissTimer?.cancel();
+    _tipDismissTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) {
+        setState(() => _currentTipMessage = null);
+        // Wait a short moment before showing the next tip
+        Timer(const Duration(milliseconds: 500), _showNextTip);
+      }
+    });
+  }
+
+  void _dismissTipNotification() {
+    _tipDismissTimer?.cancel();
+    if (mounted) {
+      setState(() => _currentTipMessage = null);
+      // Show next tip after a short delay
+      Timer(const Duration(milliseconds: 500), _showNextTip);
+    }
+  }
+
+  Future<void> _handleSendTip(Vision vision, String message, double amount) async {
+    if (vision.creator == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Creator not found')),
+      );
+      return;
+    }
+
+    try {
+      // Send tip through payments provider
+      await Provider.of<PaymentsProvider>(context, listen: false)
+          .sendTip(
+        amount: amount,
+        creatorId: vision.creator!.pk,
+        commentText: message,
+      );
+
+      // Get user info for chat message
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getInt('user_id');
+      final username = prefs.getString('username');
+      final profilePicUrl = prefs.getString('profile_pic_url');
+      final isVerified = prefs.getBool('is_verified') ?? false;
+
+      if (userId != null && username != null) {
+        // Initialize chat service if not already initialized
+        if (_chatService == null) {
+          _chatService = LiveChatService();
+          _chatService?.initializeChat(vision);
+        }
+
+        // Send tip message to chat
+        await _chatService?.sendTipMessage(
+          userId: userId,
+          username: username,
+          message: message,
+          profilePicUrl: profilePicUrl ?? '',
+          isVerified: isVerified,
+          amount: amount,
+        );
+
+        debugPrint('Tip message sent to chat: $message, amount: $amount');
+      }
+
+      if (context.mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Watch Vision Tip sent successfully!')),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error sending tip: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
+        );
+      }
+    }
+  }
+
+  void _showTipBottomSheet(Vision vision) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => TipBottomSheet(
+        onSendTip: (message, amount) => _handleSendTip(vision, message, amount),
+      ),
+    );
+  }
+
+  void _recenterVRView(int index) {
+    _vrPlayerKeys[index]?.currentState?.recenterView();
+  }
+
+  void _toggleGyroscope(int index) {
+    final newState = _vrPlayerKeys[index]?.currentState?.toggleGyroscope();
+    setState(() {
+      // Force rebuild with new state
+      if (mounted && newState != null) {
+        // The state update will trigger a rebuild with the new gyroscope state
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return OrientationBuilder(
@@ -470,7 +738,40 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             onChanged: (value) => setState(() => keyboardState = value),
           ),
           child: Scaffold(
-            body: _buildPageView(),
+            body: Stack(
+              children: [
+                _buildPageView(),
+                if (_currentTipMessage != null)
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 16,
+                    left: 0,
+                    right: 0,
+                    child: TipNotification(
+                      tipMessage: _currentTipMessage!,
+                      onDismiss: _dismissTipNotification,
+                    ),
+                  ),
+                if (widget.enableChat)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: () => _showChatModal(_visionList[_currentIndex]),
+                      child: Container(
+                        color: Colors.transparent,
+                        height: 50,
+                        child: Center(
+                          child: Text(
+                            'Open Chat',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -541,8 +842,12 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             )
           else if (controller != null && controller.value.isInitialized)
             VRVideoPlayer(
+              key: _vrPlayerKeys[index],
               controller: controller,
-              mediaFormat: MediaFormat.STANDARD,
+              mediaFormat: _getMediaFormat(
+                vision.aspectRatio ?? '',
+                vision.stereoMapping ?? '',
+              ),
               onError: (error) {
                 setState(() {
                   _hasVideoError[index] = true;
@@ -564,17 +869,24 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                     child: _buildTopBar(vision),
                   ),
 
-                  // Right action buttons
+                  // Action buttons
                   Positioned(
-                    right: 16,
                     top: MediaQuery.of(context).size.height * 0.15,
+                    left: 0,
+                    right: 0,
                     child: VisionActionButtons(
                       vision: vision,
-                      onInfoPressed: () =>
-                          _showVisionDescriptionBottomSheet(vision),
+                      onInfoPressed: () => _showVisionDescriptionBottomSheet(vision),
                       onSharePressed: _showShareBottomSheet,
                       onPollPressed: _showPollResultsDialog,
                       onVRPressed: () => _showVRSupportedBottomSheet(),
+                      onRecenterPressed: (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360') 
+                        ? () => _recenterVRView(_currentIndex)
+                        : null,
+                      onGyroscopeToggle: (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
+                        ? () => _toggleGyroscope(_currentIndex)
+                        : null,
+                      isGyroscopeEnabled: _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled,
                     ),
                   ),
 
@@ -613,11 +925,9 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
                   // Chat input (if enabled and live)
                   if (widget.enableChat && vision.live)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _buildLiveChatTextField(),
+                    IconButton(
+                      icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+                      onPressed: () => _showChatModal(vision),
                     ),
                 ],
               ),
@@ -677,47 +987,6 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
-  Widget _buildLiveChatTextField() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                hintText: 'Type to chat...',
-                hintStyle: TextStyle(color: Colors.white.withValues()),
-                border: InputBorder.none,
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.attach_money, color: Colors.white),
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (context) => TipBottomSheet(
-                  onSendTip: (message, amount) {
-                    // TODO: Implement tip functionality
-                    Navigator.pop(context);
-                  },
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
   void _onPageChanged(int index) async {
     if (!mounted) return;
 
@@ -767,6 +1036,11 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     if (!isScrollingBack && index >= _visionList.length - 2) {
       _loadMoreRecommendations();
     }
+
+    // Add VR player key for new index
+    if (!_vrPlayerKeys.containsKey(index)) {
+      _vrPlayerKeys[index] = GlobalKey<VRVideoPlayerState>();
+    }
   }
 
   Future<void> _cleanupDistantControllers(int currentIndex) async {
@@ -777,83 +1051,5 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     for (var index in indicesToCleanup) {
       await _cleanupControllerAtIndex(index);
     }
-  }
-
-  void _showVisionDescriptionBottomSheet(Vision vision) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => VisionDescriptionBottomSheet(
-        description: vision.description,
-        host: vision.creator!,
-        guests: const [],
-        onReport: () {
-          // TODO: Implement report functionality
-          Navigator.pop(context);
-        },
-      ),
-    );
-  }
-
-  void _showShareBottomSheet() {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => ShareBottomSheet(
-        onInstagramShare: () {
-          // TODO: Implement Instagram sharing
-          Navigator.pop(context);
-        },
-        onTikTokShare: () {
-          // TODO: Implement TikTok sharing
-          Navigator.pop(context);
-        },
-        onTwitterShare: () {
-          // TODO: Implement Twitter sharing
-          Navigator.pop(context);
-        },
-        onOtherShare: () {
-          // TODO: Implement other sharing options
-          Navigator.pop(context);
-        },
-      ),
-    );
-  }
-
-  void _showPollResultsDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => PollResultsDialog(
-        poll: Poll(
-          pk: 1,
-          question: "Sample Question",
-          totalVotes: 100,
-          items: [
-            PollItem(
-                text: "Option 1", percentage: 30, selected: false, votes: 30),
-            PollItem(
-                text: "Option 2", percentage: 70, selected: true, votes: 70),
-          ],
-        ),
-        timeRemaining: "1:30",
-        onClose: () => Navigator.pop(context),
-      ),
-    );
-  }
-
-  void _showVRSupportedBottomSheet() {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => VRSupportedBottomSheet(
-        onConnectVR: () {
-          // TODO: Implement VR connection
-          Navigator.pop(context);
-        },
-        onView180360: () {
-          // TODO: Implement 180/360 view
-          Navigator.pop(context);
-        },
-      ),
-    );
   }
 }

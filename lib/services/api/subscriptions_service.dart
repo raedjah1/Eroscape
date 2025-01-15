@@ -36,7 +36,7 @@ class SubscriptionsService {
   Future<List<Creator>> getSubscriptions() async {
     try {
       final response = await http.get(
-        Uri.parse(baseUrl), // No need to append "/subscriptions/"
+        Uri.parse('$baseUrl/subscriptions/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
       final data = jsonDecode(response.body);
