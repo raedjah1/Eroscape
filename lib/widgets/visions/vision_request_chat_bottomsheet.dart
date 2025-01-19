@@ -1,0 +1,346 @@
+import 'package:flutter/material.dart';
+import 'package:pov/models/chat_message.dart';
+import 'package:pov/models/vision_request.dart';
+import 'package:pov/services/request_chat_service.dart';
+import 'package:pov/widgets/chat/chat_message_item.dart';
+import 'package:pov/themes/constants.dart';
+
+class VisionRequestChatBottomSheet extends StatefulWidget {
+  final VisionRequest request;
+
+  const VisionRequestChatBottomSheet({
+    super.key,
+    required this.request,
+  });
+
+  @override
+  _VisionRequestChatBottomSheetState createState() => _VisionRequestChatBottomSheetState();
+}
+
+class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSheet> {
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  late RequestChatService _chatService;
+  List<ChatMessage> _messages = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeChat();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _initializeChat() async {
+    _chatService = RequestChatService();
+    
+    // Check authentication first
+    final authStatus = await _chatService.checkAuthentication();
+    if (!authStatus['isAuthenticated']) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(authStatus['error'] ?? 'Authentication failed'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
+    _chatService.initializeChat(widget.request);
+    _chatService.messagesStream.listen(
+      (messages) {
+        if (mounted) {
+          setState(() {
+            if (_messages.isEmpty) {
+              _messages = messages;
+            } else {
+              _messages.insertAll(0, messages);
+            }
+            _isLoading = false;
+          });
+          _autoScrollToBottom();
+        }
+      },
+      onError: (error) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error loading messages: $error'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+      _chatService.loadMoreMessages();
+    }
+  }
+
+  void _autoScrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.minScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _handleSendMessage() async {
+    print('Handling send message');
+    final message = _messageController.text.trim();
+    if (message.isEmpty) return;
+
+    try {
+      print('Sending message: $message');
+      final result = await _chatService.sendMessage(message);
+      print('Send result: $result');
+      
+      if (result['success']) {
+        _messageController.clear();
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['error'] ?? 'Failed to send message'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error sending message: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error sending message: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  void _handleReportMessage(ChatMessage message) {
+    print('Reporting message: ${message.message}');
+    // Implement reporting logic here
+  }
+
+  Widget _buildRequestInfo() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.request.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontFamily: 'GilroyBold',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.request.description,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+              fontFamily: 'GilroyMedium',
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: widget.request.statusColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  widget.request.statusDisplay,
+                  style: TextStyle(
+                    color: widget.request.statusColor,
+                    fontSize: 12,
+                    fontFamily: 'GilroyMedium',
+                  ),
+                ),
+              ),
+              if (widget.request.budget != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: primaryColorLight.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    '\$${widget.request.budget!.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      color: primaryColorLight,
+                      fontSize: 12,
+                      fontFamily: 'GilroyMedium',
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF343434),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(25),
+          topRight: Radius.circular(25),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Header
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'Request Chat',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 17,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: Colors.grey[800],
+                  backgroundImage: widget.request.creator.profilePicUrl != null && widget.request.creator.profilePicUrl!.isNotEmpty
+                      ? NetworkImage(widget.request.creator.profilePicUrl!)
+                      : null,
+                  child: widget.request.creator.profilePicUrl == null || widget.request.creator.profilePicUrl!.isEmpty
+                      ? const Icon(Icons.person, size: 16, color: Colors.white)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+
+          // Request Info
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildRequestInfo(),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Messages List
+          SizedBox(
+            height: MediaQuery.of(context).size.height * 0.4,
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: primaryColorLight,
+                      backgroundColor: Colors.white24,
+                    ),
+                  )
+                : _messages.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'No messages yet',
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 16,
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: _scrollController,
+                        reverse: true,
+                        itemCount: _messages.length,
+                        itemBuilder: (context, index) {
+                          final message = _messages[index];
+                          return ChatMessageItem(
+                            message: message,
+                            onReport: () => _handleReportMessage(message),
+                          );
+                        },
+                      ),
+          ),
+
+          const Divider(color: Colors.white24),
+
+          // Input Field
+          Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    style: const TextStyle(color: Colors.white),
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _handleSendMessage(),
+                    decoration: const InputDecoration(
+                      hintText: 'Type your message...',
+                      hintStyle: TextStyle(color: Colors.white54),
+                      border: InputBorder.none,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.send_rounded,
+                    color: primaryColorLight,
+                  ),
+                  onPressed: () {
+                    print('Send button pressed');
+                    _handleSendMessage();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    _chatService.dispose();
+    super.dispose();
+  }
+}

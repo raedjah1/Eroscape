@@ -7,9 +7,11 @@ import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/chat/chat_modal.dart';
+import 'package:pov/widgets/comments/CommentModal.dart';
 import 'package:pov/services/live_chat_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:pov/providers/CommentProvider.dart';
 
 class VisionActionButtons extends StatelessWidget {
   final Vision vision;
@@ -20,6 +22,7 @@ class VisionActionButtons extends StatelessWidget {
   final VoidCallback? onRecenterPressed;
   final VoidCallback? onGyroscopeToggle;
   final bool? isGyroscopeEnabled;
+  final bool isTesting;
 
   const VisionActionButtons({
     super.key,
@@ -31,9 +34,12 @@ class VisionActionButtons extends StatelessWidget {
     this.onRecenterPressed,
     this.onGyroscopeToggle,
     this.isGyroscopeEnabled,
+    required this.isTesting,
   });
 
   Future<void> _handleDoubleTapLike(BuildContext context) async {
+    if(isTesting) return;
+
     if (!vision.isLiked) {
       await Provider.of<VisionProvider>(context, listen: false)
           .likeOrDislikeVision(vision.pk);
@@ -41,6 +47,8 @@ class VisionActionButtons extends StatelessWidget {
   }
 
   void _showTipBottomSheet(BuildContext context) {
+    if(isTesting) return;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -56,7 +64,19 @@ class VisionActionButtons extends StatelessWidget {
     );
   }
 
-  void _showChatOverlay(BuildContext context) {
+  void _showCommentModal(BuildContext context) {
+    print('isTesting: $isTesting');
+    if(isTesting) return;
+
+    final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+    // Clear existing comments before showing modal
+    commentProvider.comments.clear();
+    commentProvider.replies.clear();
+    commentProvider.nextPageUrl = null;
+    commentProvider.totalComments = 0;
+    commentProvider.loadingComments = true;
+    commentProvider.notifyListeners();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -65,10 +85,15 @@ class VisionActionButtons extends StatelessWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: ChatModal(
-          vision: vision,
-          onTipPressed: () => _showTipBottomSheet(context),
-        ),
+        child: vision.live 
+          ? ChatModal(
+              vision: vision,
+              onTipPressed: () => _showTipBottomSheet(context),
+            )
+          : CommentModal(
+              visionId: vision.pk,
+              onTipPressed: () => _showTipBottomSheet(context),
+            ),
       ),
     );
   }
@@ -209,21 +234,25 @@ class VisionActionButtons extends StatelessWidget {
               ],
             ),
 
-            // Right side buttons (Like, Chat, Tip, Poll)
+            // Right side buttons (Like, Chat/Comments, Tip, Poll)
             GestureDetector(
               onDoubleTap: () => _handleDoubleTapLike(context),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Like Button
-                  LikeButton(vision: vision),
+                  LikeButton(vision: vision, isTesting: isTesting),
                   const SizedBox(height: 16),
 
-                  // Chat Button
+                  // Chat/Comments Button
                   SquareIconTextButton(
-                    icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
-                    text: 'Chat',
-                    onPressed: () => _showChatOverlay(context),
+                    icon: Icon(
+                      vision.live ? Icons.chat_bubble_outline : Icons.comment_outlined,
+                      color: Colors.white,
+                      size: 24
+                    ),
+                    text: vision.live ? 'Chat' : 'Comment',
+                    onPressed: () => _showCommentModal(context),
                     size: 60,
                   ),
                   const SizedBox(height: 16),

@@ -26,9 +26,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initializeData();
-      _getAPNSToken();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _initializeData();
+      await _getAPNSToken();
     });
   }
 
@@ -48,17 +48,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _initializeData() async {
     final profileProvider =
         Provider.of<ProfileProvider>(context, listen: false);
-    await profileProvider.loadSpectator();
 
-    print('Profile Picture URL: ${profileProvider.creator?.profilePicUrl}');
-    print('Cover Picture URL: ${profileProvider.creator?.coverPicUrl}');
-    print('Username: ${profileProvider.creator?.username}');
-    print('Bio: ${profileProvider.creator?.bio}');
+    if (!profileProvider.isInitialized) {
+      await profileProvider.refreshAllData();
+    }
 
     setState(() {
-      _usernameController.text = profileProvider.creator?.username ?? '';
-      _bioController.text = profileProvider.creator?.bio ?? '';
+      _usernameController.text = profileProvider.username ?? '';
+      _bioController.text = profileProvider.bio ?? '';
     });
+
+    print('Profile Picture URL: ${profileProvider.profilePicUrl}');
+    print('Cover Picture URL: ${profileProvider.coverPicUrl}');
+    print('Username: ${profileProvider.username}');
+    print('Bio: ${profileProvider.bio}');
   }
 
   Future<void> _checkUsernameAvailability(String username) async {
@@ -211,7 +214,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             children: [
               UploadImageItem(
                 label: 'Profile Picture',
-                defaultThumbnailUrl: profileProvider.creator?.profilePicUrl,
+                defaultThumbnailUrl: profileProvider.profilePicUrl,
                 onImageSelected: (File? image, String? _) {
                   print('Profile Picture Selected: ${image?.path}');
                   setState(() {
@@ -222,7 +225,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 24),
               UploadImageItem(
                 label: 'Profile Banner',
-                defaultThumbnailUrl: profileProvider.creator?.coverPicUrl,
+                defaultThumbnailUrl: profileProvider.coverPicUrl,
                 onImageSelected: (File? image, String? _) {
                   print('Profile Banner Selected: ${image?.path}');
                   setState(() {
@@ -272,6 +275,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               );
                               if (mounted) {
                                 if (success) {
+                                  await profileProvider.refreshAllData();
+                                  
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                         content: Text(

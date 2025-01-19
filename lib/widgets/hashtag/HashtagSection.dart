@@ -8,12 +8,16 @@ class HashtagSection extends StatefulWidget {
   final Function(int) onDelete;
   final Function(String) onChange;
   final ProfileProvider profileProvider;
+  final List<String>? initialHashtags;
+  final String searchType;
 
   const HashtagSection({
     super.key,
     required this.onDelete,
     required this.onChange,
     required this.profileProvider,
+    this.initialHashtags,
+    this.searchType = 'interests',
   });
 
   @override
@@ -24,13 +28,32 @@ class _HashtagSectionState extends State<HashtagSection> {
   List<String> userInterests = [];
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.initialHashtags != null) {
+      userInterests = List.from(widget.initialHashtags!);
+    }
+  }
+
+  @override
+  void didUpdateWidget(HashtagSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialHashtags != null && 
+        widget.initialHashtags!.length != userInterests.length) {
+      setState(() {
+        userInterests = List.from(widget.initialHashtags!);
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
+            color: const Color(0xFF343434),
             borderRadius: BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.all(8),
@@ -38,10 +61,10 @@ class _HashtagSectionState extends State<HashtagSection> {
             length: userInterests.length,
             delimiters: const [',', ' '],
             hasAddButton: false,
-            suggestionsBoxBackgroundColor: Theme.of(context).colorScheme.surface,
+            suggestionsBoxBackgroundColor: const Color(0xFF343434),
             inputDecoration: InputDecoration(
               border: InputBorder.none,
-              hintText: userInterests.isEmpty ? 'Add Hashtags...' : '',
+              hintText: userInterests.isEmpty ? widget.searchType == 'creators' ? 'Add creators...' : 'Add hashtags...' : '',
               hintStyle: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                 fontFamily: AppFonts.gilroyMedium,
@@ -50,23 +73,17 @@ class _HashtagSectionState extends State<HashtagSection> {
             ),
             onTagChanged: (newValue) {
               if (newValue.length > 3) {
-                if (!userInterests.contains(newValue.toLowerCase())) {
-                  setState(() {
-                    userInterests.add(newValue.toLowerCase());
-                  });
+                final lowerValue = newValue.toLowerCase();
+                if (!userInterests.contains(lowerValue)) {
+                  widget.onChange(lowerValue);
                 }
-
-                widget.onChange(newValue.toLowerCase());
-              }
-
-              // Show alert if adding hashtag fails
-              if (newValue.length <= 3) {
+              } else {
                 showDialog(
                   context: context,
                   builder: (BuildContext context) {
                     return AlertDialog(
-                      title: const Text('Invalid Hashtag'),
-                      content: const Text('Hashtags must be longer than 3 characters.'),
+                      title: const Text('Invalid Input'),
+                      content: Text(widget.searchType == 'creators' ? 'Creator username must be longer than 3 characters.' : 'Hashtags must be longer than 3 characters.'),
                       actions: <Widget>[
                         TextButton(
                           child: const Text('OK'),
@@ -84,10 +101,6 @@ class _HashtagSectionState extends State<HashtagSection> {
               index: index,
               label: userInterests[index],
               onDeleted: (int deletedIndex) {
-                setState(() {
-                  userInterests.removeAt(deletedIndex);
-                });
-                
                 widget.onDelete(deletedIndex);
               },
             ),
@@ -96,13 +109,10 @@ class _HashtagSectionState extends State<HashtagSection> {
               title: Text(data),
               onTap: () {
                 if (data.isNotEmpty) {
-                  if (!userInterests.contains(data.toLowerCase())) {
-                    setState(() {
-                      userInterests.add(data.toLowerCase());
-                    });
+                  final lowerData = data.toLowerCase();
+                  if (!userInterests.contains(lowerData)) {
+                    widget.onChange(lowerData);
                   }
-                  
-                  widget.onChange(data.toLowerCase());
                   state.closeSuggestionBox();
                   state.resetTextField();
                 }
@@ -110,13 +120,26 @@ class _HashtagSectionState extends State<HashtagSection> {
             ),
             findSuggestions: (String query) {
               if (query.isNotEmpty && query.length > 2) {
-                return widget.profileProvider.searchInterests(query).then((interests) {
-                  List<String> suggestions = interests.map((interest) => interest.name).toList();
-                  if (!suggestions.contains(query) && query.length > 3) {
-                    suggestions.insert(0, query);
-                  }
-                  return suggestions;
-                });
+                if (widget.searchType == 'creators') {
+                  return widget.profileProvider.searchCreators(query).then((creators) {
+                    List<String> suggestions = creators
+                        .where((creator) => creator.username != null)
+                        .map((creator) => creator.username!)
+                        .toList();
+                    if (!suggestions.contains(query) && query.length > 3) {
+                      suggestions.insert(0, query);
+                    }
+                    return suggestions;
+                  });
+                } else {
+                  return widget.profileProvider.searchInterests(query).then((interests) {
+                    List<String> suggestions = interests.map((interest) => interest.name).toList();
+                    if (!suggestions.contains(query) && query.length > 3) {
+                      suggestions.insert(0, query);
+                    }
+                    return suggestions;
+                  });
+                }
               }
               return Future.value([]);
             },

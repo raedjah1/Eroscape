@@ -35,12 +35,12 @@ class CreatorInfoItem extends StatelessWidget {
             // }
           },
           child: CircleAvatar(
-            radius: 24,
+            radius: 16,
             backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
             backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -51,15 +51,16 @@ class CreatorInfoItem extends StatelessWidget {
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.colorScheme.onSurface,
                     fontFamily: AppFonts.gilroyBold,
+                    fontSize: 14,
                   ),
                 ),
                 const SizedBox(width: 4),
                 if (creator.isVerified)
                   Icon(Icons.verified,
-                      color: theme.colorScheme.primary, size: 16),
+                      color: theme.colorScheme.primary, size: 14),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -67,14 +68,15 @@ class CreatorInfoItem extends StatelessWidget {
                 SvgPicture.asset(
                   'assets/icons/user.svg',
                   color: theme.colorScheme.onSurface,
-                  width: 16,
-                  height: 16,
+                  width: 12,
+                  height: 12,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 Text(
                   '${creator.subscribers.numeral()} Subscriber${creator.subscribers != 1 ? 's' : ''}',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface,
+                    fontSize: 12,
                   ),
                 ),
               ],

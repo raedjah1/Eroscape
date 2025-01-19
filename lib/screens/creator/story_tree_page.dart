@@ -5,6 +5,8 @@ import 'package:graphview/graphview.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pov/models/story_node.dart';
 import 'package:pov/models/story_option.dart';
+import 'package:pov/models/vision_request.dart';
+import 'package:pov/models/visions.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/utils/google_drive_picker.dart';
@@ -12,9 +14,15 @@ import 'package:pov/widgets/dialogs/create_interactive_poll_dialog.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pov/screens/creator/vision_upload_form.dart';
+import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 
 class StoryTreePage extends StatefulWidget {
-  const StoryTreePage({super.key});
+  final VisionRequest? visionRequest;
+
+  const StoryTreePage({
+    super.key,
+    this.visionRequest,
+  });
 
   @override
   _StoryTreePageState createState() => _StoryTreePageState();
@@ -59,51 +67,59 @@ class _StoryTreePageState extends State<StoryTreePage> {
             .toList();
 
         String question = pollQuestions[node.key!.value] ?? "What happens next?";
-
-        // Add the main video as the first option
         String mainVideoPath = videoPaths[node.key!.value] ?? '';
-        print('Main video path for node ${node.key!.value}: $mainVideoPath'); // Debug
-        if (mainVideoPath.isNotEmpty) {
-          options.add(StoryOption(
-            text: "Main Video",
-            videoUrl: mainVideoPath,
-            isLocalVideo: true,
-            nextNodeId: childNodes.isNotEmpty ? childNodes.first.key!.value.toString() : null,
-          ));
-        }
 
-        // Add the branching options
+        // Add the branching options if they exist
         if (pollOptions.containsKey(node.key!.value)) {
           List<String> pollOptionTexts = pollOptions[node.key!.value]!;
           for (int i = 0; i < pollOptionTexts.length; i++) {
             String optionText = pollOptionTexts[i];
-            String videoPath = '';
             if (i < childNodes.length) {
               int childNodeKey = childNodes[i].key!.value;
-              videoPath = videoPaths[childNodeKey] ?? '';
-              print('Option video path for node ${node.key!.value}, child $childNodeKey: $videoPath'); // Debug
+              String nextNodeId = isVideoNode[childNodeKey] == true ? childNodeKey.toString() : '';
+              options.add(StoryOption(
+                text: optionText,
+                videoUrl: mainVideoPath, // Use the current node's video for the option
+                isLocalVideo: true,
+                nextNodeId: nextNodeId, // Empty nextNodeId means this is an end
+              ));
             }
-            options.add(StoryOption(
-              text: optionText,
-              videoUrl: videoPath,
-              isLocalVideo: videoPath.isNotEmpty,
-              nextNodeId: childNodes[i].key!.value.toString(),
-            ));
           }
+        } else if (mainVideoPath.isNotEmpty) {
+          // If no branching options, add the main video as a single option
+          String nextNodeId = '';
+          if (childNodes.isNotEmpty) {
+            int childNodeKey = childNodes.first.key!.value;
+            if (isVideoNode[childNodeKey] == true) {
+              nextNodeId = childNodeKey.toString();
+            }
+          }
+          options.add(StoryOption(
+            text: "Continue",
+            videoUrl: mainVideoPath,
+            isLocalVideo: true,
+            nextNodeId: nextNodeId, // Empty nextNodeId means this is an end
+          ));
         }
 
-        print('Created node ${node.key!.value} with ${options.length} options'); // Debug
+        // Debug logging
+        print('Node ${node.key!.value}:');
+        print('- Video path: $mainVideoPath');
+        print('- Has poll: ${pollOptions.containsKey(node.key!.value)}');
+        print('- Child nodes: ${childNodes.map((n) => n.key!.value).join(', ')}');
+        print('- Options: ${options.length}');
         for (var opt in options) {
-          print('Option: text=${opt.text}, videoUrl=${opt.videoUrl}, isLocal=${opt.isLocalVideo}');
+          print('  * ${opt.text} -> ${opt.nextNodeId} (${opt.videoUrl})');
         }
 
         nodes.add(StoryNode(
           id: node.key!.value.toString(),
           options: options,
-          isLocalVideo: false,
+          isLocalVideo: true,
           question: question,
         ));
 
+        // Process child nodes
         for (var childNode in childNodes) {
           if (isVideoNode[childNode.key!.value] == true) {
             traverseGraph(childNode, nodes);
@@ -113,6 +129,18 @@ class _StoryTreePageState extends State<StoryTreePage> {
     }
 
     traverseGraph(graph.nodes.first, storyNodes);
+    
+    // Final debug log
+    print('\nFinal Story Nodes:');
+    for (var node in storyNodes) {
+      print('Node ${node.id}:');
+      print('- Question: ${node.question}');
+      print('- Options: ${node.options.length}');
+      for (var opt in node.options) {
+        print('  * ${opt.text} -> ${opt.nextNodeId}');
+      }
+    }
+    
     return storyNodes;
   }
 
@@ -357,14 +385,37 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 ),
                 onPressed: () {
                   Navigator.of(context).pop();
+                  
+                  // Create a dummy vision with the story nodes
+                  final dummyVision = Vision(
+                    pk: 1,
+                    title: 'Interactive Story Preview',
+                    thumbnail: 'assets/images/placeholder.png',
+                    url: storyNodes.first.options.first.videoUrl,
+                    description: 'Interactive Story Preview',
+                    views: 0,
+                    createdAt: DateTime.now(),
+                    aspectRatio: _selectedAspectRatio,
+                    stereoMapping: _selectedStereoMapping,
+                    likes: 0,
+                    live: false,
+                    isInteractive: true,
+                    status: '',
+                    isLocked: false,
+                    isLiked: false,
+                    storyNodes: storyNodes,
+                  );
+
+                  // Create a list with the dummy vision
+                  final visionsList = [dummyVision];
+
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => InteractiveVisionStoryPage(
-                        storyNodes: storyNodes,
-                        aspectRatio: _selectedAspectRatio,
-                        stereoMapping: _selectedStereoMapping,
-                        videoStyle: _selectedVideoStyle,
+                      builder: (context) => WatchVisionScreen(
+                        visions: visionsList,
+                        enableRecommendations: false,
+                        isTesting: true,
                       ),
                     ),
                   );
@@ -557,7 +608,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 context,
                 MaterialPageRoute(
                     builder: (context) =>
-                        VisionUploadForm(storyNodes: storyNodes)),
+                        VisionUploadForm(storyNodes: storyNodes, visionRequest: widget.visionRequest)),
               );
             }
           }

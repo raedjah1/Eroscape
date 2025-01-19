@@ -12,39 +12,80 @@ class CommentService {
 
   final String baseUrl = apiBaseUrl;
 
-  Future<Map<String, dynamic>> postComment(int visionId, String text, [int? initialComment, String? replyUser]) async {
+  Future<Map<String, dynamic>> postComment(int visionId, String text) async {
     try {
-      var payload = {
-        'text': text,
-        'vision': visionId,
-        'likes': 0,
-      };
       final response = await http.post(
-        Uri.parse('$baseUrl/visions/comment/'),
+        Uri.parse(baseUrl + 'visions/create-comment/$visionId/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
         },
-        body: jsonEncode(payload),
+        body: jsonEncode({
+          'text': text,
+        }),
       );
-      return jsonDecode(response.body);
+      
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        return {'error': true, 'message': 'Failed to create comment'};
+      }
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': error.toString()};
     }
   }
 
-  Future<Map<String, dynamic>> getComments(int visionId) async {
+  Future<Map<String, dynamic>> postReply(int commentId, String text) async {
     try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/visions/$visionId/comments/'),
+      final response = await http.post(
+        Uri.parse(baseUrl + 'visions/create-comment-reply/$commentId/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
         },
+        body: jsonEncode({
+          'text': text,
+        }),
       );
-      return jsonDecode(response.body);
+      
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        return {'error': true, 'message': 'Failed to create reply'};
+      }
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': error.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> getComments(int visionId, {String? nextPageUrl}) async {
+    try {
+      final Uri uri = nextPageUrl != null 
+          ? Uri.parse(nextPageUrl) 
+          : Uri.parse('$baseUrl/visions/$visionId/comments/');
+          
+      final response = await http.get(
+        uri,
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json',
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'data': data['data'],
+          'next': data['next'],
+          'previous': data['previous'],
+          'count': data['count'],
+        };
+      } else {
+        return {'error': true, 'message': 'Failed to fetch comments'};
+      }
+    } catch (error) {
+      return {'error': true, 'message': error.toString()};
     }
   }
 
@@ -59,7 +100,45 @@ class CommentService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': error.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> likeComment(int commentId) async {
+    try {
+      final response = await http.post(
+        Uri.parse(baseUrl + 'visions/comments/$commentId/like/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        return {'error': true, 'message': 'Failed to like comment'};
+      }
+    } catch (error) {
+      return {'error': true, 'message': error.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> unlikeComment(int commentId) async {
+    try {
+      final response = await http.post(
+        Uri.parse(baseUrl + 'visions/comments/$commentId/unlike/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        return {'error': true, 'message': 'Failed to unlike comment'};
+      }
+    } catch (error) {
+      return {'error': true, 'message': error.toString()};
     }
   }
 
@@ -74,37 +153,7 @@ class CommentService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
-    }
-  }
-
-  Future<Map<String, dynamic>> likeComment(int commentId) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/visions/comments/$commentId/like/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-      );
-      return jsonDecode(response.body);
-    } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
-    }
-  }
-
-  Future<Map<String, dynamic>> unlikeComment(int commentId) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/visions/comments/$commentId/unlike/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-      );
-      return jsonDecode(response.body);
-    } catch (error) {
-      return {'error': true, 'message': 'There was an error'};
+      return {'error': true, 'message': error.toString()};
     }
   }
 }

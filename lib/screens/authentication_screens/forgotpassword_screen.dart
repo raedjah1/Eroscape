@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:pov/screens/profile_screens/email_verification.dart';
+import 'package:pov/screens/authentication_screens/reset_password.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -29,7 +31,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isLoading = false);
   }
 
-  Future<void> _sendResetLink() async {
+  Future<void> _initiatePasswordReset() async {
     final email = _emailController.text.trim();
 
     if (email.isEmpty) {
@@ -48,23 +50,41 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     _showLoadingDialog();
 
-    final profileProvider =
-        Provider.of<ProfileProvider>(context, listen: false);
-    final result = await profileProvider.sendPasswordResetLink(email);
+    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    final result = await profileProvider.initiateEmailVerification(
+      email,
+      isForgotPassword: true,
+    );
 
     _hideLoadingDialog();
 
     if (!mounted) return;
 
     if (result['success']) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password reset link sent to your email')),
+      // Navigate to email verification screen
+      final verificationResult = await Navigator.push<Map<String, dynamic>>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => EmailVerificationScreen(
+            email: email,
+            requestId: int.parse(result['request_id'].toString()),
+          ),
+        ),
       );
-      Navigator.pop(context);
+
+      // If verification was successful, navigate to reset password screen
+      if (verificationResult != null && verificationResult['success'] == true) {
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ResetPasswordScreen(email: email),
+          ),
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(result['message'] ?? 'Failed to send reset link')),
+        SnackBar(content: Text(result['message'] ?? 'Failed to send verification code')),
       );
     }
   }
@@ -135,7 +155,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                "We'll send a password reset link to your email",
+                "We'll send a verification code to your email",
                 style: TextStyle(
                   fontFamily: 'GilroyMedium',
                   fontSize: 14,
@@ -147,7 +167,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 width: double.infinity,
                 height: 62,
                 child: ElevatedButton(
-                  onPressed: _isLoading ? null : _sendResetLink,
+                  onPressed: _isLoading ? null : _initiatePasswordReset,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColorLight,
                     shape: RoundedRectangleBorder(
@@ -162,7 +182,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           child: CircularProgressIndicator(color: Colors.white),
                         )
                       : const Text(
-                          'Send Reset Link',
+                          'Send Verification Code',
                           style: TextStyle(
                             fontFamily: 'GilroyBold',
                             fontSize: 16,

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:pov/models/story_node.dart';
+import 'package:pov/models/vision_request.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
@@ -11,6 +12,9 @@ import 'package:pov/widgets/form/UploadImageItem.dart';
 import 'package:pov/widgets/hashtag/HashtagSection.dart';
 import 'package:provider/provider.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:pov/models/draft_vision.dart';
+import 'package:pov/providers/VisionProvider.dart';
+import 'package:hive/hive.dart';
 
 class VisionUploadForm extends StatefulWidget {
   final String? videoPath;
@@ -18,6 +22,7 @@ class VisionUploadForm extends StatefulWidget {
   final bool isGoogleDrive;
   final List<StoryNode>? storyNodes;
   final String? googleDriveFileId;
+  final VisionRequest? visionRequest;
 
   const VisionUploadForm({
     super.key,
@@ -26,6 +31,7 @@ class VisionUploadForm extends StatefulWidget {
     this.isGoogleDrive = false,
     this.storyNodes,
     this.googleDriveFileId,
+    this.visionRequest,
   });
 
   @override
@@ -45,6 +51,55 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   DateTime _eventDateTime = DateTime.now();
   String _postTime = 'Immediately';
 
+  @override
+  void initState() {
+    super.initState();
+    _loadDraftData();
+  }
+
+  Future<void> _loadDraftData() async {
+    // Pre-fill from vision request if it exists
+    if (widget.visionRequest != null) {
+      setState(() {
+        _titleController.text = widget.visionRequest!.title;
+        _descriptionController.text = widget.visionRequest!.description;
+      });
+    }
+
+    // Otherwise load from draft if exists
+    if (widget.videoPath != null || widget.googleDriveFileId != null) {
+      final box = await Hive.openBox<DraftVision>('draft_visions');
+      final drafts = box.values.where((draft) => 
+        (widget.videoPath != null && draft.videoPath == widget.videoPath) ||
+        (widget.googleDriveFileId != null && draft.googleDriveFileId == widget.googleDriveFileId)
+      ).toList();
+      
+      if (drafts.isNotEmpty) {
+        final draft = drafts.first;
+        print('Loading draft data: ${draft.toJson()}');
+        setState(() {
+          _titleController.text = draft.title;
+          _descriptionController.text = draft.description;
+          _hashtags.clear();
+          _hashtags.addAll(draft.hashtags);
+          _selectedAspectRatio = draft.aspectRatio;
+          _selectedStereoMapping = draft.stereoMapping;
+          _selectedVideoStyle = draft.videoStyle;
+          if (draft.thumbnailPath.isNotEmpty) {
+            _thumbnail = File(draft.thumbnailPath);
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
   Future<void> _uploadForm() async {
     try {
       final task = VisionUploadTask(
@@ -56,7 +111,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         hashtags: _hashtags,
         isLive: false,
         isHighlight: _selectedVideoStyle == 'Highlight',
+        aspectRatio: _selectedAspectRatio,
+        stereoMapping: _selectedStereoMapping,
         storyNodes: widget.storyNodes,
+        visionRequest: widget.visionRequest,
       );
 
       final visionUploadQueueService = Provider.of<VisionUploadQueueService>(context, listen: false);
@@ -88,6 +146,50 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           content: Text('Error adding vision to upload queue: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
+      );
+    }
+  }
+
+  Future<void> _saveDraft() async {
+    try {
+      final draft = DraftVision(
+        title: _titleController.text,
+        description: _descriptionController.text,
+        thumbnailPath: _thumbnail?.path ?? widget.thumbnailUrl ?? '',
+        videoPath: widget.videoPath ?? '',
+        hashtags: _hashtags,
+        isHighlight: _selectedVideoStyle == 'Highlight',
+        aspectRatio: _selectedAspectRatio,
+        stereoMapping: _selectedStereoMapping,
+        videoStyle: _selectedVideoStyle,
+        createdAt: DateTime.now(),
+        isGoogleDrive: widget.isGoogleDrive,
+        googleDriveFileId: widget.googleDriveFileId,
+        storyNodes: widget.storyNodes,
+      );
+
+      final box = await Hive.openBox<DraftVision>('draft_visions');
+      
+      // Check if we're editing an existing draft
+      final existingDrafts = box.values.where((d) => d.videoPath == widget.videoPath).toList();
+      if (existingDrafts.isNotEmpty) {
+        // Update existing draft
+        await existingDrafts.first.delete();
+      }
+      
+      // Save the draft
+      await box.add(draft);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Draft saved successfully')),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error saving draft: ${e.toString()}')),
       );
     }
   }
@@ -212,6 +314,69 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           ],
         ),
       ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 62,
+                child: ElevatedButton(
+                  onPressed: _uploadForm,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shadowColor: Colors.black.withOpacity(0.25),
+                    elevation: 4,
+                  ),
+                  child: const Text(
+                    'Continue',
+                    style: TextStyle(
+                      fontFamily: 'GilroyBold',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 62,
+                child: OutlinedButton(
+                  onPressed: _saveDraft,
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: Text(
+                    'Save as Draft',
+                    style: TextStyle(
+                      fontFamily: 'GilroyBold',
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 36),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -261,11 +426,14 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             });
           },
           onChange: (String newValue) {
-            setState(() {
-              _hashtags.add(newValue);
-            });
+            if (!_hashtags.contains(newValue)) {
+              setState(() {
+                _hashtags.add(newValue);
+              });
+            }
           },
           profileProvider: Provider.of<ProfileProvider>(context, listen: false),
+          initialHashtags: _hashtags,
         ),
       ],
     );
@@ -348,11 +516,30 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => InteractiveVisionStoryPage(
-                                storyNodes: widget.storyNodes!,
-                                aspectRatio: _selectedAspectRatio,
-                                stereoMapping: _selectedStereoMapping,
-                                videoStyle: _selectedVideoStyle,
+                              builder: (context) => WatchVisionScreen(
+                                visions: [Vision(
+                                  pk: -1,
+                                  title: _titleController.text.isNotEmpty ? _titleController.text : 'Preview',
+                                  thumbnail: _thumbnail?.path ?? '',
+                                  description: _descriptionController.text,
+                                  views: 0,
+                                  url: widget.storyNodes![0].options[0].videoUrl,
+                                  creator: null,
+                                  likes: 0,
+                                  interests: _hashtags,
+                                  live: false,
+                                  aspectRatio: _selectedAspectRatio,
+                                  stereoMapping: _selectedStereoMapping,
+                                  createdAt: DateTime.now(),
+                                  isLocked: false,
+                                  isLiked: false,
+                                  status: 'preview',
+                                  isInteractive: true,
+                                  storyNodes: widget.storyNodes,
+                                )],
+                                enableRecommendations: false,
+                                enableChat: false,
+                                isTesting: true,
                               ),
                             ),
                           );
@@ -430,7 +617,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: widget.thumbnailUrl != null
+                child: widget.thumbnailUrl != null && widget.thumbnailUrl!.startsWith('http')
                     ? Image.network(
                         imagePath,
                         fit: BoxFit.cover,
@@ -448,33 +635,55 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                 onTap: () {
                   Navigator.of(context).push(MaterialPageRoute(builder: (context) {
                     if (widget.storyNodes != null) {
-                      return InteractiveVisionStoryPage(
-                        storyNodes: widget.storyNodes!,
-                        aspectRatio: _selectedAspectRatio,
-                        stereoMapping: _selectedStereoMapping,
-                        videoStyle: _selectedVideoStyle,
-                      );
-                    } else {
                       return WatchVisionScreen(
                         visions: [Vision(
-                          pk: int.parse(DateTime.now().millisecondsSinceEpoch.toString()),
-                          title: _titleController.text,
-                          thumbnail: '',
+                          pk: -1,
+                          title: _titleController.text.isNotEmpty ? _titleController.text : 'Preview',
+                          thumbnail: _thumbnail?.path ?? '',
                           description: _descriptionController.text,
                           views: 0,
-                          url: widget.videoPath!,
-                          creator: null, // Assuming creator is not required for this context
+                          url: widget.storyNodes![0].options[0].videoUrl,
+                          creator: null,
                           likes: 0,
                           interests: _hashtags,
                           live: false,
                           aspectRatio: _selectedAspectRatio,
-                          createdAt: DateTime.now(),
                           stereoMapping: _selectedStereoMapping,
+                          createdAt: DateTime.now(),
                           isLocked: false,
                           isLiked: false,
-                          status: 'pending',
+                          status: 'preview',
+                          isInteractive: true,
+                          storyNodes: widget.storyNodes,
                         )],
-                        enableRecommendations: true,
+                        enableRecommendations: false,
+                        enableChat: false,
+                        isTesting: true,
+                      );
+                    } else {
+                      return WatchVisionScreen(
+                        visions: [Vision(
+                          pk: -1,
+                          title: _titleController.text.isNotEmpty ? _titleController.text : 'Preview',
+                          thumbnail: _thumbnail?.path ?? '',
+                          description: _descriptionController.text,
+                          views: 0,
+                          url: widget.videoPath!.startsWith('http') ? widget.videoPath! : 'file://${widget.videoPath!}',
+                          creator: null,
+                          likes: 0,
+                          interests: _hashtags,
+                          live: false,
+                          aspectRatio: _selectedAspectRatio,
+                          stereoMapping: _selectedStereoMapping,
+                          createdAt: DateTime.now(),
+                          isLocked: false,
+                          isLiked: false,
+                          status: 'preview',
+                          isInteractive: false,
+                          storyNodes: null,
+                        )],
+                        enableRecommendations: false,
+                        enableChat: false,
                       );
                     }
                   }));
@@ -503,20 +712,34 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     if (_thumbnail != null) return _thumbnail!.path;
     if (widget.videoPath == null) return null;
 
-    final thumbnailPath = await VideoThumbnail.thumbnailFile(
-      video: widget.videoPath!,
-      imageFormat: ImageFormat.JPEG,
-      maxHeight: 256,
-      quality: 75,
-    );
+    try {
+      String videoPath = widget.videoPath!;
+      if (videoPath.startsWith('http')) {
+        // For remote videos, use the URL directly
+        videoPath = widget.videoPath!;
+      } else if (!videoPath.startsWith('file://')) {
+        // For local files, ensure proper file:// prefix
+        videoPath = 'file://$videoPath';
+      }
 
-    if (thumbnailPath != null) {
-      setState(() {
-        _thumbnail = File(thumbnailPath);
-      });
+      final thumbnailPath = await VideoThumbnail.thumbnailFile(
+        video: videoPath,
+        imageFormat: ImageFormat.JPEG,
+        maxHeight: 256,
+        quality: 75,
+      );
+
+      if (thumbnailPath != null) {
+        setState(() {
+          _thumbnail = File(thumbnailPath);
+        });
+      }
+
+      return thumbnailPath;
+    } catch (e) {
+      print('Error generating thumbnail: $e');
+      return widget.videoPath;
     }
-
-    return thumbnailPath;
   }
 
   Widget _buildAspectRatioSelector() {

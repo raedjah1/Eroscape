@@ -24,6 +24,7 @@ import 'package:pov/widgets/form/UploadImageItem.dart';
 import 'package:haishin_kit/rtmp_connection.dart';
 import 'package:haishin_kit/rtmp_stream.dart';
 import 'package:haishin_kit/stream_view_texture.dart';
+import 'package:pov/widgets/chat/chat_modal.dart';
 
 class CreatorPOVScreen extends StatefulWidget {
   const CreatorPOVScreen({super.key});
@@ -335,20 +336,6 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // SquareIconTextButton(
-          //   icon: SvgPicture.asset(_isCameraVisible
-          //       ? 'assets/icons/creator/hide_camera.svg'
-          //       : 'assets/icons/creator/show_camera.svg'),
-          //   text: _isCameraVisible ? 'Hide' : 'Show',
-          //   onPressed: () {
-          //     //TODO : Implement toggle camera visibility
-
-          //     setState(() {
-          //       _isCameraVisible = !_isCameraVisible;
-          //     });
-          //   },
-          // ),
-          const SizedBox(height: 16),
           SquareIconTextButton(
             icon: _isMuted
                 ? SvgPicture.asset('assets/icons/creator/mic_on.svg')
@@ -382,12 +369,10 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   context: context,
                   builder: (BuildContext context) {
                     return CreatePollDialog(
-                      onCreatePoll:
-                          (String question, List<String> options) async {
+                      onCreatePoll: (String question, List<String> options) async {
                         if (_currentVision != null) {
                           VisionProvider visionProvider =
-                              Provider.of<VisionProvider>(context,
-                                  listen: false);
+                              Provider.of<VisionProvider>(context, listen: false);
 
                           Poll? createdPoll = await visionProvider.createPoll(
                               _currentVision!.pk, question, options);
@@ -397,8 +382,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                  content: Text(
-                                      'Failed to create poll. Please try again.')),
+                                  content: Text('Failed to create poll. Please try again.')),
                             );
                           }
                         }
@@ -436,8 +420,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                           child: const Text('Yes'),
                           onPressed: () async {
                             final profileProvider =
-                                Provider.of<ProfileProvider>(context,
-                                    listen: false);
+                                Provider.of<ProfileProvider>(context, listen: false);
 
                             final result = await profileProvider.cancelInvite(_invitedCreator!);
 
@@ -447,15 +430,12 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                               });
 
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content:
-                                        Text('Invite cancelled successfully')),
+                                const SnackBar(content: Text('Invite cancelled successfully')),
                               );
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                    content: Text(
-                                        'Failed to cancel invite. Please try again.')),
+                                    content: Text('Failed to cancel invite. Please try again.')),
                               );
                             }
 
@@ -467,7 +447,6 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   },
                 );
               } else {
-                // Original collab button functionality
                 showModalBottomSheet(
                   context: context,
                   isScrollControlled: true,
@@ -475,38 +454,31 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   builder: (BuildContext context) {
                     return SendInviteBottomSheet(
                       onInvite: (Creator creator) async {
-                        final profileProvider = Provider.of<ProfileProvider>(
-                            context,
-                            listen: false);
-                        final result = await profileProvider.sendInvite(
-                            creator, _currentVision!.pk);
+                        final profileProvider =
+                            Provider.of<ProfileProvider>(context, listen: false);
+                        final result =
+                            await profileProvider.sendInvite(creator, _currentVision!.pk);
 
                         if (result) {
                           setState(() {
                             _invitedCreator = creator;
                           });
-                          
-                          // Show snackbar for pending invite
+
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(
-                                  'Invite pending for ${creator.username}', style: const TextStyle(color: Colors.white)),
+                              content: Text('Invite pending for ${creator.username}',
+                                  style: const TextStyle(color: Colors.white)),
                               duration: const Duration(seconds: 2),
                               backgroundColor: Theme.of(context).colorScheme.surface,
-
                             ),
                           );
 
-                          // Change Collab button to red with cancel icon
                           setState(() {
                             _isInvitePending = true;
                           });
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Failed to send invite'),
-                              duration: Duration(seconds: 2),
-                            ),
+                            const SnackBar(content: Text('Failed to send invite')),
                           );
                         }
 
@@ -514,6 +486,29 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                       },
                     );
                   },
+                );
+              }
+            },
+          ),
+          const SizedBox(height: 16),
+          SquareIconTextButton(
+            icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+            text: 'Chat',
+            onPressed: () {
+              if (_currentVision != null) {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).viewInsets.bottom,
+                    ),
+                    child: ChatModal(
+                      vision: _currentVision!,
+                      showBanOption: true,
+                    ),
+                  ),
                 );
               }
             },
@@ -569,9 +564,37 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   Future<void> _startStreaming() async {
     try {
       print(rtmpLink);
-     _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
+      _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
       //TODO: _connection?.connect(rtmpLink);
+      
+      // Create a Vision object for the current stream
+      final creator = Creator(
+        pk: 1001, // This should be the actual logged-in creator's ID
+        username: 'username', // This should be the actual logged-in creator's username
+        profilePicUrl: '', // This should be the actual logged-in creator's profile pic URL
+        bio: '',
+        isVerified: false,
+        subscribers: 0,
+        subscriptionPrice: 0,
+      );
+
       setState(() {
+        _currentVision = Vision(
+          pk: DateTime.now().millisecondsSinceEpoch, // Temporary ID for the stream
+          title: _streamName,
+          description: _description,
+          url: rtmpLink + rtmpStreamKey,
+          thumbnail: _thumbnail?.path ?? '',
+          creator: creator,
+          live: true,
+          isLiked: false,
+          likes: 0,
+          views: 0,
+          status: 'live',
+          isLocked: false,
+          createdAt: DateTime.now(),
+          interests: _interests,
+        );
         _isStreaming = true;
       });
     } catch (e) {
@@ -595,7 +618,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   List<Widget> _buildButtonList() {
     return [
       Expanded(
-        child: ElevatedButton(
+        child: SquareIconTextButton(
+          icon: const Icon(Icons.camera_alt_outlined, color: Colors.white),
+          text: 'Connect Camera',
           onPressed: () {
             showModalBottomSheet(
               context: context,
@@ -649,23 +674,22 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                           SizedBox(
                             height: 56,
                             width: double.infinity,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(context).colorScheme.primary,
-                                foregroundColor: Colors.white,
-                              ),
+                            child: SquareIconTextButton(
+                              icon: const Icon(Icons.copy, color: Colors.white),
+                              text: 'Copy',
                               onPressed: () {
                                 Clipboard.setData(ClipboardData(
                                     text: rtmpLink + rtmpStreamKey));
                                 Navigator.pop(context);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: const Text('Copied to Clipboard', style: TextStyle(color: Colors.white)),
-                                    backgroundColor: Theme.of(context).colorScheme.primary,
+                                    content: const Text('Copied to Clipboard',
+                                        style: TextStyle(color: Colors.white)),
+                                    backgroundColor:
+                                        Theme.of(context).colorScheme.primary,
                                   ),
                                 );
                               },
-                              child: const Text('Copy'),
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -677,46 +701,17 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
               },
             );
           },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF4A4A4A),
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            minimumSize: const Size.fromHeight(64),
-          ),
-          child: const Text(
-            'Connect Camera',
-            style: TextStyle(
-              fontSize: 16,
-              fontFamily: AppFonts.gilroySemiBold,
-            ),
-          ),
         ),
       ),
       const SizedBox(width: 12, height: 12),
       Expanded(
-        child: ElevatedButton(
-          onPressed: _isLoading ? null : _toggleStreaming,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _isStreaming
-                ? Theme.of(context).colorScheme.error
-                : Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            minimumSize: const Size.fromHeight(64),
-          ),
-          child: _isLoading
-              ? const CircularProgressIndicator(color: Colors.white)
-              : const Text(
-                  'Go Live!',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontFamily: AppFonts.gilroySemiBold,
-                  ),
-                ),
+        child: SquareIconTextButton(
+          icon: const Icon(Icons.live_tv, color: Colors.white),
+          text: 'Go Live!',
+          onPressed: _isLoading ? () {} : _toggleStreaming,
+          color: _isStreaming
+              ? Theme.of(context).colorScheme.error
+              : Theme.of(context).colorScheme.primary,
         ),
       ),
     ];

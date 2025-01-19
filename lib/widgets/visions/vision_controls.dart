@@ -84,55 +84,25 @@ class VisionControls extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
                   children: [
-                    // Custom progress bar
-                    Stack(
-                      children: [
-                        // Background track
-                        Container(
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.3),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        // Progress track
-                        FractionallySizedBox(
-                          widthFactor: isLive
-                              ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
-                              : (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
-                          child: Container(
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: isLive ? Colors.red : Colors.white,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                        // Slider for seeking
-                        Transform.translate(
-                          offset: const Offset(0, -10),
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              trackHeight: 4,
-                              activeTrackColor: Colors.transparent,
-                              inactiveTrackColor: Colors.transparent,
-                              thumbColor: Colors.white,
-                              overlayColor: Colors.white.withOpacity(0.3),
-                              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                            ),
-                            child: Slider(
-                              value: (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
-                              min: 0.0,
-                              max: 1.0,
-                              onChanged: (value) {
-                                final newPosition = value * duration.inMilliseconds;
-                                controller.seekTo(Duration(milliseconds: newPosition.round()));
-                              },
-                            ),
-                          ),
-                        ),
-                      ],
+                    // Playback progress slider
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        thumbColor: Colors.white,
+                        activeTrackColor: isLive ? Colors.red : Colors.white,
+                        inactiveTrackColor: Colors.white.withOpacity(0.3),
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                      ),
+                      child: Slider(
+                        value: (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
+                        min: 0.0,
+                        max: 1.0,
+                        onChanged: (value) {
+                          final newPosition = value * duration.inMilliseconds;
+                          controller.seekTo(Duration(milliseconds: newPosition.round()));
+                        },
+                      ),
                     ),
                     const SizedBox(height: 8),
                     // Time indicators

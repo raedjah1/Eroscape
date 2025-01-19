@@ -15,6 +15,9 @@ import 'package:pov/widgets/visions/ShimmerVisionCard.dart';
 import 'package:pov/widgets/events/EventCard.dart';
 import 'package:pov/widgets/events/ShimmerEventCard.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
+import 'package:pov/widgets/visions/vision_request_bottomsheet.dart';
+import 'package:pov/widgets/visions/vision_request_list_bottomsheet.dart';
+import 'package:pov/themes/constants.dart';
 import '../../widgets/creator/creator_cover_image.dart';
 import '../../widgets/creator/creator_info_section.dart';
 import '../../widgets/creator/shimmer_creator_cover_image.dart';
@@ -65,26 +68,38 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   List<Vision> _visions = [];
+  List<Vision> _privateVisions = [];
   List<Event> _events = [];
   bool _isLoading = false;
+  bool _isLoadingPrivate = false;
   bool _isLoadingEvents = false;
   bool _isSubscribed = false;
   bool _isLoadingSubscription = false;
   bool _isCheckingSubscription = true;
   int _currentPage = 1;
+  int _privateCurrentPage = 1;
   int _eventsPage = 1;
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _privateScrollController = ScrollController();
   final ScrollController _eventsScrollController = ScrollController();
   bool _isFreePlan = false;
+  List<Vision> _highlightedVisions = [];
+  bool _isLoadingHighlights = false;
+  int _highlightsCurrentPage = 1;
+  final ScrollController _highlightsScrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _fetchVisions();
+    _fetchPrivateVisions();
+    _fetchHighlightedVisions();
     _fetchEvents();
     _checkSubscriptionStatus();
     _scrollController.addListener(_onScroll);
+    _privateScrollController.addListener(_onPrivateScroll);
+    _highlightsScrollController.addListener(_onHighlightsScroll);
     _eventsScrollController.addListener(_onEventsScroll);
   }
 
@@ -93,6 +108,22 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         _scrollController.position.pixels ==
             _scrollController.position.maxScrollExtent) {
       _fetchVisions();
+    }
+  }
+
+  void _onPrivateScroll() {
+    if (!_isLoadingPrivate &&
+        _privateScrollController.position.pixels ==
+            _privateScrollController.position.maxScrollExtent) {
+      _fetchPrivateVisions();
+    }
+  }
+
+  void _onHighlightsScroll() {
+    if (!_isLoadingHighlights &&
+        _highlightsScrollController.position.pixels ==
+            _highlightsScrollController.position.maxScrollExtent) {
+      _fetchHighlightedVisions();
     }
   }
 
@@ -149,6 +180,108 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       if (mounted) {
         setState(() {
           _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _fetchPrivateVisions() async {
+    if (_isLoadingPrivate) return;
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingPrivate = true;
+    });
+
+    try {
+      final visionProvider =
+          Provider.of<VisionProvider>(context, listen: false);
+      final visions = await visionProvider.fetchPrivateVisions(
+        widget.creator.pk,
+        page: _privateCurrentPage,
+      );
+
+      print('Private Visions: $visions');
+
+      if (mounted) {
+        setState(() {
+          if (_privateCurrentPage == 1) {
+            _privateVisions = visions;
+          } else {
+            _privateVisions.addAll(visions);
+          }
+          _privateCurrentPage++;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to load private visions. Please try again.'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _fetchPrivateVisions,
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingPrivate = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _fetchHighlightedVisions() async {
+    if (_isLoadingHighlights) return;
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingHighlights = true;
+    });
+
+    try {
+      final visionProvider =
+          Provider.of<VisionProvider>(context, listen: false);
+      final visions = await visionProvider.getHighlightedVisions(
+        widget.creator.pk,
+        page: _highlightsCurrentPage,
+      );
+
+      if (mounted) {
+        setState(() {
+          if (_highlightsCurrentPage == 1) {
+            _highlightedVisions = visions;
+          } else {
+            _highlightedVisions.addAll(visions);
+          }
+          _highlightsCurrentPage++;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to load highlighted visions. Please try again.'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _fetchHighlightedVisions,
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingHighlights = false;
         });
       }
     }
@@ -323,8 +456,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
+    _privateScrollController.removeListener(_onPrivateScroll);
+    _highlightsScrollController.removeListener(_onHighlightsScroll);
     _eventsScrollController.removeListener(_onEventsScroll);
     _scrollController.dispose();
+    _privateScrollController.dispose();
+    _highlightsScrollController.dispose();
     _eventsScrollController.dispose();
     _tabController.dispose();
     super.dispose();
@@ -396,15 +533,49 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               bio: widget.creator.bio ?? 'No bio available',
                               isVerified: widget.creator.isVerified,
                             ),
-                            Center(
-                              child: SubscribeButton(
-                                isSubscribed: _isSubscribed,
-                                isFreePlan: _isFreePlan,
-                                subscriptionPrice:
-                                    widget.creator.subscriptionPrice,
-                                onSubscribe: _handleSubscription,
-                                isLoading: _isLoadingSubscription,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: SubscribeButton(
+                                    isSubscribed: _isSubscribed,
+                                    isFreePlan: _isFreePlan,
+                                    subscriptionPrice:
+                                        widget.creator.subscriptionPrice,
+                                    onSubscribe: _handleSubscription,
+                                    isLoading: _isLoadingSubscription,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  onPressed: () {
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor: theme.scaffoldBackgroundColor,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(
+                                          top: Radius.circular(20),
+                                        ),
+                                      ),
+                                      builder: (context) => VisionRequestBottomSheet(
+                                        creatorId: widget.creator.pk,
+                                        creatorUsername: widget.creator.username ?? 'Unknown Creator',
+                                      ),
+                                    );
+                                  },
+                                  icon: Icon(
+                                    Icons.video_call,
+                                    color: colorScheme.primary,
+                                    size: 28,
+                                  ),
+                                  tooltip: 'Request Private Vision',
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: colorScheme.surface,
+                                    padding: const EdgeInsets.all(12),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -445,6 +616,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                       backgroundColor: theme.scaffoldBackgroundColor,
                     ),
                     pinned: true,
+                    floating: true,
                   ),
                 ),
               ];
@@ -465,80 +637,80 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 NestedScrollView.sliverOverlapAbsorberHandleFor(
                                     context),
                           ),
-                          SliverPadding(
-                            padding: const EdgeInsets.all(8.0),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (BuildContext context, int index) {
-                                  if (_isLoading && _visions.isEmpty) {
-                                    return Column(
-                                      children: List.generate(
-                                        3,
-                                        (index) => const Padding(
-                                          padding:
-                                              EdgeInsets.only(bottom: 16.0),
-                                          child: ShimmerVisionCard(),
-                                        ),
+                          if (_isLoading && _visions.isEmpty)
+                            SliverToBoxAdapter(
+                              child: Column(
+                                children: List.generate(
+                                  3,
+                                  (index) => const Padding(
+                                    padding: EdgeInsets.only(bottom: 16.0),
+                                    child: ShimmerVisionCard(),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (_visions.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.videocam_off,
+                                      size: 48,
+                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      '${widget.creator.username} hasn\'t posted any visions yet',
+                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                        color: colorScheme.onSurface,
                                       ),
-                                    );
-                                  }
-                                  if (_visions.isEmpty && !_isLoading) {
-                                    return Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.videocam_off,
-                                            size: 48,
-                                            color: colorScheme.onSurface
-                                                .withOpacity(0.5),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            '${widget.creator.username} hasn\'t posted any visions yet',
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                              color: colorScheme.onSurface,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          TextButton(
-                                            onPressed: _fetchVisions,
-                                            child: Text('Retry'),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }
-                                  if (index >= _visions.length) {
-                                    return const Padding(
-                                      padding: EdgeInsets.only(bottom: 16.0),
-                                      child: ShimmerVisionCard(),
-                                    );
-                                  }
-                                  return VisionCard(
-                                    vision: _visions[index],
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              WatchVisionScreen(
-                                            visions: _visions,
-                                            enableRecommendations: true,
-                                          ),
-                                        ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: _fetchVisions,
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: const EdgeInsets.all(8.0),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (BuildContext context, int index) {
+                                    if (index >= _visions.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.only(bottom: 16.0),
+                                        child: ShimmerVisionCard(),
                                       );
-                                    },
-                                  );
-                                },
-                                childCount:
-                                    _visions.length + (_isLoading ? 3 : 0),
+                                    }
+                                    return VisionCard(
+                                      vision: _visions[index],
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                WatchVisionScreen(
+                                              visions: _visions,
+                                              enableRecommendations: true,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                  childCount:
+                                      _visions.length + (_isLoading ? 3 : 0),
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       );
                     },
@@ -557,29 +729,80 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 NestedScrollView.sliverOverlapAbsorberHandleFor(
                                     context),
                           ),
-                          SliverFillRemaining(
-                            child: Center(
+                          if (_isLoadingHighlights && _highlightedVisions.isEmpty)
+                            SliverToBoxAdapter(
                               child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.star_border,
-                                    size: 48,
-                                    color:
-                                        colorScheme.onSurface.withOpacity(0.5),
+                                children: List.generate(
+                                  3,
+                                  (index) => const Padding(
+                                    padding: EdgeInsets.only(bottom: 16.0),
+                                    child: ShimmerVisionCard(),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '${widget.creator.username} hasn\'t added any highlights yet',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurface,
+                                ),
+                              ),
+                            )
+                          else if (_highlightedVisions.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.star_border,
+                                      size: 48,
+                                      color: colorScheme.onSurface.withOpacity(0.5),
                                     ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      '${widget.creator.username} hasn\'t added any highlights yet',
+                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                        color: colorScheme.onSurface,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: _fetchHighlightedVisions,
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: const EdgeInsets.all(8.0),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (BuildContext context, int index) {
+                                    if (index >= _highlightedVisions.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.only(bottom: 16.0),
+                                        child: ShimmerVisionCard(),
+                                      );
+                                    }
+                                    return VisionCard(
+                                      vision: _highlightedVisions[index],
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                WatchVisionScreen(
+                                              visions: _highlightedVisions,
+                                              enableRecommendations: false,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                  childCount:
+                                      _highlightedVisions.length + (_isLoadingHighlights ? 3 : 0),
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       );
                     },
@@ -594,74 +817,71 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         key: const PageStorageKey<String>('Events'),
                         slivers: <Widget>[
                           SliverOverlapInjector(
-                            handle:
-                                NestedScrollView.sliverOverlapAbsorberHandleFor(
-                                    context),
+                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
                           ),
-                          SliverPadding(
-                            padding: const EdgeInsets.all(8.0),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (BuildContext context, int index) {
-                                  if (_isLoadingEvents && _events.isEmpty) {
-                                    return Column(
-                                      children: List.generate(
-                                        3,
-                                        (index) => const Padding(
-                                          padding:
-                                              EdgeInsets.only(bottom: 16.0),
-                                          child: ShimmerEventCard(),
-                                        ),
+                          if (_isLoadingEvents && _events.isEmpty)
+                            SliverToBoxAdapter(
+                              child: Column(
+                                children: List.generate(
+                                  3,
+                                  (index) => const Padding(
+                                    padding: EdgeInsets.only(bottom: 16.0),
+                                    child: ShimmerEventCard(),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (_events.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.event_busy,
+                                      size: 48,
+                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      '${widget.creator.username} hasn\'t posted any events yet',
+                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                        color: colorScheme.onSurface,
                                       ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: _fetchEvents,
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: const EdgeInsets.all(8.0),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (BuildContext context, int index) {
+                                    if (index >= _events.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.only(bottom: 16.0),
+                                        child: ShimmerEventCard(),
+                                      );
+                                    }
+                                    return EventCard(
+                                      event: _events[index],
+                                      onTap: () {},
+                                      onToggleReminder: () {},
                                     );
-                                  }
-                                  if (_events.isEmpty && !_isLoadingEvents) {
-                                    return Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.event_busy,
-                                            size: 48,
-                                            color: colorScheme.onSurface
-                                                .withOpacity(0.5),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            '${widget.creator.username} hasn\'t posted any events yet',
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                              color: colorScheme.onSurface,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          TextButton(
-                                            onPressed: _fetchEvents,
-                                            child: Text('Retry'),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }
-                                  if (index >= _events.length) {
-                                    return const Padding(
-                                      padding: EdgeInsets.only(bottom: 16.0),
-                                      child: ShimmerEventCard(),
-                                    );
-                                  }
-                                  return EventCard(
-                                    event: _events[index],
-                                    onTap: () {},
-                                    onToggleReminder: () {},
-                                  );
-                                },
-                                childCount:
-                                    _events.length + (_isLoadingEvents ? 3 : 0),
+                                  },
+                                  childCount: _events.length + (_isLoadingEvents ? 3 : 0),
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       );
                     },
@@ -680,29 +900,122 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 NestedScrollView.sliverOverlapAbsorberHandleFor(
                                     context),
                           ),
-                          SliverFillRemaining(
-                            child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.person_outline,
-                                    size: 48,
-                                    color:
-                                        colorScheme.onSurface.withOpacity(0.5),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '${widget.creator.username} hasn\'t created any personalized content yet',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurface,
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: theme.scaffoldBackgroundColor,
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(20),
+                                      ),
                                     ),
-                                    textAlign: TextAlign.center,
+                                    builder: (context) => VisionRequestListBottomSheet(
+                                      creatorId: widget.creator.pk,
+                                    ),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryColorLight,
+                                  padding: const EdgeInsets.symmetric(vertical: 16),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                ],
+                                ),
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.list_alt, color: Colors.white),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'View My Requests',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontFamily: 'GilroyBold',
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
+                          if (_isLoadingPrivate && _privateVisions.isEmpty)
+                            SliverToBoxAdapter(
+                              child: Column(
+                                children: List.generate(
+                                  3,
+                                  (index) => const Padding(
+                                    padding: EdgeInsets.only(bottom: 16.0),
+                                    child: ShimmerVisionCard(),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (_privateVisions.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.person_outline,
+                                      size: 48,
+                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      '${widget.creator.username} hasn\'t created any personalized content yet',
+                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                        color: colorScheme.onSurface,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: _fetchPrivateVisions,
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: const EdgeInsets.all(8.0),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (BuildContext context, int index) {
+                                    if (index >= _privateVisions.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.only(bottom: 16.0),
+                                        child: ShimmerVisionCard(),
+                                      );
+                                    }
+                                    return VisionCard(
+                                      vision: _privateVisions[index],
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => WatchVisionScreen(
+                                              visions: _privateVisions,
+                                              enableRecommendations: false,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                  childCount: _privateVisions.length + (_isLoadingPrivate ? 3 : 0),
+                                ),
+                              ),
+                            ),
                         ],
                       );
                     },

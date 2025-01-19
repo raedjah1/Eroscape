@@ -18,11 +18,18 @@ class UploadProfilePictureScreen extends StatefulWidget {
 class _UploadProfilePictureScreenState
     extends State<UploadProfilePictureScreen> {
   bool _isUploading = false;
-  bool _isPickingImage = false; // Add flag to prevent multiple picks
+  bool _isPickingImage = false;
   String? _selectedImagePath;
   String? _currentProfilePic;
   APIIntegrationService? apiService;
-  final _imagePicker = ImagePicker(); // Create single instance
+  final _imagePicker = ImagePicker();
+  DateTime? _selectedDate;
+  String? _selectedGender;
+  final Map<String, String> _genderOptions = {
+    'Male': 'M',
+    'Female': 'F',
+    'Other': 'O'
+  };
 
   // Add constants for image validation
   static const int maxImageSize = 5 * 1024 * 1024; // 5MB
@@ -150,44 +157,134 @@ class _UploadProfilePictureScreenState
     }
   }
 
-  Future<void> _uploadUserDetails(String username) async {
-    if (_selectedImagePath != null || _currentProfilePic != null) {
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().subtract(const Duration(days: 365 * 18)), // Default to 18 years ago
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
       setState(() {
-        _isUploading = true;
+        _selectedDate = picked;
       });
+    }
+  }
 
-      try {
-        final apiService =
-            Provider.of<APIIntegrationService>(context, listen: false);
+  Widget _buildDateField() {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: () => _selectDate(context),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.onSurface.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              _selectedDate != null
+                  ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
+                  : 'Select Date of Birth',
+              style: TextStyle(
+                fontFamily: 'GilroyMedium',
+                fontSize: 16,
+                color: _selectedDate != null
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurface.withOpacity(0.45),
+              ),
+            ),
+            Icon(
+              Icons.calendar_today,
+              color: theme.colorScheme.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-        await apiService.profileService
-            .updateProfilePicAndUsername(_selectedImagePath, username);
+  Widget _buildGenderDropdown() {
+    return DropdownButtonFormField<String>(
+      value: _selectedGender,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: const Color(0xFF343434),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      ),
+      style: const TextStyle(
+        color: Colors.white,
+        fontFamily: 'GilroyMedium',
+      ),
+      dropdownColor: const Color(0xFF343434),
+      hint: const Text(
+        'Select gender',
+        style: TextStyle(
+          color: Colors.white54,
+          fontFamily: 'GilroyMedium',
+        ),
+      ),
+      items: const [
+        DropdownMenuItem(value: 'M', child: Text('Male')),
+        DropdownMenuItem(value: 'F', child: Text('Female')),
+        DropdownMenuItem(value: 'O', child: Text('Other')),
+      ],
+      onChanged: (value) {
+        setState(() {
+          _selectedGender = value;
+        });
+      },
+    );
+  }
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('Profile picture uploaded successfully!')),
-          );
+  Future<void> _checkUsernameAvailability(String username) async {
+    if (username.isEmpty) {
+      setState(() {
+        _isUsernameAvailable = false;
+        _isCheckingUsername = false;
+      });
+      return;
+    }
 
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-                builder: (context) => HashtagScreen(apiService: apiService)),
-          );
-        }
-      } catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error uploading profile picture: $error')),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() {
-            _isUploading = false;
-          });
-        }
-      }
+    setState(() {
+      _isCheckingUsername = true;
+    });
+
+    try {
+      final apiService =
+          Provider.of<APIIntegrationService>(context, listen: false);
+      final isAvailable =
+          await apiService.profileService.checkUsernameAvailability(username);
+
+      setState(() {
+        _isUsernameAvailable = isAvailable;
+        _isCheckingUsername = false;
+      });
+    } catch (error) {
+      setState(() {
+        _isUsernameAvailable = false;
+        _isCheckingUsername = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error checking username availability: $error')),
+      );
     }
   }
 
@@ -275,37 +372,44 @@ class _UploadProfilePictureScreenState
     return '';
   }
 
-  Future<void> _checkUsernameAvailability(String username) async {
-    if (username.isEmpty) {
+  Future<void> _uploadUserDetails(String username) async {
+    if (_selectedImagePath != null || _currentProfilePic != null) {
       setState(() {
-        _isUsernameAvailable = false;
-        _isCheckingUsername = false;
+        _isUploading = true;
       });
-      return;
-    }
 
-    setState(() {
-      _isCheckingUsername = true;
-    });
+      try {
+        final apiService =
+            Provider.of<APIIntegrationService>(context, listen: false);
 
-    try {
-      final apiService =
-          Provider.of<APIIntegrationService>(context, listen: false);
-      final isAvailable =
-          await apiService.profileService.checkUsernameAvailability(username);
+        await apiService.profileService
+            .updateProfilePicAndUsername(_selectedImagePath, username, _selectedDate, _selectedGender ?? 'O');
 
-      setState(() {
-        _isUsernameAvailable = isAvailable;
-        _isCheckingUsername = false;
-      });
-    } catch (error) {
-      setState(() {
-        _isUsernameAvailable = false;
-        _isCheckingUsername = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error checking username availability: $error')),
-      );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('Profile details updated successfully!')),
+          );
+
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+                builder: (context) => HashtagScreen(apiService: apiService)),
+          );
+        }
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error updating profile details: $error')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isUploading = false;
+          });
+        }
+      }
     }
   }
 
@@ -415,7 +519,11 @@ class _UploadProfilePictureScreenState
                   ),
                 const SizedBox(height: 40),
                 _buildUsernameField(),
-                const SizedBox(height: 8),
+                const SizedBox(height: 20),
+                _buildDateField(),
+                const SizedBox(height: 20),
+                _buildGenderDropdown(),
+                const SizedBox(height: 40),
                 if (_getUsernameErrorMessage() == '' &&
                     ((_selectedImagePath != null && _selectedImagePath != '') ||
                         _currentProfilePic != null) &&

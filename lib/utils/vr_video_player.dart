@@ -24,7 +24,7 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
   double _gyroYaw = 0.0;
   double _gyroPitch = 0.0;
   bool _isTouchRotationEnabled = false;
-  bool _isGyroscopeEnabled = true;
+  bool _isGyroscopeEnabled = false;
   StreamSubscription<GyroscopeEvent>? _gyroscopeSubscription;
   
   // Add animation controller

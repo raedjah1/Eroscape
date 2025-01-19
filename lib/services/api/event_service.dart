@@ -62,7 +62,15 @@ class EventService {
         Uri.parse('$baseUrl/edit-delete-event/$eventId/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
-      return jsonDecode(response.body);
+      
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to delete event: ${response.statusCode}',
+        };
+      }
     } catch (error) {
       return {'error': true, 'message': 'Error deleting event: $error'};
     }
@@ -196,10 +204,10 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> joinEvent(int eventId) async {
+  Future<Map<String, dynamic>> addRemindEvent(int eventId) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/join-event/$eventId/'),
+        Uri.parse('$baseUrl/remind-me/$eventId/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
       return jsonDecode(response.body);
@@ -219,6 +227,18 @@ class EventService {
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error fetching events by day: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getCreatorEventsByMonth(int creatorId, int year, int month) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/events-by-creator/$creatorId/month/$year/$month/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching events by month: $error'};
     }
   }
 }

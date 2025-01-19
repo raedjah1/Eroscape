@@ -4,10 +4,10 @@ import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/services/api/event_service.dart';
 import 'package:pov/services/api/profile_service.dart';
 import 'package:pov/widgets/form/UploadImageItem.dart';
-import 'package:pov/widgets/hashtag/tag_chip.dart';
+import 'package:pov/widgets/hashtag/HashtagSection.dart';
 import 'package:provider/provider.dart';
-import 'package:super_tag_editor/tag_editor.dart';
 import 'package:pov/themes/app_fonts.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 
 class ScheduleEventForm extends StatefulWidget {
   const ScheduleEventForm({super.key});
@@ -23,6 +23,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   final List<String> _invitedCreators = [];
   DateTime _eventDateTime = DateTime.now().add(const Duration(days: 1));
   File? _thumbnailFile;
+  bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +56,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               style: TextStyle(
                 color: colorScheme.onSurface.withOpacity(0.6),
                 fontFamily: AppFonts.gilroyMedium,
-                fontSize: theme.textTheme.bodyMedium?.fontSize,
+                fontSize: theme.textTheme.bodyLarge?.fontSize,
               ),
             ),
           ],
@@ -66,18 +67,38 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildTextField(
-                "What should we call your event?", _titleController),
+            Text(
+              'Title',
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyMedium
+              ),
+            ),
+            const SizedBox(height: 8),
+            _buildTextField("What should we call your event?", _titleController),
             const SizedBox(height: 16),
-            _buildTextField(
-                "Give us a short description", _descriptionController,
-                multiline: true),
+            Text(
+              'Description',
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyMedium
+              ),
+            ),
+            const SizedBox(height: 8),
+            _buildTextField("Give us a short description", _descriptionController, multiline: true),
             const SizedBox(height: 16),
             _buildHashtagSection(),
             const SizedBox(height: 16),
             _buildInviteCreatorsSection(),
             const SizedBox(height: 16),
-            _buildThumbnailUploader(),
+            UploadImageItem(
+              label: 'Add a thumbnail',
+              onImageSelected: (File? file, String? url) {
+                setState(() {
+                  _thumbnailFile = file;
+                });
+              }
+            ),
             const SizedBox(height: 16),
             _buildDateTimePicker(),
             const SizedBox(height: 28),
@@ -85,7 +106,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               width: double.infinity,
               height: 62,
               child: ElevatedButton(
-                onPressed: () async {
+                onPressed: _isLoading ? null : () async {
                   if (_titleController.text.isEmpty ||
                       _descriptionController.text.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -117,28 +138,47 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                     return;
                   }
 
-                  final eventService = EventService(
-                      Provider.of<APIIntegrationService>(context,
-                          listen: false));
-                  final result = await eventService.createEvent(
-                    _titleController.text,
-                    _descriptionController.text,
-                    _hashtags,
-                    _eventDateTime,
-                    _thumbnailFile!.path,
-                    _invitedCreators,
-                  );
+                  setState(() {
+                    _isLoading = true;
+                  });
 
-                  if (result['error'] == true) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(result['message'])),
+                  try {
+                    final eventService = EventService(
+                        Provider.of<APIIntegrationService>(context,
+                            listen: false));
+                    final result = await eventService.createEvent(
+                      _titleController.text,
+                      _descriptionController.text,
+                      _hashtags,
+                      _eventDateTime,
+                      _thumbnailFile!.path,
+                      _invitedCreators,
                     );
-                  } else {
+
+                    if (!mounted) return;
+
+                    setState(() {
+                      _isLoading = false;
+                    });
+
+                    if (result['error'] == true) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(result['message'])),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Event scheduled successfully')),
+                      );
+                      Navigator.of(context).pop();
+                    }
+                  } catch (e) {
+                    setState(() {
+                      _isLoading = false;
+                    });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Event scheduled successfully')),
+                      SnackBar(content: Text('Error: ${e.toString()}')),
                     );
-                    Navigator.of(context).pop();
                   }
                 },
                 style: ElevatedButton.styleFrom(
@@ -150,15 +190,24 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                   shadowColor: Colors.black.withOpacity(0.25),
                   elevation: 4,
                 ),
-                child: const Text(
-                  'Continue',
-                  style: TextStyle(
-                    fontFamily: 'GilroyBold',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        'Continue',
+                        style: TextStyle(
+                          fontFamily: 'GilroyBold',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 36),
@@ -170,203 +219,107 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
 
   Widget _buildTextField(String label, TextEditingController controller,
       {bool multiline = false}) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: colorScheme.surface,
+        color: const Color(0xFF343434),
         borderRadius: BorderRadius.circular(8),
       ),
       child: TextFormField(
         controller: controller,
+        style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          border: InputBorder.none,
           hintText: label,
           hintStyle: TextStyle(
-            fontFamily: AppFonts.gilroyLight,
-            color: colorScheme.onSurface.withOpacity(0.6),
+            fontFamily: 'GilroyMedium',
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.45),
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: colorScheme.surface,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         ),
-        style: TextStyle(color: colorScheme.onSurface),
         maxLines: multiline ? null : 1,
         minLines: multiline ? 3 : 1,
-        keyboardType: multiline ? TextInputType.multiline : TextInputType.text,
       ),
     );
   }
 
   Widget _buildHashtagSection() {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Add some Hashtags',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontFamily: AppFonts.gilroyMedium,
-              ),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium
+          ),
         ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          padding: const EdgeInsets.all(8),
-          child: TagEditor(
-            length: _hashtags.length,
-            delimiters: const [',', ' '],
-            hasAddButton: false,
-            suggestionsBoxBackgroundColor: colorScheme.surface,
-            inputDecoration: InputDecoration(
-              border: InputBorder.none,
-              hintText: _hashtags.isEmpty ? 'Add hashtags...' : '',
-              hintStyle:
-                  TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
-            ),
-            onTagChanged: (newValue) {
+        HashtagSection(
+          onDelete: (int index) {
+            setState(() {
+              _hashtags.removeAt(index);
+            });
+          },
+          onChange: (String newValue) {
+            if (!_hashtags.contains(newValue)) {
               setState(() {
                 _hashtags.add(newValue);
               });
-            },
-            tagBuilder: (context, index) => TagChip(
-              index: index,
-              label: _hashtags[index],
-              onDeleted: _onDeleteHashtag,
-            ),
-            suggestionBuilder: (context, state, data, index, lenght, highlight,
-                    suggestionValid) =>
-                ListTile(
-              key: ObjectKey(data),
-              title: Text(data),
-              onTap: () {
-                setState(() {
-                  _hashtags.add(data);
-                });
-
-                state.closeSuggestionBox();
-                state.resetTextField();
-              },
-            ),
-            findSuggestions: (String query) {
-              if (query.isNotEmpty) {
-                final profileService =
-                    Provider.of<ProfileService>(context, listen: false);
-                return profileService.searchInterests(query).then((interests) {
-                  return interests.map((interest) => interest.name).toList();
-                });
-              }
-
-              return Future.value([]);
-            },
-          ),
+            }
+          },
+          profileProvider: Provider.of<ProfileProvider>(context, listen: false),
+          initialHashtags: _hashtags,
         ),
       ],
     );
   }
 
   Widget _buildInviteCreatorsSection() {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Invite other POV creators',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontFamily: AppFonts.gilroyMedium,
-              ),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium
+          ),
         ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          padding: const EdgeInsets.all(8),
-          child: TagEditor(
-            length: _invitedCreators.length,
-            delimiters: const [',', ' '],
-            hasAddButton: false,
-            suggestionsBoxBackgroundColor: colorScheme.surface,
-            inputDecoration: InputDecoration(
-              border: InputBorder.none,
-              hintText: _invitedCreators.isEmpty ? 'Add creators...' : '',
-              hintStyle:
-                  TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
-            ),
-            onTagChanged: (newValue) {
+        HashtagSection(
+          onDelete: (int index) {
+            setState(() {
+              _invitedCreators.removeAt(index);
+            });
+          },
+          onChange: (String newValue) {
+            if (!_invitedCreators.contains(newValue)) {
               setState(() {
                 _invitedCreators.add(newValue);
               });
-            },
-            tagBuilder: (context, index) => TagChip(
-              index: index,
-              label: _invitedCreators[index],
-              onDeleted: _onDeleteInvitedCreator,
-            ),
-            suggestionBuilder: (context, state, data, index, lenght, highlight,
-                    suggestionValid) =>
-                ListTile(
-              key: ObjectKey(data),
-              title: Text(data),
-              onTap: () {
-                setState(() {
-                  _invitedCreators.add(data);
-                });
-
-                state.closeSuggestionBox();
-                state.resetTextField();
-              },
-            ),
-            findSuggestions: (String query) {
-              if (query.isNotEmpty) {
-                final profileService =
-                    Provider.of<ProfileService>(context, listen: false);
-                return profileService.searchCreators(query).then((creators) {
-                  return creators.map((creator) => creator.username).toList();
-                });
-              }
-
-              return Future.value([]);
-            },
-          ),
+            }
+          },
+          profileProvider: Provider.of<ProfileProvider>(context, listen: false),
+          initialHashtags: _invitedCreators,
+          searchType: 'creators',
         ),
       ],
     );
   }
 
-  Widget _buildThumbnailUploader() {
-    return UploadImageItem(
-        label: 'Add a thumbnail',
-        onImageSelected: (File? file, String? url) {
-          setState(() {
-            _thumbnailFile = file;
-          });
-        });
-  }
-
   Widget _buildDateTimePicker() {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'When does your event start?',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontFamily: AppFonts.gilroyMedium),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium
+          ),
         ),
         const SizedBox(height: 8),
         InkWell(
@@ -375,7 +328,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             height: 56,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
+              color: const Color(0xFF343434),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -383,27 +336,15 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               children: [
                 Text(
                   '${_eventDateTime.day}/${_eventDateTime.month}/${_eventDateTime.year} at ${_eventDateTime.hour}:${_eventDateTime.minute.toString().padLeft(2, '0')}',
-                  style: TextStyle(color: colorScheme.onSurface),
+                  style: const TextStyle(color: Colors.white),
                 ),
-                Icon(Icons.calendar_today, color: colorScheme.onSurface),
+                const Icon(Icons.calendar_today, color: Colors.white),
               ],
             ),
           ),
         ),
       ],
     );
-  }
-
-  void _onDeleteHashtag(index) {
-    setState(() {
-      _hashtags.removeAt(index);
-    });
-  }
-
-  void _onDeleteInvitedCreator(index) {
-    setState(() {
-      _invitedCreators.removeAt(index);
-    });
   }
 
   Future<void> _selectDateTime() async {

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/services/api/vision_service.dart';
+import 'package:pov/models/vision_request.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:pov/models/story_node.dart';
 import 'package:pov/models/story_option.dart';
@@ -30,10 +31,13 @@ class VisionUploadTask {
   final List<String>? interests;
   final Map<String, dynamic>? googleDriveFileInfo;
   final bool isHighlight;
+  final String aspectRatio;
+  final String stereoMapping;
   UploadTaskStatus status;
   double progress;
   int retryCount;
   String? visionId;
+  final VisionRequest? visionRequest;
   
   // Fields for interactive story
   List<StoryNode>? storyNodes;
@@ -49,11 +53,14 @@ class VisionUploadTask {
     this.interests,
     this.googleDriveFileInfo,
     this.isHighlight = false,
+    this.aspectRatio = '16:9',
+    this.stereoMapping = 'Normal',
     this.status = UploadTaskStatus.queued,
     this.progress = 0.0,
     this.retryCount = 0,
     this.storyNodes,
     this.visionId,
+    this.visionRequest,
   });
 }
 
@@ -152,31 +159,22 @@ class VisionUploadQueueService extends ChangeNotifier {
 
     task.status = UploadTaskStatus.encoding;
     _completedTasks.add(task);
-    _uploadQueue.removeFirst();
+    
+    if (_uploadQueue.isNotEmpty) {
+      _uploadQueue.removeFirst();
+    }
+    
     notifyListeners();
 
     _processQueue();
   }
 
   Future<void> _handleUploadError(VisionUploadTask task, dynamic error) async {
-    if (task.retryCount < 3) {
-      task.retryCount++;
-      final delay = Duration(seconds: pow(2, task.retryCount).toInt());
-      await Future.delayed(delay);
-      task.status = UploadTaskStatus.queued;
-      task.progress = 0.0;
+    task.status = UploadTaskStatus.failed;
+    task.progress = 0.0;
 
-      // If it's the only task in the queue, start the upload process
-      if (_uploadQueue.length == 1) {
-        _processQueue();
-      }
-    } else {
-      task.status = UploadTaskStatus.failed;
-      task.progress = 0.0;
-
-      _completedTasks.add(task);
-      _uploadQueue.removeFirst();
-    }
+    _completedTasks.add(task);
+    _uploadQueue.removeFirst();
 
     notifyListeners();
   }
@@ -225,6 +223,10 @@ class VisionUploadQueueService extends ChangeNotifier {
         task.isHighlight,
         (progress) => _updateProgress(task, progress),
         (error) => _handleUploadError(task, error),
+        aspectRatio: task.aspectRatio ?? '16:9',
+        stereoMapping: task.stereoMapping ?? 'Normal',
+        isInteractive: task.storyNodes != null && task.storyNodes!.isNotEmpty,
+        visionRequest: task.visionRequest,
       );
       return result;
     } catch (e) {
@@ -243,7 +245,8 @@ class VisionUploadQueueService extends ChangeNotifier {
         task.thumbnailFile?.path ?? '',
         task.googleDriveFileInfo!,
         task.isHighlight,
-        (progress) => _updateProgress(task, progress)
+        (progress) => _updateProgress(task, progress),
+        visionRequest: task.visionRequest,
       );
     }
 
@@ -266,6 +269,7 @@ class VisionUploadQueueService extends ChangeNotifier {
         task.description,
         task.hashtags,
         task.storyNodes!,
+        visionRequest: task.visionRequest,
       );
 
       if (mainVisionResult['error'] == true) {

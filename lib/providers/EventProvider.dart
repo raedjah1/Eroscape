@@ -13,11 +13,18 @@ class EventProvider with ChangeNotifier {
   final Map<int, List<Event>> _creatorEvents = {};
   bool _isLoading = false;
   final Map<String, List<Event>> _dailyEvents = {};
+  final Map<String, Set<int>> _monthlyEventDays = {};  // Store days with events for each month
 
   List<Event> get events => _events;
   List<Event> get recommendedEvents => _recommendedEvents;
   List<Event> get upcomingEvents => _upcomingEvents;
   bool get isLoading => _isLoading;
+
+  // Get days with events for a specific month
+  Set<int> getEventDaysForMonth(int year, int month) {
+    final key = '$year-$month';
+    return _monthlyEventDays[key] ?? {};
+  }
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -118,8 +125,23 @@ class EventProvider with ChangeNotifier {
     _setLoading(true);
     final result = await eventService.deleteEvent(eventId);
     _setLoading(false);
+    
     if (!result.containsKey('error')) {
-      _events.removeWhere((e) => e.pk == eventId);
+      // Find and remove the event from all collections
+      for (var dateEvents in _dailyEvents.values) {
+        dateEvents.removeWhere((event) => event.pk == eventId);
+      }
+      
+      // Update monthly event days
+      for (var monthKey in _monthlyEventDays.keys) {
+        final monthEvents = _dailyEvents.entries
+            .where((entry) => entry.key.startsWith(monthKey))
+            .expand((entry) => entry.value)
+            .toList();
+            
+        _monthlyEventDays[monthKey] = monthEvents.map((event) => event.startTime.day).toSet();
+      }
+      
       notifyListeners();
       return true;
     }
@@ -218,9 +240,9 @@ class EventProvider with ChangeNotifier {
     _setLoading(false);
   }
 
-  Future<bool> joinEvent(int eventId) async {
+  Future<bool> addRemindEvent(int eventId) async {
     _setLoading(true);
-    final result = await eventService.joinEvent(eventId);
+    final result = await eventService.addRemindEvent(eventId);
     _setLoading(false);
     
     if (!result.containsKey('error')) {
@@ -249,5 +271,49 @@ class EventProvider with ChangeNotifier {
   List<Event> getEventsForDay(DateTime date) {
     final dateKey = "${date.year}-${date.month}-${date.day}";
     return _dailyEvents[dateKey] ?? [];
+  }
+
+  Future<void> fetchCreatorEventsByMonth(int creatorId, int year, int month) async {
+    _setLoading(true);
+    print('Fetching events for month: $year-$month');
+    
+    final result = await eventService.getCreatorEventsByMonth(creatorId, year, month);
+    _setLoading(false);
+
+    if (!result.containsKey('error')) {
+      // Clear previous data for this month
+      final monthKey = '$year-$month';
+      _monthlyEventDays.remove(monthKey);
+      
+      // Parse events from the response data field
+      final events = (result['data'] as List).map((e) => Event.fromJson(e)).toList();
+      print('Fetched ${events.length} events for month $monthKey');
+      
+      // Store days with events
+      final eventDays = events.map((event) => event.startTime.day).toSet();
+      _monthlyEventDays[monthKey] = eventDays;
+      print('Days with events for $monthKey: ${eventDays.toList()..sort()}');
+      
+      // Clear and update daily events for this month
+      final monthStart = DateTime(year, month, 1);
+      final monthEnd = DateTime(year, month + 1, 0);
+      for (var date = monthStart; date.isBefore(monthEnd); date = date.add(const Duration(days: 1))) {
+        final dateKey = "${date.year}-${date.month}-${date.day}";
+        _dailyEvents.remove(dateKey);
+      }
+      
+      // Store new events by day
+      for (var event in events) {
+        final dateKey = "${event.startTime.year}-${event.startTime.month}-${event.startTime.day}";
+        if (!_dailyEvents.containsKey(dateKey)) {
+          _dailyEvents[dateKey] = [];
+        }
+        _dailyEvents[dateKey]!.add(event);
+      }
+      
+      notifyListeners();
+    } else {
+      print('Error fetching events for month $year-$month: ${result['message']}');
+    }
   }
 }

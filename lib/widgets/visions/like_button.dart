@@ -8,12 +8,14 @@ class LikeButton extends StatefulWidget {
   final Vision vision;
   final Color activeColor;
   final Color defaultColor;
+  final bool isTesting;
 
   const LikeButton({
     super.key,
     required this.vision,
     this.activeColor = Colors.green,
     this.defaultColor = Colors.white,
+    this.isTesting = false,
   });
 
   @override
@@ -63,6 +65,8 @@ class _LikeButtonState extends State<LikeButton> with SingleTickerProviderStateM
   }
 
   Future<void> _handleLikePressed() async {
+    if(widget.isTesting) return;
+
     // Optimistically update UI
     setState(() {
       _isLiked = !_isLiked;

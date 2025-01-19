@@ -4,6 +4,7 @@ import 'package:pov/widgets/creator/creator_info_item.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/EventProvider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final Event event;
@@ -19,6 +20,7 @@ class EventDetailScreen extends StatefulWidget {
 
 class _EventDetailScreenState extends State<EventDetailScreen> {
   late bool _isReminded;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -27,19 +29,36 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   void _toggleReminder() async {
+    setState(() {
+      _isLoading = true;
+    });
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
     await eventProvider.toggleReminder(widget.event, 0);
-    setState(() {
-      _isReminded = !_isReminded;
-    });
+    if (mounted) {
+      setState(() {
+        _isReminded = !_isReminded;
+        _isLoading = false;
+      });
+    }
   }
 
   void _joinEvent() async {
     if (widget.event.vision?.live == true) {
       final eventProvider = Provider.of<EventProvider>(context, listen: false);
-      final success = await eventProvider.joinEvent(widget.event.pk);
+      final success = await eventProvider.addRemindEvent(widget.event.pk);
 
       if (success && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => WatchVisionScreen(
+              singleVision: widget.event.vision!,
+              enableChat: true,
+              enableRecommendations: false,
+            ),
+          ),
+        );
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.primary,
@@ -230,17 +249,29 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   if (!isLive)
                     SizedBox(
                       width: double.infinity,
+                      height: 48,
                       child: OutlinedButton(
-                        onPressed: _toggleReminder,
+                        onPressed: _isLoading ? null : _toggleReminder,
                         style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                           foregroundColor: theme.colorScheme.primary,
                           side: BorderSide(color: theme.colorScheme.primary),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: Text(_isReminded ? 'Reminded' : 'Remind Me'),
+                        child: _isLoading
+                            ? SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    theme.colorScheme.primary,
+                                  ),
+                                ),
+                              )
+                            : Text(_isReminded ? 'Reminded' : 'Remind Me'),
                       ),
                     ),
                 ],

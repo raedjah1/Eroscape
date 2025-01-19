@@ -29,20 +29,14 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String? _profileImageUrl;
-  String _username = 'Loading...';
-
   @override
   void initState() {
     super.initState();
-    _loadUserProfile();
-  }
-
-  Future<void> _loadUserProfile() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _profileImageUrl = prefs.getString('profile_picture_url');
-      _username = prefs.getString('username') ?? 'User';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      if (!profileProvider.isInitialized) {
+        profileProvider.refreshAllData();
+      }
     });
   }
 
@@ -61,259 +55,267 @@ class _ProfileScreenState extends State<ProfileScreen> {
               )
             : null,
       ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 60,
-                    backgroundImage:
-                        _profileImageUrl != null && _profileImageUrl!.isNotEmpty
-                            ? NetworkImage(_profileImageUrl!)
-                            : const AssetImage('assets/images/Creator.png')
-                                as ImageProvider,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    _username,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '1M Subscribers',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Consumer<ProfileProvider>(
-                    builder: (context, profileProvider, _) {
-                      final isCreatorMode = profileProvider.isCreatorMode;
-                      return _buildProfileOption(
-                        theme,
-                        isCreatorMode
-                            ? Icons.visibility_rounded
-                            : Icons.create_rounded,
-                        isCreatorMode
-                            ? 'Switch to Spectator Mode'
-                            : 'Switch to Creator Mode',
-                        () async {
-                          try {
-                            profileProvider.toggleCreatorMode();
-                            if (!mounted) return;
+      body: Consumer<ProfileProvider>(
+        builder: (context, profileProvider, child) {
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 60,
+                        backgroundImage:
+                            profileProvider.profilePicUrl != null && 
+                            profileProvider.profilePicUrl!.isNotEmpty
+                                ? NetworkImage(profileProvider.profilePicUrl!)
+                                : const AssetImage('assets/images/Creator.png')
+                                    as ImageProvider,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        profileProvider.username ?? 'User',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '1M Subscribers',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Consumer<ProfileProvider>(
+                        builder: (context, profileProvider, _) {
+                          final isCreatorMode = profileProvider.isCreatorMode;
+                          return _buildProfileOption(
+                            theme,
+                            isCreatorMode
+                                ? Icons.visibility_rounded
+                                : Icons.create_rounded,
+                            isCreatorMode
+                                ? 'Switch to Spectator Mode'
+                                : 'Switch to Creator Mode',
+                            () async {
+                              try {
+                                profileProvider.toggleCreatorMode();
+                                final prefs = await SharedPreferences.getInstance();
+                                prefs.setString('user_mode', !isCreatorMode ? 'creator' : 'spectator');
+                                
+                                if (!mounted) return;
 
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => !isCreatorMode
-                                    ? const CreatorMainScreen()
-                                    : HomeScreen(),
-                              ),
-                            );
-                          } catch (e) {
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content: Text('Failed to switch mode: $e')),
-                            );
-                          }
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => !isCreatorMode
+                                        ? const CreatorMainScreen()
+                                        : HomeScreen(),
+                                  ),
+                                );
+                              } catch (e) {
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                      content: Text('Failed to switch mode: $e')),
+                                );
+                              }
+                            },
+                            isPrimary: true,
+                          );
                         },
-                        isPrimary: true,
-                      );
-                    },
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.all(16.0),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _buildProfileOption(
-                  theme,
-                  Icons.videogame_asset_rounded,
-                  'Connect VR',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => ConnectVRScreen()),
-                  ),
-                ),
-                _buildProfileOption(
-                  theme,
-                  Icons.settings_rounded,
-                  'Settings',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) => const SettingsScreen()),
-                  ),
-                ),
-                Consumer<ProfileProvider>(
-                  builder: (context, profileProvider, _) {
-                    if (profileProvider.isCreatorMode) {
-                      return Column(
-                        children: [
-                          _buildProfileOption(
-                            theme,
-                            Icons.card_giftcard,
-                            'My Promotions',
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const PromotionsScreen(),
-                              ),
-                            ),
-                          ),
-                          _buildProfileOption(
-                            theme,
-                            Icons.people_outline,
-                            'Manage Subscriptions',
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const ManageSubscriptionsScreen(),
-                              ),
-                            ),
-                          ),
-                          _buildProfileOption(
-                            theme,
-                            Icons.account_balance_wallet,
-                            'Withdraw Earnings',
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const WithdrawEarningsScreen(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    } else {
-                      return Column(
-                        children: [
-                          _buildProfileOption(
-                            theme,
-                            Icons.subscriptions_rounded,
-                            'Purchases and subscriptions',
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const PurchasesAndSubscriptionsScreen(),
-                              ),
-                            ),
-                          ),
-                          _buildProfileOption(
-                            theme,
-                            Icons.history_rounded,
-                            'Watch history',
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => WatchHistoryScreen()),
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-                  },
-                ),
-                _buildProfileOption(
-                  theme,
-                  Icons.privacy_tip_rounded,
-                  'Privacy Policy',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const PrivacyPolicyScreen(),
+              SliverPadding(
+                padding: const EdgeInsets.all(16.0),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _buildProfileOption(
+                      theme,
+                      Icons.videogame_asset_rounded,
+                      'Connect VR',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => ConnectVRScreen()),
+                      ),
                     ),
-                  ),
-                ),
-                _buildProfileOption(
-                  theme,
-                  Icons.rule_rounded,
-                  'Terms of Use',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const TermsOfUseScreen(),
+                    _buildProfileOption(
+                      theme,
+                      Icons.settings_rounded,
+                      'Settings',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const SettingsScreen()),
+                      ),
                     ),
-                  ),
-                ),
-                _buildProfileOption(
-                  theme,
-                  Icons.support_rounded,
-                  'Get Support',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const GetSupportScreen(),
+                    Consumer<ProfileProvider>(
+                      builder: (context, profileProvider, _) {
+                        if (profileProvider.isCreatorMode) {
+                          return Column(
+                            children: [
+                              _buildProfileOption(
+                                theme,
+                                Icons.card_giftcard,
+                                'My Promotions',
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const PromotionsScreen(),
+                                  ),
+                                ),
+                              ),
+                              _buildProfileOption(
+                                theme,
+                                Icons.people_outline,
+                                'Manage Subscriptions',
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const ManageSubscriptionsScreen(),
+                                  ),
+                                ),
+                              ),
+                              _buildProfileOption(
+                                theme,
+                                Icons.account_balance_wallet,
+                                'Withdraw Earnings',
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const WithdrawEarningsScreen(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        } else {
+                          return Column(
+                            children: [
+                              _buildProfileOption(
+                                theme,
+                                Icons.subscriptions_rounded,
+                                'Purchases and subscriptions',
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const PurchasesAndSubscriptionsScreen(),
+                                  ),
+                                ),
+                              ),
+                              _buildProfileOption(
+                                theme,
+                                Icons.history_rounded,
+                                'Watch history',
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (context) => WatchHistoryScreen()),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                      },
                     ),
-                  ),
-                ),
-                _buildProfileOption(
-                  theme,
-                  Icons.interests,
-                  'Choose Interests',
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ChooseInterestsScreen(),
+                    _buildProfileOption(
+                      theme,
+                      Icons.privacy_tip_rounded,
+                      'Privacy Policy',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PrivacyPolicyScreen(),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () {
-                    final profileProvider =
-                        Provider.of<ProfileProvider>(context, listen: false);
-                    profileProvider.clearUserData();
+                    _buildProfileOption(
+                      theme,
+                      Icons.rule_rounded,
+                      'Terms of Use',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const TermsOfUseScreen(),
+                        ),
+                      ),
+                    ),
+                    _buildProfileOption(
+                      theme,
+                      Icons.support_rounded,
+                      'Get Support',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const GetSupportScreen(),
+                        ),
+                      ),
+                    ),
+                    _buildProfileOption(
+                      theme,
+                      Icons.interests,
+                      'Choose Interests',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ChooseInterestsScreen(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        final profileProvider =
+                            Provider.of<ProfileProvider>(context, listen: false);
+                        profileProvider.clearUserData();
 
-                    SharedPreferences.getInstance().then((prefs) {
-                      prefs.remove('auth_token');
-                      prefs.remove('username');
-                    });
+                        SharedPreferences.getInstance().then((prefs) {
+                          prefs.remove('auth_token');
+                          prefs.remove('username');
+                        });
 
-                    final apiService = Provider.of<APIIntegrationService>(
-                      context,
-                      listen: false,
-                    );
-                    apiService.token = '';
+                        final apiService = Provider.of<APIIntegrationService>(
+                          context,
+                          listen: false,
+                        );
+                        apiService.token = '';
 
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                          builder: (context) => const LoginScreen()),
-                      (Route<dynamic> route) => false,
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.colorScheme.errorContainer,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(
+                              builder: (context) => const LoginScreen()),
+                          (Route<dynamic> route) => false,
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.errorContainer,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        'Log Out',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'Log Out',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                    const SizedBox(height: 32),
+                  ]),
                 ),
-                const SizedBox(height: 32),
-              ]),
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

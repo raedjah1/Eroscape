@@ -19,6 +19,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'login_screen.dart';
 import 'package:email_validator/email_validator.dart';
 import 'package:html_unescape/html_unescape.dart';
+import 'package:pov/screens/profile_screens/email_verification.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -64,36 +65,95 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _isLoading = true;
       });
 
-      final response = await _authService.register(
-          _sanitizeInput(_firstNameController.text),
-          _sanitizeInput(_lastNameController.text),
-          _sanitizeInput(_emailController.text),
-          _passwordController.text, // Don't sanitize passwords
-          _confirmPasswordController.text);
+      // First, initiate email verification
+      final verificationResponse = await _authService.initiateEmailVerification(
+        _sanitizeInput(_emailController.text),
+      );
 
       setState(() {
         _isLoading = false;
       });
 
-      if (response.containsKey('error')) {
+      if (!verificationResponse['success']) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(response['message'])),
+          SnackBar(content: Text(verificationResponse['message'] ?? 'Failed to send verification code')),
         );
-      } else {
-        final String token = response['token'];
-        final apiService =
-            Provider.of<APIIntegrationService>(context, listen: false);
+        return;
+      }
 
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', token);
+      // Navigate to email verification screen
+      if (!mounted) return;
+      final verificationResult = await Navigator.push<Map<String, dynamic>>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => EmailVerificationScreen(
+            email: _sanitizeInput(_emailController.text),
+            requestId: int.parse(verificationResponse['request_id'].toString()),
+          ),
+        ),
+      );
 
-        apiService.token = token;
+      // If verification was successful, proceed with registration
+      if (verificationResult != null && verificationResult['success'] == true) {
+        setState(() {
+          _isLoading = true;
+        });
 
-        // Navigate to a profile setup
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+        // Show loading dialog
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              content: Row(
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(width: 20),
+                  const Text("Creating your account..."),
+                ],
+              ),
+            );
+          },
         );
+
+        final response = await _authService.register(
+          _sanitizeInput(_firstNameController.text),
+          _sanitizeInput(_lastNameController.text),
+          _sanitizeInput(_emailController.text),
+          _passwordController.text,
+          _confirmPasswordController.text,
+        );
+
+        // Dismiss loading dialog
+        if (!mounted) return;
+        Navigator.of(context).pop();
+
+        setState(() {
+          _isLoading = false;
+        });
+
+        if (!mounted) return;
+
+        if (response.containsKey('error')) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(response['message'])),
+          );
+        } else {
+          final String token = response['token'];
+          final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('auth_token', token);
+
+          apiService.token = token;
+
+          // Navigate to profile setup
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+          );
+        }
       }
     }
   }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:pov/models/story_option.dart';
 import 'package:pov/models/visions.dart';
+import 'package:pov/models/vision_request.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,7 +28,11 @@ class VisionService {
     List<String> hashtags,
     bool isHighlight,
     Function(double) onProgress,
-    Function(String) onError
+    Function(String) onError,
+    {String aspectRatio = '16:9',
+    String stereoMapping = 'Normal',
+    bool isInteractive = false,
+    VisionRequest? visionRequest}
   ) async {
     try {
       // 1. Create vision metadata on your backend
@@ -38,6 +43,10 @@ class VisionService {
         'interests': hashtags.join(','),
         'views': 0,
         'is_highlight': isHighlight,
+        'aspect_ratio': aspectRatio,
+        'stereo_mapping': stereoMapping,
+        'is_interactive': isInteractive,
+        if (visionRequest != null) 'vision_request_id': visionRequest.id,
       };
 
       final dio = Dio();
@@ -158,6 +167,7 @@ class VisionService {
     String description,
     List<String> hashtags,
     List<StoryNode> storyNodes,
+    {VisionRequest? visionRequest}
   ) async {
     print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, videoUrl: ${opt.videoUrl}, isLocalVideo: ${opt.isLocalVideo}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     try {
@@ -166,6 +176,7 @@ class VisionService {
         'description': description,
         'hashtags': hashtags.join(','),
         'nodes': storyNodes.map((node) => node.toJson()).toList(),
+        if (visionRequest != null) 'vision_request_id': visionRequest.id,
       };
 
       final dio = Dio();
@@ -651,8 +662,10 @@ class VisionService {
       String description,
       List<String> hashtags,
       String thumbnailPath,
-      Map<String, dynamic> googleDriveFileInfo, bool isHighlight,
-      Function(double) onProgress) async {
+      Map<String, dynamic> googleDriveFileInfo, 
+      bool isHighlight,
+      Function(double) onProgress,
+      {VisionRequest? visionRequest}) async {
     try {
       final payload = {
         'title': title,
@@ -663,6 +676,7 @@ class VisionService {
         'views': 0,
         'google_drive_file_id': googleDriveFileInfo['id'],
         'google_drive_access_token': googleDriveFileInfo['accessToken'],
+        if (visionRequest != null) 'vision_request_id': visionRequest.id,
       };
 
       final request = await http.post(
@@ -751,7 +765,6 @@ class VisionService {
         body: jsonEncode(body),
       );
 
-      print('FilteredVisions Request body: ${jsonEncode(body)}');
       print('FilteredVisions Response status: ${response.statusCode}');
       print('FilteredVisions Response body: ${response.body}');
 
@@ -910,6 +923,326 @@ class VisionService {
       print('Error uploading the option video: $error');
       onError('There was an error uploading the option video: $error');
       return {'error': true, 'message': 'Error uploading the option video'};
+    }
+  }
+
+  Future<Map<String, dynamic>> createHighlight(
+    int originalVisionId,
+    Duration startTime,
+    Duration endTime,
+    String accessType,
+  ) async {
+    try {
+      print("body: ${jsonEncode({
+        'vision_id': originalVisionId,
+        'start_time': startTime.inSeconds,
+        'end_time': endTime.inSeconds,
+        'access_type': accessType,
+      })}");
+      
+      final response = await http.post(
+        Uri.parse('$baseUrl/create-highlight/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'vision_id': originalVisionId,
+          'start_time': startTime.inSeconds,
+          'end_time': endTime.inSeconds,
+          'access_type': accessType,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to create highlight. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error creating highlight: $error');
+      return {'error': true, 'message': 'Error creating highlight: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> createVisionRequest({
+    required int creatorId,
+    required String title,
+    required String description,
+    double? budget,
+    DateTime? deadline,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/vision-requests/create/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'creator_id': creatorId,
+          'title': title,
+          'description': description,
+          if (budget != null) 'budget': budget,
+          if (deadline != null) 'deadline': deadline.toIso8601String(),
+        }),
+      );
+
+      print('VisionRequest Response status: ${response.statusCode}');
+      print('VisionRequest Response body: ${response.body}');
+
+      if (response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to create vision request. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error creating vision request: $error');
+      return {'error': true, 'message': 'Error creating vision request: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getCreatorVisionRequests(
+    int creatorId, {
+    String? status,
+    DateTime? startDate,
+    DateTime? endDate,
+    int page = 1,
+  }) async {
+    try {
+      final queryParams = {
+        'page': page.toString(),
+        if (status != null) 'status': status,
+        if (startDate != null) 'start_date': startDate.toIso8601String(),
+        if (endDate != null) 'end_date': endDate.toIso8601String(),
+      };
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/vision-requests/creator/$creatorId/').replace(queryParameters: queryParams),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      print('VisionRequests Response status: ${response.statusCode}');
+      print('VisionRequests Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch vision requests. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error fetching vision requests: $error');
+      return {'error': true, 'message': 'Error fetching vision requests: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> cancelVisionRequest(int requestId) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/vision-requests/$requestId/cancel/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      print('CancelRequest Response status: ${response.statusCode}');
+      print('CancelRequest Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'error': true,
+          'message': errorData['error'] ?? 'Failed to cancel vision request. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error cancelling vision request: $error');
+      return {
+        'error': true,
+        'message': 'Error cancelling vision request: $error'
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> respondToVisionRequest(int requestId, String responseType) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
+      if (token == null || token.isEmpty) {
+        return {
+          'error': true,
+          'message': 'Authentication token is missing'
+        };
+      }
+
+      final response = await http.put(
+        Uri.parse('$baseUrl/vision-requests/$requestId/respond/'),
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'response': responseType,
+        }),
+      );
+
+      print('RespondToRequest Response status: ${response.statusCode}');
+      print('RespondToRequest Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'error': true,
+          'message': errorData['error'] ?? 'Failed to respond to vision request. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error responding to vision request: $error');
+      return {
+        'error': true,
+        'message': 'Error responding to vision request: $error'
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchPrivateVisions(int creatorId, {int page = 1}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
+      if (token == null || token.isEmpty) {
+        return {'error': true, 'message': 'Authentication token is missing'};
+      }
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/private-visions/$creatorId/?page=$page'),
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch private visions. Status: ${response.statusCode}',
+        };
+      }
+    } catch (error) {
+      print('Error fetching private visions: $error');
+      return {'error': true, 'message': 'Error fetching private visions: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getHighlightedVisions(int creatorId, {int page = 1}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
+      if (token == null || token.isEmpty) {
+        return {'error': true, 'message': 'Authentication token is missing'};
+      }
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/highlighted-visions/$creatorId/?page=$page'),
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch highlighted visions. Status: ${response.statusCode}',
+        };
+      }
+    } catch (error) {
+      print('Error fetching highlighted visions: $error');
+      return {'error': true, 'message': 'Error fetching highlighted visions: $error'};
+    }
+  }
+
+  // Add check ban status method
+  Future<Map<String, dynamic>> checkBanStatus() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${apiBaseUrl}users/check-ban-status/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to check ban status. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error checking ban status: $error');
+      return {'error': true, 'message': 'Error checking ban status: $error'};
+    }
+  }
+
+  // Send chat notification for vision requests
+  Future<Map<String, dynamic>> sendRequestChatNotification(int requestId, String message) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
+      if (token == null || token.isEmpty) {
+        return {'error': true, 'message': 'Authentication token is missing'};
+      }
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/vision-requests/$requestId/chat/notify/'),
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'message': message,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'error': true,
+          'message': errorData['error'] ?? 'Failed to send chat notification. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error sending chat notification: $error');
+      return {
+        'error': true,
+        'message': 'Error sending chat notification: $error'
+      };
     }
   }
 }

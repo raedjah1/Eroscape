@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:pov/screens/creator_screens/creator_watch_pov_screen.dart';
 import 'package:pov/screens/spectator_screens/search_screen.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/widgets/common/keep_alive_wrapper.dart';
@@ -27,6 +28,9 @@ import 'package:provider/provider.dart';
 import '../../providers/ProfileProvider.dart';
 import '../authentication_screens/HashTagScreen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:async';
+import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/screens/authentication_screens/login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -37,7 +41,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
-  String? _profileImageUrl;
   List<HashTag> _hashtags = [];
   List<Event> _recommendedEvents = [];
   List<Vision> _recommendedVisions = [];
@@ -52,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _eventsPage = 1;
   String? _selectedInterest;
   late PageController _pageController;
+  Timer? _banCheckTimer;
   final List<String> _pageTitles = [
     'Home',
     'Discover',
@@ -83,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
     _initializeData();
+    _startBanCheck();
   }
 
   void _initializeServices() async {
@@ -127,8 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _initializeData() async {
-    await Future.wait([
-      _fetchUserProfile(),
+    Future.wait([
       _fetchUserInterests(),
       _fetchRecommendedEvents(),
       _fetchRecommendedVisions(),
@@ -158,19 +162,6 @@ class _HomeScreenState extends State<HomeScreen> {
           _showHashtags = false;
         });
       }
-    }
-  }
-
-  Future<void> _fetchUserProfile() async {
-    try {
-      final profileData = await apiService.profileService.getUserProfile();
-      if (profileData.containsKey('profile_picture_url')) {
-        setState(() {
-          _profileImageUrl = profileData['profile_picture_url'];
-        });
-      }
-    } catch (error) {
-      print('Error fetching user profile: $error');
     }
   }
 
@@ -319,29 +310,96 @@ class _HomeScreenState extends State<HomeScreen> {
     _fetchRecommendedVisions();
   }
 
+  void _startBanCheck() {
+    // Check immediately
+    _checkBanStatus();
+    
+    // Then check every 5 minutes
+    _banCheckTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+      _checkBanStatus();
+    });
+  }
+
+  Future<void> _checkBanStatus() async {
+    if (!mounted) return;
+    
+    final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+    final isBanned = await visionProvider.checkBanStatus();
+    
+    if (isBanned && mounted) {
+      final banDetails = visionProvider.banDetails;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return WillPopScope(
+            onWillPop: () async => false,
+            child: AlertDialog(
+              title: const Text('Account Banned'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Reason: ${banDetails?['reason'] ?? 'No reason provided'}'),
+                  if (banDetails?['banned_until'] != null)
+                    Text('Banned until: ${banDetails?['banned_until']}'),
+                  if (banDetails?['is_permanent'] == true)
+                    const Text('This is a permanent ban'),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () async {
+                    // Clear all user data
+                    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                    await profileProvider.clearUserData();
+                    
+                    if (mounted) {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (context) => const LoginScreen(),
+                        ),
+                        (route) => false,
+                      );
+                    }
+                  },
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: _currentIndex == 2
-          ? null
-          : TopNavigationBar(
-              title: _pageTitles[_currentIndex],
-              onSearchTap: _openSearch,
-              onNotificationsTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ActivityScreen(),
-                  ),
-                );
-              },
-              profileImageUrl: _profileImageUrl,
-            ),
-      body: _getBody(_currentIndex),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTabSelected: _onTabSelected,
-      ),
+    return Consumer<ProfileProvider>(
+      builder: (context, profileProvider, child) {
+        return Scaffold(
+          appBar: _currentIndex == 2
+              ? null
+              : TopNavigationBar(
+                  title: _pageTitles[_currentIndex],
+                  onSearchTap: _openSearch,
+                  onNotificationsTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ActivityScreen(),
+                      ),
+                    );
+                  },
+                  profileImageUrl: profileProvider.profilePicUrl,
+                ),
+          body: _getBody(_currentIndex),
+          bottomNavigationBar: BottomNavBar(
+            currentIndex: _currentIndex,
+            onTabSelected: _onTabSelected,
+          ),
+        );
+      },
     );
   }
 
@@ -566,6 +624,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _pageController.dispose();
     _scrollController.dispose();
+    _banCheckTimer?.cancel();
     super.dispose();
   }
 }

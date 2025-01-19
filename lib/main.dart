@@ -7,6 +7,7 @@ import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/screens/creator/main_screen.dart';
 import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
@@ -25,6 +26,9 @@ import 'themes/dark_theme.dart';
 import 'themes/light_theme.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:pov/services/fcm_service.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:pov/models/draft_vision.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -33,55 +37,68 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = 'https://247a40f733a7933d9b1fe87ff58ed9a9@o4508664095899648.ingest.us.sentry.io/4508664098914304';
+      options.tracesSampleRate = 1.0;
+      options.profilesSampleRate = 1.0;
+    },
+    appRunner: () async {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      await Hive.initFlutter();
+      Hive.registerAdapter(DraftVisionAdapter());
+      await Hive.openBox<DraftVision>('draft_visions');
 
-  // Initialize Stripe
-  Stripe.publishableKey =
-      'pk_test_51PXxegE6W84H0thTc1TExROVrY2OSpkHBi7rZ0jVRx2Wf4CZ6Zns0uT8z3U5kYupW3FY7VYKElIWlTNQePCTQVQ400lP3nxLeH';
-  await Stripe.instance.applySettings();
+      // Initialize Stripe
+      Stripe.publishableKey =
+          'pk_test_51PXxegE6W84H0thTc1TExROVrY2OSpkHBi7rZ0jVRx2Wf4CZ6Zns0uT8z3U5kYupW3FY7VYKElIWlTNQePCTQVQ400lP3nxLeH';
+      await Stripe.instance.applySettings();
 
-  final fcmService = FCMService();
-  await fcmService.init();
+      final fcmService = FCMService();
+      await fcmService.init();
 
-  // Initialize services
-  final apiService = APIIntegrationService();
+      // Initialize services
+      final apiService = APIIntegrationService();
 
-  // Retrieve token from SharedPreferences
-  final prefs = await SharedPreferences.getInstance();
-  final storedToken = prefs.getString('auth_token');
+      // Retrieve token from SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      final storedToken = prefs.getString('auth_token');
 
-  // If a token exists, set it in the API service
-  if (storedToken != null && storedToken.isNotEmpty) {
-    apiService.token = storedToken;
-  }
+      // If a token exists, set it in the API service
+      if (storedToken != null && storedToken.isNotEmpty) {
+        apiService.token = storedToken;
+      }
 
-  // Initialize other services with the API service
-  final commentService = CommentService(apiService);
-  final eventService = EventService(apiService);
-  final paymentsService = PaymentService(apiService);
-  final profileService = ProfileService(apiService);
-  final subscriptionService = SubscriptionsService(apiService);
-  final visionService = VisionService(apiService);
+      // Initialize other services with the API service
+      final commentService = CommentService(apiService);
+      final eventService = EventService(apiService);
+      final paymentsService = PaymentService(apiService);
+      final profileService = ProfileService(apiService);
+      final subscriptionService = SubscriptionsService(apiService);
+      final visionService = VisionService(apiService);
 
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => apiService),
-        Provider<SubscriptionsService>.value(value: subscriptionService),
-        ChangeNotifierProvider(
-            create: (_) => VisionUploadQueueService(visionService)),
-        ChangeNotifierProvider(create: (_) => CommentProvider(commentService)),
-        ChangeNotifierProvider(create: (_) => EventProvider(eventService)),
-        ChangeNotifierProvider(
-            create: (_) => PaymentsProvider(paymentsService)),
-        ChangeNotifierProvider(create: (_) => ProfileProvider(profileService)),
-        ChangeNotifierProvider(
-            create: (_) => SubscriptionProvider(subscriptionService)),
-        ChangeNotifierProvider(create: (_) => VisionProvider(visionService)),
-      ],
-      child: const MyApp(),
-    ),
+      runApp(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => apiService),
+            Provider<SubscriptionsService>.value(value: subscriptionService),
+            ChangeNotifierProvider(
+                create: (_) => VisionUploadQueueService(visionService)),
+            ChangeNotifierProvider(create: (_) => CommentProvider(commentService)),
+            ChangeNotifierProvider(create: (_) => EventProvider(eventService)),
+            ChangeNotifierProvider(
+                create: (_) => PaymentsProvider(paymentsService)),
+            ChangeNotifierProvider(create: (_) => ProfileProvider(profileService)),
+            ChangeNotifierProvider(
+                create: (_) => SubscriptionProvider(subscriptionService)),
+            ChangeNotifierProvider(create: (_) => VisionProvider(visionService)),
+          ],
+          child: const MyApp(),
+        ),
+      );
+    },
   );
 }
 
@@ -146,7 +163,19 @@ class _InitialScreenState extends State<InitialScreen> {
               if (username != null &&
                   username.isNotEmpty &&
                   !username.contains('@')) {
-                return const HomeScreen();
+                return FutureBuilder<SharedPreferences>(
+                  future: SharedPreferences.getInstance(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.done) {
+                      final prefs = snapshot.data!;
+                      final userMode = prefs.getString('user_mode');
+                      return userMode == 'creator' 
+                          ? const CreatorMainScreen()
+                          : const HomeScreen();
+                    }
+                    return const CircularProgressIndicator();
+                  }
+                );
               } else {
                 return const UploadProfilePictureScreen();
               }

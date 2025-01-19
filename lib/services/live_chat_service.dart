@@ -119,11 +119,17 @@ class LiveChatService {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getInt('user_id');
       final username = prefs.getString('username');
-      final profilePicUrl = prefs.getString('profile_pic_url');
+      final profilePicUrl = prefs.getString('profile_picture_url');
       final isVerified = prefs.getBool('is_verified') ?? false;
 
       if (userId == null || username == null) {
         throw Exception('User not authenticated');
+      }
+
+      // Check if user is banned before sending message
+      final isBanned = await isUserBanned(userId);
+      if (isBanned) {
+        throw Exception('You have been banned from this chat');
       }
 
       await _firestore
@@ -187,6 +193,38 @@ class LiveChatService {
         .map((snapshot) => snapshot.docs
             .map((doc) => ChatMessage.fromFirestore(doc))
             .toList());
+  }
+
+  Future<void> banUser(int userId) async {
+    try {
+      await _firestore
+          .collection('visions')
+          .doc(_currentVision!.pk.toString())
+          .collection('banned_users')
+          .doc(userId.toString())
+          .set({
+        'userId': userId,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      print('Error banning user: $e');
+      rethrow;
+    }
+  }
+
+  Future<bool> isUserBanned(int userId) async {
+    try {
+      final doc = await _firestore
+          .collection('visions')
+          .doc(_currentVision!.pk.toString())
+          .collection('banned_users')
+          .doc(userId.toString())
+          .get();
+      return doc.exists;
+    } catch (e) {
+      print('Error checking if user is banned: $e');
+      return false;
+    }
   }
 
   void dispose() {

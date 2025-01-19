@@ -22,6 +22,22 @@ class _UploadImageItemState extends State<UploadImageItem> {
   File? _selectedImage;
   String? _selectedThumbnailUrl;
 
+  @override
+  void initState() {
+    super.initState();
+    _selectedThumbnailUrl = widget.defaultThumbnailUrl;
+  }
+
+  @override
+  void didUpdateWidget(UploadImageItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.defaultThumbnailUrl != widget.defaultThumbnailUrl) {
+      setState(() {
+        _selectedThumbnailUrl = widget.defaultThumbnailUrl;
+      });
+    }
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     try {
       final picker = ImagePicker();
@@ -116,7 +132,30 @@ class _UploadImageItemState extends State<UploadImageItem> {
                     child: Image.network(
                       _selectedThumbnailUrl!,
                       fit: BoxFit.cover,
-                      width: MediaQuery.of(context).size.width - 32,
+                      width: double.infinity,
+                      height: double.infinity,
+                      errorBuilder: (context, error, stackTrace) {
+                        print('Error loading image: $error');
+                        return Center(
+                          child: Text(
+                            'Error loading image',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        );
+                      },
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Center(
+                          child: CircularProgressIndicator(
+                            value: loadingProgress.expectedTotalBytes != null
+                                ? loadingProgress.cumulativeBytesLoaded /
+                                    loadingProgress.expectedTotalBytes!
+                                : null,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   Positioned(
@@ -124,10 +163,17 @@ class _UploadImageItemState extends State<UploadImageItem> {
                     right: 8,
                     child: GestureDetector(
                       onTap: _removeImage,
-                      child: const Icon(
-                        Icons.remove_circle,
-                        color: Colors.red,
-                        size: 24,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.remove_circle,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ),

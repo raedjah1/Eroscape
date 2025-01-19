@@ -20,6 +20,7 @@ class Vision {
   final bool isInteractive;
   final List<StoryNode>? storyNodes;
   final List<String>? interests;
+  final DateTime? watchedAt;
 
   Vision({
     required this.pk,
@@ -40,6 +41,7 @@ class Vision {
     this.isInteractive = false,
     this.storyNodes,
     this.interests,
+    this.watchedAt,
   });
 
   factory Vision.fromJson(Map<String, dynamic> json) {
@@ -68,6 +70,7 @@ class Vision {
       interests: json['interests'] != null 
           ? List<String>.from(json['interests'])
           : null,
+      watchedAt: json['watched_at'] != null ? DateTime.parse(json['watched_at']) : null,
     );
   }
 
@@ -91,6 +94,7 @@ class Vision {
       'is_interactive': isInteractive,
       'story_nodes': storyNodes?.map((node) => node.toJson()).toList(),
       'interests': interests,
+      'watched_at': watchedAt?.toIso8601String(),
     };
   }
 }

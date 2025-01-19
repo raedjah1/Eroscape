@@ -50,7 +50,7 @@ class ProfileService {
   }
 
   Future<void> updateProfilePicAndUsername(
-      String? picturePath, String username) async {
+      String? picturePath, String username, DateTime? dateOfBirth, String? gender) async {
     try {
       print('Token: ${apiService.token}');
       print('Request URL: $baseUrl/users/update-profile-picture-username/');
@@ -65,6 +65,13 @@ class ProfileService {
       }
 
       request.fields['username'] = username;
+      if (dateOfBirth != null) {
+        request.fields['date_of_birth'] = dateOfBirth.toIso8601String();
+      }
+      if (gender != null) {
+        request.fields['gender'] = gender;
+      }
+      
       request.headers.addAll({
         'Authorization': 'Token ${apiService.token}',
       });
@@ -88,7 +95,7 @@ class ProfileService {
         throw Exception('Failed to upload profile picture');
       }
     } catch (error) {
-      print('Error updating profile picture: $error');
+      rethrow;
     }
   }
 
@@ -398,25 +405,15 @@ class ProfileService {
 
   Future<Map<String, dynamic>> getUserProfile() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token') ?? '';
-
-      if (token.isEmpty) {
-        throw Exception('Token is missing');
-      }
-
-      print('Fetching user profile with token: $token'); // Debugging line
-
       final response = await http.get(
         Uri.parse('$baseUrl/users/get_user_profile/'),
         headers: {
-          'Authorization': 'Token $token',
+          'Authorization': 'Token ${apiService.token}',
         },
       );
 
-      print(
-          'User profile response status: ${response.statusCode}'); // Debugging line
-      print('User profile response body: ${response.body}'); // Debugging line
+      print('User profile response status: ${response.statusCode}');
+      print('User profile response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -1070,6 +1067,136 @@ class ProfileService {
         'success': false,
         'message': 'An unexpected error occurred'
       };
+    }
+  }
+
+  Future<Map<String, dynamic>> initiateEmailVerification(String email, {bool isForgotPassword = false}) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/initiate-email-verification/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'is_forgot_password': isForgotPassword,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'message': data['message'],
+          'request_id': data['request_id'],
+        };
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {'success': false, 'message': errorData['error'] ?? 'Failed to initiate email verification'};
+      }
+    } catch (e) {
+      print('Error initiating email verification: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyEmail({
+    required String code,
+    required String email,
+    required String requestId,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/verify-email/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'code': code,
+          'email': email,
+          'request_id': requestId,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'message': data['message']};
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {'success': false, 'message': errorData['error'] ?? 'Failed to verify email'};
+      }
+    } catch (e) {
+      print('Error verifying email: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> resendEmailVerificationCode(String email) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/resend-verification-code/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'message': data['message'],
+          'request_id': data['request_id'],
+        };
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {'success': false, 'message': errorData['error'] ?? 'Failed to resend verification code'};
+      }
+    } catch (e) {
+      print('Error resending verification code: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/reset-password/confirm/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'new_password': newPassword,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'message': data['message'] ?? 'Password reset successfully'};
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {'success': false, 'message': errorData['error'] ?? 'Failed to reset password'};
+      }
+    } catch (e) {
+      print('Error resetting password: $e');
+      return {'success': false, 'message': 'An unexpected error occurred'};
+    }
+  }
+
+  Future<bool> updateUserCountry(String? countryCode, String? countryName) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/update-country/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'country_code': countryCode,
+          'country_name': countryName,
+        }),
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error updating user country: $e');
+      return false;
     }
   }
 

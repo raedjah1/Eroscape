@@ -8,9 +8,18 @@ import 'package:pov/screens/creator/vision_upload_form.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 import 'package:pov/utils/google_drive_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as path;
+import 'package:uuid/uuid.dart';
+import 'package:pov/models/vision_request.dart';
 
 class CreatorUploadVisionScreen extends StatefulWidget {
-  const CreatorUploadVisionScreen({super.key});
+  final VisionRequest? visionRequest;
+
+  const CreatorUploadVisionScreen({
+    super.key,
+    this.visionRequest,
+  });
 
   @override
   _CreatorUploadVisionScreenState createState() =>
@@ -19,12 +28,39 @@ class CreatorUploadVisionScreen extends StatefulWidget {
 
 class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
   bool _isRecording = false;
+  final _uuid = const Uuid();
+
+  Future<String> _moveToDocuments(File sourceFile) async {
+    try {
+      // Get the documents directory
+      final documentsDir = await getApplicationDocumentsDirectory();
+      final filename = '${_uuid.v4()}${path.extension(sourceFile.path)}';
+      final destinationPath = path.join(documentsDir.path, 'visions', filename);
+
+      // Create the visions directory if it doesn't exist
+      final visionDir = Directory(path.join(documentsDir.path, 'visions'));
+      if (!await visionDir.exists()) {
+        await visionDir.create(recursive: true);
+      }
+
+      // Copy the file to the new location
+      final newFile = await sourceFile.copy(destinationPath);
+      
+      // Delete the original file from temp directory
+      await sourceFile.delete();
+      
+      return newFile.path;
+    } catch (e) {
+      print('Error moving file to documents: $e');
+      return sourceFile.path;
+    }
+  }
 
   Future<void> _pickVideoFromGallery() async {
-    final pickedFile =
-        await ImagePicker().pickVideo(source: ImageSource.gallery);
+    final pickedFile = await ImagePicker().pickVideo(source: ImageSource.gallery);
     if (pickedFile != null) {
-      _uploadVision(videoFile: File(pickedFile.path));
+      final permanentPath = await _moveToDocuments(File(pickedFile.path));
+      _uploadVision(videoFile: File(permanentPath));
     }
   }
 
@@ -49,7 +85,8 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
             videoPath: videoPath,
             thumbnailUrl: thumbnailUrl,
             isGoogleDrive: googleDriveFileInfo != null,
-            googleDriveFileId: googleDriveFileInfo?['id']),
+            googleDriveFileId: googleDriveFileInfo?['id'],
+            visionRequest: widget.visionRequest),
       ),
     );
   }
@@ -77,9 +114,9 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
             right: Container(),
           ),
           sensorConfig:
-              SensorConfig.single(sensor: Sensor.position(SensorPosition.back)),
+              SensorConfig.single(sensor: Sensor.position(SensorPosition.back), aspectRatio: CameraAspectRatios.ratio_16_9),
           theme: AwesomeTheme(bottomActionsBackgroundColor: Colors.transparent),
-          onMediaCaptureEvent: (event) {
+          onMediaCaptureEvent: (event) async {
             print('Event status: ${event.status}');
             
             if (event.status == MediaCaptureStatus.capturing && event.isVideo) {
@@ -89,10 +126,11 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
               setState(() => _isRecording = false);
               print('Finished recording video');
               event.captureRequest.when(
-                single: (single) {
+                single: (single) async {
                   if (single.file != null) {
-                    print('Uploading video from path: ${single.file!.path}');
-                    _uploadVision(videoFile: File(single.file!.path));
+                    final permanentPath = await _moveToDocuments(File(single.file!.path));
+                    print('Uploading video from path: $permanentPath');
+                    _uploadVision(videoFile: File(permanentPath));
                   } else {
                     print('Error: Captured file is null');
                   }
@@ -143,7 +181,7 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                  builder: (context) => const StoryTreePage()),
+                                  builder: (context) => StoryTreePage(visionRequest: widget.visionRequest)),
                             );
                           },
                         ),

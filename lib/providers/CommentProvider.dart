@@ -1,46 +1,148 @@
 import 'package:flutter/material.dart';
 import 'package:pov/services/api/comment_service.dart';
 import 'package:pov/models/comment.dart';
-import 'package:pov/models/spectator.dart'; // Ensure this is imported
+import 'package:pov/models/spectator.dart';
 
 class CommentProvider with ChangeNotifier {
   final CommentService commentService;
   List<Comment> comments = [];
   bool loadingComments = true;
-  int beingLoaded = -1;
+  bool loadingMoreComments = false;
+  String? nextPageUrl;
+  int totalComments = 0;
   bool errorLoadingComments = false;
-  Map<int, List<Comment>> replies =
-      {}; // A map from comment id to list of replies
+  Map<int, List<Comment>> replies = {};
   bool loadingReplies = false;
   bool errorLoadingReplies = false;
-  Map<int, int> replyLength = {};
+  int beingLoaded = -1;
 
   CommentProvider(this.commentService);
 
-  addCommentToCommentsList(Comment comment) {
-    comments.add(comment);
-    replies[comment.pk!] = [];
+  Future<void> getComments(int visionId) async {
+    loadingComments = true;
     notifyListeners();
-  }
-
-  getComments(int visionId) async {
+    
     final response = await commentService.getComments(visionId);
     loadingComments = false;
+    
     if (!response.containsKey('error')) {
       comments = ((response['data'] ?? []) as List)
           .map((comment) => Comment.fromJson(comment))
           .toList();
+      nextPageUrl = response['next'];
+      totalComments = response['count'] ?? 0;
+      
       for (var comment in comments) {
         replies[comment.pk!] = [];
       }
-      notifyListeners();
     } else {
       errorLoadingComments = true;
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadMoreComments(int visionId) async {
+    if (nextPageUrl == null || loadingMoreComments) return;
+
+    loadingMoreComments = true;
+    notifyListeners();
+
+    final response = await commentService.getComments(visionId, nextPageUrl: nextPageUrl);
+    loadingMoreComments = false;
+
+    if (!response.containsKey('error')) {
+      final newComments = ((response['data'] ?? []) as List)
+          .map((comment) => Comment.fromJson(comment))
+          .toList();
+      
+      comments.addAll(newComments);
+      nextPageUrl = response['next'];
+      totalComments = response['count'] ?? totalComments;
+
+      for (var comment in newComments) {
+        replies[comment.pk!] = [];
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> getReplies(int commentId) async {
+    loadingReplies = true;
+    notifyListeners();
+
+    final response = await commentService.getReplies(commentId);
+    loadingReplies = false;
+    
+    if (!response.containsKey('error')) {
+      replies[commentId] = ((response['data'] ?? []) as List)
+          .map((reply) => Comment.fromJson(reply))
+          .toList();
+    } else {
+      errorLoadingReplies = true;
+    }
+    notifyListeners();
+  }
+
+  Future<void> postComment(int visionId, String text) async {
+    final response = await commentService.postComment(visionId, text);
+    if (!response.containsKey('error')) {
+      Comment newComment = Comment.fromJson(response);
+      comments.insert(0, newComment);
+      replies[newComment.pk!] = [];
       notifyListeners();
     }
   }
 
-  deleteComment(Comment comment) async {
+  Future<bool> postReply(int parentCommentId, String text) async {
+    try {
+      final response = await commentService.postReply(parentCommentId, text);
+      if (response != null) {
+        final newReply = Comment.fromJson(response);
+        if (replies.containsKey(parentCommentId)) {
+          replies[parentCommentId]!.insert(0, newReply);
+        } else {
+          replies[parentCommentId] = [newReply];
+        }
+        notifyListeners();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('Error posting reply: $e');
+      return false;
+    }
+  }
+
+  Future<void> likeOrDislikeComment(Comment comment) async {
+    // Store the old state in case we need to revert
+    final oldLikesCount = comment.likesCount;
+    final wasLiked = comment.isLiked;
+    
+    // Optimistically update the UI
+    comment.isLiked = !comment.isLiked;
+    comment.likesCount += comment.isLiked ? 1 : -1;
+    notifyListeners();
+
+    try {
+      final response = comment.isLiked 
+          ? await commentService.likeComment(comment.pk!)
+          : await commentService.unlikeComment(comment.pk!);
+
+      if (response.containsKey('error')) {
+        // Revert changes if the request failed
+        comment.isLiked = wasLiked;
+        comment.likesCount = oldLikesCount;
+        notifyListeners();
+      }
+    } catch (e) {
+      // Revert changes on error
+      comment.isLiked = wasLiked;
+      comment.likesCount = oldLikesCount;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteComment(Comment comment) async {
     int commentId = comment.pk!;
     int index = comments.indexOf(comment);
 
@@ -49,39 +151,6 @@ class CommentProvider with ChangeNotifier {
     final response = await commentService.deleteComment(commentId);
     if (response.containsKey('error')) {
       comments.insert(index, comment);
-      notifyListeners();
-    }
-  }
-
-  Future<void> likeOrDislikeComment(Comment comment) async {
-    int oldLikes = comment.likesCount;
-    Spectator? spectator = commentService.apiService.spectator;
-
-    if (spectator == null) {
-      return; // Handle the case where spectator is null
-    }
-
-    List<Object> likedComments = spectator.likedComments ?? [];
-
-    bool liked = likedComments.contains(comment.pk!);
-
-    if (liked) {
-      comment.likesCount -= 1;
-      likedComments.remove(comment.pk!);
-    } else {
-      comment.likesCount += 1;
-      likedComments.add(comment.pk!);
-    }
-    notifyListeners();
-
-    final response = liked ? await commentService.unlikeComment(comment.pk!) : await commentService.likeComment(comment.pk!);
-    if (response.containsKey('error')) {
-      comment.likesCount = oldLikes;
-      if (liked) {
-        likedComments.add(comment.pk!);
-      } else {
-        likedComments.remove(comment.pk!);
-      }
       notifyListeners();
     }
   }

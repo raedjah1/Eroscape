@@ -180,6 +180,7 @@ class InteractiveVisionStoryPage extends StatefulWidget {
   final String aspectRatio;
   final String stereoMapping;
   final String videoStyle;
+  final bool isTesting;
 
   const InteractiveVisionStoryPage({
     Key? key,
@@ -187,6 +188,7 @@ class InteractiveVisionStoryPage extends StatefulWidget {
     required this.aspectRatio,
     required this.stereoMapping,
     required this.videoStyle,
+    required this.isTesting,
   }) : super(key: key);
 
   @override
@@ -198,12 +200,58 @@ class _InteractiveVisionStoryPageState
     extends State<InteractiveVisionStoryPage> {
   // Convert the external model to internal model
   late final List<_InternalStoryNode> _internalNodes;
-  
+  final List<_InternalStoryNode> _storyPath = [];
+
+  VideoPlayerController? _oldController;
+  VideoPlayerController? _currentController;
+  VideoPlayerController? _nextController;
+
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
+  // Basic state/cues
+  int _currentNodeIndex = 0;
+  int _selectedOptionIndex = 0;
+  bool _isDisposed = false;
+  bool _isEnded = false;
+  bool _isTransitioning = false;
+  bool _showChoices = false;
+  double _timerProgress = 0.0;
+  Timer? _currentTimer;
+
+  int _activePlayerIndex = 1;
+  bool _nextHasStartedPlaying = false;
+
+  // Add a list to track which indices should be removed
+  final List<int> _indicesToRemove = [];
+
+  // Add this field
+  final ConcatenatingAudioSource _playlist = ConcatenatingAudioSource(
+    children: [],
+    useLazyPreparation: true,
+    shuffleOrder: DefaultShuffleOrder(),
+  );
+
   @override
   void initState() {
     super.initState();
     _internalNodes = _convertToInternalModel(widget.storyNodes);
-    _initAudioPlaylist();
+
+    if (_internalNodes.isNotEmpty) {
+      _storyPath.add(_internalNodes.first);
+    }
+
+    // Start with first node's audio
+    if (widget.storyNodes.isNotEmpty && widget.storyNodes[0].options.isNotEmpty) {
+      final firstOption = widget.storyNodes[0].options[0];
+      if (firstOption.videoUrl.isNotEmpty) {
+        final audioSource = firstOption.isLocalVideo
+            ? AudioSource.file(firstOption.videoUrl)
+            : AudioSource.uri(Uri.parse(firstOption.videoUrl));
+        _audioPlayer.setAudioSource(audioSource);
+        _audioPlayer.play();
+      }
+    }
+
     _initCurrentVideo();
   }
 
@@ -233,61 +281,9 @@ class _InteractiveVisionStoryPageState
     return result;
   }
 
-  // We'll store references to three controllers:
-  VideoPlayerController? _oldController;
-  VideoPlayerController? _currentController;
-  VideoPlayerController? _nextController;
-
-  final AudioPlayer _audioPlayer = AudioPlayer();
-
-  // Basic state/cues
-  int _currentNodeIndex = 0;
-  int _selectedOptionIndex = 0;
-  bool _isDisposed = false;
-  bool _isEnded = false;
-  bool _isTransitioning = false;
-  bool _showChoices = false;
-  double _timerProgress = 0.0;
-  Timer? _currentTimer;
-
-  // For UI display: 0 => show old controller, 1 => show current controller
-  // We'll default to 1 to show the current controller on load
-  int _activePlayerIndex = 1;
-
-  // Keep track if the next video is already playing for partial overlap
-  bool _nextHasStartedPlaying = false;
-
-  /// Load an audio playlist for all storyline clips
-  void _initAudioPlaylist() {
-    final children = widget.storyNodes
-        .expand((node) => node.options)  // Get all options from all nodes
-        .where((option) => option.videoUrl.isNotEmpty)
-        .map((option) => option.isLocalVideo
-            ? AudioSource.file(option.videoUrl)
-            : AudioSource.uri(Uri.parse(option.videoUrl)))
-        .toList();
-
-    if (children.isEmpty) return;
-
-    final playlist = ConcatenatingAudioSource(
-      children: children,
-      useLazyPreparation: true,
-      shuffleOrder: DefaultShuffleOrder(),
-    );
-
-    _audioPlayer
-        .setAudioSource(
-          playlist,
-          initialIndex: 0,
-          initialPosition: Duration.zero,
-        )
-        .catchError((e) => debugPrint("Error setting audio source: $e"));
-  }
-
   /// Initialize the first/current video
   Future<void> _initCurrentVideo() async {
     if (_isDisposed || _internalNodes.isEmpty) return;
-
     // If no first node URL, mark ended
     if (_internalNodes[0].videoUrl.isEmpty) {
       setState(() => _isEnded = true);
@@ -301,8 +297,12 @@ class _InteractiveVisionStoryPageState
       );
       _currentController?.addListener(_videoListener);
       _currentController?.play();
-      _currentController?.setVolume(0);
-      _audioPlayer.seek(Duration.zero, index: 0).then((_) => _audioPlayer.play());
+      // --------------------------------------------------------
+      // Removed:
+      // _currentController?.setVolume(0);
+      // _audioPlayer.seek(Duration.zero, index: 0).then((_) => _audioPlayer.play());
+      // Instead, we let the existing playlist continue playing
+      // --------------------------------------------------------
 
       // Preload second node
       if (_internalNodes.length > 1) {
@@ -371,22 +371,19 @@ class _InteractiveVisionStoryPageState
   /// (4) handle an "ended" final node.
   void _videoListener() {
     if (_isDisposed || _currentController == null) return;
-
     final position = _currentController!.value.position;
     final duration = _currentController!.value.duration;
     if (duration <= Duration.zero) return;
 
-    // If we've ended, do nothing.
     if (_isEnded) {
       if (position >= duration) {
-        _showEndDialog(); // in case it's truly the last
+        _showEndDialog();
       }
       return;
     }
 
-    // Reveal branching choices 15s before the end
-    if (_internalNodes[_currentNodeIndex].options.isNotEmpty &&
-        !_showChoices) {
+    // Show choices 15s before end
+    if (_internalNodes[_currentNodeIndex].options.length > 1 && !_showChoices) {
       final difference = duration - position;
       if (difference <= const Duration(seconds: 15)) {
         setState(() => _showChoices = true);
@@ -394,29 +391,56 @@ class _InteractiveVisionStoryPageState
       }
     }
 
-    // Kick off the next controller 50ms before current ends (for overlap)
-    if (_nextController != null &&
-        !_isTransitioning &&
-        !_nextHasStartedPlaying) {
+    // Mark indices to remove 5s before end
+    if (_showChoices) {
       final difference = duration - position;
-      if (difference <= const Duration(milliseconds: 50)) {
-        // Start next clip
-        _nextController!.play();
-        _nextHasStartedPlaying = true;
-        // Also prime next audio
-        final nextIndex = _findNextNodeIndex();
-        if (nextIndex < _internalNodes.length) {
-          _audioPlayer.pause();
-          _audioPlayer
-              .seek(Duration.zero, index: nextIndex)
-              .then((_) => _audioPlayer.play());
+      if (difference <= const Duration(seconds: 5)) {
+        setState(() => _showChoices = false);
+        
+        // Calculate indices to remove for unselected options
+        final currentNode = widget.storyNodes[_currentNodeIndex];
+        
+        // Calculate base index for current node's options in playlist
+        int baseIndex = 0;
+        for (int i = 0; i < _currentNodeIndex; i++) {
+          baseIndex += widget.storyNodes[i].options.length;
+        }
+        
+        // Mark unselected options for removal
+        for (int i = 0; i < currentNode.options.length; i++) {
+          if (i != _selectedOptionIndex) {
+            final indexToRemove = baseIndex + i;
+            if (indexToRemove < _playlist.length && 
+                !_indicesToRemove.contains(indexToRemove)) {
+              _indicesToRemove.add(indexToRemove);
+            }
+          }
         }
       }
     }
 
-    // If current is fully ended, transition
+    // Kick off the next clip at overlap point
+    if (_nextController != null && !_isTransitioning && !_nextHasStartedPlaying) {
+      final difference = duration - position;
+      if (difference <= const Duration(milliseconds: 50)) {
+        _nextController!.play();
+        _nextHasStartedPlaying = true;
+      }
+    }
+
+    // If current is fully ended, transition and remove marked indices
     if (position >= duration) {
       _currentTimer?.cancel();
+      
+      // Remove marked indices in reverse order to maintain correct indices
+      _indicesToRemove.sort((a, b) => b.compareTo(a));  // Sort descending
+      for (final index in _indicesToRemove) {
+        if (index < _playlist.length) {
+          _playlist.removeAt(index);
+        }
+      }
+      _indicesToRemove.clear();
+      
       _transitionToNextScene();
     }
   }
@@ -455,42 +479,36 @@ class _InteractiveVisionStoryPageState
   int _findNextNodeIndex() {
     final current = _internalNodes[_currentNodeIndex];
     if (current.options.isEmpty) {
+      // For nodes with no options, go to the next sequential node
       return _currentNodeIndex + 1;
     }
-    // We have multiple branching options
+    // For nodes with options, find the selected option's next node
     final nextId = current.options[_selectedOptionIndex].nextNodeId;
+    if (nextId.isEmpty) {
+      // Empty nextId means this is an end
+      return -1;
+    }
     final foundIndex = _internalNodes.indexWhere((node) => node.id == nextId);
-    return foundIndex == -1 ? _currentNodeIndex + 1 : foundIndex;
+    if (foundIndex == -1) {
+      print('Warning: Could not find next node with ID $nextId');
+      return -1;
+    }
+    return foundIndex;
   }
 
   /// Handle when user selects a choice
   void _handleChoiceSelected(int index) async {
     setState(() => _selectedOptionIndex = index);
     
-    // Get the selected option's video URL from the original model
     final currentNode = _internalNodes[_currentNodeIndex];
     final originalNode = widget.storyNodes[_currentNodeIndex];
     final originalOption = originalNode.options[index];
     
-    // Update the current node's video URL to match the selected option
     _internalNodes[_currentNodeIndex] = currentNode.copyWith(
       videoUrl: originalOption.videoUrl,
       isLocalVideo: originalOption.isLocalVideo,
     );
 
-    // Find the index of this option in the flattened audio playlist
-    int audioIndex = 0;
-    for (var node in widget.storyNodes.take(_currentNodeIndex)) {
-      audioIndex += node.options.length;
-    }
-    audioIndex += index;
-
-    // Update audio to play the selected option's audio
-    _audioPlayer.pause();
-    await _audioPlayer.seek(Duration.zero, index: audioIndex);
-    _audioPlayer.play();
-    
-    // Find and setup the next node
     final nextIndex = _findNextNodeIndex();
     if (nextIndex < _internalNodes.length) {
       await _setupNextController(nextIndex);
@@ -501,9 +519,8 @@ class _InteractiveVisionStoryPageState
   Future<void> _transitionToNextScene() async {
     if (_isDisposed || _isTransitioning) return;
 
-    // If there's no further node to show, end
     final nextNodeIndex = _findNextNodeIndex();
-    if (nextNodeIndex >= _internalNodes.length) {
+    if (nextNodeIndex < 0 || nextNodeIndex >= _internalNodes.length) {
       setState(() => _isEnded = true);
       _showEndDialog();
       return;
@@ -515,13 +532,22 @@ class _InteractiveVisionStoryPageState
       _timerProgress = 0.0;
     });
 
-    // Calculate the audio index for the next node's first option
-    int audioIndex = 0;
-    for (var node in widget.storyNodes.take(nextNodeIndex)) {
-      audioIndex += node.options.length;
+    _storyPath.add(_internalNodes[nextNodeIndex]);
+
+    // Set audio for the next node's first option
+    final nextNode = widget.storyNodes[nextNodeIndex];
+    if (nextNode.options.isNotEmpty) {
+      final nextOption = nextNode.options[0];
+      if (nextOption.videoUrl.isNotEmpty) {
+        final audioSource = nextOption.isLocalVideo
+            ? AudioSource.file(nextOption.videoUrl)
+            : AudioSource.uri(Uri.parse(nextOption.videoUrl));
+        await _audioPlayer.setAudioSource(audioSource);
+        _audioPlayer.play();
+      }
     }
 
-    // Swap controllers and update state
+    // Rest of transition code...
     _currentController?.removeListener(_videoListener);
     _oldController?.dispose();
     _oldController = _currentController;
@@ -530,19 +556,11 @@ class _InteractiveVisionStoryPageState
     _currentNodeIndex = nextNodeIndex;
     _nextHasStartedPlaying = false;
     _selectedOptionIndex = 0;
-
-    // Switch to show current player
     _activePlayerIndex = 1;
 
-    // Setup new current controller
     if (_currentController != null) {
       _currentController!.addListener(_videoListener);
       _currentController!.play();
-      
-      // Update audio
-      _audioPlayer.pause();
-      await _audioPlayer.seek(Duration.zero, index: audioIndex);
-      _audioPlayer.play();
     } else {
       setState(() => _isEnded = true);
       _showEndDialog();
@@ -550,45 +568,11 @@ class _InteractiveVisionStoryPageState
       return;
     }
 
-    // Preload next node
     if (_currentNodeIndex + 1 < _internalNodes.length) {
       await _setupNextController(_currentNodeIndex + 1);
     }
 
     setState(() => _isTransitioning = false);
-  }
-
-  /// Rewind to old node. That means we discard the current's changes,
-  /// and bring old back as the "current." For audio, we seek to old node's index.
-  void _rewind() {
-    if (_oldController == null) return;
-    if (_currentController == null) return;
-
-    // Pause the current first
-    _currentController?.pause();
-    _audioPlayer.pause();
-
-    // Swap so current <-> old
-    final temp = _currentController;
-    _currentController = _oldController;
-    _oldController = temp;
-
-    // Show the old in the UI
-    _activePlayerIndex = 0;
-
-    // For safety, reset the old controller's position to zero
-    _currentController?.seekTo(Duration.zero);
-    _currentController?.play();
-
-    // Sync audio with the node's index. We need to figure out which index
-    // it corresponds to. In a real scenario, you'd also track the old node index.
-    // For simplicity, let's just decrement the currentNodeIndex if possible:
-    if (_currentNodeIndex > 0) {
-      _currentNodeIndex--;
-    }
-    _audioPlayer
-        .seek(Duration.zero, index: _currentNodeIndex)
-        .then((_) => _audioPlayer.play());
   }
 
   /// VR media format for video_player_extra
@@ -671,6 +655,7 @@ class _InteractiveVisionStoryPageState
       status: '',
       isLocked: false,
       isLiked: false,
+      storyNodes: widget.storyNodes,
     );
   }
 
@@ -724,9 +709,11 @@ class _InteractiveVisionStoryPageState
             // Vision Action Buttons
             Positioned(
               right: 16,
+              left: 16,
               top: MediaQuery.of(context).size.height * 0.15,
               child: VisionActionButtons(
                 vision: dummyVision,
+                isTesting: widget.isTesting,
                 onInfoPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(currentNode.question)),
@@ -783,22 +770,6 @@ class _InteractiveVisionStoryPageState
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
                 onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-
-            // Rewind button
-            Positioned(
-              top: 40,
-              right: 16,
-              child: SquareIconTextButton(
-                icon: Icon(
-                  Icons.replay_10,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                text: 'Rewind',
-                onPressed: _rewind,
-                size: 50,
-                color: Theme.of(context).colorScheme.primaryContainer,
               ),
             ),
           ],

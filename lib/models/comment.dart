@@ -1,65 +1,87 @@
 import 'package:pov/models/user.dart';
 
 class Comment {
-  int? pk;
-  final String text;
-  final int visionPk;
+  final int? pk;
   final User user;
-  int likesCount; // No longer final since it's mutable
+  final int vision;
+  final String text;
   final DateTime createdAt;
-  final Comment? initialComment;
-  bool? uploaded;
+  int likesCount;
+  bool isLiked;
+  final Comment? parentComment;
+  final bool isReply;
+  final List<Comment> replies;
 
   Comment({
     this.pk,
-    required this.text,
-    required this.visionPk,
     required this.user,
-    required this.likesCount,
+    required this.vision,
+    required this.text,
     required this.createdAt,
-    this.initialComment,
-    this.uploaded = true,
+    this.likesCount = 0,
+    this.isLiked = false,
+    this.parentComment,
+    this.isReply = false,
+    this.replies = const [],
   });
 
-  @override
-  String toString() {
-    return 'Comment(pk: $pk, text: $text)';
-  }
-
-  // Factory method for creating a Comment object from JSON with error handling
-  factory Comment.fromJson(Map<String, dynamic> data) {
+  factory Comment.fromJson(Map<String, dynamic> json) {
     return Comment(
-      pk: data['pk'] as int?,
-      text: data['text'] as String? ?? 'No text', // Default to 'No text' if missing
-      visionPk: data['vision'] as int? ?? 0, // Default to 0 if missing
-      user: User(
-        pk: data['user']['pk'] as int? ?? 0,  
-        username: data['user']['username'] as String? ?? 'Unknown user',
-        token: '', // Assuming token is not provided here
-        profilePicUrl: data['user']['profile_picture_url'] as String? ?? '',
-        bio: '',
-        signInMethod: '',
-      ),
-      likesCount: data['likes_count'] as int? ?? 0, // Default to 0 if missing
-      createdAt: DateTime.tryParse(data['created_at'] as String? ?? '') ?? DateTime.now(),
-      initialComment: data['initial_comment'] != null
-          ? Comment.fromJson(data['initial_comment'] as Map<String, dynamic>)
+      pk: json['pk'],
+      user: User.fromJson(json['user']),
+      vision: json['vision'],
+      text: json['text'],
+      createdAt: DateTime.parse(json['created_at']),
+      likesCount: json['likesCount'] ?? 0,
+      isLiked: json['isLikedByUser'] ?? false,
+      parentComment: json['initial_comment'] != null 
+          ? Comment.fromJson(json['initial_comment'])
           : null,
-      uploaded: true,
+      isReply: json['is_reply'] ?? false,
+      replies: (json['replies'] as List<dynamic>?)
+          ?.map((reply) => Comment.fromJson(reply))
+          .toList() ?? [],
     );
   }
 
-  // Convert the Comment object to JSON format
   Map<String, dynamic> toJson() {
     return {
       'pk': pk,
+      'user': user.toJson(),
+      'vision': vision,
       'text': text,
-      'vision': visionPk,
-      'user': user.toJson(), // Assuming User has a toJson method
-      'likes_count': likesCount,
       'created_at': createdAt.toIso8601String(),
-      'initial_comment': initialComment?.toJson(),
-      'uploaded': uploaded,
+      'likesCount': likesCount,
+      'isLikedByUser': isLiked,
+      'initial_comment': parentComment?.toJson(),
+      'is_reply': isReply,
+      'replies': replies.map((reply) => reply.toJson()).toList(),
     };
+  }
+
+  Comment copyWith({
+    int? pk,
+    User? user,
+    int? vision,
+    String? text,
+    DateTime? createdAt,
+    int? likesCount,
+    bool? isLiked,
+    Comment? parentComment,
+    bool? isReply,
+    List<Comment>? replies,
+  }) {
+    return Comment(
+      pk: pk ?? this.pk,
+      user: user ?? this.user,
+      vision: vision ?? this.vision,
+      text: text ?? this.text,
+      createdAt: createdAt ?? this.createdAt,
+      likesCount: likesCount ?? this.likesCount,
+      isLiked: isLiked ?? this.isLiked,
+      parentComment: parentComment ?? this.parentComment,
+      isReply: isReply ?? this.isReply,
+      replies: replies ?? this.replies,
+    );
   }
 }

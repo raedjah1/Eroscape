@@ -11,6 +11,8 @@ import 'package:pov/models/user_badge.dart';
 import 'package:pov/models/activity_item.dart';
 import 'package:crypto/crypto.dart';
 import 'package:pov/models/visions.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ip_country_lookup/ip_country_lookup.dart';
 
 class ProfileProvider with ChangeNotifier {
   final ProfileService _profileService;
@@ -30,6 +32,20 @@ class ProfileProvider with ChangeNotifier {
   List<User> _blockedUsers = [];
   List<Vision> _watchHistory = [];
 
+  int? _id;
+  String? _username;
+  String? _bio;
+  String? _profilePicUrl;
+  String? _coverPicUrl;
+  bool? _isVerified;
+
+  int? get id => _id;
+  String? get username => _username;
+  String? get bio => _bio;
+  String? get profilePicUrl => _profilePicUrl;
+  String? get coverPicUrl => _coverPicUrl;
+  bool? get isVerified => _isVerified;
+
   Spectator? get spectator => _spectator;
   Creator? get creator => _creator;
   List<HashTag> get interests => _interests;
@@ -47,6 +63,8 @@ class ProfileProvider with ChangeNotifier {
       if (isCreatorMode) {
         // Switch to spectator mode
         _creator = null;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_mode', 'spectator');
         await loadSpectator(); // Ensure spectator data is loaded
         notifyListeners();
       } else {
@@ -55,7 +73,6 @@ class ProfileProvider with ChangeNotifier {
         if (!success) {
           throw Exception('Failed to load creator account');
         }
-        notifyListeners();
       }
     } catch (e) {
       print('Error toggling creator mode: $e');
@@ -68,31 +85,93 @@ class ProfileProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _updateSharedPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      await prefs.setInt('user_id', _id ?? 0);
+      await prefs.setString('username', _username ?? '');
+      await prefs.setString('profile_picture_url', _profilePicUrl ?? '');
+      await prefs.setString('cover_picture_url', _coverPicUrl ?? '');
+      await prefs.setString('bio', _bio ?? '');
+      await prefs.setBool('is_verified', _isVerified ?? false);
+      
+      // Save creator/spectator specific data
+      if (_creator != null) {
+        await prefs.setString('user_mode', 'creator');
+      } else if (_spectator != null) {
+        await prefs.setString('user_mode', 'spectator');
+      }
+    } catch (e) {
+      print('Error updating SharedPreferences: $e');
+    }
+  }
+
   Future<void> _initializeData() async {
     _setLoading(true);
 
-    // Try to load creator account first
-    final hasCreator = await loadCreatorAccount();
+    try {
+      // First load the user profile data
+      final userProfileData = await _profileService.getUserProfile();
+      
+      if (!userProfileData.containsKey('error')) {
+        print('User profile data: ${userProfileData}');
+        // Store the user profile data
+        _id = userProfileData['id'];
+        _username = userProfileData['username'];
+        _bio = userProfileData['bio'];
+        _profilePicUrl = userProfileData['profile_picture_url'];
+        _coverPicUrl = userProfileData['cover_picture_url'];
+        _isVerified = userProfileData['is_verified'];
 
-    // Only load spectator and other data if creator load failed
-    if (!hasCreator) {
-      await Future.wait([
-        loadSpectator(),
-        loadInterests(),
-        loadBadges(),
-        _loadBlockedUsers(),
-      ]);
-    } else {
-      // If creator exists, just load supporting data
-      await Future.wait([
-        loadInterests(),
-        loadBadges(),
-        _loadBlockedUsers(),
-      ]);
+        // Update SharedPreferences
+        await _updateSharedPreferences();
+
+        // Get the user mode from SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        final userMode = prefs.getString('user_mode');
+
+        // Update the provider state based on user profile or stored mode
+        if (userProfileData['is_creator'] || userMode == 'creator') {
+          await loadCreatorAccount();
+        } else {
+          await loadSpectator();
+        }
+
+        // Load supporting data
+        await Future.wait([
+          loadInterests(),
+          loadBadges(),
+          _loadBlockedUsers(),
+          _updateUserCountry(),
+        ]);
+
+        notifyListeners();
+      } else {
+        print('Error loading user profile: ${userProfileData['message']}');
+      }
+    } catch (e) {
+      print('Error during initialization: $e');
+    } finally {
+      _isInitialized = true;
+      _setLoading(false);
     }
+  }
 
-    _isInitialized = true;
-    _setLoading(false);
+  Future<void> _updateUserCountry() async {
+    try {
+      final lookup = IpCountryLookup();
+      final countryInfo = await lookup.getIpLocationData();
+      
+      if (countryInfo.country_code != 'NA' && countryInfo.country_name != 'NA') {
+        await _profileService.updateUserCountry(
+          countryInfo.country_code,
+          countryInfo.country_name,
+        );
+      }
+    } catch (e) {
+      print('Error updating user country: $e');
+    }
   }
 
   Future<bool> loadSpectator() async {
@@ -162,6 +241,9 @@ class ProfileProvider with ChangeNotifier {
       final result = await _profileService.getCreatorAccount();
       if (!result.containsKey('error')) {
         _creator = Creator.fromJson(result['data']);
+        // Save the creator mode to SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_mode', 'creator');
         notifyListeners();
         return true;
       } else {
@@ -357,8 +439,49 @@ class ProfileProvider with ChangeNotifier {
   // Method to manually trigger a refresh of all data
   Future<void> refreshAllData() async {
     _setLoading(true);
-    await _initializeData();
-    _setLoading(false);
+    try {
+      // First load the user profile data
+      final userProfileData = await _profileService.getUserProfile();
+      
+      if (!userProfileData.containsKey('error')) {
+        // Store the user profile data
+        _username = userProfileData['username'];
+        _bio = userProfileData['bio'];
+        _profilePicUrl = userProfileData['profile_picture_url'];
+        _coverPicUrl = userProfileData['cover_picture_url'];
+        _isVerified = userProfileData['is_verified'];
+
+        // Update SharedPreferences
+        await _updateSharedPreferences();
+
+        // Get the user mode from SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        final userMode = prefs.getString('user_mode');
+
+        // Update the provider state based on user profile or stored mode
+        if (userProfileData['is_creator'] || userMode == 'creator') {
+          await loadCreatorAccount();
+        } else {
+          await loadSpectator();
+        }
+
+        // Load supporting data
+        await Future.wait([
+          loadInterests(),
+          loadBadges(),
+          _loadBlockedUsers(),
+        ]);
+
+        notifyListeners();
+      } else {
+        print('Error loading user profile: ${userProfileData['message']}');
+      }
+    } catch (e) {
+      print('Error during refresh: $e');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
   }
 
   Future<void> loadActivities() async {
@@ -439,8 +562,31 @@ class ProfileProvider with ChangeNotifier {
     try {
       final result = await _profileService.updateUserDetails(
           username, bio, profilePicture, profileBanner);
-      if (result['error'] == null) {
-        await loadSpectator();
+      if (!result.containsKey('error')) {
+        // Update local state
+        _username = username;
+        _bio = bio;
+        if (result['profile_picture_url'] != null) {
+          _profilePicUrl = result['profile_picture_url'];
+        }
+        if (result['cover_picture_url'] != null) {
+          _coverPicUrl = result['cover_picture_url'];
+        }
+
+        // Update SharedPreferences
+        await _updateSharedPreferences();
+
+        // Update creator or spectator data based on current mode
+        final prefs = await SharedPreferences.getInstance();
+        final userMode = prefs.getString('user_mode');
+        
+        if (userMode == 'creator' || isCreatorMode) {
+          await loadCreatorAccount();
+        } else {
+          await loadSpectator();
+        }
+        
+        notifyListeners();
         return true;
       }
       return false;
@@ -587,7 +733,23 @@ class ProfileProvider with ChangeNotifier {
     _promotions.clear();
     _blockedUsers.clear();
     _watchHistory.clear();
+    _username = null;
+    _bio = null;
+    _profilePicUrl = null;
+    _coverPicUrl = null;
+    _isVerified = null;
     _isInitialized = false;
+
+    // Clear SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('username');
+    await prefs.remove('profile_picture_url');
+    await prefs.remove('cover_picture_url');
+    await prefs.remove('bio');
+    await prefs.remove('is_verified');
+    await prefs.remove('user_mode');
+    await prefs.remove('auth_token');
+
     notifyListeners();
   }
 
@@ -611,6 +773,67 @@ class ProfileProvider with ChangeNotifier {
         'success': false,
         'message': 'Failed to send password reset link'
       };
+    }
+  }
+
+  Future<Map<String, dynamic>> initiateEmailVerification(String email, {bool isForgotPassword = false}) async {
+    try {
+      final result = await _profileService.initiateEmailVerification(
+        email,
+        isForgotPassword: isForgotPassword,
+      );
+      return result;
+    } catch (e) {
+      print('Error initiating email verification: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyEmail({
+    required String code,
+    required String email,
+    required String requestId,
+  }) async {
+    try {
+      final result = await _profileService.verifyEmail(
+        code: code,
+        email: email,
+        requestId: requestId,
+      );
+      if (result['success']) {
+        // Update user profile after successful verification
+        await refreshAllData();
+      }
+      return result;
+    } catch (e) {
+      print('Error verifying email: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> resendEmailVerificationCode(String email) async {
+    try {
+      final result = await _profileService.resendEmailVerificationCode(email);
+      return result;
+    } catch (e) {
+      print('Error resending verification code: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    try {
+      final result = await _profileService.resetPassword(
+        email: email,
+        newPassword: newPassword,
+      );
+      return result;
+    } catch (e) {
+      print('Error resetting password: $e');
+      return {'success': false, 'message': e.toString()};
     }
   }
 }

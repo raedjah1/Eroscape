@@ -5,15 +5,18 @@ import 'package:pov/services/live_chat_service.dart';
 import 'package:pov/widgets/chat/chat_message_item.dart';
 import 'package:pov/utils/text_styles.dart';
 import 'package:pov/widgets/detector/delayed_gesture_detector.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ChatModal extends StatefulWidget {
   final Vision vision;
   final VoidCallback? onTipPressed;
+  final bool showBanOption;
 
   const ChatModal({
     super.key,
     required this.vision,
     this.onTipPressed,
+    this.showBanOption = false,
   });
 
   @override
@@ -26,12 +29,21 @@ class _ChatModalState extends State<ChatModal> {
   late LiveChatService _chatService;
   List<ChatMessage> _messages = [];
   bool _isLoading = true;
+  int? _currentUserId;
 
   @override
   void initState() {
     super.initState();
     _initializeChat();
     _scrollController.addListener(_onScroll);
+    _getCurrentUserId();
+  }
+
+  Future<void> _getCurrentUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _currentUserId = prefs.getInt('user_id');
+    });
   }
 
   void _initializeChat() {
@@ -73,8 +85,15 @@ class _ChatModalState extends State<ChatModal> {
   Future<void> _handleSendMessage() async {
     final message = _messageController.text.trim();
     if (message.isNotEmpty) {
-      await _chatService.sendMessage(message);
-      _messageController.clear();
+      try {
+        await _chatService.sendMessage(message);
+        _messageController.clear();
+      } catch (e) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
     }
   }
 
@@ -104,6 +123,46 @@ class _ChatModalState extends State<ChatModal> {
     );
   }
 
+  void _handleBanUser(ChatMessage message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Ban User'),
+        content: Text('Are you sure you want to ban ${message.username}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            onPressed: () async {
+              try {
+                await _chatService.banUser(message.userId);
+                if (mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${message.username} has been banned')),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to ban user: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text('Ban'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -118,11 +177,11 @@ class _ChatModalState extends State<ChatModal> {
         mainAxisSize: MainAxisSize.min,
         children: [
           // Header
-          Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 20),
+          const Padding(
+            padding: EdgeInsets.only(top: 10, bottom: 20),
             child: Text(
               'Live Chat',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 17,
                 color: Colors.white,
@@ -152,13 +211,17 @@ class _ChatModalState extends State<ChatModal> {
                       )
                     : ListView.builder(
                         controller: _scrollController,
-                        reverse: true, // Display newest messages at the bottom
+                        reverse: true,
                         itemCount: _messages.length,
                         itemBuilder: (context, index) {
                           final message = _messages[index];
+                          final isCurrentUser = message.userId == _currentUserId;
+                          
                           return ChatMessageItem(
                             message: message,
                             onReport: () => _handleReport(message),
+                            onBan: widget.showBanOption && !isCurrentUser ? () => _handleBanUser(message) : null,
+                            showBanOption: widget.showBanOption && !isCurrentUser,
                           );
                         },
                       ),

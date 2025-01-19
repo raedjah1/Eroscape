@@ -217,4 +217,24 @@ class AuthService {
       };
     }
   }
+
+  Future<Map<String, dynamic>> initiateEmailVerification(String email) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/users/initiate-email-verification/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email}),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, ...jsonDecode(response.body)};
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {'success': false, 'message': errorData['error'] ?? 'Failed to initiate email verification'};
+      }
+    } catch (e) {
+      print('Error initiating email verification: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
 }

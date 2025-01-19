@@ -6,6 +6,7 @@ class CreateBottomSheet extends StatelessWidget {
   final VoidCallback onCreateEvent;
   final VoidCallback onCreateInteractiveVision;
   final VoidCallback onCreateLive;
+  final bool showAllOptions;
 
   const CreateBottomSheet({
     super.key,
@@ -13,6 +14,7 @@ class CreateBottomSheet extends StatelessWidget {
     required this.onCreateEvent,
     required this.onCreateInteractiveVision,
     required this.onCreateLive,
+    this.showAllOptions = true,
   });
 
   @override
@@ -30,7 +32,7 @@ class CreateBottomSheet extends StatelessWidget {
           _buildHeader(context, theme),
           const SizedBox(height: 8),
           Text(
-            'What do you want to create?',
+            showAllOptions ? 'What do you want to create?' : 'Choose vision type',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge?.copyWith(
               color: theme.colorScheme.onSurface.withOpacity(0.6),
@@ -57,32 +59,34 @@ class CreateBottomSheet extends StatelessWidget {
             onTap: onCreateVision,
             theme: theme,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Container(
-              height: 0.5,
-              color: theme.colorScheme.onSurface.withOpacity(0.2),
+          if (showAllOptions) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Container(
+                height: 0.5,
+                color: theme.colorScheme.onSurface.withOpacity(0.2),
+              ),
             ),
-          ),
-          _buildOption(
-            icon: 'assets/icons/live.svg',
-            label: 'Live',
-            onTap: onCreateLive,
-            theme: theme,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Container(
-              height: 0.5,
-              color: theme.colorScheme.onSurface.withOpacity(0.2),
+            _buildOption(
+              icon: 'assets/icons/live.svg',
+              label: 'Live',
+              onTap: onCreateLive,
+              theme: theme,
             ),
-          ),
-          _buildOption(
-            icon: 'assets/icons/creator/create_event_calendar.svg',
-            label: 'Event',
-            onTap: onCreateEvent,
-            theme: theme,
-          ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Container(
+                height: 0.5,
+                color: theme.colorScheme.onSurface.withOpacity(0.2),
+              ),
+            ),
+            _buildOption(
+              icon: 'assets/icons/creator/create_event_calendar.svg',
+              label: 'Event',
+              onTap: onCreateEvent,
+              theme: theme,
+            ),
+          ],
         ],
       ),
     );

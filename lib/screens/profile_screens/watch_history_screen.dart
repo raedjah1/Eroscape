@@ -251,15 +251,16 @@ class _WatchHistoryScreenState extends State<WatchHistoryScreen> {
 
     return {
       'Today': watchHistory
-          .where((vision) => vision.createdAt.isAfter(today))
+          .where((vision) => vision.watchedAt != null && vision.watchedAt!.isAfter(today))
           .toList(),
       'Yesterday': watchHistory
           .where((vision) =>
-              vision.createdAt.isAfter(yesterday) &&
-              vision.createdAt.isBefore(today))
+              vision.watchedAt != null &&
+              vision.watchedAt!.isAfter(yesterday) &&
+              vision.watchedAt!.isBefore(today))
           .toList(),
       'Older': watchHistory
-          .where((vision) => vision.createdAt.isBefore(yesterday))
+          .where((vision) => vision.watchedAt != null && vision.watchedAt!.isBefore(yesterday))
           .toList(),
     };
   }

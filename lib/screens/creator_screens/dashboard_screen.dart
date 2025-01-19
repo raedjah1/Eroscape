@@ -6,6 +6,7 @@ import 'package:pov/widgets/bottomsheets/addpromotion_bottomsheet.dart';
 import 'package:pov/widgets/creator/collab_invite_card.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
 import 'package:pov/themes/app_fonts.dart';
+import 'package:pov/widgets/visions/vision_request_list_bottomsheet.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/analytics/shimmer_dashboard_card.dart';
@@ -83,6 +84,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _buildCreatorCard(theme),
               const SizedBox(height: 24),
               _buildLatestAnalytics(),
+              const SizedBox(height: 24),
+              _buildVisionRequestsCard(),
               const SizedBox(height: 24),
               if (_collabInvites.any((invite) =>
                   invite['vision'] != null &&
@@ -416,6 +419,95 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _analytics = analytics;
         });
       },
+    );
+  }
+
+  Widget _buildVisionRequestsCard() {
+    final theme = Theme.of(context);
+    final profileProvider = Provider.of<ProfileProvider>(context);
+    final currentCreator = profileProvider.creator;
+
+    if (currentCreator == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.mail_outline,
+                color: theme.colorScheme.primary,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Vision Requests',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: AppFonts.gilroyBold,
+                    ),
+                  ),
+                  Text(
+                    'Manage your vision requests',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                      fontFamily: AppFonts.gilroyRegular,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 96,
+              child: ElevatedButton(
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (context) => VisionRequestListBottomSheet(
+                      creatorId: currentCreator.pk,
+                      isCreator: true,
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: theme.colorScheme.onPrimary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                child: Text(
+                  'View',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontFamily: AppFonts.gilroySemiBold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

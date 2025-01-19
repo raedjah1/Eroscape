@@ -6,6 +6,7 @@ import 'package:pov/models/poll.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
+import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/utils/app_state.dart';
 import 'package:pov/utils/vr_video_player.dart';
@@ -15,6 +16,7 @@ import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
 import 'package:pov/widgets/chat/chat_overlay.dart';
+import 'package:pov/widgets/comments/CommentModal.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
 import 'package:pov/widgets/visions/vision_action_buttons.dart';
 import 'package:pov/widgets/visions/vision_controls.dart';
@@ -43,6 +45,7 @@ class WatchVisionScreen extends StatefulWidget {
   final Vision? singleVision;
   final bool enableRecommendations;
   final bool enableChat;
+  final bool isTesting;
 
   const WatchVisionScreen({
     super.key,
@@ -50,6 +53,7 @@ class WatchVisionScreen extends StatefulWidget {
     this.singleVision,
     this.enableRecommendations = true,
     this.enableChat = false,
+    this.isTesting = false,
   });
 
   @override
@@ -593,6 +597,28 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
   }
 
+  void _showCommentModal(Vision vision) {
+    debugPrint('Opening comment modal for vision ${vision.pk}');
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: CommentModal(
+          visionId: vision.pk,
+          onTipPressed: () {
+            debugPrint('Tip button pressed in comment modal for vision ${vision.pk}');
+            Navigator.pop(context); // Close comment modal
+            _showTipBottomSheet(vision);
+          },
+        ),
+      ),
+    );
+  }
+
   void _initializeTipListener() {
     final vision = widget.singleVision ?? _visionList[_currentIndex];
     if (!vision.live) return;
@@ -757,14 +783,21 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                     left: 0,
                     right: 0,
                     child: GestureDetector(
-                      onTap: () => _showChatModal(_visionList[_currentIndex]),
+                      onTap: () {
+                        final vision = _visionList[_currentIndex];
+                        if (vision.live) {
+                          _showChatModal(vision);
+                        } else {
+                          _showCommentModal(vision);
+                        }
+                      },
                       child: Container(
                         color: Colors.transparent,
                         height: 50,
                         child: Center(
                           child: Text(
-                            'Open Chat',
-                            style: TextStyle(color: Colors.white),
+                            _visionList[_currentIndex].live ? 'Open Chat' : 'Open Comments',
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ),
                       ),
@@ -807,6 +840,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         aspectRatio: vision.aspectRatio ?? '16:9',
         stereoMapping: vision.stereoMapping ?? 'Mono',
         videoStyle: 'Fill',
+        isTesting: widget.isTesting,
       );
     }
 
@@ -876,10 +910,23 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                     right: 0,
                     child: VisionActionButtons(
                       vision: vision,
-                      onInfoPressed: () => _showVisionDescriptionBottomSheet(vision),
-                      onSharePressed: _showShareBottomSheet,
-                      onPollPressed: _showPollResultsDialog,
-                      onVRPressed: () => _showVRSupportedBottomSheet(),
+                      isTesting: widget.isTesting,
+                      onInfoPressed: () {
+                        if(widget.isTesting) return;
+                        _showVisionDescriptionBottomSheet(vision);
+                      },
+                      onSharePressed: () {
+                        if(widget.isTesting) return;
+                        _showShareBottomSheet();
+                      },
+                      onPollPressed: () {
+                        if(widget.isTesting) return;
+                        _showPollResultsDialog();
+                      },
+                      onVRPressed: () {
+                        if(widget.isTesting) return;
+                        _showVRSupportedBottomSheet();
+                      },
                       onRecenterPressed: (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360') 
                         ? () => _recenterVRView(_currentIndex)
                         : null,
@@ -927,7 +974,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                   if (widget.enableChat && vision.live)
                     IconButton(
                       icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
-                      onPressed: () => _showChatModal(vision),
+                      onPressed: widget.isTesting ? null : () => _showChatModal(vision),
                     ),
                 ],
               ),
@@ -949,7 +996,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                   : null,
               child: vision.creator?.profilePicUrl == null
                   ? Text(
-                      vision.creator!.username!.substring(0, 1).toUpperCase())
+                      vision.creator?.username?.substring(0, 1).toUpperCase() ?? '')
                   : null,
             ),
             const SizedBox(width: 8),

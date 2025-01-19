@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
+import 'package:pov/models/draft_vision.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/services/api/vision_service.dart';
 import 'package:pov/models/comment.dart';
 import 'package:pov/models/poll.dart';
+import 'package:pov/models/vision_request.dart';
 import 'package:pov/services/firestore_service.dart';
 import 'package:pov/services/vision_upload_queue_service.dart';
 
@@ -24,15 +27,21 @@ class VisionProvider with ChangeNotifier {
   final Map<int, Map<int, List<Comment>>> _visionComments = {};
   final Map<int, Poll> _polls = {};
   List<Vision> _encodingVisions = [];
+  List<DraftVision> _draftVisions = [];
 
   bool _isLoading = false;
   String? _errorMessage;
   bool _hasError = false;
+  bool _isBanned = false;
+  Map<String, dynamic>? _banDetails;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get hasError => _hasError;
+  bool get isBanned => _isBanned;
+  Map<String, dynamic>? get banDetails => _banDetails;
   List<Vision> get encodingVisions => List.unmodifiable(_encodingVisions);
+  List<DraftVision> get draftVisions => List.unmodifiable(_draftVisions);
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -64,10 +73,19 @@ class VisionProvider with ChangeNotifier {
       List<String> hashtags,
       Function(double) onProgress,
       Function(String) onError,
-      [bool isHighlight = false]) async {
+      [bool isHighlight = false,
+      VisionRequest? visionRequest]) async {
     _setLoading(true);
     final result = await _visionService.uploadVision(
-        videoPath, thumbnailPath, title, description, hashtags, isHighlight, onProgress, onError);
+        videoPath, 
+        thumbnailPath, 
+        title, 
+        description, 
+        hashtags, 
+        isHighlight, 
+        onProgress, 
+        onError,
+        visionRequest: visionRequest);
     _setLoading(false);
     return result;
   }
@@ -393,43 +411,26 @@ class VisionProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  // Add this new method to queue a live vision creation (handles both local and Google Drive files)
-  // Future<void> queueLiveVisionCreation({
-  //   File? videoFile,
-  //   File? thumbnailFile,
-  //   required String title,
-  //   required String description,
-  //   required List<String> interests,
-  //   Map<String, dynamic>? googleDriveFileInfo,
-  // }) async {
-  //   final task = VisionUploadTask(
-  //     videoFile: videoFile,
-  //     thumbnailFile: thumbnailFile,
-  //     title: title,
-  //     description: description,
-  //     hashtags: [], // Live visions don't use hashtags in this context
-  //     isLive: true,
-  //     interests: interests,
-  //     googleDriveFileInfo: googleDriveFileInfo, id: '',
-  //   );
-  //   await _uploadQueueService.addToQueue(task);
-  //   notifyListeners();
-  // }
+  Future<void> loadDraftVisions() async {
+    final box = await Hive.openBox<DraftVision>('draft_visions');
+    _draftVisions = box.values.toList();
+    print('Draft visions loaded: ${_draftVisions.length}');
+    notifyListeners();
+  }
 
-  // // Add this method to get the upload progress stream
-  // Stream<VisionUploadTask> get uploadProgressStream => _uploadQueueService.progressStream;
+  Future<void> saveDraftVision(DraftVision draft) async {
+    final box = await Hive.openBox<DraftVision>('draft_visions');
+    await box.add(draft);
+    _draftVisions = box.values.toList();
+    notifyListeners();
+  }
 
-  // // Add this method to cancel an upload task
-  // Future<void> cancelUpload(VisionUploadTask task) async {
-  //   await _uploadQueueService.cancelUpload(task);
-  //   notifyListeners();
-  // }
-
-  // // Add this method to retry a failed upload
-  // Future<void> retryUpload(VisionUploadTask task) async {
-  //   await _uploadQueueService.retryUpload(task);
-  //   notifyListeners();
-  // }
+  Future<void> deleteDraftVision(DraftVision draft) async {
+    final box = await Hive.openBox<DraftVision>('draft_visions');
+    await draft.delete();
+    _draftVisions = box.values.toList();
+    notifyListeners();
+  }
 
   Future<List<Vision>> getFilteredVisions({
     required int creatorId,
@@ -442,9 +443,71 @@ class VisionProvider with ChangeNotifier {
     int page = 1,
   }) async {
     _setLoading(true);
-    _setError(null); // Clear any previous errors
+    _setError(null);
     
     try {
+      if (draftsOnly) {
+        await loadDraftVisions();
+        List<Vision> draftAsVisions = _draftVisions.map((draft) => Vision(
+          pk: draft.key,
+          title: draft.title,
+          thumbnail: draft.thumbnailPath,
+          creator: null,
+          views: 0,
+          url: draft.videoPath,
+          likes: 0,
+          live: false,
+          aspectRatio: draft.aspectRatio,
+          stereoMapping: draft.stereoMapping,
+          description: draft.description,
+          status: 'draft',
+          isLocked: false,
+          isLiked: false,
+          createdAt: draft.createdAt,
+          isInteractive: draft.storyNodes != null,
+          storyNodes: draft.storyNodes,
+          interests: draft.hashtags,
+        )).toList();
+
+        if (searchQuery != null && searchQuery.isNotEmpty) {
+          draftAsVisions = draftAsVisions.where((vision) => 
+            vision.title.toLowerCase().contains(searchQuery.toLowerCase()) ||
+            vision.description.toLowerCase().contains(searchQuery.toLowerCase())
+          ).toList();
+        }
+
+        if (hashtags.isNotEmpty) {
+          draftAsVisions = draftAsVisions.where((vision) => 
+            vision.interests?.any((interest) => hashtags.contains(interest)) ?? false
+          ).toList();
+        }
+
+        if (startDate != null) {
+          draftAsVisions = draftAsVisions.where((vision) => 
+            vision.createdAt.isAfter(startDate)
+          ).toList();
+        }
+
+        if (endDate != null) {
+          draftAsVisions = draftAsVisions.where((vision) => 
+            vision.createdAt.isBefore(endDate)
+          ).toList();
+        }
+
+        switch (sortBy) {
+          case 'Newest':
+            draftAsVisions.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            break;
+          case 'Oldest':
+            draftAsVisions.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+            break;
+          default:
+            draftAsVisions.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        }
+
+        return draftAsVisions;
+      }
+
       final result = await _visionService.getFilteredVisions(
         creatorId: creatorId,
         startDate: startDate,
@@ -508,6 +571,235 @@ class VisionProvider with ChangeNotifier {
       return false;
     } catch (error) {
       _setError('Failed to update view count: $error');
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> createHighlight(
+    int originalVisionId,
+    Duration startTime,
+    Duration endTime,
+    String accessType,
+  ) async {
+    _setLoading(true);
+    try {
+      final result = await _visionService.createHighlight(
+        originalVisionId,
+        startTime,
+        endTime,
+        accessType,
+      );
+      
+      if (!result.containsKey('error')) {
+        // Add to encoding visions if successful
+        if (result['vision'] != null) {
+          _encodingVisions.add(Vision.fromJson(result['vision']));
+          notifyListeners();
+        }
+      }
+      
+      _setLoading(false);
+      return result;
+    } catch (e) {
+      _setLoading(false);
+      return {'error': true, 'message': 'Failed to create highlight: $e'};
+    }
+  }
+
+  Future<Map<String, dynamic>> createVisionRequest({
+    required int creatorId,
+    required String title,
+    required String description,
+    double? budget,
+    DateTime? deadline,
+  }) async {
+    _setLoading(true);
+    _setError(null);
+    
+    try {
+      final result = await _visionService.createVisionRequest(
+        creatorId: creatorId,
+        title: title,
+        description: description,
+        budget: budget,
+        deadline: deadline,
+      );
+      
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'Failed to create vision request');
+        return {
+          'success': false,
+          'message': result['message'] ?? 'Failed to create vision request'
+        };
+      }
+      
+      return {
+        'success': true,
+        'message': 'Vision request created successfully',
+        'request_id': result['request_id']
+      };
+    } catch (error) {
+      _setError('Failed to create vision request: $error');
+      return {
+        'success': false,
+        'message': 'Failed to create vision request: $error'
+      };
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<List<VisionRequest>> getCreatorVisionRequests(
+    int creatorId, {
+    String? status,
+    DateTime? startDate,
+    DateTime? endDate,
+    int page = 1,
+  }) async {
+    _setLoading(true);
+    _setError(null);
+    
+    try {
+      final result = await _visionService.getCreatorVisionRequests(
+        creatorId,
+        status: status,
+        startDate: startDate,
+        endDate: endDate,
+        page: page,
+      );
+      
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'Failed to fetch vision requests');
+        return [];
+      }
+      
+      return (result['results'] as List)
+          .map((v) => VisionRequest.fromJson(v))
+          .toList();
+    } catch (error) {
+      _setError('Failed to fetch vision requests: $error');
+      return [];
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<Map<String, dynamic>> cancelVisionRequest(int requestId) async {
+    _setLoading(true);
+    _setError(null);
+    
+    try {
+      final result = await _visionService.cancelVisionRequest(requestId);
+      
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'Failed to cancel vision request');
+        return {
+          'success': false,
+          'message': result['message'] ?? 'Failed to cancel vision request'
+        };
+      }
+      
+      return {
+        'success': true,
+        'message': 'Vision request cancelled successfully',
+        'request': result['request']
+      };
+    } catch (error) {
+      _setError('Failed to cancel vision request: $error');
+      return {
+        'success': false,
+        'message': 'Failed to cancel vision request: $error'
+      };
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<Map<String, dynamic>> respondToVisionRequest(int requestId, String response) async {
+    _setLoading(true);
+    _setError(null);
+    
+    try {
+      final result = await _visionService.respondToVisionRequest(requestId, response);
+      
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'Failed to respond to vision request');
+        return {
+          'success': false,
+          'message': result['message'] ?? 'Failed to respond to vision request'
+        };
+      }
+      
+      return {
+        'success': true,
+        'message': result['message'] ?? 'Vision request updated successfully'
+      };
+    } catch (error) {
+      _setError('Failed to respond to vision request: $error');
+      return {
+        'success': false,
+        'message': 'Failed to respond to vision request: $error'
+      };
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<List<Vision>> fetchPrivateVisions(int creatorId, {int page = 1}) async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final result = await _visionService.fetchPrivateVisions(creatorId, page: page);
+
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'Failed to fetch private visions');
+        return [];
+      }
+
+      return (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    } catch (error) {
+      _setError('Failed to fetch private visions: $error');
+      return [];
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<List<Vision>> getHighlightedVisions(int creatorId, {int page = 1}) async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final result = await _visionService.getHighlightedVisions(creatorId, page: page);
+
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'Failed to fetch highlighted visions');
+        return [];
+      }
+
+      return (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    } catch (error) {
+      _setError('Failed to fetch highlighted visions: $error');
+      return [];
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> checkBanStatus() async {
+    try {
+      final result = await _visionService.checkBanStatus();
+      
+      if (!result.containsKey('error')) {
+        _isBanned = result['is_banned'] ?? false;
+        _banDetails = result['ban_details'];
+        notifyListeners();
+        return _isBanned;
+      }
+      return false;
+    } catch (error) {
+      print('Error checking ban status: $error');
       return false;
     }
   }
