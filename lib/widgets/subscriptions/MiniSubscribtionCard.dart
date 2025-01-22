@@ -9,6 +9,7 @@ class MiniSubscriptionCard extends StatefulWidget {
   final Creator creator;
   final VoidCallback onUnsubscribe;
   final Function(int) onTap;
+  final bool isSelected;
   static const int maxNameLength = 10;
 
   const MiniSubscriptionCard({
@@ -16,6 +17,7 @@ class MiniSubscriptionCard extends StatefulWidget {
     required this.creator,
     required this.onUnsubscribe,
     required this.onTap,
+    this.isSelected = false,
   });
 
   @override
