@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/models/hashtag.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 import '../../models/creator.dart';
 import '../../models/visions.dart';
 import '../../services/api/api_integration_service.dart';
 import '../../widgets/subscriptions/MiniSubscribtionCard.dart';
 import '../../widgets/visions/VisionCard.dart';
+import '../../widgets/visions/ShimmerVisionCard.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../widgets/creator/CreatorCard.dart';
 import '../../widgets/creator/ShimmerCreatorCard.dart';
+import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({super.key});
@@ -38,8 +41,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     super.initState();
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
-    _fetchSubscribedCreators();
-    _fetchUserInterests();
+    _loadInitialData();
+  }
+
+  Future<void> _loadInitialData() async {
+    await Future.wait([
+      _fetchSubscribedCreators(),
+      _fetchUserInterests(),
+      _fetchPopularCreators()
+    ]);
   }
 
   void _onScroll() {
@@ -62,11 +72,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       _selectedCreatorId = null;
     });
 
-    await Future.wait([
-      _fetchSubscribedCreators(),
-      _fetchUserInterests(),
-      _fetchPopularCreators()
-    ]);
+    await _loadInitialData();
   }
 
   Future<void> _fetchPopularCreators() async {
@@ -74,9 +80,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final creators = await apiService.profileService.getPopularCreators();
-      setState(() {
-        _popularCreators = creators;
-      });
+      if (mounted) {
+        setState(() {
+          _popularCreators = creators;
+        });
+      }
     } catch (e) {
       print('Error fetching popular creators: $e');
     }
@@ -87,15 +95,19 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final interests = await apiService.profileService.getUserInterests();
-      setState(() {
-        _hashtags = interests;
-        _isLoadingHashtags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _hashtags = interests;
+          _isLoadingHashtags = false;
+        });
+      }
     } catch (e) {
       print('Error fetching user interests: $e');
-      setState(() {
-        _isLoadingHashtags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingHashtags = false;
+        });
+      }
     }
   }
 
@@ -131,9 +143,33 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         slivers: [
           if (_subscribedCreators.isEmpty)
             SliverToBoxAdapter(child: _buildHashtagBar()),
-          if (_isLoading)
-            SliverToBoxAdapter(child: _buildShimmerGrid())
-          else if (_subscribedCreators.isEmpty)
+          if (_isLoading) ...[
+            SliverToBoxAdapter(
+                child: _buildSectionTitle('Subscribed Creators')),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 120,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: 6,
+                  itemBuilder: (context, index) => const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8.0),
+                    child: ShimmerMiniSubscriptionCard(),
+                  ),
+                ),
+              ),
+            ),
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: ShimmerVisionCard(),
+                ),
+                childCount: 3,
+              ),
+            ),
+          ] else if (_subscribedCreators.isEmpty)
             SliverPadding(
               padding: const EdgeInsets.all(16),
               sliver: SliverGrid(
@@ -184,17 +220,25 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                         padding: const EdgeInsets.only(left: 16.0, top: 16.0),
                         child: GestureDetector(
                           onTap: () => _onCreatorSelected(creator.pk),
-                          child: CircleAvatar(
-                            backgroundImage: creator.profilePicUrl != null &&
-                                    creator.profilePicUrl!.isNotEmpty
-                                ? NetworkImage(creator.profilePicUrl!)
-                                : const AssetImage(
-                                        'assets/images/default_profile.png')
-                                    as ImageProvider,
-                            radius: 16,
-                            backgroundColor: _selectedCreatorId == creator.pk
-                                ? Theme.of(context).colorScheme.primary
-                                : null,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _selectedCreatorId == creator.pk
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              backgroundImage: creator.profilePicUrl != null &&
+                                      creator.profilePicUrl!.isNotEmpty
+                                  ? NetworkImage(creator.profilePicUrl!)
+                                  : const AssetImage(
+                                          'assets/images/default_profile.png')
+                                      as ImageProvider,
+                              radius: 16,
+                            ),
                           ),
                         ),
                       ),
@@ -238,6 +282,23 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
   }
 
+  Widget _buildSubscribedCreatorsShimmer() {
+    return SizedBox(
+      height: 120,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: 5,
+        itemBuilder: (context, index) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.0),
+            child: ShimmerMiniSubscriptionCard(),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildSubscribedCreators() {
     return SizedBox(
       height: 120,
@@ -249,7 +310,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           if (index == _subscribedCreators.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(horizontal: 8.0),
-              child: ShimmerCreatorCard(),
+              child: ShimmerMiniSubscriptionCard(),
             );
           }
           final creator = _subscribedCreators[index];
@@ -260,6 +321,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               onUnsubscribe: () {
                 print('Unsubscribed from: ${creator.username}');
               },
+              onTap: _onCreatorSelected,
             ),
           );
         },
@@ -334,15 +396,19 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           Provider.of<APIIntegrationService>(context, listen: false);
       final creators = await apiService.profileService.getPopularCreators();
 
-      setState(() {
-        _popularCreators.addAll(creators);
-        _isLoadingMore = false;
-      });
+      if (mounted) {
+        setState(() {
+          _popularCreators.addAll(creators);
+          _isLoadingMore = false;
+        });
+      }
     } catch (e) {
       print('Error fetching more popular creators: $e');
-      setState(() {
-        _isLoadingMore = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+      }
     }
   }
 
@@ -353,34 +419,38 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       final creators = await apiService.subscriptionsService
           .getSubscribedCreators(page: page, perPage: _perPage);
 
-      setState(() {
-        if (page == 1) {
-          _subscribedCreators = creators;
-        } else {
-          _subscribedCreators.addAll(creators);
-        }
-      });
-
-      if (_subscribedCreators.isEmpty) {
-        await _fetchPopularCreators();
+      if (mounted) {
         setState(() {
-          _isLoading = false;
-          _isLoadingMore = false;
+          if (page == 1) {
+            _subscribedCreators = creators;
+          } else {
+            _subscribedCreators.addAll(creators);
+          }
         });
-      } else {
-        await Future.wait(_subscribedCreators
-            .map((creator) => _fetchVisionsByCreator(creator.pk)));
+
+        if (_subscribedCreators.isEmpty) {
+          await _fetchPopularCreators();
+          setState(() {
+            _isLoading = false;
+            _isLoadingMore = false;
+          });
+        } else {
+          await Future.wait(_subscribedCreators
+              .map((creator) => _fetchVisionsByCreator(creator.pk)));
+          setState(() {
+            _isLoading = false;
+            _isLoadingMore = false;
+          });
+        }
+      }
+    } catch (e) {
+      print('Error fetching subscribed creators: $e');
+      if (mounted) {
         setState(() {
           _isLoading = false;
           _isLoadingMore = false;
         });
       }
-    } catch (e) {
-      print('Error fetching subscribed creators: $e');
-      setState(() {
-        _isLoading = false;
-        _isLoadingMore = false;
-      });
     }
   }
 
@@ -390,7 +460,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     try {
       final response =
           await apiService.visionService.getVisionsByCreator(creatorId);
-      if (!response.containsKey('error')) {
+      if (!response.containsKey('error') && mounted) {
         List<Vision> visions = (response['results'] as List)
             .map((data) => Vision.fromJson(data))
             .toList();

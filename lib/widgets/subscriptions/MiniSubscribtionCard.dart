@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/models/creator.dart';
-import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 import 'package:pov/widgets/bottomsheets/subscribtionbottomsheet.dart';
 import 'package:pov/services/api/subscriptions_service.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
@@ -9,12 +8,14 @@ import 'package:pov/providers/SubscriptionProvider.dart';
 class MiniSubscriptionCard extends StatefulWidget {
   final Creator creator;
   final VoidCallback onUnsubscribe;
+  final Function(int) onTap;
   static const int maxNameLength = 10;
 
   const MiniSubscriptionCard({
     super.key,
     required this.creator,
     required this.onUnsubscribe,
+    required this.onTap,
   });
 
   @override
@@ -145,14 +146,7 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
     final colorScheme = theme.colorScheme;
 
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CreatorProfileScreen(creator: widget.creator),
-          ),
-        );
-      },
+      onTap: () => widget.onTap(widget.creator.pk),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
