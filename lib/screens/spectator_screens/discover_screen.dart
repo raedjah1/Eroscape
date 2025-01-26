@@ -98,45 +98,66 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Future<void> _fetchUserInterests() async {
     try {
       final interests = await apiService.profileService.getUserInterests();
-      setState(() {
-        _hashtags = interests;
-        _isLoadingHashtags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _hashtags = interests;
+          _isLoadingHashtags = false;
+        });
+      }
     } catch (error) {
       print('Error fetching user interests: $error');
-      setState(() {
-        _isLoadingHashtags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingHashtags = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load interests')),
+        );
+      }
     }
   }
 
   Future<void> _fetchPopularInterests() async {
     try {
       final interests = await apiService.profileService.getInterests();
-      setState(() {
-        _popularInterests = interests;
-        _isLoadingInterests = false;
-      });
+      if (mounted) {
+        setState(() {
+          _popularInterests = interests;
+          _isLoadingInterests = false;
+        });
+      }
     } catch (e) {
       print('Error fetching popular interests: $e');
-      setState(() {
-        _isLoadingInterests = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingInterests = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load popular interests')),
+        );
+      }
     }
   }
 
   Future<void> _fetchPopularCreators() async {
     try {
       final creators = await apiService.profileService.getPopularCreators();
-      setState(() {
-        _popularCreators = creators;
-        _isLoadingCreators = false;
-      });
+      if (mounted) {
+        setState(() {
+          _popularCreators = creators;
+          _isLoadingCreators = false;
+        });
+      }
     } catch (e) {
       print('Error fetching popular creators: $e');
-      setState(() {
-        _isLoadingCreators = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingCreators = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load popular creators')),
+        );
+      }
     }
   }
 
@@ -160,31 +181,40 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       final List<dynamic> results = response['results'];
 
       if (results.isEmpty) {
-        setState(() {
-          _isLoadingMoreVisions = false;
-        });
+        if (mounted) {
+          setState(() {
+            _isLoadingMoreVisions = false;
+          });
+        }
         return;
       }
 
-      setState(() {
-        if (_currentPage == 1) {
-          _trendingVisions =
-              results.map((data) => Vision.fromJson(data)).toList();
-        } else {
-          _trendingVisions.addAll(
-            results.map((data) => Vision.fromJson(data)).toList(),
-          );
-        }
-        _currentPage++;
-        _isLoadingVisions = false;
-        _isLoadingMoreVisions = false;
-      });
+      if (mounted) {
+        setState(() {
+          if (_currentPage == 1) {
+            _trendingVisions =
+                results.map((data) => Vision.fromJson(data)).toList();
+          } else {
+            _trendingVisions.addAll(
+              results.map((data) => Vision.fromJson(data)).toList(),
+            );
+          }
+          _currentPage++;
+          _isLoadingVisions = false;
+          _isLoadingMoreVisions = false;
+        });
+      }
     } catch (error) {
       print('Error fetching trending visions: $error');
-      setState(() {
-        _isLoadingVisions = false;
-        _isLoadingMoreVisions = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingVisions = false;
+          _isLoadingMoreVisions = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load visions')),
+        );
+      }
     }
   }
 
@@ -314,11 +344,18 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       child: VisionCard(
                         vision: _trendingVisions[index],
                         onPressed: () {
+                          // Move selected vision to top of list
+                          final selectedVision = _trendingVisions[index];
+                          setState(() {
+                            _trendingVisions.removeAt(index);
+                            _trendingVisions.insert(0, selectedVision);
+                          });
+
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) => WatchVisionScreen(
-                                singleVision: _trendingVisions[index],
+                                visions: _trendingVisions,
                                 enableRecommendations: true,
                               ),
                             ),

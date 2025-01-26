@@ -22,7 +22,6 @@ class CreatorCard extends StatefulWidget {
 
 class _CreatorCardState extends State<CreatorCard> {
   bool _isLoading = false;
-  bool _isSubscribed = false;
   bool _isCheckingSubscription = true;
 
   @override
@@ -49,15 +48,9 @@ class _CreatorCardState extends State<CreatorCard> {
     });
 
     try {
-      final result = await context
+      await context
           .read<SubscriptionProvider>()
           .checkSubscriptionStatus(widget.creator.pk);
-
-      if (mounted) {
-        setState(() {
-          _isSubscribed = result['is_subscribed'] ?? false;
-        });
-      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -84,12 +77,12 @@ class _CreatorCardState extends State<CreatorCard> {
 
     try {
       final subscriptionProvider = context.read<SubscriptionProvider>();
+      final isSubscribed = subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
 
-      if (_isSubscribed) {
+      if (isSubscribed) {
         final success =
             await subscriptionProvider.unsubscribe(widget.creator.pk);
         if (success && mounted) {
-          setState(() => _isSubscribed = false);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text('Successfully unsubscribed'),
@@ -116,7 +109,6 @@ class _CreatorCardState extends State<CreatorCard> {
               await subscriptionProvider.subscribe(widget.creator.pk, type);
 
           if (success && mounted) {
-            setState(() => _isSubscribed = true);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(type == SubscriptionType.free
@@ -153,6 +145,8 @@ class _CreatorCardState extends State<CreatorCard> {
 
     return Consumer<SubscriptionProvider>(
         builder: (context, subscriptionProvider, child) {
+      final isSubscribed = subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
+          
       return GestureDetector(
         onTap: () {
           Navigator.push(
@@ -292,7 +286,7 @@ class _CreatorCardState extends State<CreatorCard> {
                                     onPressed: () =>
                                         _handleSubscribeClick(context),
                                     child: Text(
-                                      _isSubscribed
+                                      isSubscribed
                                           ? 'Subscribed'
                                           : 'Subscribe',
                                       style:

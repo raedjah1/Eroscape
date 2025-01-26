@@ -156,251 +156,233 @@ class _CommentModalState extends State<CommentModal> {
               ),
             ],
           ),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Handle
-                  Container(
-                    margin: const EdgeInsets.only(top: 12),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.onSurface.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+
+              // Header
+              Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 16),
+                child: Text(
+                  'Comments',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: 'GilroyBold',
                   ),
+                ),
+              ),
 
-                  // Header
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16, bottom: 16),
-                    child: Text(
-                      'Comments',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                        fontFamily: 'GilroyBold',
-                      ),
-                    ),
-                  ),
+              // Comments List
+              Expanded(
+                child: Consumer<CommentProvider>(
+                  builder: (context, commentProvider, child) {
+                    if (commentProvider.loadingComments &&
+                        commentProvider.comments.isEmpty) {
+                      return Center(
+                        child: CircularProgressIndicator(
+                          color: theme.colorScheme.primary,
+                          backgroundColor:
+                              theme.colorScheme.onSurface.withOpacity(0.1),
+                        ),
+                      );
+                    }
 
-                  // Comments List
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(context).size.height * 0.6,
-                    ),
-                    child: Consumer<CommentProvider>(
-                      builder: (context, commentProvider, child) {
-                        if (commentProvider.loadingComments &&
-                            commentProvider.comments.isEmpty) {
-                          return Center(
-                            child: CircularProgressIndicator(
-                              color: theme.colorScheme.primary,
-                              backgroundColor:
-                                  theme.colorScheme.onSurface.withOpacity(0.1),
-                            ),
-                          );
-                        }
-
-                        if (commentProvider.errorLoadingComments &&
-                            commentProvider.comments.isEmpty) {
-                          return Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Failed to load comments',
-                                  style: TextStyle(
-                                      color: theme.colorScheme.onSurface
-                                          .withOpacity(0.6)),
-                                ),
-                                TextButton(
-                                  onPressed: _loadComments,
-                                  child: Text('Retry',
-                                      style: TextStyle(
-                                          color: theme.colorScheme.primary)),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-
-                        final allComments = [...commentProvider.comments];
-                        if (_isPostingComment) {
-                          final apiService =
-                              commentProvider.commentService.apiService;
-                          int? userId;
-                          try {
-                            userId = int.parse(apiService.id);
-                          } catch (e) {
-                            userId = -1;
-                          }
-                          allComments.insert(
-                              0,
-                              Comment(
-                                pk: -1,
-                                user: User(
-                                  pk: userId,
-                                  username: apiService.username,
-                                  token: apiService.token,
-                                  profilePicUrl: apiService.profilePicUrl,
-                                  signInMethod: 'email',
-                                  isVerified: false,
-                                ),
-                                vision: widget.visionId,
-                                text: _commentController.text,
-                                createdAt: DateTime.now(),
-                              ));
-                        }
-
-                        if (allComments.isEmpty) {
-                          return Center(
-                            child: Text(
-                              'No comments yet',
+                    if (commentProvider.errorLoadingComments &&
+                        commentProvider.comments.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Failed to load comments',
                               style: TextStyle(
-                                color: theme.colorScheme.onSurface
-                                    .withOpacity(0.6),
-                                fontSize: 16,
+                                  color: theme.colorScheme.onSurface
+                                      .withOpacity(0.6)),
+                            ),
+                            TextButton(
+                              onPressed: _loadComments,
+                              child: Text('Retry',
+                                  style: TextStyle(
+                                      color: theme.colorScheme.primary)),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final allComments = [...commentProvider.comments];
+                    if (_isPostingComment) {
+                      final apiService =
+                          commentProvider.commentService.apiService;
+                      int? userId;
+                      try {
+                        userId = int.parse(apiService.id);
+                      } catch (e) {
+                        userId = -1;
+                      }
+                      allComments.insert(
+                          0,
+                          Comment(
+                            pk: -1,
+                            user: User(
+                              pk: userId,
+                              username: apiService.username,
+                              token: apiService.token,
+                              profilePicUrl: apiService.profilePicUrl,
+                              signInMethod: 'email',
+                              isVerified: false,
+                            ),
+                            vision: widget.visionId,
+                            text: _commentController.text,
+                            createdAt: DateTime.now(),
+                          ));
+                    }
+
+                    if (allComments.isEmpty) {
+                      return Center(
+                        child: Text(
+                          'No comments yet',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            fontSize: 16,
+                          ),
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: allComments.length +
+                          (commentProvider.loadingMoreComments ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index == allComments.length) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16.0),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: theme.colorScheme.primary,
+                                backgroundColor: theme.colorScheme.onSurface
+                                    .withOpacity(0.1),
                               ),
                             ),
                           );
                         }
 
-                        return ListView.builder(
-                          shrinkWrap: true,
-                          controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: allComments.length +
-                              (commentProvider.loadingMoreComments ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == allComments.length) {
-                              return Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16.0),
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    color: theme.colorScheme.primary,
-                                    backgroundColor: theme.colorScheme.onSurface
-                                        .withOpacity(0.1),
-                                  ),
-                                ),
-                              );
-                            }
+                        final comment = allComments[index];
+                        if (comment.pk == -1) {
+                          return CommentItem(
+                            comment: comment,
+                            itemKey: _newCommentKey,
+                          );
+                        }
 
-                            final comment = allComments[index];
-                            if (comment.pk == -1) {
-                              return CommentItem(
-                                comment: comment,
-                                itemKey: _newCommentKey,
-                              );
-                            }
-
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CommentItem(
-                                  comment: comment,
-                                  itemKey: index == 0 && !_isPostingComment
-                                      ? _newCommentKey
-                                      : null,
-                                  onReply: () {
-                                    setState(() => _replyingTo = comment);
-                                    _commentController.text =
-                                        '@${comment.user.username} ';
-                                    FocusScope.of(context)
-                                        .requestFocus(FocusNode());
-                                  },
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CommentItem(
+                              comment: comment,
+                              itemKey: index == 0 && !_isPostingComment
+                                  ? _newCommentKey
+                                  : null,
+                              onReply: () {
+                                setState(() => _replyingTo = comment);
+                                _commentController.text =
+                                    '@${comment.user.username} ';
+                                FocusScope.of(context)
+                                    .requestFocus(FocusNode());
+                              },
+                            ),
+                            if (commentProvider
+                                    .replies[comment.pk]?.isNotEmpty ??
+                                false)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 32),
+                                child: Column(
+                                  children: commentProvider.replies[comment.pk]!
+                                      .map((reply) => CommentItem(
+                                            comment: reply,
+                                            isReply: true,
+                                          ))
+                                      .toList(),
                                 ),
-                                if (commentProvider
-                                        .replies[comment.pk]?.isNotEmpty ??
-                                    false)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 32),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children:
-                                          commentProvider.replies[comment.pk]!
-                                              .map((reply) => CommentItem(
-                                                    comment: reply,
-                                                    isReply: true,
-                                                  ))
-                                              .toList(),
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
+                              ),
+                          ],
                         );
                       },
+                    );
+                  },
+                ),
+              ),
+
+              // Input Field
+              Container(
+                padding: EdgeInsets.only(
+                  left: 16,
+                  right: 16,
+                  top: 8,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  border: Border(
+                    top: BorderSide(
+                      color: theme.colorScheme.onSurface.withOpacity(0.1),
                     ),
                   ),
-
-                  // Input Field
-                  Container(
-                    padding: EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      top: 8,
-                      bottom: MediaQuery.of(context).viewInsets.bottom + 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      border: Border(
-                        top: BorderSide(
-                          color: theme.colorScheme.onSurface.withOpacity(0.1),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _commentController,
+                        onChanged: (text) =>
+                            setState(() => _isComposing = text.isNotEmpty),
+                        style: TextStyle(color: theme.colorScheme.onSurface),
+                        decoration: InputDecoration(
+                          hintText: _replyingTo != null
+                              ? 'Reply to ${_replyingTo!.user.username}'
+                              : 'Add a comment...',
+                          hintStyle: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                          ),
+                          border: InputBorder.none,
                         ),
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _commentController,
-                            onChanged: (text) =>
-                                setState(() => _isComposing = text.isNotEmpty),
-                            style:
-                                TextStyle(color: theme.colorScheme.onSurface),
-                            decoration: InputDecoration(
-                              hintText: _replyingTo != null
-                                  ? 'Reply to ${_replyingTo!.user.username}'
-                                  : 'Add a comment...',
-                              hintStyle: TextStyle(
-                                color: theme.colorScheme.onSurface
-                                    .withOpacity(0.6),
-                              ),
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.arrow_circle_right_outlined,
-                            color: !_isPostingComment && _isComposing
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface.withOpacity(0.4),
-                          ),
-                          onPressed: !_isPostingComment && _isComposing
-                              ? () => _handleSubmitted(_commentController.text)
-                              : null,
-                        ),
-                        if (widget.onTipPressed != null)
-                          IconButton(
-                            icon: Icon(
-                              Icons.attach_money,
-                              color: theme.colorScheme.primary,
-                            ),
-                            onPressed: widget.onTipPressed,
-                          ),
-                      ],
+                    IconButton(
+                      icon: Icon(
+                        Icons.arrow_circle_right_outlined,
+                        color: !_isPostingComment && _isComposing
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurface.withOpacity(0.4),
+                      ),
+                      onPressed: !_isPostingComment && _isComposing
+                          ? () => _handleSubmitted(_commentController.text)
+                          : null,
                     ),
-                  ),
-                ],
+                    if (widget.onTipPressed != null)
+                      IconButton(
+                        icon: Icon(
+                          Icons.attach_money,
+                          color: theme.colorScheme.primary,
+                        ),
+                        onPressed: widget.onTipPressed,
+                      ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
         );
       },

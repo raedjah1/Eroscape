@@ -25,17 +25,42 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   Map<String, dynamic> _analyticsData = {};
   int _visionsCurrentPage = 1;
   bool _isLoading = false;
+  late ScrollController _scrollController;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
+    _initializeData();
+  }
+
+  void _initializeData() {
     _fetchAnalyticsData();
+    _loadVisions();
+  }
+
+  Future<void> _onRefresh() async {
+    setState(() {
+      _visionsCurrentPage = 1;
+      _analyticsData = {};
+      _isLoading = true;
+    });
+    await Future.wait([_fetchAnalyticsData(), _loadVisions()]);
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels ==
+        _scrollController.position.maxScrollExtent) {
+      _loadVisions();
+    }
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -97,32 +122,35 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(64),
-        child: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(
-              text: 'Overview',
-              height: 64,
-            ),
-            Tab(
-              text: 'Audience',
-              height: 64,
-            ),
-          ],
-          indicatorColor: theme.colorScheme.primary,
-          labelColor: theme.colorScheme.primary,
-          unselectedLabelColor: theme.colorScheme.onSurface,
+    return RefreshIndicator(
+      onRefresh: _onRefresh,
+      child: Scaffold(
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: TabBar(
+            controller: _tabController,
+            tabs: const [
+              Tab(
+                text: 'Overview',
+                height: 64,
+              ),
+              Tab(
+                text: 'Audience',
+                height: 64,
+              ),
+            ],
+            indicatorColor: theme.colorScheme.primary,
+            labelColor: theme.colorScheme.primary,
+            unselectedLabelColor: theme.colorScheme.onSurface,
+          ),
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildOverviewTab(),
-          _buildAudienceTab(),
-        ],
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildOverviewTab(),
+            _buildAudienceTab(),
+          ],
+        ),
       ),
     );
   }
@@ -131,6 +159,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     final theme = Theme.of(context);
 
     return SingleChildScrollView(
+      controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

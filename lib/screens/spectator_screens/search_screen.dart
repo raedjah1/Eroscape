@@ -14,6 +14,7 @@ import 'package:pov/widgets/visions/VisionCard.dart';
 import 'package:pov/widgets/searching/CreatorSearchCard.dart';
 import 'package:pov/widgets/searching/RecentSearchesWidget.dart';
 import 'package:pov/widgets/searching/TrendingWidget.dart';
+import 'package:pov/widgets/searching/SearchBarWidget.dart';
 import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 
@@ -228,54 +229,11 @@ class _SearchScreenState extends State<SearchScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Search Header
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  Expanded(
-                    child: Container(
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                theme.colorScheme.onSurface.withOpacity(0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: _performSearch,
-                        decoration: InputDecoration(
-                          hintText: 'Type to Search',
-                          border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 16),
-                          suffixIcon: _searchController.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    _performSearch('');
-                                  },
-                                )
-                              : Icon(Icons.search,
-                                  color: theme.colorScheme.onSurface),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            SearchBarWidget(
+              controller: _searchController,
+              onChanged: _performSearch,
+              onBackPressed: () => Navigator.pop(context),
+              hintText: 'Type to Search',
             ),
 
             // Tab Buttons
@@ -403,8 +361,42 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
+    Widget buildEmptyState() {
+      final theme = Theme.of(context);
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 64,
+              color: theme.colorScheme.onSurface.withOpacity(0.4),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No Results Found',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onSurface.withOpacity(0.8),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Try different keywords or check spelling',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     switch (_selectedTab) {
       case 'POVs':
+        if (!_isLoading && _visions.isEmpty) {
+          return buildEmptyState();
+        }
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.all(16),
@@ -432,6 +424,9 @@ class _SearchScreenState extends State<SearchScreen> {
         );
 
       case 'Events':
+        if (!_isLoading && _events.isEmpty) {
+          return buildEmptyState();
+        }
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.all(16),
@@ -464,6 +459,9 @@ class _SearchScreenState extends State<SearchScreen> {
         );
 
       case 'Creators':
+        if (!_isLoading && _creators.isEmpty) {
+          return buildEmptyState();
+        }
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.all(16),

@@ -36,7 +36,7 @@ import 'dart:collection';
 ///
 /// This screen supports:
 /// - VR content playback
-/// - Gyroscope-based camera rotation
+/// - Gyroscope-based camera rotation 
 /// - Swipe navigation between multiple visions
 /// - Live chat for live visions
 /// - Video controls and progress tracking
@@ -365,6 +365,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void _showBreakReminder() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => BreakReminderBottomSheet(
         watchingHours: _watchingHours,
         onDisableReminder: () {
@@ -529,6 +531,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void _showShareBottomSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => ShareBottomSheet(
         onInstagramShare: () {
           // TODO: Implement Instagram sharing
@@ -574,6 +578,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void _showVRSupportedBottomSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => VRSupportedBottomSheet(
         onConnectVR: () {
           // TODO: Implement VR connection

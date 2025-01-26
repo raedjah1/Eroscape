@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pov/models/creator.dart';
+import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 
 class CreatorSearchCard extends StatelessWidget {
   final Creator creator;
@@ -23,7 +24,14 @@ class CreatorSearchCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => CreatorProfileScreen(creator: creator),
+            ),
+          );
+        },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -61,9 +69,11 @@ class CreatorSearchCard extends StatelessWidget {
                     if (creator.interests.isNotEmpty ?? false)
                       Wrap(
                         spacing: 4,
-                        children: (creator.interests ?? []).take(2).map((interest) {
+                        children:
+                            (creator.interests ?? []).take(2).map((interest) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: theme.colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(12),

@@ -151,7 +151,8 @@ class _PurchasesAndSubscriptionsScreenState
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isDefault ? const Color(0xFF8BC34A) : theme.colorScheme.surface,
+          color:
+              isDefault ? const Color(0xFF8BC34A) : theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -166,7 +167,9 @@ class _PurchasesAndSubscriptionsScreenState
                   Text(
                     '•••• ${method['last4']}',
                     style: TextStyle(
-                      color: isDefault ? Colors.white : theme.colorScheme.onSurface,
+                      color: isDefault
+                          ? Colors.white
+                          : theme.colorScheme.onSurface,
                       fontFamily: AppFonts.gilroyMedium,
                       fontSize: 16,
                     ),
@@ -174,7 +177,10 @@ class _PurchasesAndSubscriptionsScreenState
                   Text(
                     isDefault ? 'Default' : 'Tap to set as default',
                     style: TextStyle(
-                      color: (isDefault ? Colors.white : theme.colorScheme.onSurface).withOpacity(0.6),
+                      color: (isDefault
+                              ? Colors.white
+                              : theme.colorScheme.onSurface)
+                          .withOpacity(0.6),
                       fontFamily: AppFonts.gilroyMedium,
                       fontSize: 12,
                     ),
@@ -204,7 +210,9 @@ class _PurchasesAndSubscriptionsScreenState
                   )
                 : IconButton(
                     icon: Icon(Icons.delete_outline,
-                        color: isDefault ? Colors.white : theme.colorScheme.onSurface),
+                        color: isDefault
+                            ? Colors.white
+                            : theme.colorScheme.onSurface),
                     onPressed: () => _deletePaymentMethod(method['id']),
                   ),
           ],
@@ -288,10 +296,12 @@ class _PurchasesAndSubscriptionsScreenState
 
     if (confirmed == true) {
       try {
-        final result = await StripeService.updateDefaultPaymentMethod(method['id']);
+        final result =
+            await StripeService.updateDefaultPaymentMethod(method['id']);
         if (result['success']) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Default payment method updated successfully')),
+            const SnackBar(
+                content: Text('Default payment method updated successfully')),
           );
           _loadPaymentMethods(); // Refresh the list to show updated default
         } else {
@@ -299,7 +309,9 @@ class _PurchasesAndSubscriptionsScreenState
         }
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update default payment method: ${e.toString()}')),
+          SnackBar(
+              content: Text(
+                  'Failed to update default payment method: ${e.toString()}')),
         );
       }
     }
@@ -387,7 +399,9 @@ class _PurchasesAndSubscriptionsScreenState
       final result = await StripeService.deletePaymentMethod(paymentMethodId);
       if (result['success']) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['message'] ?? 'Payment method deleted successfully')),
+          SnackBar(
+              content: Text(
+                  result['message'] ?? 'Payment method deleted successfully')),
         );
         _loadPaymentMethods(); // Refresh the list
       } else {
@@ -471,7 +485,8 @@ class _PurchasesAndSubscriptionsScreenState
                   ),
                   IconButton(
                     icon: Icon(Icons.close, color: theme.colorScheme.onSurface),
-                    onPressed: _isAddingCard ? null : () => Navigator.pop(context),
+                    onPressed:
+                        _isAddingCard ? null : () => Navigator.pop(context),
                   ),
                 ],
               ),
@@ -513,19 +528,22 @@ class _PurchasesAndSubscriptionsScreenState
                           setState(() => _isAddingCard = false);
                         }
                       },
+                      
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF8BC34A),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
                 child: _isAddingCard
                     ? const SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(Colors.white),
                           strokeWidth: 2,
                         ),
                       )
@@ -566,7 +584,8 @@ class _PurchasesAndSubscriptionsScreenState
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to add payment method: ${e.toString()}')),
+        SnackBar(
+            content: Text('Failed to add payment method: ${e.toString()}')),
       );
     }
   }
@@ -670,8 +689,8 @@ class _PurchasesAndSubscriptionsScreenState
                         ? 'Free Subscription'
                         : '\$${creator.subscriptionPrice.toStringAsFixed(2)} per month',
                     style: TextStyle(
-                      color: creator.subscriptionPrice == 0 
-                          ? theme.colorScheme.primary 
+                      color: creator.subscriptionPrice == 0
+                          ? theme.colorScheme.primary
                           : const Color(0xFFFFD700),
                       fontFamily: AppFonts.gilroyMedium,
                       fontSize: 14,
@@ -691,7 +710,8 @@ class _PurchasesAndSubscriptionsScreenState
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 ),
                 child: const Text(
                   'Unsubscribe',
@@ -713,9 +733,10 @@ class _PurchasesAndSubscriptionsScreenState
     try {
       final subscriptionProvider =
           Provider.of<SubscriptionProvider>(context, listen: false);
-      
+
       // First cancel the subscription through Stripe
-      final cancelResult = await StripeService.cancelSubscription(creator.subscriptionId!);
+      final cancelResult =
+          await StripeService.cancelSubscription(creator.subscriptionId!);
       if (!cancelResult['success']) {
         throw Exception(cancelResult['error']);
       }
@@ -734,7 +755,8 @@ class _PurchasesAndSubscriptionsScreenState
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text('Failed to unsubscribe from ${creator.username}: ${e.toString()}')),
+            content: Text(
+                'Failed to unsubscribe from ${creator.username}: ${e.toString()}')),
       );
     }
   }
@@ -768,7 +790,8 @@ class _PurchasesAndSubscriptionsScreenState
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text('Failed to subscribe to ${creator.username}: ${e.toString()}')),
+            content: Text(
+                'Failed to subscribe to ${creator.username}: ${e.toString()}')),
       );
     }
   }

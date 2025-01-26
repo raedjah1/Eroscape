@@ -15,6 +15,7 @@ import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../widgets/creator/CreatorCard.dart';
 import '../../widgets/creator/ShimmerCreatorCard.dart';
 import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
+import '../spectator_screens/watch_vision_screen.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({super.key});
@@ -316,8 +317,23 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                                   child: VisionCard(
                                     vision: vision,
                                     onPressed: () {
-                                      _logger.info(
-                                          'Vision selected: ${vision.title}');
+                                      // Move selected vision to top of list
+                                      final selectedVision = vision;
+                                      final visionsList =
+                                          _creatorVisions[creator.pk] ?? [];
+                                      visionsList.remove(vision);
+                                      visionsList.insert(0, selectedVision);
+
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              WatchVisionScreen(
+                                            visions: visionsList,
+                                            enableRecommendations: true,
+                                          ),
+                                        ),
+                                      );
                                     },
                                   ),
                                 ))
