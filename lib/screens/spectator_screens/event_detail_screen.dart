@@ -90,6 +90,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (widget.event.thumbnail == null || widget.event.thumbnail!.isEmpty) {
       return Container(
         color: theme.colorScheme.surfaceVariant,
+        constraints: BoxConstraints(
+          minHeight: 200,
+          maxHeight: MediaQuery.of(context).size.height * 0.4,
+        ),
         child: Center(
           child: Icon(
             Icons.event,
@@ -105,9 +109,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       fit: BoxFit.cover,
       placeholder: (context, url) => Container(
         color: theme.colorScheme.surfaceContainerHighest,
+        constraints: BoxConstraints(
+          minHeight: 200,
+          maxHeight: MediaQuery.of(context).size.height * 0.4,
+        ),
       ),
       errorWidget: (context, url, error) => Container(
         color: theme.colorScheme.surfaceContainerHighest,
+        constraints: BoxConstraints(
+          minHeight: 200,
+          maxHeight: MediaQuery.of(context).size.height * 0.4,
+        ),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -135,6 +147,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isLive = widget.event.vision?.live ?? false;
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
       body: CustomScrollView(
@@ -208,6 +221,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       fontWeight: FontWeight.bold,
                       color: theme.colorScheme.onSurface,
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -215,6 +230,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -238,12 +255,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (widget.event.creator != null)
-                    Row(
-                      children: [
-                        CreatorInfoItem(
-                          creator: widget.event.creator!,
+                    SizedBox(
+                      height: 100,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        scrollDirection: Axis.horizontal,
+                        itemCount: 1, // Replace with actual guest count
+                        itemBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: CreatorInfoItem(
+                            creator: widget.event.creator!,
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   const SizedBox(height: 16),
                   if (!isLive)

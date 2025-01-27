@@ -77,7 +77,8 @@ class _CreatorCardState extends State<CreatorCard> {
 
     try {
       final subscriptionProvider = context.read<SubscriptionProvider>();
-      final isSubscribed = subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
+      final isSubscribed =
+          subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
 
       if (isSubscribed) {
         final success =
@@ -145,8 +146,9 @@ class _CreatorCardState extends State<CreatorCard> {
 
     return Consumer<SubscriptionProvider>(
         builder: (context, subscriptionProvider, child) {
-      final isSubscribed = subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
-          
+      final isSubscribed =
+          subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
+
       return GestureDetector(
         onTap: () {
           Navigator.push(
@@ -158,26 +160,26 @@ class _CreatorCardState extends State<CreatorCard> {
           );
         },
         child: SizedBox(
-          width: 180,
+          width: 140, // Reduced width for more compact card
           child: Container(
-            margin: const EdgeInsets.all(8.0),
+            margin: const EdgeInsets.all(4.0), // Reduced margin
             decoration: BoxDecoration(
               color: theme.colorScheme.surface.withOpacity(0.8),
-              borderRadius: BorderRadius.circular(16.0),
+              borderRadius: BorderRadius.circular(12.0), // Smaller radius
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16.0),
+              borderRadius: BorderRadius.circular(12.0),
               child: Stack(
                 children: [
                   Image.network(
                     widget.creator.profilePicUrl ?? 'assets/images/Creator.png',
-                    height: 150.0,
+                    height: 120.0, // Reduced height
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return Image.asset(
                         'assets/images/Creator.png',
-                        height: 150.0,
+                        height: 120.0,
                         width: double.infinity,
                         fit: BoxFit.cover,
                       );
@@ -185,18 +187,18 @@ class _CreatorCardState extends State<CreatorCard> {
                   ),
                   if (widget.creator.coverPicUrl != null)
                     Positioned(
-                      top: 8.0,
-                      right: 8.0,
+                      top: 4.0, // Reduced position
+                      right: 4.0,
                       child: Container(
-                        padding: const EdgeInsets.all(6.0),
+                        padding: const EdgeInsets.all(4.0), // Reduced padding
                         decoration: BoxDecoration(
                           color: colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
                         child: SvgPicture.asset(
                           'assets/icons/vr_headset.svg',
-                          width: 20.0,
-                          height: 20.0,
+                          width: 16.0, // Reduced size
+                          height: 16.0,
                           color: Colors.white,
                         ),
                       ),
@@ -206,7 +208,7 @@ class _CreatorCardState extends State<CreatorCard> {
                     left: 0,
                     right: 0,
                     child: Padding(
-                      padding: const EdgeInsets.all(12.0),
+                      padding: const EdgeInsets.all(8.0), // Reduced padding
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -215,7 +217,8 @@ class _CreatorCardState extends State<CreatorCard> {
                               Expanded(
                                 child: Text(
                                   widget.creator.username ?? 'Unknown Creator',
-                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    // Smaller text
                                     fontWeight: FontWeight.bold,
                                     color: isDarkMode
                                         ? Colors.white
@@ -231,22 +234,23 @@ class _CreatorCardState extends State<CreatorCard> {
                                   color: isDarkMode
                                       ? Colors.blueAccent
                                       : colorScheme.primary,
-                                  size: 16.0,
+                                  size: 14.0, // Smaller icon
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 4.0),
+                          const SizedBox(height: 2.0), // Reduced spacing
                           Row(
                             children: [
                               Icon(Icons.person,
-                                  size: 14.0,
+                                  size: 12.0, // Smaller icon
                                   color: isDarkMode
                                       ? Colors.white70
                                       : colorScheme.onSurface.withOpacity(0.7)),
-                              const SizedBox(width: 4.0),
+                              const SizedBox(width: 2.0), // Reduced spacing
                               Text(
-                                '${formatSubscribers(widget.creator.subscribers)} Subscribers',
+                                '${formatSubscribers(widget.creator.subscribers)}',
                                 style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 10, // Smaller text
                                     color: isDarkMode
                                         ? Colors.white70
                                         : colorScheme.onSurface
@@ -255,14 +259,14 @@ class _CreatorCardState extends State<CreatorCard> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8.0),
+                          const SizedBox(height: 4.0), // Reduced spacing
                           SizedBox(
                             width: double.infinity,
                             child: _isLoading || _isCheckingSubscription
                                 ? Center(
                                     child: SizedBox(
-                                      width: 24,
-                                      height: 24,
+                                      width: 20, // Smaller loader
+                                      height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
                                         valueColor:
@@ -276,9 +280,11 @@ class _CreatorCardState extends State<CreatorCard> {
                                       side: BorderSide(
                                           color: colorScheme.primary),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(12.0),
+                                        borderRadius: BorderRadius.circular(
+                                            8.0), // Smaller radius
                                       ),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 4), // Less padding
                                       backgroundColor: isDarkMode
                                           ? Colors.transparent
                                           : colorScheme.surface,
@@ -286,11 +292,10 @@ class _CreatorCardState extends State<CreatorCard> {
                                     onPressed: () =>
                                         _handleSubscribeClick(context),
                                     child: Text(
-                                      isSubscribed
-                                          ? 'Subscribed'
-                                          : 'Subscribe',
+                                      isSubscribed ? 'Subscribed' : 'Subscribe',
                                       style:
                                           theme.textTheme.labelSmall?.copyWith(
+                                        fontSize: 10, // Smaller text
                                         color: colorScheme.primary,
                                         fontWeight: FontWeight.bold,
                                       ),

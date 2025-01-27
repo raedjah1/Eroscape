@@ -307,7 +307,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   ),
                 ),
                 SizedBox(
-                  height: 300,
+                  height: 240,
                   child: _isLoadingCreators
                       ? _buildCreatorLoadingIndicator()
                       : _buildPopularCreators(),

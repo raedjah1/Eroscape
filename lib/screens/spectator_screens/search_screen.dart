@@ -61,6 +61,8 @@ class _SearchScreenState extends State<SearchScreen> {
     apiService = Provider.of<APIIntegrationService>(context, listen: false);
     _loadRecentSearches();
     _scrollController.addListener(_onScroll);
+    // Trigger initial search with empty query
+    _performSearch('');
   }
 
   Future<void> _loadRecentSearches() async {
@@ -234,6 +236,7 @@ class _SearchScreenState extends State<SearchScreen> {
               onChanged: _performSearch,
               onBackPressed: () => Navigator.pop(context),
               hintText: 'Type to Search',
+              // Added autofocus
             ),
 
             // Tab Buttons

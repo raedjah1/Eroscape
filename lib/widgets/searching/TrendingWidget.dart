@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pov/widgets/events/EventCard.dart';
 import 'package:pov/widgets/events/ShimmerEventCard.dart';
 import 'package:pov/widgets/visions/VisionCard.dart';
+import 'package:pov/widgets/visions/ShimmerVisionCard.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/models/event.dart';
 
@@ -75,9 +76,11 @@ class TrendingWidget extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: 2,
-                itemBuilder: (context, index) => const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: ShimmerEventCard(),
+                itemBuilder: (context, index) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: selectedTab == 'POVs'
+                      ? const ShimmerVisionCard()
+                      : const ShimmerEventCard(),
                 ),
               ),
             )
@@ -86,10 +89,18 @@ class TrendingWidget extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: trendingVisions!.length.clamp(0, 3),
-              itemBuilder: (context, index) => VisionCard(
-                vision: trendingVisions![index],
-                onPressed: () =>
-                    onVisionSelected?.call(trendingVisions![index]),
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: VisionCard(
+                  vision: trendingVisions![index],
+                  onPressed: () {
+                    // Move selected vision to top of list
+                    final selectedVision = trendingVisions![index];
+                    trendingVisions!.removeAt(index);
+                    trendingVisions!.insert(0, selectedVision);
+                    onVisionSelected?.call(selectedVision);
+                  },
+                ),
               ),
             )
           else if (selectedTab == 'Events' && trendingEvents != null)
@@ -103,7 +114,7 @@ class TrendingWidget extends StatelessWidget {
                 child: EventCard(
                   event: trendingEvents![index],
                   onTap: () => onEventSelected?.call(trendingEvents![index]),
-                  onToggleReminder: () {}, // Added required parameter
+                  onToggleReminder: () {},
                 ),
               ),
             )

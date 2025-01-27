@@ -61,6 +61,8 @@ class HomeHashtagButton extends StatelessWidget {
             color: textColor,
             fontWeight: FontWeight.bold,
           ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );

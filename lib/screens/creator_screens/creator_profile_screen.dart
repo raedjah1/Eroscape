@@ -218,7 +218,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Failed to load private visions. Please try again.'),
+            content:
+                const Text('Failed to load private visions. Please try again.'),
             backgroundColor: Theme.of(context).colorScheme.error,
             action: SnackBarAction(
               label: 'Retry',
@@ -268,7 +269,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Failed to load highlighted visions. Please try again.'),
+            content: const Text(
+                'Failed to load highlighted visions. Please try again.'),
             backgroundColor: Theme.of(context).colorScheme.error,
             action: SnackBarAction(
               label: 'Retry',
@@ -552,15 +554,19 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     showModalBottomSheet(
                                       context: context,
                                       isScrollControlled: true,
-                                      backgroundColor: theme.scaffoldBackgroundColor,
+                                      backgroundColor:
+                                          theme.scaffoldBackgroundColor,
                                       shape: const RoundedRectangleBorder(
                                         borderRadius: BorderRadius.vertical(
                                           top: Radius.circular(20),
                                         ),
                                       ),
-                                      builder: (context) => VisionRequestBottomSheet(
+                                      builder: (context) =>
+                                          VisionRequestBottomSheet(
                                         creatorId: widget.creator.pk,
-                                        creatorUsername: widget.creator.username ?? 'Unknown Creator',
+                                        creatorUsername:
+                                            widget.creator.username ??
+                                                'Unknown Creator',
                                       ),
                                     );
                                   },
@@ -592,7 +598,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         controller: _tabController,
                         labelColor: theme.colorScheme.primary,
                         unselectedLabelColor:
-                            theme.colorScheme.onSurface.withOpacity(0.5),
+                            theme.colorScheme.onSurface.withValues(),
                         indicatorColor: theme.colorScheme.primary,
                         indicatorWeight: 2,
                         labelStyle: theme.textTheme.bodyMedium?.copyWith(
@@ -659,12 +665,13 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.videocam_off,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface.withValues(),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t posted any visions yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -729,7 +736,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 NestedScrollView.sliverOverlapAbsorberHandleFor(
                                     context),
                           ),
-                          if (_isLoadingHighlights && _highlightedVisions.isEmpty)
+                          if (_isLoadingHighlights &&
+                              _highlightedVisions.isEmpty)
                             SliverToBoxAdapter(
                               child: Column(
                                 children: List.generate(
@@ -751,12 +759,14 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.star_border,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface
+                                          .withOpacity(0.5),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t added any highlights yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -798,8 +808,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                       },
                                     );
                                   },
-                                  childCount:
-                                      _highlightedVisions.length + (_isLoadingHighlights ? 3 : 0),
+                                  childCount: _highlightedVisions.length +
+                                      (_isLoadingHighlights ? 3 : 0),
                                 ),
                               ),
                             ),
@@ -817,7 +827,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         key: const PageStorageKey<String>('Events'),
                         slivers: <Widget>[
                           SliverOverlapInjector(
-                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                    context),
                           ),
                           if (_isLoadingEvents && _events.isEmpty)
                             SliverToBoxAdapter(
@@ -841,12 +853,14 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.event_busy,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface
+                                          .withOpacity(0.5),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t posted any events yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -878,7 +892,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                       onToggleReminder: () {},
                                     );
                                   },
-                                  childCount: _events.length + (_isLoadingEvents ? 3 : 0),
+                                  childCount: _events.length +
+                                      (_isLoadingEvents ? 3 : 0),
                                 ),
                               ),
                             ),
@@ -901,45 +916,62 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     context),
                           ),
                           SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    backgroundColor: theme.scaffoldBackgroundColor,
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.vertical(
-                                        top: Radius.circular(20),
-                                      ),
-                                    ),
-                                    builder: (context) => VisionRequestListBottomSheet(
-                                      creatorId: widget.creator.pk,
-                                    ),
-                                  );
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColorLight,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                                vertical: 8.0,
+                              ),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minWidth: double.infinity,
                                 ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.list_alt, color: Colors.white),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'View My Requests',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontFamily: 'GilroyBold',
-                                        fontSize: 16,
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor:
+                                          theme.scaffoldBackgroundColor,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(
+                                          top: Radius.circular(20),
+                                        ),
                                       ),
+                                      builder: (context) =>
+                                          VisionRequestListBottomSheet(
+                                        creatorId: widget.creator.pk,
+                                      ),
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: primaryColorLight,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                      horizontal: 24,
                                     ),
-                                  ],
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.list_alt, color: Colors.white),
+                                      SizedBox(width: 12),
+                                      Flexible(
+                                        child: Text(
+                                          'View My Requests',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontFamily: 'GilroyBold',
+                                            fontSize: 16,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -966,12 +998,14 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.person_outline,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface
+                                          .withOpacity(0.5),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t created any personalized content yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -1003,7 +1037,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => WatchVisionScreen(
+                                            builder: (context) =>
+                                                WatchVisionScreen(
                                               visions: _privateVisions,
                                               enableRecommendations: false,
                                             ),
@@ -1012,7 +1047,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                       },
                                     );
                                   },
-                                  childCount: _privateVisions.length + (_isLoadingPrivate ? 3 : 0),
+                                  childCount: _privateVisions.length +
+                                      (_isLoadingPrivate ? 3 : 0),
                                 ),
                               ),
                             ),
