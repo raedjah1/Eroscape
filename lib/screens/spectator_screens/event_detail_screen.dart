@@ -271,7 +271,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   ),
                                 ),
                               )
-                            : Text(_isReminded ? 'Reminded' : 'Remind Me'),
+                            : Center(
+                                child: SizedBox(
+                                  width: 120,
+                                  child: Text(
+                                    _isReminded ? 'Reminded' : 'Remind Me',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                 ],

@@ -122,7 +122,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       final interests = await apiService.profileService.getInterests();
       if (mounted) {
         setState(() {
-          _popularInterests = interests;
+          _popularInterests = interests.length > 9
+              ? interests.sublist(0, 9)
+              : interests; // Limit to 9 popular interests
           _isLoadingInterests = false;
         });
       }

@@ -313,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _startBanCheck() {
     // Check immediately
     _checkBanStatus();
-    
+
     // Then check every 5 minutes
     _banCheckTimer = Timer.periodic(const Duration(minutes: 5), (_) {
       _checkBanStatus();
@@ -322,10 +322,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _checkBanStatus() async {
     if (!mounted) return;
-    
+
     final visionProvider = Provider.of<VisionProvider>(context, listen: false);
     final isBanned = await visionProvider.checkBanStatus();
-    
+
     if (isBanned && mounted) {
       final banDetails = visionProvider.banDetails;
       showDialog(
@@ -340,7 +340,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Reason: ${banDetails?['reason'] ?? 'No reason provided'}'),
+                  Text(
+                      'Reason: ${banDetails?['reason'] ?? 'No reason provided'}'),
                   if (banDetails?['banned_until'] != null)
                     Text('Banned until: ${banDetails?['banned_until']}'),
                   if (banDetails?['is_permanent'] == true)
@@ -351,9 +352,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextButton(
                   onPressed: () async {
                     // Clear all user data
-                    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                    final profileProvider =
+                        Provider.of<ProfileProvider>(context, listen: false);
                     await profileProvider.clearUserData();
-                    
+
                     if (mounted) {
                       Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(

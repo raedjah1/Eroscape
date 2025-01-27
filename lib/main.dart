@@ -37,16 +37,18 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   await SentryFlutter.init(
     (options) {
-      options.dsn = 'https://247a40f733a7933d9b1fe87ff58ed9a9@o4508664095899648.ingest.us.sentry.io/4508664098914304';
+      options.dsn =
+          'https://247a40f733a7933d9b1fe87ff58ed9a9@o4508664095899648.ingest.us.sentry.io/4508664098914304';
       options.tracesSampleRate = 1.0;
       options.profilesSampleRate = 1.0;
     },
     appRunner: () async {
       await Firebase.initializeApp();
-      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      FirebaseMessaging.onBackgroundMessage(
+          _firebaseMessagingBackgroundHandler);
       await Hive.initFlutter();
       Hive.registerAdapter(DraftVisionAdapter());
       await Hive.openBox<DraftVision>('draft_visions');
@@ -86,14 +88,17 @@ void main() async {
             Provider<SubscriptionsService>.value(value: subscriptionService),
             ChangeNotifierProvider(
                 create: (_) => VisionUploadQueueService(visionService)),
-            ChangeNotifierProvider(create: (_) => CommentProvider(commentService)),
+            ChangeNotifierProvider(
+                create: (_) => CommentProvider(commentService)),
             ChangeNotifierProvider(create: (_) => EventProvider(eventService)),
             ChangeNotifierProvider(
                 create: (_) => PaymentsProvider(paymentsService)),
-            ChangeNotifierProvider(create: (_) => ProfileProvider(profileService)),
+            ChangeNotifierProvider(
+                create: (_) => ProfileProvider(profileService)),
             ChangeNotifierProvider(
                 create: (_) => SubscriptionProvider(subscriptionService)),
-            ChangeNotifierProvider(create: (_) => VisionProvider(visionService)),
+            ChangeNotifierProvider(
+                create: (_) => VisionProvider(visionService)),
           ],
           child: const MyApp(),
         ),
@@ -164,18 +169,17 @@ class _InitialScreenState extends State<InitialScreen> {
                   username.isNotEmpty &&
                   !username.contains('@')) {
                 return FutureBuilder<SharedPreferences>(
-                  future: SharedPreferences.getInstance(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.done) {
-                      final prefs = snapshot.data!;
-                      final userMode = prefs.getString('user_mode');
-                      return userMode == 'creator' 
-                          ? const CreatorMainScreen()
-                          : const HomeScreen();
-                    }
-                    return const CircularProgressIndicator();
-                  }
-                );
+                    future: SharedPreferences.getInstance(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.done) {
+                        final prefs = snapshot.data!;
+                        final userMode = prefs.getString('user_mode');
+                        return userMode == 'creator'
+                            ? const CreatorMainScreen()
+                            : const HomeScreen();
+                      }
+                      return const CircularProgressIndicator();
+                    });
               } else {
                 return const UploadProfilePictureScreen();
               }

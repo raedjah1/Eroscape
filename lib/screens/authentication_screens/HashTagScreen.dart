@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/hashtag/HashtagButton.dart';
+import 'package:pov/widgets/network/NetworkErrorWidget.dart';
 import '../../models/hashtag.dart';
 import '../../services/api/api_integration_service.dart';
 
@@ -27,7 +28,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
   bool _isProcessing = false;
   bool _isSearching = false;
   bool _isTrendingLoading = true;
-  String? _trendingError;
+  bool _hasNetworkError = false;
 
   @override
   void initState() {
@@ -50,7 +51,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
   Future<void> fetchTrendingHashtags() async {
     setState(() {
       _isTrendingLoading = true;
-      _trendingError = null;
+      _hasNetworkError = false;
     });
 
     try {
@@ -67,8 +68,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _trendingError =
-              "Failed to load trending hashtags. Please try again.";
+          _hasNetworkError = true;
           _isTrendingLoading = false;
         });
       }
@@ -106,6 +106,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
       print("Failed to search interests: $error");
       setState(() {
         _isSearching = false;
+        _hasNetworkError = true;
       });
     }
   }
@@ -114,7 +115,7 @@ class _HashtagScreenState extends State<HashtagScreen> {
     try {
       setState(() {
         _showError = false;
-        _isProcessing = true; // Show loading state
+        _isProcessing = true;
       });
 
       Map<String, dynamic> payload = {
@@ -146,20 +147,14 @@ class _HashtagScreenState extends State<HashtagScreen> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Error: ${error.toString()}',
-              style: const TextStyle(color: Colors.white),
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
+        setState(() {
+          _hasNetworkError = true;
+        });
       }
     } finally {
       if (mounted) {
         setState(() {
-          _isProcessing = false; // Hide loading state
+          _isProcessing = false;
         });
       }
     }
@@ -208,24 +203,11 @@ class _HashtagScreenState extends State<HashtagScreen> {
       );
     }
 
-    if (_trendingError != null) {
-      return Center(
-        child: Column(
-          children: [
-            Text(
-              _trendingError!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: Colors.red,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: fetchTrendingHashtags,
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
+    if (_hasNetworkError) {
+      return NetworkErrorWidget(
+        onRetry: fetchTrendingHashtags,
+        message:
+            "Failed to load trending hashtags. Please check your connection and try again.",
       );
     }
 
@@ -267,33 +249,21 @@ class _HashtagScreenState extends State<HashtagScreen> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
-        // Use SingleChildScrollView to handle overflow when keyboard appears
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header section
                 _buildHeader(theme),
-
-                // Search field
                 _buildSearchField(theme),
                 const SizedBox(height: 20),
-
-                // Search results section
                 if (_searchResults.isNotEmpty) _buildSearchResults(theme),
                 const SizedBox(height: 20),
-
-                // Trending hashtags section
                 _buildTrendingSection(theme),
                 const SizedBox(height: 20),
-
-                // Error message if not enough hashtags selected
                 if (_showError) _buildErrorMessage(theme),
                 const SizedBox(height: 220),
-
-                // Continue button
                 _buildContinueButton(theme),
                 const SizedBox(height: 20),
               ],
@@ -304,7 +274,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     );
   }
 
-  // Builds the header section with title and subtitle
   Widget _buildHeader(ThemeData theme) {
     return Column(
       children: [
@@ -333,7 +302,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     );
   }
 
-  // Builds the search field with loading indicator
   Widget _buildSearchField(ThemeData theme) {
     return TextField(
       controller: _hashtagController,
@@ -371,8 +339,15 @@ class _HashtagScreenState extends State<HashtagScreen> {
     );
   }
 
-  // Builds the search results section with hashtag buttons
   Widget _buildSearchResults(ThemeData theme) {
+    if (_hasNetworkError) {
+      return NetworkErrorWidget(
+        onRetry: () => searchInterests(_hashtagController.text),
+        message:
+            "Failed to search hashtags. Please check your connection and try again.",
+      );
+    }
+
     return Wrap(
       spacing: 10,
       runSpacing: 10,
@@ -389,7 +364,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     );
   }
 
-  // Builds the error message when not enough hashtags are selected
   Widget _buildErrorMessage(ThemeData theme) {
     return Center(
       child: Text(
@@ -402,7 +376,6 @@ class _HashtagScreenState extends State<HashtagScreen> {
     );
   }
 
-  // Builds the continue button with loading state
   Widget _buildContinueButton(ThemeData theme) {
     return Center(
       child: SizedBox(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-// String apiBaseUrl = 'https://0587-129-59-122-31.ngrok-free.app/';
+// String apiBaseUrl = 'https://773e-129-59-122-31.ngrok-free.app/';
 String apiBaseUrl = 'https://773e-129-59-122-31.ngrok-free.app/';
 String streamingEnvBaseUrl =
     'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
@@ -43,5 +43,3 @@ const surfaceColorDark = Color(0xFF1E1E1E);
 // // Error Colors (Used for warnings and error states)
 // const errorColorLight = Color(0xFFEF5350);     // Bright red for errors and warnings in the light theme
 // const errorColorDark = Color(0xFFEF5350);      // Same bright red for errors and warnings in the dark theme
-//
-//
