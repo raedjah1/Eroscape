@@ -33,7 +33,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      final profileProvider =
+          Provider.of<ProfileProvider>(context, listen: false);
       if (!profileProvider.isInitialized) {
         profileProvider.refreshAllData();
       }
@@ -67,8 +68,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       CircleAvatar(
                         radius: 60,
                         backgroundImage:
-                            profileProvider.profilePicUrl != null && 
-                            profileProvider.profilePicUrl!.isNotEmpty
+                            profileProvider.profilePicUrl != null &&
+                                    profileProvider.profilePicUrl!.isNotEmpty
                                 ? NetworkImage(profileProvider.profilePicUrl!)
                                 : const AssetImage('assets/images/Creator.png')
                                     as ImageProvider,
@@ -103,9 +104,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             () async {
                               try {
                                 profileProvider.toggleCreatorMode();
-                                final prefs = await SharedPreferences.getInstance();
-                                prefs.setString('user_mode', !isCreatorMode ? 'creator' : 'spectator');
-                                
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                prefs.setString('user_mode',
+                                    !isCreatorMode ? 'creator' : 'spectator');
+
                                 if (!mounted) return;
 
                                 Navigator.pushReplacement(
@@ -120,7 +123,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 if (!mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                      content: Text('Failed to switch mode: $e')),
+                                      content:
+                                          Text('Failed to switch mode: $e')),
                                 );
                               }
                             },
@@ -142,7 +146,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'Connect VR',
                       () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => ConnectVRScreen()),
+                        MaterialPageRoute(
+                            builder: (context) => ConnectVRScreen()),
                       ),
                     ),
                     _buildProfileOption(
@@ -167,7 +172,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => const PromotionsScreen(),
+                                    builder: (context) =>
+                                        const PromotionsScreen(),
                                   ),
                                 ),
                               ),
@@ -219,7 +225,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                      builder: (context) => WatchHistoryScreen()),
+                                      builder: (context) =>
+                                          WatchHistoryScreen()),
                                 ),
                               ),
                             ],
@@ -274,8 +281,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () {
-                        final profileProvider =
-                            Provider.of<ProfileProvider>(context, listen: false);
+                        final profileProvider = Provider.of<ProfileProvider>(
+                            context,
+                            listen: false);
                         profileProvider.clearUserData();
 
                         SharedPreferences.getInstance().then((prefs) {

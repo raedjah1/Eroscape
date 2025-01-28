@@ -210,16 +210,33 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
       if (response.containsKey('results')) {
+        final List<dynamic> results = response['results'];
+
+        if (results.isEmpty && _eventsPage == 1) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(Icons.event, color: Colors.white),
+                    const SizedBox(width: 8),
+                    const Text('No recommended events found'),
+                  ],
+                ),
+                backgroundColor: Theme.of(context).colorScheme.secondary,
+              ),
+            );
+          }
+          return;
+        }
+
         setState(() {
           if (_eventsPage == 1) {
-            _recommendedEvents = (response['results'] as List)
-                .map((data) => Event.fromJson(data))
-                .toList();
+            _recommendedEvents =
+                results.map((data) => Event.fromJson(data)).toList();
           } else {
             _recommendedEvents.addAll(
-              (response['results'] as List)
-                  .map((data) => Event.fromJson(data))
-                  .toList(),
+              results.map((data) => Event.fromJson(data)).toList(),
             );
           }
           _eventsPage++;
@@ -227,10 +244,26 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 8),
+                const Text('Failed to load events'),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        _isLoadingMoreEvents = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreEvents = false;
+        });
+      }
     }
   }
 
@@ -254,6 +287,20 @@ class _HomeScreenState extends State<HomeScreen> {
       final List<dynamic> results = response['results'];
 
       if (results.isEmpty) {
+        if (_currentPage == 1 && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.remove_red_eye, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Text('No recommended visions found'),
+                ],
+              ),
+              backgroundColor: Theme.of(context).colorScheme.secondary,
+            ),
+          );
+        }
         setState(() {
           _isLoadingMoreVisions = false;
         });
