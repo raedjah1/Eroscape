@@ -33,7 +33,7 @@ TextTheme textTheme(TextTheme base) => base.copyWith(
         fontFamily: AppFonts.gilroyLight,
       ),
       titleLarge: base.titleLarge!.copyWith(
-        fontSize: 20,
+        fontSize: 16,
         fontWeight: FontWeight.w600,
         fontFamily: AppFonts.gilroySemiBold,
       ),
