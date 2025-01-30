@@ -378,7 +378,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                 ],
               ),
             ),

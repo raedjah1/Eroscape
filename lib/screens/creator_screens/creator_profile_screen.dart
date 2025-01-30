@@ -50,9 +50,7 @@ class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
   double get minExtent => tabBar.preferredSize.height;
 
   @override
-  bool shouldRebuild(SliverPersistentHeaderDelegate oldDelegate) {
-    return false;
-  }
+  bool shouldRebuild(SliverPersistentHeaderDelegate oldDelegate) => false;
 }
 
 class CreatorProfileScreen extends StatefulWidget {
@@ -136,13 +134,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   }
 
   Future<void> _fetchVisions() async {
-    if (_isLoading) return;
+    if (_isLoading || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
       final visionProvider =
@@ -154,11 +148,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
       if (mounted) {
         setState(() {
-          if (_currentPage == 1) {
-            _visions = visions;
-          } else {
-            _visions.addAll(visions);
-          }
+          _visions = _currentPage == 1 ? visions : [..._visions, ...visions];
           _currentPage++;
         });
       }
@@ -178,21 +168,15 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
 
   Future<void> _fetchPrivateVisions() async {
-    if (_isLoadingPrivate) return;
+    if (_isLoadingPrivate || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoadingPrivate = true;
-    });
+    setState(() => _isLoadingPrivate = true);
 
     try {
       final visionProvider =
@@ -202,15 +186,11 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         page: _privateCurrentPage,
       );
 
-      print('Private Visions: $visions');
-
       if (mounted) {
         setState(() {
-          if (_privateCurrentPage == 1) {
-            _privateVisions = visions;
-          } else {
-            _privateVisions.addAll(visions);
-          }
+          _privateVisions = _privateCurrentPage == 1
+              ? visions
+              : [..._privateVisions, ...visions];
           _privateCurrentPage++;
         });
       }
@@ -231,21 +211,15 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoadingPrivate = false;
-        });
+        setState(() => _isLoadingPrivate = false);
       }
     }
   }
 
   Future<void> _fetchHighlightedVisions() async {
-    if (_isLoadingHighlights) return;
+    if (_isLoadingHighlights || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoadingHighlights = true;
-    });
+    setState(() => _isLoadingHighlights = true);
 
     try {
       final visionProvider =
@@ -257,11 +231,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
       if (mounted) {
         setState(() {
-          if (_highlightsCurrentPage == 1) {
-            _highlightedVisions = visions;
-          } else {
-            _highlightedVisions.addAll(visions);
-          }
+          _highlightedVisions = _highlightsCurrentPage == 1
+              ? visions
+              : [..._highlightedVisions, ...visions];
           _highlightsCurrentPage++;
         });
       }
@@ -282,21 +254,15 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoadingHighlights = false;
-        });
+        setState(() => _isLoadingHighlights = false);
       }
     }
   }
 
   Future<void> _fetchEvents() async {
-    if (_isLoadingEvents) return;
+    if (_isLoadingEvents || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoadingEvents = true;
-    });
+    setState(() => _isLoadingEvents = true);
 
     try {
       final eventProvider = Provider.of<EventProvider>(context, listen: false);
@@ -305,11 +271,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
       if (mounted) {
         setState(() {
-          if (_eventsPage == 1) {
-            _events = events;
-          } else {
-            _events.addAll(events);
-          }
+          _events = _eventsPage == 1 ? events : [..._events, ...events];
           _eventsPage++;
         });
       }

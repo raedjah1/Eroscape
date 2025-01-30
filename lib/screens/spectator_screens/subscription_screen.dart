@@ -95,6 +95,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       }
     } catch (e) {
       _logger.warning('Error fetching popular creators: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load popular creators')),
+        );
+      }
     }
   }
 
@@ -115,6 +120,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         setState(() {
           _isLoadingHashtags = false;
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load interests')),
+        );
       }
     }
   }
@@ -154,7 +162,32 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         slivers: [
           if (_isLoading) ...[
             SliverToBoxAdapter(
-                child: _buildSectionTitle('Subscribed Creators')),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Subscribed Creators',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        // TODO: Implement see more functionality
+                      },
+                      child: Text(
+                        'See more',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 120,
@@ -209,7 +242,39 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
             )
           ] else ...[
             SliverToBoxAdapter(
-                child: _buildSectionTitle('Subscribed Creators')),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: Text(
+                        'Subscribed Creators',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        // TODO: Implement see more functionality
+                      },
+                      child: Text(
+                        'See more',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             SliverToBoxAdapter(child: _buildSubscribedCreators()),
             SliverList(
               delegate: SliverChildBuilderDelegate(

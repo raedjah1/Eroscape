@@ -106,6 +106,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget>
                         setState(() => _isFocused = focused);
                       },
                       child: TextField(
+                        autofocus: true,
                         controller: widget.controller,
                         onChanged: _onSearchChanged,
                         style: theme.textTheme.bodyLarge?.copyWith(

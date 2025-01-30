@@ -42,7 +42,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final List<String> _hashtags = [];
-  
+
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
   String _selectedVideoStyle = 'Fit';
@@ -69,11 +69,14 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     // Otherwise load from draft if exists
     if (widget.videoPath != null || widget.googleDriveFileId != null) {
       final box = await Hive.openBox<DraftVision>('draft_visions');
-      final drafts = box.values.where((draft) => 
-        (widget.videoPath != null && draft.videoPath == widget.videoPath) ||
-        (widget.googleDriveFileId != null && draft.googleDriveFileId == widget.googleDriveFileId)
-      ).toList();
-      
+      final drafts = box.values
+          .where((draft) =>
+              (widget.videoPath != null &&
+                  draft.videoPath == widget.videoPath) ||
+              (widget.googleDriveFileId != null &&
+                  draft.googleDriveFileId == widget.googleDriveFileId))
+          .toList();
+
       if (drafts.isNotEmpty) {
         final draft = drafts.first;
         print('Loading draft data: ${draft.toJson()}');
@@ -117,7 +120,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         visionRequest: widget.visionRequest,
       );
 
-      final visionUploadQueueService = Provider.of<VisionUploadQueueService>(context, listen: false);
+      final visionUploadQueueService =
+          Provider.of<VisionUploadQueueService>(context, listen: false);
       await visionUploadQueueService.addToQueue(task);
 
       showDialog(
@@ -126,7 +130,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         builder: (BuildContext context) {
           return AlertDialog(
             title: const Text('Vision Upload'),
-            content: const Text('Your vision has been added to the upload queue.'),
+            content:
+                const Text('Your vision has been added to the upload queue.'),
             actions: [
               TextButton(
                 child: const Text('OK'),
@@ -169,14 +174,15 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       );
 
       final box = await Hive.openBox<DraftVision>('draft_visions');
-      
+
       // Check if we're editing an existing draft
-      final existingDrafts = box.values.where((d) => d.videoPath == widget.videoPath).toList();
+      final existingDrafts =
+          box.values.where((d) => d.videoPath == widget.videoPath).toList();
       if (existingDrafts.isNotEmpty) {
         // Update existing draft
         await existingDrafts.first.delete();
       }
-      
+
       // Save the draft
       await box.add(draft);
 
@@ -202,7 +208,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
+          icon: Icon(Icons.arrow_back,
+              color: Theme.of(context).colorScheme.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
         toolbarHeight: 100,
@@ -212,7 +219,9 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             const SizedBox(height: 8),
             Text(
               'Upload a Vision',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontFamily: AppFonts.gilroyBold),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyBold),
             ),
             const SizedBox(height: 8),
             Text(
@@ -232,24 +241,25 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-          'Title',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium
-          ),
+              'Title',
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium),
             ),
             const SizedBox(height: 8),
-            _buildTextField("What should we call your Vision ?", _titleController),
+            _buildTextField(
+                "What should we call your Vision ?", _titleController),
             const SizedBox(height: 16),
             Text(
-          'Description',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium
-          ),
+              'Description',
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium),
             ),
             const SizedBox(height: 8),
-            _buildTextField("Give us a short description about your Vision", _descriptionController, multiline: true),
+            _buildTextField("Give us a short description about your Vision",
+                _descriptionController,
+                multiline: true),
             const SizedBox(height: 16),
             _buildHashtagSection(),
             const SizedBox(height: 16),
@@ -380,7 +390,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, {bool multiline = false}) {
+  Widget _buildTextField(String label, TextEditingController controller,
+      {bool multiline = false}) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -391,7 +402,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         controller: controller,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           border: InputBorder.none,
           hintText: label,
           hintStyle: TextStyle(
@@ -414,9 +426,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'Add some Hashtags',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium
-          ),
+              color: Theme.of(context).colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),
         HashtagSection(
@@ -474,7 +485,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           const SizedBox(height: 12),
           if (widget.storyNodes != null && widget.storyNodes!.isNotEmpty)
             FutureBuilder<String?>(
-              future: _generateThumbnailFromVideo(widget.storyNodes![0].options[0].videoUrl),
+              future: _generateThumbnailFromVideo(
+                  widget.storyNodes![0].options[0].videoUrl),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.done) {
                   final thumbnailPath = snapshot.data;
@@ -517,26 +529,31 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                             context,
                             MaterialPageRoute(
                               builder: (context) => WatchVisionScreen(
-                                visions: [Vision(
-                                  pk: -1,
-                                  title: _titleController.text.isNotEmpty ? _titleController.text : 'Preview',
-                                  thumbnail: _thumbnail?.path ?? '',
-                                  description: _descriptionController.text,
-                                  views: 0,
-                                  url: widget.storyNodes![0].options[0].videoUrl,
-                                  creator: null,
-                                  likes: 0,
-                                  interests: _hashtags,
-                                  live: false,
-                                  aspectRatio: _selectedAspectRatio,
-                                  stereoMapping: _selectedStereoMapping,
-                                  createdAt: DateTime.now(),
-                                  isLocked: false,
-                                  isLiked: false,
-                                  status: 'preview',
-                                  isInteractive: true,
-                                  storyNodes: widget.storyNodes,
-                                )],
+                                visions: [
+                                  Vision(
+                                    pk: -1,
+                                    title: _titleController.text.isNotEmpty
+                                        ? _titleController.text
+                                        : 'Preview',
+                                    thumbnail: _thumbnail?.path ?? '',
+                                    description: _descriptionController.text,
+                                    views: 0,
+                                    url: widget
+                                        .storyNodes![0].options[0].videoUrl,
+                                    creator: null,
+                                    likes: 0,
+                                    interests: _hashtags,
+                                    live: false,
+                                    aspectRatio: _selectedAspectRatio,
+                                    stereoMapping: _selectedStereoMapping,
+                                    createdAt: DateTime.now(),
+                                    isLocked: false,
+                                    isLiked: false,
+                                    status: 'preview',
+                                    isInteractive: true,
+                                    storyNodes: widget.storyNodes,
+                                  )
+                                ],
                                 enableRecommendations: false,
                                 enableChat: false,
                                 isTesting: true,
@@ -580,7 +597,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
 
   Future<String?> _generateThumbnailFromVideo(String? videoUrl) async {
     if (videoUrl == null) return null;
-    
+
     try {
       final thumbnail = await VideoThumbnail.thumbnailFile(
         video: videoUrl,
@@ -617,7 +634,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: widget.thumbnailUrl != null && widget.thumbnailUrl!.startsWith('http')
+                child: widget.thumbnailUrl != null &&
+                        widget.thumbnailUrl!.startsWith('http')
                     ? Image.network(
                         imagePath,
                         fit: BoxFit.cover,
@@ -633,55 +651,66 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               ),
               GestureDetector(
                 onTap: () {
-                  Navigator.of(context).push(MaterialPageRoute(builder: (context) {
+                  Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (context) {
                     if (widget.storyNodes != null) {
                       return WatchVisionScreen(
-                        visions: [Vision(
-                          pk: -1,
-                          title: _titleController.text.isNotEmpty ? _titleController.text : 'Preview',
-                          thumbnail: _thumbnail?.path ?? '',
-                          description: _descriptionController.text,
-                          views: 0,
-                          url: widget.storyNodes![0].options[0].videoUrl,
-                          creator: null,
-                          likes: 0,
-                          interests: _hashtags,
-                          live: false,
-                          aspectRatio: _selectedAspectRatio,
-                          stereoMapping: _selectedStereoMapping,
-                          createdAt: DateTime.now(),
-                          isLocked: false,
-                          isLiked: false,
-                          status: 'preview',
-                          isInteractive: true,
-                          storyNodes: widget.storyNodes,
-                        )],
+                        visions: [
+                          Vision(
+                            pk: -1,
+                            title: _titleController.text.isNotEmpty
+                                ? _titleController.text
+                                : 'Preview',
+                            thumbnail: _thumbnail?.path ?? '',
+                            description: _descriptionController.text,
+                            views: 0,
+                            url: widget.storyNodes![0].options[0].videoUrl,
+                            creator: null,
+                            likes: 0,
+                            interests: _hashtags,
+                            live: false,
+                            aspectRatio: _selectedAspectRatio,
+                            stereoMapping: _selectedStereoMapping,
+                            createdAt: DateTime.now(),
+                            isLocked: false,
+                            isLiked: false,
+                            status: 'preview',
+                            isInteractive: true,
+                            storyNodes: widget.storyNodes,
+                          )
+                        ],
                         enableRecommendations: false,
                         enableChat: false,
                         isTesting: true,
                       );
                     } else {
                       return WatchVisionScreen(
-                        visions: [Vision(
-                          pk: -1,
-                          title: _titleController.text.isNotEmpty ? _titleController.text : 'Preview',
-                          thumbnail: _thumbnail?.path ?? '',
-                          description: _descriptionController.text,
-                          views: 0,
-                          url: widget.videoPath!.startsWith('http') ? widget.videoPath! : 'file://${widget.videoPath!}',
-                          creator: null,
-                          likes: 0,
-                          interests: _hashtags,
-                          live: false,
-                          aspectRatio: _selectedAspectRatio,
-                          stereoMapping: _selectedStereoMapping,
-                          createdAt: DateTime.now(),
-                          isLocked: false,
-                          isLiked: false,
-                          status: 'preview',
-                          isInteractive: false,
-                          storyNodes: null,
-                        )],
+                        visions: [
+                          Vision(
+                            pk: -1,
+                            title: _titleController.text.isNotEmpty
+                                ? _titleController.text
+                                : 'Preview',
+                            thumbnail: _thumbnail?.path ?? '',
+                            description: _descriptionController.text,
+                            views: 0,
+                            url: widget.videoPath!.startsWith('http')
+                                ? widget.videoPath!
+                                : 'file://${widget.videoPath!}',
+                            creator: null,
+                            likes: 0,
+                            interests: _hashtags,
+                            live: false,
+                            aspectRatio: _selectedAspectRatio,
+                            stereoMapping: _selectedStereoMapping,
+                            createdAt: DateTime.now(),
+                            isLocked: false,
+                            isLiked: false,
+                            status: 'preview',
+                            isInteractive: false,
+                            storyNodes: null,
+                          )
+                        ],
                         enableRecommendations: false,
                         enableChat: false,
                       );
@@ -749,9 +778,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'Aspect Ratio',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium
-          ),
+              color: Theme.of(context).colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),
         Row(
@@ -760,7 +788,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: ElevatedButton(
-                        onPressed: () => setState(() => _selectedAspectRatio = ratio),
+                        onPressed: () =>
+                            setState(() => _selectedAspectRatio = ratio),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _selectedAspectRatio == ratio
                               ? Theme.of(context).colorScheme.primary
@@ -793,9 +822,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         Text(
           'Stereo Mapping',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium
-          ),
+              color: Theme.of(context).colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),
         Row(
@@ -804,7 +832,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: ElevatedButton(
-                        onPressed: () => setState(() => _selectedStereoMapping = mapping),
+                        onPressed: () =>
+                            setState(() => _selectedStereoMapping = mapping),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _selectedStereoMapping == mapping
                               ? Theme.of(context).colorScheme.primary
@@ -852,7 +881,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: ElevatedButton(
-                        onPressed: () => setState(() => _selectedVideoStyle = style),
+                        onPressed: () =>
+                            setState(() => _selectedVideoStyle = style),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _selectedVideoStyle == style
                               ? Theme.of(context).colorScheme.primary
@@ -890,7 +920,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
-    
+
     if (pickedDate != null) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
@@ -965,7 +995,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       children: [
         Text(
           'When does your event start?',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFamily: AppFonts.gilroyMedium),
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontFamily: AppFonts.gilroyMedium),
         ),
         const SizedBox(height: 8),
         InkWell(
@@ -982,9 +1015,11 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               children: [
                 Text(
                   '${_eventDateTime.day}/${_eventDateTime.month}/${_eventDateTime.year} at ${_eventDateTime.hour}:${_eventDateTime.minute.toString().padLeft(2, '0')}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                  style:
+                      TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 ),
-                Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.onSurface),
+                Icon(Icons.calendar_today,
+                    color: Theme.of(context).colorScheme.onSurface),
               ],
             ),
           ),

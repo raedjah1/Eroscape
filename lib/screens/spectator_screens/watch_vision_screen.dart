@@ -737,14 +737,22 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       if (context.mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Watch Vision Tip sent successfully!')),
+          const SnackBar(
+            content: Flexible(
+              child: Text('Watch Vision Tip sent successfully!'),
+            ),
+          ),
         );
       }
     } catch (e) {
       debugPrint('Error sending tip: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
+          SnackBar(
+            content: Flexible(
+              child: Text('Failed to send tip: ${e.toString()}'),
+            ),
+          ),
         );
       }
     }
@@ -815,11 +823,13 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                         color: Colors.transparent,
                         height: 50,
                         child: Center(
-                          child: Text(
-                            _visionList[_currentIndex].live
-                                ? 'Open Chat'
-                                : 'Open Comments',
-                            style: const TextStyle(color: Colors.white),
+                          child: Flexible(
+                            child: Text(
+                              _visionList[_currentIndex].live
+                                  ? 'Open Chat'
+                                  : 'Open Comments',
+                              style: const TextStyle(color: Colors.white),
+                            ),
                           ),
                         ),
                       ),

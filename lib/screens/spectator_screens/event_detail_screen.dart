@@ -325,7 +325,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: isLive
+      bottomNavigationBar: (isLive ?? false)
           ? Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
