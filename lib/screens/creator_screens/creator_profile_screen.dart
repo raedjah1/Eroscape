@@ -480,8 +480,34 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         children: [
                           CreatorCoverImage(
                               coverImageUrl: widget.creator.coverPicUrl),
+                          Positioned(
+                            left: 16,
+                            bottom: -65,
+                            child: IconButton(
+                              icon: Icon(Icons.shopping_bag, size: 28),
+                              color: colorScheme.primary,
+                              onPressed: () {},
+                              style: IconButton.styleFrom(
+                                backgroundColor: colorScheme.surface,
+                                padding: const EdgeInsets.all(12),
+                              ),
+                            ),
+                          ),
                           CreatorProfilePicture(
                               profileImageUrl: widget.creator.profilePicUrl),
+                          Positioned(
+                            right: 16,
+                            bottom: -65,
+                            child: IconButton(
+                              icon: Icon(Icons.video_call, size: 28),
+                              color: colorScheme.primary,
+                              onPressed: () {},
+                              style: IconButton.styleFrom(
+                                backgroundColor: colorScheme.surface,
+                                padding: const EdgeInsets.all(12),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 64),

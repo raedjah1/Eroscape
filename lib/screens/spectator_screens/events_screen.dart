@@ -217,6 +217,8 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return RefreshIndicator(
       onRefresh: _onRefresh,
       child: CustomScrollView(
@@ -260,16 +262,28 @@ class _EventsScreenState extends State<EventsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: 8),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         'Popular Events',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          // TODO: Implement see more functionality
+                        },
+                        child: Text(
+                          'See more',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -277,11 +291,11 @@ class _EventsScreenState extends State<EventsScreen> {
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   child: SizedBox(
-                    height: 320,
+                    height: 300,
                     child: _isLoadingPopular
                         ? ListView.builder(
                             scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             itemCount: 3,
                             itemBuilder: (context, index) => ShimmerEventCard(),
                           )
@@ -289,7 +303,7 @@ class _EventsScreenState extends State<EventsScreen> {
                             ? Center(
                                 child: Text(
                                   'No popular events found',
-                                  style: Theme.of(context).textTheme.bodyLarge,
+                                  style: theme.textTheme.bodyLarge,
                                 ),
                               )
                             : ListView.builder(
