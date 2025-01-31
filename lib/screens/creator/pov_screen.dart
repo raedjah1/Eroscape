@@ -25,6 +25,9 @@ import 'package:haishin_kit/rtmp_connection.dart';
 import 'package:haishin_kit/rtmp_stream.dart';
 import 'package:haishin_kit/stream_view_texture.dart';
 import 'package:pov/widgets/chat/chat_modal.dart';
+import 'package:pov/services/live_chat_service.dart';
+import 'package:video_player/video_player.dart';
+import 'package:pov/utils/vr_video_player.dart';
 
 class CreatorPOVScreen extends StatefulWidget {
   const CreatorPOVScreen({super.key});
@@ -35,8 +38,8 @@ class CreatorPOVScreen extends StatefulWidget {
 
 class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   late ApiVideoLiveStreamController _controller;
-  RtmpConnection? _connection;
-  RtmpStream? _stream;
+  VideoPlayerController? _externalController;
+  Timer? _streamCheckTimer;
   bool _isStreaming = false;
   bool _isLoading = false;
   bool _isStreamLoading = false;
@@ -45,6 +48,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   bool _isInvitePending = false;
   bool _isPollActive = false;
   bool _isCameraVisible = false;
+  String _selectedCameraType = 'Phone';
+  String _selectedAspectRatio = '16:9';
+  String _selectedStereoMapping = 'Normal';
 
   String _streamName = '';
   String rtmpLink = '';
@@ -59,6 +65,101 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   StreamSubscription<Poll>? _pollSubscription;
   Vision? _currentVision;
   Creator? _invitedCreator;
+
+  // Add viewer count state
+  int _viewerCount = 0;
+  StreamSubscription<int>? _viewerCountSubscription;
+  LiveChatService? _liveChatService;
+
+  String FILE_HOST = 'https://f002.backblazeb2.com/file/coinsniper-api-test/';
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeControllers();
+
+    // Show the dialog when the screen is initialized
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final visionsProvider =
+          Provider.of<VisionProvider>(context, listen: false);
+      final profileProvider =
+          Provider.of<ProfileProvider>(context, listen: false);
+
+      _showStreamDetailsDialog(visionsProvider, profileProvider);
+    });
+  }
+
+  void _initializeControllers() {
+    if (_selectedCameraType == 'Phone') {
+      _controller = ApiVideoLiveStreamController(
+        initialAudioConfig: AudioConfig(bitrate: 128000),
+        initialVideoConfig: VideoConfig(bitrate: 5000000),
+        onConnectionSuccess: () => print('API Video Connection succeeded'),
+        onConnectionFailed: (error) {
+          print('API Video Connection failed: $error');
+          _stopStreaming();
+          _showErrorDialog('Connection failed', '$error');
+        },
+        onDisconnection: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Live Stream Disconnected')),
+          );
+        },
+        onError: (error) {
+          _showErrorDialog('Live Stream Error', '$error');
+        },
+      );
+
+      _controller.initialize().catchError((e) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      });
+    }
+  }
+
+  void _initializeExternalStream() async {
+    _streamCheckTimer?.cancel();
+    
+    // Start polling for the HLS stream
+    _streamCheckTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      final hlsUrl = '$FILE_HOST$rtmpStreamKey.m3u8';
+      try {
+        final response = await http.head(Uri.parse(hlsUrl));
+        if (response.statusCode == 200) {
+          timer.cancel();
+          _initializeExternalPlayer(hlsUrl);
+        }
+      } catch (e) {
+        print('Waiting for HLS stream to be available: $e');
+      }
+    });
+  }
+
+  void _initializeExternalPlayer(String hlsUrl) async {
+    try {
+      if (_externalController != null) {
+        await _externalController!.dispose();
+      }
+
+      final controller = VideoPlayerController.network(
+        hlsUrl,
+      );
+
+      await controller.initialize();
+      await controller.play();
+
+      setState(() {
+        _externalController = controller;
+        _isExternalStreamActive = true;
+      });
+    } catch (e) {
+      print('Error initializing external player: $e');
+      _showErrorDialog('External Camera Error', 'Failed to initialize external camera: $e');
+    }
+  }
 
   void startPoll(Poll poll) {
     setState(() {
@@ -113,95 +214,15 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     );
   }
 
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _descriptionController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _initializeControllers();
-
-    // Show the dialog when the screen is initialized
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final visionsProvider =
-          Provider.of<VisionProvider>(context, listen: false);
-      final profileProvider =
-          Provider.of<ProfileProvider>(context, listen: false);
-
-      _showStreamDetailsDialog(visionsProvider, profileProvider);
-    });
-  }
-
-  void _initializeControllers() {
-    _controller = ApiVideoLiveStreamController(
-      initialAudioConfig: AudioConfig(bitrate: 128000),
-      initialVideoConfig: VideoConfig(bitrate: 5000000),
-      onConnectionSuccess: () => print('API Video Connection succeeded'),
-      onConnectionFailed: (error) {
-        print('API Video Connection failed: $error');
-        _stopStreaming();
-        _showErrorDialog('Connection failed', '$error');
-      },
-      onDisconnection: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Live Stream Disconnected')),
-        );
-      },
-      onError: (error) {
-        _showErrorDialog('Live Stream Error', '$error');
-      },
-    );
-
-    _controller.initialize().catchError((e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.toString())));
-    });
-
-    // _initializeHaishinKit();
-  }
-
-  void _initializeHaishinKit() async {
-    try {
-      RtmpConnection connection = await RtmpConnection.create();
-      connection.eventChannel.receiveBroadcastStream().listen(
-        (event) async  {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            print("Haishin Kit event: $event");
-            
-            if (event["data"] != null &&
-                event["data"]["code"] == 'NetConnection.Connect.Success') {
-              _stream?.play(rtmpStreamKey);
-              setState(() {
-                _isExternalStreamActive = true;
-              });
-            }
-          });
-        },
-        onError: (error) {
-          print("Haishin Kit error: $error");
-          // Handle error appropriately
-        },
-      );
-
-      RtmpStream stream = await RtmpStream.create(connection);
-
-      setState(() {
-        _connection = connection;
-        _stream = stream;
-      });
-    } catch (e) {
-      print("Error initializing Haishin Kit: $e");
-      // Handle error appropriately, maybe show a dialog to the user
-    }
-  }
-
   @override
   void dispose() {
     _controller.dispose();
-    _stream?.dispose();
-    _connection?.dispose();
+    _externalController?.dispose();
+    _streamCheckTimer?.cancel();
     _nameController.dispose();
     _descriptionController.dispose();
+    _viewerCountSubscription?.cancel();
+    _liveChatService?.dispose();
     super.dispose();
   }
 
@@ -231,12 +252,27 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       ),
       body: Stack(
         children: [
-          _isExternalStreamActive
-              ? StreamViewTexture(_stream)
-              : ApiVideoCameraPreview(
-                  controller: _controller,
-                  fit: BoxFit.cover,
-                ),
+          _selectedCameraType == 'External'
+              ? _externalController != null && _isExternalStreamActive
+                  ? AspectRatio(
+                      aspectRatio: _externalController!.value.aspectRatio,
+                      child: VideoPlayer(_externalController!),
+                    )
+                  : Container(
+                      color: Colors.black,
+                      child: const Center(
+                        child: Text(
+                          'Waiting for external camera connection...',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    )
+              : _controller != null
+                  ? ApiVideoCameraPreview(
+                      controller: _controller,
+                      fit: BoxFit.cover,
+                    )
+                  : Container(color: Colors.black),
           Column(
             children: [
               _buildHeader(creator, () {
@@ -289,24 +325,45 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
           ),
           Row(
             children: [
-              if (_isStreaming)
+              if (_isStreaming) ...[
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.error,
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Text(
-                    'LIVE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontFamily: AppFonts.gilroySemiBold,
-                      fontSize: 14,
-                    ),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'LIVE',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: AppFonts.gilroySemiBold,
+                          fontSize: 14,
+                        ),
+                      ),
+                      if (_viewerCount > 0) ...[
+                        const SizedBox(width: 4),
+                        Container(
+                          width: 1,
+                          height: 12,
+                          color: Colors.white.withOpacity(0.5),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$_viewerCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontFamily: AppFonts.gilroySemiBold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              const SizedBox(width: 16),
+                const SizedBox(width: 16),
+              ],
               GestureDetector(
                 onTap: onClose,
                 child: Container(
@@ -341,6 +398,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                 ? SvgPicture.asset('assets/icons/creator/mic_on.svg')
                 : SvgPicture.asset('assets/icons/creator/mic_off.svg'),
             text: 'Mute',
+            color: _isMuted ? Theme.of(context).colorScheme.error : null,
             onPressed: () async {
               await _controller.toggleMute();
               setState(() => _isMuted = !_isMuted);
@@ -357,7 +415,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   builder: (BuildContext context) {
                     return PollResultsDialog(
                       poll: _currentPoll!,
-                      timeRemaining: '${_pollTimeRemainingSeconds}s',
+                      timeRemaining: 'Closed',
                       onClose: () {
                         Navigator.of(context).pop();
                       },
@@ -564,23 +622,31 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   Future<void> _startStreaming() async {
     try {
       print(rtmpLink);
-      _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
-      //TODO: _connection?.connect(rtmpLink);
+      if (_selectedCameraType == 'Phone') {
+        _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
+      } else {
+        // For external camera, start checking for HLS stream
+        _initializeExternalStream();
+      }
+      
+      // Get current user info from profile provider
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      final currentCreator = profileProvider.creator;
       
       // Create a Vision object for the current stream
       final creator = Creator(
-        pk: 1001, // This should be the actual logged-in creator's ID
-        username: 'username', // This should be the actual logged-in creator's username
-        profilePicUrl: '', // This should be the actual logged-in creator's profile pic URL
-        bio: '',
-        isVerified: false,
-        subscribers: 0,
-        subscriptionPrice: 0,
+        pk: currentCreator?.pk ?? 0,
+        username: currentCreator?.username ?? 'unknown',
+        profilePicUrl: currentCreator?.profilePicUrl ?? '',
+        bio: currentCreator?.bio ?? '',
+        isVerified: currentCreator?.isVerified ?? false,
+        subscribers: currentCreator?.subscribers ?? 0,
+        subscriptionPrice: currentCreator?.subscriptionPrice ?? 0,
       );
 
       setState(() {
         _currentVision = Vision(
-          pk: DateTime.now().millisecondsSinceEpoch, // Temporary ID for the stream
+          pk: DateTime.now().millisecondsSinceEpoch,
           title: _streamName,
           description: _description,
           url: rtmpLink + rtmpStreamKey,
@@ -594,21 +660,53 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
           isLocked: false,
           createdAt: DateTime.now(),
           interests: _interests,
+          aspectRatio: _selectedCameraType == 'External' ? _selectedAspectRatio : '16:9',
+          stereoMapping: _selectedCameraType == 'External' ? _selectedStereoMapping : 'Normal',
         );
         _isStreaming = true;
       });
+
+      // Initialize viewer count tracking
+      _initializeViewerCount();
     } catch (e) {
       _showErrorDialog('Error', 'Failed to start live stream: $e');
     }
   }
 
+  void _initializeViewerCount() {
+    if (_currentVision == null) return;
+
+    _liveChatService = LiveChatService();
+    _liveChatService?.initializeChat(_currentVision!);
+    
+    _viewerCountSubscription?.cancel();
+    _viewerCountSubscription = _liveChatService?.viewerCountStream.listen((count) {
+      if (mounted) {
+        setState(() => _viewerCount = count);
+      }
+    });
+  }
+
   Future<void> _stopStreaming() async {
     try {
-      await _controller.stopStreaming();
-      _connection?.close();
+      if (_selectedCameraType == 'Phone') {
+        await _controller.stopStreaming();
+      } else {
+        _streamCheckTimer?.cancel();
+        if (_externalController != null) {
+          await _externalController!.pause();
+          await _externalController!.dispose();
+          _externalController = null;
+        }
+        setState(() {
+          _isExternalStreamActive = false;
+        });
+      }
+      _viewerCountSubscription?.cancel();
+      _liveChatService?.dispose();
       setState(() {
         _isStreaming = false;
-        _isExternalStreamActive = false;
+        _viewerCount = 0;
       });
     } catch (e) {
       _showErrorDialog('Error', 'Failed to stop live stream: $e');
@@ -617,93 +715,94 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
 
   List<Widget> _buildButtonList() {
     return [
-      Expanded(
-        child: SquareIconTextButton(
-          icon: const Icon(Icons.camera_alt_outlined, color: Colors.white),
-          text: 'Connect Camera',
-          onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              builder: (BuildContext context) {
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Connect Camera',
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'You can connect your camera to this RTMP stream:',
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Column(
-                        children: [
-                          TextField(
-                            readOnly: true,
-                            controller: TextEditingController(
-                                text: (rtmpLink + rtmpStreamKey)),
-                            decoration: const InputDecoration(
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 16),
-                              fillColor: Color(0xFF343434),
-                              filled: true,
+      if (_selectedCameraType == 'External')
+        Expanded(
+          child: SquareIconTextButton(
+            icon: const Icon(Icons.camera_alt_outlined, color: Colors.white),
+            text: 'Connect Camera',
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                ),
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                builder: (BuildContext context) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Connect Camera',
+                              style: Theme.of(context).textTheme.headlineMedium,
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            height: 56,
-                            width: double.infinity,
-                            child: SquareIconTextButton(
-                              icon: const Icon(Icons.copy, color: Colors.white),
-                              text: 'Copy',
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(
-                                    text: rtmpLink + rtmpStreamKey));
-                                Navigator.pop(context);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Text('Copied to Clipboard',
-                                        style: TextStyle(color: Colors.white)),
-                                    backgroundColor:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
-                                );
-                              },
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              onPressed: () => Navigator.pop(context),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'You can connect your camera to this RTMP stream:',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        Column(
+                          children: [
+                            TextField(
+                              readOnly: true,
+                              controller: TextEditingController(
+                                  text: (rtmpLink + rtmpStreamKey)),
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 16),
+                                fillColor: Color(0xFF343434),
+                                filled: true,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            SizedBox(
+                              height: 56,
+                              width: double.infinity,
+                              child: SquareIconTextButton(
+                                icon: const Icon(Icons.copy, color: Colors.white),
+                                text: 'Copy',
+                                onPressed: () {
+                                  Clipboard.setData(ClipboardData(
+                                      text: rtmpLink + rtmpStreamKey));
+                                  Navigator.pop(context);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: const Text('Copied to Clipboard',
+                                          style: TextStyle(color: Colors.white)),
+                                      backgroundColor:
+                                          Theme.of(context).colorScheme.primary,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
-      ),
-      const SizedBox(width: 12, height: 12),
+      if (_selectedCameraType == 'External') const SizedBox(width: 12, height: 12),
       Expanded(
         child: SquareIconTextButton(
           icon: const Icon(Icons.live_tv, color: Colors.white),
@@ -718,183 +817,324 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   }
 
   void _showStreamDetailsDialog(VisionProvider visionsProvider, ProfileProvider profileProvider) {
+    String tempCameraType = 'Phone';
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return Dialog(
-          insetPadding: const EdgeInsets.all(24),
-          child: SizedBox(
-            width: MediaQuery.of(context).size.width,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),            
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return Dialog(
+              insetPadding: const EdgeInsets.all(24),
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),            
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.max,
                     children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'What should we call your Vision?',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontFamily: AppFonts.gilroyMedium,
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => {
+                              Navigator.of(context).pop(),
+                              Navigator.of(context).pop(),
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFF1E1E1E),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        ),
+                        style: const TextStyle(color: Colors.white),
+                        onChanged: (value) => _streamName = value,
+                      ),
+                      const SizedBox(height: 16),
                       Text(
-                        'What should we call your Vision?',
+                        'Describe your Vision',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontFamily: AppFonts.gilroyMedium,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => {
-                          Navigator.of(context).pop(),
-                          Navigator.of(context).pop(),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _descriptionController,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFF1E1E1E),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          hintText: 'Description (max 250 characters)',
+                          hintStyle: TextStyle(color: Colors.white.withOpacity(0.5), fontFamily: AppFonts.gilroyMedium),
+                          counterText: '',
+                        ),
+                        style: const TextStyle(color: Colors.white, fontFamily: AppFonts.gilroyMedium),
+                        minLines: 2,
+                        maxLines: 6,
+                        maxLength: 250,
+                        onChanged: (value) => _description = value,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Select Camera Type',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontFamily: AppFonts.gilroyMedium,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: ['Phone', 'External']
+                            .map((type) => Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    child: ElevatedButton(
+                                      onPressed: () {
+                                        setState(() => tempCameraType = type);
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: tempCameraType == type
+                                            ? Theme.of(context).colorScheme.primary
+                                            : Theme.of(context).colorScheme.surface,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                          side: BorderSide(
+                                            color: tempCameraType == type
+                                                ? Colors.transparent
+                                                : Colors.white,
+                                            width: 1,
+                                          ),
+                                        ),
+                                        minimumSize: const Size(0, 64),
+                                      ),
+                                      child: Text(type),
+                                    ),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                      if (tempCameraType == 'External') ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'Aspect Ratio',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: ['16:9', 'VR180', 'VR360']
+                              .map((ratio) => Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: ElevatedButton(
+                                        onPressed: () {
+                                          setState(() => _selectedAspectRatio = ratio);
+                                          this.setState(() => _selectedAspectRatio = ratio);
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: _selectedAspectRatio == ratio
+                                              ? Theme.of(context).colorScheme.primary
+                                              : Theme.of(context).colorScheme.surface,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                            side: BorderSide(
+                                              color: _selectedAspectRatio == ratio
+                                                  ? Colors.transparent
+                                                  : Colors.white,
+                                              width: 1,
+                                            ),
+                                          ),
+                                          minimumSize: const Size(0, 64),
+                                        ),
+                                        child: Text(ratio),
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Stereo Mapping',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: ['Normal', 'Side By Side', 'Top Bottom']
+                              .map((mapping) => Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: ElevatedButton(
+                                        onPressed: () {
+                                          setState(() => _selectedStereoMapping = mapping);
+                                          this.setState(() => _selectedStereoMapping = mapping);
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: _selectedStereoMapping == mapping
+                                              ? Theme.of(context).colorScheme.primary
+                                              : Theme.of(context).colorScheme.surface,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                            side: BorderSide(
+                                              color: _selectedStereoMapping == mapping
+                                                  ? Colors.transparent
+                                                  : Colors.white,
+                                              width: 1,
+                                            ),
+                                          ),
+                                          minimumSize: const Size(0, 64),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            mapping,
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Text(
+                        'Select Interests',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontFamily: AppFonts.gilroyMedium,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      HashtagSection(
+                        onDelete: (index) {
+                          setState(() {
+                            _interests.removeAt(index);
+                          });
                         },
+                        onChange: (newValue) {
+                          setState(() {
+                            _interests.add(newValue);
+                          });
+                        },
+                        profileProvider: profileProvider,
+                        initialHashtags: _interests,
+                      ),
+                      const SizedBox(height: 16),
+                      UploadImageItem(
+                        label: 'Thumbnail',
+                        onImageSelected: (File? image, String? _) {
+                          setState(() => _thumbnail = image);
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      Center(
+                        child: _isStreamLoading
+                          ? CircularProgressIndicator(
+                              color: Theme.of(context).colorScheme.primary,
+                            )
+                          : TextButton(
+                              child: const Text('Start Stream'),
+                              onPressed: () async {
+                                // Close the keyboard
+                                FocusScope.of(context).unfocus();
+
+                                setState(() => _isStreamLoading = true);
+
+                                try {
+                                  if (_streamName.isEmpty) {
+                                    _showErrorDialog("Missing Stream Name",
+                                        'Please enter a stream name');
+                                    return;
+                                  }
+
+                                  if (_description.isEmpty) {
+                                    _showErrorDialog("Missing Description",
+                                        'Please enter a description');
+                                    return;
+                                  }
+
+                                  if (_interests.isEmpty) {
+                                    _showErrorDialog("Missing Interests",
+                                        'Please select at least one interest');
+                                    return;
+                                  }
+
+                                  if (_thumbnail == null) {
+                                    _showErrorDialog('Missing Thumbnail',
+                                        'Please select a thumbnail image');
+                                    return;
+                                  }
+
+                                  final response = await visionsProvider.createLiveVision(
+                                    _streamName,
+                                    _description,
+                                    _interests,
+                                    _thumbnail!.path,
+                                  );
+
+                                  print(response);
+                                  print(response['rtmp_stream_key']);
+
+                                  final ipResponse = await http.get(Uri.parse('$streamingEnvBaseUrl/api/ip'));
+                                  final ipData = jsonDecode(ipResponse.body);
+                                  final publicIp = ipData['ip'];
+
+                                  print(ipResponse);
+                                  print(publicIp);
+                                  
+                                  setState(() {
+                                    rtmpLink = 'rtmp://$publicIp:1935/stream4k/';
+                                    rtmpStreamKey = response['rtmp_stream_key'].toString();
+                                  });
+
+                                  // Only now set the final camera type and initialize appropriate controller
+                                  this.setState(() {
+                                    _selectedCameraType = tempCameraType;
+                                  });
+
+                                  if (tempCameraType == 'Phone') {
+                                    _initializeControllers();
+                                  } else {
+                                    _initializeExternalStream();
+                                  }
+
+                                  Navigator.of(context).pop();
+                                } catch (error) {
+                                  _showErrorDialog('Error', 'An error occurred while starting the stream: $error');
+                                } finally {
+                                  setState(() => _isStreamLoading = false);
+                                }
+                              },
+                            ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _nameController,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFF1E1E1E),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    ),
-                    style: const TextStyle(color: Colors.white),
-                    onChanged: (value) => _streamName = value,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Describe your Vision',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontFamily: AppFonts.gilroyMedium,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _descriptionController,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFF1E1E1E),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      hintText: 'Description (max 250 characters)',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.5), fontFamily: AppFonts.gilroyMedium),
-                      counterText: '',
-                    ),
-                    style: const TextStyle(color: Colors.white, fontFamily: AppFonts.gilroyMedium),
-                    minLines: 2,
-                    maxLines: 6,
-                    maxLength: 250,
-                    onChanged: (value) => _description = value,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Select Interests',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontFamily: AppFonts.gilroyMedium,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  HashtagSection(
-                    onDelete: (index) {
-                      setState(() {
-                        _interests.removeAt(index);
-                      });
-                    },
-                    onChange: (newValue) {
-                      setState(() {
-                        _interests.add(newValue);
-                      });
-                    },
-                    profileProvider: profileProvider,
-                  ),
-                  const SizedBox(height: 16),
-                  UploadImageItem(
-                    label: 'Thumbnail',
-                    onImageSelected: (File? image, String? _) {
-                      setState(() => _thumbnail = image);
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: _isStreamLoading
-                      ? CircularProgressIndicator(
-                        color: Theme.of(context).colorScheme.primary,
-                      )
-                      : TextButton(
-                          child: const Text('Start Stream'),
-                          onPressed: () async {
-                            // Close the keyboard
-                            FocusScope.of(context).unfocus();
-
-                            setState(() => _isStreamLoading = true);
-
-                            try {
-                              if (_streamName.isEmpty) {
-                                _showErrorDialog("Missing Stream Name",
-                                    'Please enter a stream name');
-                                return;
-                              }
-
-                              if (_description.isEmpty) {
-                                _showErrorDialog("Missing Description",
-                                    'Please enter a description');
-                                return;
-                              }
-
-                              if (_interests.isEmpty) {
-                                _showErrorDialog("Missing Interests",
-                                    'Please select at least one interest');
-                                return;
-                              }
-
-                              if (_thumbnail == null) {
-                                _showErrorDialog('Missing Thumbnail',
-                                    'Please select a thumbnail image');
-                                return;
-                              }
-
-                              final response = await visionsProvider.createLiveVision(
-                                _streamName,
-                                _description,
-                                _interests,
-                                _thumbnail!.path,
-                              );
-
-                              print(response);
-                              print(response['rtmp_stream_key']);
-
-                              final ipResponse = await http.get(Uri.parse('$streamingEnvBaseUrl/api/ip'));
-                              final ipData = jsonDecode(ipResponse.body);
-                              final publicIp = ipData['ip'];
-
-                              print(ipResponse);
-                              print(publicIp);
-                              
-                              setState(() {
-                                rtmpLink = 'rtmp://$publicIp:1935/stream4k/';
-                                rtmpStreamKey = response['rtmp_stream_key'].toString();
-                              });
-
-                              Navigator.of(context).pop();
-                            } catch (error) {
-                              _showErrorDialog('Error', 'An error occurred while starting the stream: $error');
-                            } finally {
-                              setState(() => _isStreamLoading = false);
-                            }
-                          },
-                        ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );

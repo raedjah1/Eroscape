@@ -1040,10 +1040,15 @@ class ProfileService {
 
   Future<Map<String, dynamic>> updateFCMToken(String fcmToken) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedToken = prefs.getString('auth_token');
+
+      print('Stored token: $storedToken');
+
       final response = await http.post(
         Uri.parse('$baseUrl/users/update-fcm-token/'),
         headers: {
-          'Authorization': 'Token ${apiService.token}',
+          'Authorization': 'Token $storedToken',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({'fcm_token': fcmToken}),
@@ -1197,6 +1202,46 @@ class ProfileService {
     } catch (e) {
       print('Error updating user country: $e');
       return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> getNotificationSettings() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/notification-settings/get/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to fetch notification settings');
+      }
+    } catch (e) {
+      print('Error fetching notification settings: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> updateNotificationSettings(Map<String, bool> settings) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/users/notification-settings/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(settings),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to update notification settings');
+      }
+    } catch (e) {
+      print('Error updating notification settings: $e');
+      return {'error': true, 'message': e.toString()};
     }
   }
 

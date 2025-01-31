@@ -108,13 +108,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 
                                 if (!mounted) return;
 
-                                Navigator.pushReplacement(
-                                  context,
+                                Navigator.of(context).pushAndRemoveUntil(
                                   MaterialPageRoute(
                                     builder: (context) => !isCreatorMode
                                         ? const CreatorMainScreen()
                                         : HomeScreen(),
                                   ),
+                                  (Route<dynamic> route) => false,
                                 );
                               } catch (e) {
                                 if (!mounted) return;

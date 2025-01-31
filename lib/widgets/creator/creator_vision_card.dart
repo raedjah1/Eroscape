@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pov/models/visions.dart';
+import 'package:pov/screens/creator_screens/creator_watch_pov_screen.dart';
 
 class CreatorVisionCard extends StatelessWidget {
   final Vision vision;
@@ -18,7 +19,17 @@ class CreatorVisionCard extends StatelessWidget {
     final textTheme = theme.textTheme;
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CreatorWatchPovScreen(
+              singleVision: vision,
+              enableRecommendations: false,
+            ),
+          ),
+        );
+      },
       child: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
@@ -32,10 +43,30 @@ class CreatorVisionCard extends StatelessWidget {
               child: SizedBox(
                 width: 128,
                 height: 128,
-                child: Image.network(
-                  vision.thumbnail,
-                  fit: BoxFit.cover,
-                ),
+                child: vision.thumbnail.startsWith('http')
+                  ? Image.network(
+                      vision.thumbnail,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        debugPrint('Error loading thumbnail: $error');
+                        return Container(
+                          color: theme.colorScheme.surface.withOpacity(0.5),
+                          child: Icon(
+                            Icons.image_not_supported,
+                            color: theme.colorScheme.onSurface.withOpacity(0.5),
+                            size: 32,
+                          ),
+                        );
+                      },
+                    )
+                  : Container(
+                      color: theme.colorScheme.surface.withOpacity(0.5),
+                      child: Icon(
+                        Icons.image_not_supported,
+                        color: theme.colorScheme.onSurface.withOpacity(0.5),
+                        size: 32,
+                      ),
+                    ),
               ),
             ),
             Expanded(
@@ -101,12 +132,12 @@ class CreatorVisionCard extends StatelessWidget {
                           color: theme.colorScheme.primary,
                         ),
                         const SizedBox(width: 4),
-                        // Text(
-                        //   '${NumberFormat.compact().format(vision.)} comments',
-                        //   style: textTheme.bodySmall?.copyWith(
-                        //     color: theme.colorScheme.onSurface,
-                        //   ),
-                        // ),
+                        Text(
+                          '${NumberFormat.compact().format(vision.commentsCount ?? 0)} comments',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
                       ],
                     ),
                   ],

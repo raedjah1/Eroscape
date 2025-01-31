@@ -89,21 +89,44 @@ class EventProvider with ChangeNotifier {
       String thumbnailPath,
       List<String> invitedCreatorIds) async {
     _setLoading(true);
-    final result = await eventService.createEvent(
-      title,
-      description,
-      interests,
-      startTime,
-      thumbnailPath,
-      invitedCreatorIds
-    );
-    _setLoading(false);
-    if (!result.containsKey('error')) {
-      _events.add(Event.fromJson(result['data']));
-      notifyListeners();
-      return true;
+    
+    try {
+      // Basic validation
+      if (thumbnailPath.isEmpty) {
+        throw Exception('Thumbnail is required');
+      }
+
+      final result = await eventService.createEvent(
+        title,
+        description,
+        interests,
+        startTime,
+        thumbnailPath,
+        invitedCreatorIds
+      );
+
+      if (result.containsKey('error') && result['error'] == true) {
+        // Handle specific error cases
+        print('Error creating event: ${result['message']}');
+        _setLoading(false);
+        return false;
+      }
+
+      // Success case
+      if (result.containsKey('data')) {
+        _events.add(Event.fromJson(result['data']));
+        notifyListeners();
+        _setLoading(false);
+        return true;
+      }
+
+      _setLoading(false);
+      return false;
+    } catch (e) {
+      print('Exception while creating event: $e');
+      _setLoading(false);
+      return false;
     }
-    return false;
   }
 
   Future<bool> editEvent(int eventId, Map<String, dynamic> updatedData) async {

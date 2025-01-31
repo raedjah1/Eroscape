@@ -1,11 +1,24 @@
 import 'package:pov/models/story_option.dart';
+import 'package:hive/hive.dart';
+
+part 'story_node.g.dart';
 
 /// Represents a node in the interactive story.
+@HiveType(typeId: 2)
 class StoryNode {
+  @HiveField(0)
   final String id;
+  
+  @HiveField(1)
   final List<StoryOption> options;
+  
+  @HiveField(2)
   final bool isLocalVideo;
+  
+  @HiveField(3)
   final String question;
+  
+  @HiveField(4)
   final int? pk;
 
   StoryNode({

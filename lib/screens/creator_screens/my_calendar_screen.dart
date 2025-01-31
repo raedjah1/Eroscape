@@ -20,6 +20,7 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   DateTime _selectedDate = DateTime.now();
   List<Event> _events = [];
   bool _isLoadingEvents = false;
+  Set<int> _cancellingEventIds = {};  // Track events being cancelled
   final ScrollController _scrollController = ScrollController();
   bool _showScrollToTop = false;
   int? _creatorId;
@@ -145,10 +146,24 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
           TextButton(
             onPressed: () async {
               Navigator.pop(context); // Close dialog
+              
+              // Set loading state for this event
+              setState(() {
+                _cancellingEventIds.add(event.pk);
+              });
+              
               final eventProvider = Provider.of<EventProvider>(context, listen: false);
               final success = await eventProvider.deleteEvent(event.pk);
               
               if (mounted) {
+                // Remove loading state
+                setState(() {
+                  _cancellingEventIds.remove(event.pk);
+                  if (success) {
+                    _events = _events.where((e) => e.pk != event.pk).toList();
+                  }
+                });
+                
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -159,7 +174,7 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
                 );
                 
                 if (success) {
-                  _loadEvents(); // Refresh the events list
+                  _loadMonthEvents(); // Refresh the calendar dots
                 }
               }
             },
@@ -309,16 +324,26 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
                                                     color: theme.colorScheme.surfaceVariant.withOpacity(0.8),
                                                     shape: BoxShape.circle,
                                                   ),
-                                                  child: IconButton(
-                                                    icon: Icon(
-                                                      Icons.block,
-                                                      color: theme.colorScheme.onSurfaceVariant,
-                                                      size: 20,
-                                                    ),
-                                                    onPressed: () {
-                                                      _showDeleteConfirmation(event);
-                                                    },
-                                                  ),
+                                                  child: _cancellingEventIds.contains(event.pk)
+                                                    ? Padding(
+                                                        padding: const EdgeInsets.all(8.0),
+                                                        child: CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                          valueColor: AlwaysStoppedAnimation<Color>(
+                                                            theme.colorScheme.onSurfaceVariant,
+                                                          ),
+                                                        ),
+                                                      )
+                                                    : IconButton(
+                                                        icon: Icon(
+                                                          Icons.block,
+                                                          color: theme.colorScheme.onSurfaceVariant,
+                                                          size: 20,
+                                                        ),
+                                                        onPressed: () {
+                                                          _showDeleteConfirmation(event);
+                                                        },
+                                                      ),
                                                 ),
                                               ),
                                             ),

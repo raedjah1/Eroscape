@@ -79,16 +79,23 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           return;
         }
 
-        await visionProvider.getFilteredVisions(
-          creatorId: widget.creatorId,
-          startDate: _startDate,
-          endDate: _endDate,
-          draftsOnly: _draftsOnly,
-          sortBy: _sortBy,
-          searchQuery: _searchQuery,
-          page: _currentPage,
-          hashtags: _selectedHashtags,
-        );
+        if (_isFiltered || _selectedHashtags.isNotEmpty || _searchQuery.isNotEmpty) {
+          await visionProvider.getFilteredVisions(
+            creatorId: widget.creatorId,
+            startDate: _startDate,
+            endDate: _endDate,
+            draftsOnly: _draftsOnly,
+            sortBy: _sortBy,
+            searchQuery: _searchQuery,
+            page: _currentPage,
+            hashtags: _selectedHashtags,
+          );
+        } else {
+          await visionProvider.getVisionsByCreator(
+            widget.creatorId,
+            page: _currentPage,
+          );
+        }
 
         setState(() {
           _isLoading = false;
@@ -100,6 +107,10 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
         setState(() {
           _isLoading = false;
         });
+        // Optionally show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading POVs: ${error.toString()}')),
+        );
       }
     }
   }
@@ -210,7 +221,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                   builder: (context) => FilterSortScreen(
                     startDate: _startDate,
                     endDate: _endDate,
-                    draftsOnly: _draftsOnly,
                     sortBy: _sortBy,
                     hashtags: _selectedHashtags,
                     isFiltered: _isFiltered,
@@ -222,7 +232,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                 setState(() {
                   _startDate = result['startDate'];
                   _endDate = result['endDate'];
-                  _draftsOnly = result['draftsOnly'];
                   _sortBy = result['sortBy'];
                   _selectedHashtags = result['hashtags'];
                   _isFiltered = result['startDate'] != null ||
@@ -247,12 +256,13 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
 
     return Consumer<VisionProvider>(
       builder: (context, visionProvider, child) {
-        Future<List<Vision>> visions;
-        String emptyMessage = 'Start creating POVs to see them here';
+        if (_isLoading && _currentPage == 1) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
+        List<Vision> visions = [];
         if (_draftsOnly) {
-          emptyMessage = 'No drafts yet';
-          visions = Future.value(visionProvider.draftVisions.map((draft) => Vision(
+          visions = visionProvider.draftVisions.map((draft) => Vision(
             pk: draft.key,
             title: draft.title,
             thumbnail: draft.thumbnailPath,
@@ -271,126 +281,110 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
             isInteractive: draft.storyNodes != null,
             storyNodes: draft.storyNodes,
             interests: draft.hashtags,
-          )).toList());
-        } else if (_isFiltered) {
-          emptyMessage = 'No POVs match your current filters';
-          visions = visionProvider.getFilteredVisions(
-            creatorId: widget.creatorId,
-            startDate: _startDate,
-            endDate: _endDate,
-            draftsOnly: _draftsOnly,
-            sortBy: _sortBy,
-            searchQuery: _searchQuery,
-            hashtags: _selectedHashtags,
-            page: _currentPage,
-          );
-        } else if (_selectedHashtags.isNotEmpty) {
-          emptyMessage = 'No POVs found with this hashtag';
-          visions = visionProvider.getVisionsByCreator(
-            widget.creatorId,
-            interest: _selectedHashtags.first,
-            page: _currentPage,
-          );
+          )).toList();
         } else {
-          visions = visionProvider.getVisionsByCreator(
-            widget.creatorId,
-            page: _currentPage,
+          // Get all visions for the current creator
+          visions = visionProvider.getCreatorVisions(widget.creatorId);
+        }
+
+        if (visionProvider.hasError) {
+          return Card(
+            margin: const EdgeInsets.all(16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 48,
+                    color: colorScheme.error,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Error loading POVs',
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 16,
+                      fontFamily: AppFonts.gilroyBold,
+                    ),
+                  ),
+                  if (visionProvider.errorMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        visionProvider.errorMessage!,
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontSize: 14,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           );
         }
 
-        return FutureBuilder<List<Vision>>(
-          future: visions,
-          builder: (context, snapshot) {
-            if (snapshot.hasError || visionProvider.hasError) {
-              return Card(
-                margin: const EdgeInsets.all(16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+        if (visions.isEmpty) {
+          String emptyMessage = 'Start creating POVs to see them here';
+          if (_draftsOnly) {
+            emptyMessage = 'No drafts yet';
+          } else if (_isFiltered || _selectedHashtags.isNotEmpty) {
+            emptyMessage = 'No POVs match your current filters';
+          }
+
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.video_library_outlined,
+                  size: 48,
+                  color: colorScheme.onSurface.withOpacity(0.5),
                 ),
+                const SizedBox(height: 16),
+                Text(
+                  emptyMessage,
+                  style: TextStyle(
+                    color: colorScheme.onSurface,
+                    fontSize: 16,
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView.builder(
+          controller: _scrollController,
+          padding: const EdgeInsets.all(16),
+          itemCount: visions.length + (_isLoading ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index == visions.length) {
+              return const Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 48,
-                        color: colorScheme.error,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Error loading POVs',
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 16,
-                          fontFamily: AppFonts.gilroyBold,
-                        ),
-                      ),
-                      if (visionProvider.errorMessage != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            visionProvider.errorMessage!,
-                            style: TextStyle(
-                              color: colorScheme.onSurface,
-                              fontSize: 14,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                    ],
-                  ),
+                  padding: EdgeInsets.all(16.0),
+                  child: CircularProgressIndicator(),
                 ),
               );
             }
 
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            final visionList = snapshot.data ?? [];
-
-            if (visionList.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.video_library_outlined,
-                      size: 48,
-                      color: colorScheme.onSurface.withOpacity(0.5),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      emptyMessage,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 16,
-                        fontFamily: AppFonts.gilroyMedium,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(16),
-              itemCount: visionList.length,
-              itemBuilder: (context, index) {
-                final vision = visionList[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: CreatorVisionCard(
-                    vision: vision,
-                    onTap: () {
-                      // Handle vision tap
-                    },
-                  ),
-                );
-              },
+            final vision = visions[index];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: CreatorVisionCard(
+                vision: vision,
+                onTap: () {
+                  // Handle vision tap
+                },
+              ),
             );
           },
         );

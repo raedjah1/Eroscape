@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:video_player_extra/video_player.dart';
+import 'package:video_player_extra/video_player_extra.dart' as vr_player;
+import 'package:video_player/video_player.dart' as standard_player;
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 
 /// A widget that displays video playback controls including play/pause, seek, and progress bar
 class VisionControls extends StatelessWidget {
-  final VideoPlayerController controller;
+  final dynamic controller;
   final VoidCallback onClose;
-  final VoidCallback onPlayPause;
   final bool isLive;
+  final VoidCallback onPlayPause;
 
   const VisionControls({
     super.key,
     required this.controller,
     required this.onClose,
+    required this.isLive,
     required this.onPlayPause,
-    this.isLive = false,
   });
+
+  bool get isPlaying {
+    if (controller is standard_player.VideoPlayerController) {
+      return (controller as standard_player.VideoPlayerController).value.isPlaying;
+    } else if (controller is vr_player.VideoPlayerController) {
+      return (controller as vr_player.VideoPlayerController).value.isPlaying;
+    }
+    return false;
+  }
 
   String _formatDuration(Duration duration) {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
@@ -29,7 +39,7 @@ class VisionControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
       valueListenable: controller,
-      builder: (context, VideoPlayerValue value, child) {
+      builder: (context, dynamic value, child) {
         final position = value.position;
         final duration = isLive
             ? const Duration(minutes: 15) // 15 minutes for live streams
@@ -49,7 +59,13 @@ class VisionControls extends StatelessWidget {
                   SquareIconTextButton(
                     icon: const Icon(Icons.replay_10_outlined, color: Colors.white, size: 32),
                     text: '10',
-                    onPressed: () => controller.seekTo(position - const Duration(seconds: 10)),
+                    onPressed: () {
+                      if (controller is standard_player.VideoPlayerController) {
+                        (controller as standard_player.VideoPlayerController).seekTo(position - const Duration(seconds: 10));
+                      } else if (controller is vr_player.VideoPlayerController) {
+                        (controller as vr_player.VideoPlayerController).seekTo(position - const Duration(seconds: 10));
+                      }
+                    },
                     size: 60,
                   ),
                   const SizedBox(width: 48),
@@ -100,7 +116,11 @@ class VisionControls extends StatelessWidget {
                         max: 1.0,
                         onChanged: (value) {
                           final newPosition = value * duration.inMilliseconds;
-                          controller.seekTo(Duration(milliseconds: newPosition.round()));
+                          if (controller is standard_player.VideoPlayerController) {
+                            (controller as standard_player.VideoPlayerController).seekTo(Duration(milliseconds: newPosition.round()));
+                          } else if (controller is vr_player.VideoPlayerController) {
+                            (controller as vr_player.VideoPlayerController).seekTo(Duration(milliseconds: newPosition.round()));
+                          }
                         },
                       ),
                     ),

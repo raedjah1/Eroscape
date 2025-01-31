@@ -1245,4 +1245,38 @@ class VisionService {
       };
     }
   }
+
+  Future<Map<String, dynamic>> getLatestLiveVision(int creatorId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/creator-live-visions/$creatorId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['results'] != null && data['results'].isNotEmpty) {
+          return {
+            'success': true,
+            'vision': data['results'][0]  // Return the first (latest) vision
+          };
+        }
+        return {
+          'success': true,
+          'vision': null
+        };
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch latest live vision. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error fetching latest live vision: $error');
+      return {'error': true, 'message': 'Error fetching latest live vision: $error'};
+    }
+  }
 }

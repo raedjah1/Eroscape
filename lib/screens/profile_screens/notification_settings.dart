@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -9,40 +10,12 @@ class NotificationSettingsScreen extends StatefulWidget {
       _NotificationSettingsScreenState();
 }
 
-class _NotificationSettingsScreenState
-    extends State<NotificationSettingsScreen> {
-  late SharedPreferences _prefs;
-  bool _subscriptions = false;
-  bool _recommendedVisions = true;
-  bool _replies = false;
-  bool _activityOnVisions = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPreferences();
-  }
-
-  Future<void> _loadPreferences() async {
-    _prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _subscriptions = _prefs.getBool('notifications_subscriptions') ?? false;
-      _recommendedVisions =
-          _prefs.getBool('notifications_recommended_visions') ?? true;
-      _replies = _prefs.getBool('notifications_replies') ?? false;
-      _activityOnVisions =
-          _prefs.getBool('notifications_activity_on_visions') ?? false;
-    });
-  }
-
-  Future<void> _savePreference(String key, bool value) async {
-    await _prefs.setBool(key, value);
-  }
-
+class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final profileProvider = Provider.of<ProfileProvider>(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -63,45 +36,86 @@ class _NotificationSettingsScreenState
           _buildSwitchListTile(
             'Subscriptions',
             'Notify me about activity from the channels I\'m subscribed to',
-            _subscriptions,
-            (bool value) {
-              setState(() {
-                _subscriptions = value;
-              });
-              _savePreference('notifications_subscriptions', value);
+            profileProvider.notifySubscriptions,
+            (bool value) async {
+              final success = await profileProvider.updateNotificationSetting(
+                'notify_subscriptions',
+                value,
+              );
+              if (!success) {
+                // Optionally show an error message
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to update notification settings'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              }
             },
           ),
           _buildSwitchListTile(
             'Recommended Visions',
             'Notify me of Visions I might be interested in watching',
-            _recommendedVisions,
-            (bool value) {
-              setState(() {
-                _recommendedVisions = value;
-              });
-              _savePreference('notifications_recommended_visions', value);
+            profileProvider.notifyRecommendedVisions,
+            (bool value) async {
+              final success = await profileProvider.updateNotificationSetting(
+                'notify_recommended_visions',
+                value,
+              );
+              if (!success) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to update notification settings'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              }
             },
           ),
           _buildSwitchListTile(
             'Replies to my comments',
             'Notify me about replies to my comments',
-            _replies,
-            (bool value) {
-              setState(() {
-                _replies = value;
-              });
-              _savePreference('notifications_replies', value);
+            profileProvider.notifyCommentReplies,
+            (bool value) async {
+              final success = await profileProvider.updateNotificationSetting(
+                'notify_comment_replies',
+                value,
+              );
+              if (!success) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to update notification settings'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              }
             },
           ),
           _buildSwitchListTile(
             'Activity on my Visions',
             'Notify me about comments and other activity on visions I\'ve posted',
-            _activityOnVisions,
-            (bool value) {
-              setState(() {
-                _activityOnVisions = value;
-              });
-              _savePreference('notifications_activity_on_visions', value);
+            profileProvider.notifyVisionActivity,
+            (bool value) async {
+              final success = await profileProvider.updateNotificationSetting(
+                'notify_vision_activity',
+                value,
+              );
+              if (!success) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to update notification settings'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              }
             },
           ),
         ],

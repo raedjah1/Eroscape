@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
-// String apiBaseUrl = 'https://0587-129-59-122-31.ngrok-free.app/';
-String apiBaseUrl = 'https://5846-129-59-122-31.ngrok-free.app/';
-String streamingEnvBaseUrl =
-    'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
+String apiBaseUrl = 'https://227e-129-59-122-31.ngrok-free.app/';
+// String apiBaseUrl = 'http://povbackend-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/';
+String streamingEnvBaseUrl = 'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
 
 // Default Images
-const String defaultThumbnailUrl =
-    'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png';
+const String defaultThumbnailUrl = 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png';
 
 const primaryColorLight = Color(0xff5be2e8); // A bright, eye-catching teal
 const primaryColorDark = Color(0xff3caea3); // A deeper, richer teal

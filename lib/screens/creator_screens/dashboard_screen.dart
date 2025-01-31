@@ -9,7 +9,10 @@ import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/widgets/visions/vision_request_list_bottomsheet.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/screens/creator/pov_screen.dart';
 import 'package:pov/widgets/analytics/shimmer_dashboard_card.dart';
+import 'package:pov/widgets/analytics/shimmer_creator_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -42,6 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _loadAnalytics(profileProvider),
       _loadCollabInvites(profileProvider),
       profileProvider.getActivePromotions(),
+      _checkLatestLiveVision(profileProvider),
     ]);
 
     setState(() {
@@ -70,36 +74,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  Future<void> _checkLatestLiveVision(ProfileProvider profileProvider) async {
+    if (profileProvider.creator != null) {
+      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      await visionProvider.getLatestLiveVision(profileProvider.creator!.pk);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildCreatorCard(theme),
-              const SizedBox(height: 24),
-              _buildLatestAnalytics(),
-              const SizedBox(height: 24),
-              _buildVisionRequestsCard(),
-              const SizedBox(height: 24),
-              if (_collabInvites.any((invite) =>
-                  invite['vision'] != null &&
-                  Vision.fromJson(invite['vision']).live))
-                _buildInviteCard(
-                    theme,
-                    _collabInvites.firstWhere((invite) =>
-                        invite['vision'] != null &&
-                        Vision.fromJson(invite['vision']).live)),
-              const SizedBox(height: 16),
-              _buildActivePromotion(theme),
-              const SizedBox(height: 24),
-              if (_collabInvites.isNotEmpty) _buildCollabInvites(),
-            ],
+      body: RefreshIndicator(
+        color: theme.colorScheme.primary,
+        backgroundColor: theme.colorScheme.surface,
+        onRefresh: _loadData,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildCreatorCard(theme),
+                const SizedBox(height: 16),
+                _buildLatestLiveVisionCard(theme),
+                _buildLatestAnalytics(),
+                const SizedBox(height: 16),
+                _buildVisionRequestsCard(),
+                const SizedBox(height: 16),
+                if (_collabInvites.any((invite) =>
+                    invite['vision'] != null &&
+                    Vision.fromJson(invite['vision']).live))
+                  Column(
+                    children: [
+                      _buildInviteCard(
+                          theme,
+                          _collabInvites.firstWhere((invite) =>
+                              invite['vision'] != null &&
+                              Vision.fromJson(invite['vision']).live)),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                _buildActivePromotion(theme),
+                const SizedBox(height: 16),
+                if (_collabInvites.isNotEmpty) _buildCollabInvites(),
+              ],
+            ),
           ),
         ),
       ),
@@ -109,6 +130,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildCreatorCard(ThemeData theme) {
     final profileProvider = Provider.of<ProfileProvider>(context);
     final currentCreator = profileProvider.creator;
+
+    if (_isLoading) {
+      return const ShimmerCreatorCard();
+    }
 
     if (currentCreator == null) {
       return const SizedBox.shrink();
@@ -375,7 +400,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildLatestAnalytics() {
-    if (_analytics['loading'] == true) {
+    if (_isLoading || _analytics['loading'] == true) {
       return const ShimmerDashboardCard();
     }
 
@@ -553,6 +578,111 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
           ),
       ],
+    );
+  }
+
+  Widget _buildLatestLiveVisionCard(ThemeData theme) {
+    final visionProvider = Provider.of<VisionProvider>(context);
+    final latestLiveVision = visionProvider.latestLiveVision;
+
+    if (_isLoading) {
+      return const ShimmerDashboardCard();
+    }
+
+    if (latestLiveVision == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      margin: const EdgeInsets.only(bottom: 16, left: 4, right: 4),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const CreatorPOVScreen(),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Active Live Stream',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontFamily: AppFonts.gilroyBold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                latestLiveVision.title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                latestLiveVision.description,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  fontFamily: AppFonts.gilroyRegular,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CreatorPOVScreen(),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: theme.colorScheme.onPrimary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                child: const Text('Rejoin Stream'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

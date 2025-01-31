@@ -3,6 +3,7 @@ import 'package:pov/models/visions.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
+import 'package:pov/utils/app_state.dart';
 
 class HighlightsScreen extends StatefulWidget {
   const HighlightsScreen({super.key});
@@ -11,19 +12,36 @@ class HighlightsScreen extends StatefulWidget {
   _HighlightsScreenState createState() => _HighlightsScreenState();
 }
 
-class _HighlightsScreenState extends State<HighlightsScreen> {
+class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepAliveClientMixin {
   List<Vision> _highlights = [];
   bool _isLoading = true;
   late APIIntegrationService apiService;
+  bool _isActive = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
     apiService = Provider.of<APIIntegrationService>(context, listen: false);
-    _fetchRecommendedVisions();
+    AppState.isHighlightsActive.addListener(_handleHighlightsActiveChange);
+    _isActive = AppState.isHighlightsActive.value;
+    _initializeHighlights();
   }
 
-  Future<void> _fetchRecommendedVisions() async {
+  void _handleHighlightsActiveChange() {
+    final bool isActive = AppState.isHighlightsActive.value;
+    if (isActive != _isActive) {
+      setState(() {
+        _isActive = isActive;
+      });
+    }
+  }
+
+  Future<void> _initializeHighlights() async {
+    if (!mounted) return;
+    
     try {
       final response = await apiService.visionService.getRecommendedVisions(
         page: 1,
@@ -54,7 +72,19 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   }
 
   @override
+  void dispose() {
+    AppState.isHighlightsActive.removeListener(_handleHighlightsActiveChange);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
+
+    if (!_isActive) {
+      return const SizedBox.shrink();
+    }
+
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -67,6 +97,8 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       visions: _highlights,
       enableRecommendations: true,
       enableChat: false,
+      isActive: _isActive,
+      showCloseButton: false,
     );
   }
 }

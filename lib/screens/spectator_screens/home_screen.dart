@@ -171,10 +171,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (mounted) {
         if (interests.isEmpty) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (context) => HashtagScreen(apiService: apiService),
-            ),
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return AlertDialog(
+                title: const Text('Error'),
+                content: const Text('Something Went Wrong. Please check your internet connection and try again.'),
+                actions: <Widget>[
+                  TextButton(
+                    child: const Text('OK'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (context) => const HomeScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
           );
 
           return;
@@ -286,12 +303,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onTabSelected(int index) {
-    AppState.isHighlightsActive.value = (index == 2);
+    final wasHighlights = _currentIndex == 2;
+    final isHighlights = index == 2;
+    
+    if (wasHighlights != isHighlights) {
+      AppState.isHighlightsActive.value = isHighlights;
+      
+      // Force cleanup when leaving highlights
+      if (wasHighlights) {
+        _pageController.jumpToPage(index);
+      }
+    }
 
     _pageController.jumpToPage(index);
-    setState(() {
-      _currentIndex = index;
-    });
+    setState(() => _currentIndex = index);
   }
 
   void _onInterestSelected(String interest) {
@@ -387,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => ActivityScreen(),
+                        builder: (context) => const ActivityScreen(),
                       ),
                     );
                   },
@@ -410,10 +435,10 @@ class _HomeScreenState extends State<HomeScreen> {
       onPageChanged: _onTabSelected,
       children: [
         KeepAliveWrapper(child: _buildHomeContent()),
-        KeepAliveWrapper(child: DiscoverScreen()),
-        KeepAliveWrapper(child: HighlightsScreen()),
-        KeepAliveWrapper(child: SubscriptionsScreen()),
-        KeepAliveWrapper(child: EventsScreen()),
+        const KeepAliveWrapper(child: DiscoverScreen()),
+        const KeepAliveWrapper(child: HighlightsScreen()),
+        const KeepAliveWrapper(child: SubscriptionsScreen()),
+        const KeepAliveWrapper(child: EventsScreen()),
       ],
     );
   }
@@ -485,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemBuilder: (context, index) {
                         if (index == _recommendedEvents.length) {
                           return _isLoadingMoreEvents
-                              ? ShimmerEventCard()
+                              ? const ShimmerEventCard()
                               : const SizedBox.shrink();
                         }
                         return EventCard(
@@ -518,7 +543,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 (context, index) {
                   if (index == _recommendedVisions.length) {
                     return _isLoadingMoreVisions
-                        ? ShimmerVisionCard()
+                        ? const ShimmerVisionCard()
                         : const SizedBox.shrink();
                   }
                   return VisionCard(

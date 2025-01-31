@@ -1,9 +1,23 @@
+import 'package:hive/hive.dart';
+
+part 'story_option.g.dart';
+
 /// An option offered by a StoryNode: text label, nextNodeId, etc.
+@HiveType(typeId: 3)
 class StoryOption {
+  @HiveField(0)
   final String text;
+  
+  @HiveField(1)
   final String videoUrl;
+  
+  @HiveField(2)
   final bool isLocalVideo;
+  
+  @HiveField(3)
   final String? nextNodeId;
+  
+  @HiveField(4)
   final int? pk;
 
   StoryOption({

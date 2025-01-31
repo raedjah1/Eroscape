@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:pov/themes/app_fonts.dart';
 
 class ShimmerDashboardCard extends StatelessWidget {
   const ShimmerDashboardCard({super.key});
@@ -8,52 +9,75 @@ class ShimmerDashboardCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5),
-      highlightColor: theme.cardColor.withOpacity(0.3),
-      child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Title placeholder
-              Container(
-                height: 24,
-                width: 140,
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(height: 8),
-              
-              // Dropdown placeholder
-              Container(
-                height: 32,
-                width: 120,
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              // Analytics items placeholders
-              ...List.generate(3, (index) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    borderRadius: BorderRadius.circular(50),
+    return Card(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Time range selector shimmer
+            Row(
+              children: [
+                Shimmer.fromColors(
+                  baseColor: theme.colorScheme.onSurface.withOpacity(0.1),
+                  highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
+                  child: Container(
+                    width: 120,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.onSurface.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                 ),
-              )),
-            ],
-          ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            // Analytics items shimmer
+            Column(
+              children: List.generate(3, (index) => _buildShimmerItem(theme)),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildShimmerItem(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Shimmer.fromColors(
+            baseColor: theme.colorScheme.onSurface.withOpacity(0.1),
+            highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
+            child: Container(
+              width: 100,
+              height: 16,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurface.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          Shimmer.fromColors(
+            baseColor: theme.colorScheme.onSurface.withOpacity(0.1),
+            highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
+            child: Container(
+              width: 60,
+              height: 16,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurface.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

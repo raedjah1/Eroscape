@@ -21,6 +21,8 @@ class VRVideoPlayer extends StatefulWidget {
 }
 
 class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderStateMixin {
+  static const double GYRO_SENSITIVITY = 1.5;
+
   double _gyroYaw = 0.0;
   double _gyroPitch = 0.0;
   bool _isTouchRotationEnabled = false;
@@ -138,11 +140,11 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
     });
   }
 
-  void _updateRotation(double gyroY, double gyroX) {
+  void _updateRotation(double gyroY, double gyroX, {bool isTouch = false}) {
     if (!mounted) return;
     
     setState(() {
-      double sensitivity = 2;
+      double sensitivity = GYRO_SENSITIVITY;
       _gyroYaw -= gyroY * sensitivity;
       _gyroPitch += gyroX * sensitivity;
       
@@ -157,7 +159,11 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
       _gyroPitch = max(-45, min(45, _gyroPitch));
       
       if (widget.controller.value.isInitialized) {
-        widget.controller.setCameraRotation(0.0, -_gyroPitch, -_gyroYaw);
+        if (isTouch) {
+          widget.controller.setCameraRotation(0.0, -_gyroPitch, -_gyroYaw);
+        } else {
+          widget.controller.setCameraRotation(0.0, -_gyroPitch, _gyroYaw);
+        }
       }
     });
   }
@@ -168,7 +174,7 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
       onPanStart: (_) => setState(() => _isTouchRotationEnabled = true),
       onPanUpdate: (details) {
         if (_isTouchRotationEnabled) {
-          _updateRotation(details.delta.dx / 2, details.delta.dy / 2);
+          _updateRotation(details.delta.dx / 2, details.delta.dy / 2, isTouch: true);
         }
       },
       onPanEnd: (_) => setState(() => _isTouchRotationEnabled = false),

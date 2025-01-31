@@ -13,6 +13,12 @@ class LiveChatService {
   bool _hasMoreMessages = true;
   bool _isLoadingMessages = false;
 
+  // Add viewer tracking fields
+  String? _viewerId;
+  StreamSubscription<QuerySnapshot>? _viewerCountSubscription;
+  final _viewerCountController = StreamController<int>.broadcast();
+  Stream<int> get viewerCountStream => _viewerCountController.stream;
+
   // Stream controller for new messages
   final _messagesController = StreamController<List<ChatMessage>>.broadcast();
   Stream<List<ChatMessage>> get messagesStream => _messagesController.stream;
@@ -23,6 +29,68 @@ class LiveChatService {
     _hasMoreMessages = true;
     _loadInitialMessages();
     _listenForNewMessages();
+    // Add viewer tracking initialization
+    _initializeViewer();
+    _listenToViewerCount();
+  }
+
+  // Add viewer tracking methods
+  Future<void> _initializeViewer() async {
+    _viewerId ??= _firestore.collection('viewers').doc().id;
+    
+    try {
+      await _firestore
+          .collection('visions')
+          .doc(_currentVision!.pk.toString())
+          .collection('active_viewers')
+          .doc(_viewerId)
+          .set({
+        'timestamp': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      // Set up periodic updates to keep viewer active
+      Timer.periodic(const Duration(seconds: 30), (timer) async {
+        if (_viewerId != null && _currentVision != null) {
+          try {
+            await _firestore
+                .collection('visions')
+                .doc(_currentVision!.pk.toString())
+                .collection('active_viewers')
+                .doc(_viewerId)
+                .set({
+              'timestamp': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+          } catch (e) {
+            print('Error updating viewer timestamp: $e');
+          }
+        } else {
+          timer.cancel();
+        }
+      });
+    } catch (e) {
+      print('Error initializing viewer: $e');
+    }
+  }
+
+  void _listenToViewerCount() {
+    _viewerCountSubscription?.cancel();
+    
+    _viewerCountSubscription = _firestore
+        .collection('visions')
+        .doc(_currentVision!.pk.toString())
+        .collection('active_viewers')
+        .snapshots()
+        .listen((snapshot) {
+      // Filter out stale viewers (inactive for more than 1 minute)
+      final now = DateTime.now();
+      final activeViewers = snapshot.docs.where((doc) {
+        final timestamp = (doc.data()['timestamp'] as Timestamp?)?.toDate();
+        if (timestamp == null) return false;
+        return now.difference(timestamp).inMinutes < 1;
+      }).length;
+      
+      _viewerCountController.add(activeViewers);
+    });
   }
 
   Future<void> _loadInitialMessages() async {
@@ -229,6 +297,19 @@ class LiveChatService {
 
   void dispose() {
     _chatSubscription?.cancel();
+    _viewerCountSubscription?.cancel();
     _messagesController.close();
+    _viewerCountController.close();
+    
+    // Remove viewer when disposing
+    if (_viewerId != null && _currentVision != null) {
+      _firestore
+          .collection('visions')
+          .doc(_currentVision!.pk.toString())
+          .collection('active_viewers')
+          .doc(_viewerId)
+          .delete()
+          .catchError((e) => print('Error removing viewer: $e'));
+    }
   }
 } 

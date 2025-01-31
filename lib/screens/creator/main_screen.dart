@@ -187,52 +187,58 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
               showModalBottomSheet(
                 context: context,
                 backgroundColor: Colors.transparent,
+                isScrollControlled: true,
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.9,
+                ),
                 builder: (BuildContext context) {
-                  return CreateBottomSheet(
-                    onCreateVision: () {
-                      print('Creating POV');
-                      Navigator.pop(context);
+                  return SingleChildScrollView(
+                    child: CreateBottomSheet(
+                      onCreateVision: () {
+                        print('Creating POV');
+                        Navigator.pop(context);
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CreatorUploadVisionScreen(),
-                        ),
-                      );
-                    },
-                    onCreateInteractiveVision: () {
-                      print('Creating Vision');
-                      Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const CreatorUploadVisionScreen(),
+                          ),
+                        );
+                      },
+                      onCreateInteractiveVision: () {
+                        print('Creating Vision');
+                        Navigator.pop(context);
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const StoryTreePage(),
-                        ),
-                      );
-                    },
-                    onCreateEvent: () {
-                      print('Creating Event');
-                      Navigator.pop(context);
-                      
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ScheduleEventForm(),
-                        ),
-                      );
-                    },
-                    onCreateLive: () {
-                      print('Creating Live');
-                      Navigator.pop(context);
-                      
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CreatorPOVScreen(),
-                        ),
-                      );
-                    },
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const StoryTreePage(),
+                          ),
+                        );
+                      },
+                      onCreateEvent: () {
+                        print('Creating Event');
+                        Navigator.pop(context);
+                        
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const ScheduleEventForm(),
+                          ),
+                        );
+                      },
+                      onCreateLive: () {
+                        print('Creating Live');
+                        Navigator.pop(context);
+                        
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const CreatorPOVScreen(),
+                          ),
+                        );
+                      },
+                    ),
                   );
                 },
               );

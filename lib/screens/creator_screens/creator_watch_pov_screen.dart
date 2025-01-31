@@ -119,38 +119,52 @@ class _CreatowWatchPovScreenState extends State<CreatorWatchPovScreen>
   @override
   void initState() {
     super.initState();
+    
+    // Initialize animation controller first
+    _fadeController = AnimationController(
+      duration: _controlsFadeDuration,
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.0,
+    ).animate(CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeOut,
+    ));
+    _fadeController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        setState(() => _controlsVisible = false);
+      }
+    });
+
     // Initialize VR player key for current index
     _vrPlayerKeys[_currentIndex] = GlobalKey<VRVideoPlayerState>();
-    // Print vision information
-    debugPrint('Vision List Information:');
-    for (int i = 0; i < widget.visions!.length; i++) {
-      debugPrint('Vision $i: ${widget.visions![i].toJson()}');
+    
+    try {
+      _initializeBasics();
+      _initializeTipListener();
+    } catch (e) {
+      debugPrint('Error in initState: $e');
+      _initError = e.toString();
     }
-    _initializeFadeAnimation();
-    _initializeBasics();
-    _initializeTipListener();
   }
 
   void _initializeBasics() {
-    try {
-      WidgetsBinding.instance.addObserver(this);
-      AppState.isHighlightsActive.addListener(_handleHighlightsActive);
+    WidgetsBinding.instance.addObserver(this);
+    AppState.isHighlightsActive.addListener(_handleHighlightsActive);
 
-      _initializeVisionList();
-      _pageController = PageController();
+    _initializeVisionList();
+    _pageController = PageController();
 
-      // Initialize videos
-      _initializeVideoPlayer(_currentIndex);
-      if (_visionList.length > 1) {
-        _initializeVideoPlayer(_currentIndex + 1);
-      }
-
-      _startInactivityTimer();
-      _startWatchTimer();
-    } catch (e) {
-      debugPrint('Error initializing screen: $e');
-      _initError = 'Failed to initialize the screen. Please try again.';
+    // Initialize videos
+    _initializeVideoPlayer(_currentIndex);
+    if (_visionList.length > 1) {
+      _initializeVideoPlayer(_currentIndex + 1);
     }
+
+    _startInactivityTimer();
+    _startWatchTimer();
   }
 
   @override
@@ -167,11 +181,14 @@ class _CreatowWatchPovScreenState extends State<CreatorWatchPovScreen>
   void _initializeVisionList() {
     if (widget.singleVision != null) {
       _visionList = [widget.singleVision!];
+      debugPrint('Initialized with single vision: ${widget.singleVision!.title}');
     } else if (widget.visions != null && widget.visions!.isNotEmpty) {
       _visionList = List.from(widget.visions!);
+      debugPrint('Initialized with vision list: ${_visionList.length} visions');
     } else {
+      debugPrint('No vision provided to play');
       _visionList = [];
-      throw Exception('No visions available to play.');
+      throw Exception('No vision provided to play.');
     }
   }
 
@@ -190,7 +207,12 @@ class _CreatowWatchPovScreenState extends State<CreatorWatchPovScreen>
 
     try {
       final vision = _visionList[index];
-      print('Vision URL: ${vision.url}');
+      debugPrint('Vision URL: ${vision.url}');
+      debugPrint('Vision thumbnail: ${vision.thumbnail}');
+
+      if (vision.url.isEmpty) {
+        throw Exception('Video URL is empty');
+      }
 
       // Add delay between initializations to prevent resource conflicts
       await Future.delayed(const Duration(milliseconds: 100));
@@ -326,25 +348,6 @@ class _CreatowWatchPovScreenState extends State<CreatorWatchPovScreen>
     });
   }
 
-  void _initializeFadeAnimation() {
-    _fadeController = AnimationController(
-      duration: _controlsFadeDuration,
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.0,
-    ).animate(CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeOut,
-    ));
-    _fadeController.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        setState(() => _controlsVisible = false);
-      }
-    });
-  }
-
   void _startInactivityTimer() {
     _inactivityTimer?.cancel();
     _fadeController.reset();
@@ -386,20 +389,30 @@ class _CreatowWatchPovScreenState extends State<CreatorWatchPovScreen>
   void _showErrorSnackBar(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(
-          label: 'Dismiss',
-          textColor: Colors.white,
-          onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          },
+    // Wait for the widget to be properly mounted
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final scaffoldMessenger = ScaffoldMessenger.of(context);
+      scaffoldMessenger.clearSnackBars();
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.only(
+            bottom: MediaQuery.of(context).size.height - 100,
+            left: 20,
+            right: 20,
+          ),
+          action: SnackBarAction(
+            label: 'Dismiss',
+            textColor: Colors.white,
+            onPressed: () {
+              scaffoldMessenger.hideCurrentSnackBar();
+            },
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   @override

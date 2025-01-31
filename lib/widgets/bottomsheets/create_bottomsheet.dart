@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:pov/screens/creator/upload_vision.dart';
 
 class CreateBottomSheet extends StatelessWidget {
   final VoidCallback onCreateVision;
@@ -60,6 +61,29 @@ class CreateBottomSheet extends StatelessWidget {
             theme: theme,
           ),
           if (showAllOptions) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Container(
+                height: 0.5,
+                color: theme.colorScheme.onSurface.withOpacity(0.2),
+              ),
+            ),
+            _buildOption(
+              icon: 'assets/icons/nav_highlights.svg',
+              label: 'Highlight',
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CreatorUploadVisionScreen(
+                      isHighlight: true,
+                    ),
+                  ),
+                );
+              },
+              theme: theme,
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Container(

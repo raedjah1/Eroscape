@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 class FilterSortScreen extends StatefulWidget {
   final DateTime? startDate;
   final DateTime? endDate;
-  final bool draftsOnly;
   final String sortBy;
   final List<String> hashtags;
   final bool isFiltered;
@@ -17,7 +16,6 @@ class FilterSortScreen extends StatefulWidget {
     super.key,
     this.startDate,
     this.endDate,
-    this.draftsOnly = false,
     this.sortBy = 'Newest',
     this.hashtags = const [],
     this.isFiltered = false,
@@ -30,7 +28,6 @@ class FilterSortScreen extends StatefulWidget {
 class _FilterSortScreenState extends State<FilterSortScreen> {
   late DateTime? _tempStartDate;
   late DateTime? _tempEndDate;
-  late bool _tempDraftsOnly;
   late String _tempSortBy;
   late List<String> _tempHashtags;
   final FocusNode _hashtagFocusNode = FocusNode();
@@ -41,7 +38,6 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
     super.initState();
     _tempStartDate = widget.startDate;
     _tempEndDate = widget.endDate;
-    _tempDraftsOnly = widget.draftsOnly;
     _tempSortBy = widget.sortBy;
     _tempHashtags = List.from(widget.hashtags);
   }
@@ -57,7 +53,6 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
     setState(() {
       _tempStartDate = null;
       _tempEndDate = null;
-      _tempDraftsOnly = false;
       _tempSortBy = 'Newest';
       _tempHashtags = [];
     });
@@ -106,10 +101,6 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                 _buildDateRangeField(),
                 const SizedBox(height: 16),
                 _buildHashtagSection(apiService),
-                const SizedBox(height: 16),
-                _buildToggleField('Drafts Only', _tempDraftsOnly, (value) {
-                  setState(() => _tempDraftsOnly = value);
-                }),
                 const SizedBox(height: 24),
                 Text(
                   'Sort',
@@ -159,7 +150,6 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                         Navigator.of(context).pop({
                           'startDate': null,
                           'endDate': null,
-                          'draftsOnly': false,
                           'sortBy': 'Newest',
                           'hashtags': <String>[],
                         });
@@ -188,7 +178,6 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
                     Navigator.of(context).pop({
                       'startDate': _tempStartDate,
                       'endDate': _tempEndDate,
-                      'draftsOnly': _tempDraftsOnly,
                       'sortBy': _tempSortBy,
                       'hashtags': _tempHashtags,
                     });

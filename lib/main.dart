@@ -28,6 +28,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:pov/services/fcm_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:pov/models/draft_vision.dart';
+import 'package:pov/models/story_node.dart';
+import 'package:pov/models/story_option.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -49,6 +51,8 @@ void main() async {
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
       await Hive.initFlutter();
       Hive.registerAdapter(DraftVisionAdapter());
+      Hive.registerAdapter(StoryNodeAdapter());
+      Hive.registerAdapter(StoryOptionAdapter());
       await Hive.openBox<DraftVision>('draft_visions');
 
       // Initialize Stripe

@@ -95,7 +95,9 @@ class _UploadImageItemState extends State<UploadImageItem> {
                 color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: (_selectedImage == null && _selectedThumbnailUrl == null) 
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.primary,
                   width: 2,
                 ),
               ),

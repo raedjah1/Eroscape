@@ -39,6 +39,18 @@ class ProfileProvider with ChangeNotifier {
   String? _coverPicUrl;
   bool? _isVerified;
 
+  // Add notification settings state
+  bool _notifySubscriptions = false;
+  bool _notifyRecommendedVisions = true;
+  bool _notifyCommentReplies = false;
+  bool _notifyVisionActivity = false;
+
+  // Getters for notification settings
+  bool get notifySubscriptions => _notifySubscriptions;
+  bool get notifyRecommendedVisions => _notifyRecommendedVisions;
+  bool get notifyCommentReplies => _notifyCommentReplies;
+  bool get notifyVisionActivity => _notifyVisionActivity;
+
   int? get id => _id;
   String? get username => _username;
   String? get bio => _bio;
@@ -144,6 +156,7 @@ class ProfileProvider with ChangeNotifier {
           loadBadges(),
           _loadBlockedUsers(),
           _updateUserCountry(),
+          _loadNotificationSettings(),
         ]);
 
         notifyListeners();
@@ -834,6 +847,95 @@ class ProfileProvider with ChangeNotifier {
     } catch (e) {
       print('Error resetting password: $e');
       return {'success': false, 'message': e.toString()};
+    }
+  }
+
+  Future<void> _loadNotificationSettings() async {
+    try {
+      final result = await _profileService.getNotificationSettings();
+      if (!result.containsKey('error') && result['settings'] != null) {
+        final settings = result['settings'];
+        _notifySubscriptions = settings['notify_subscriptions'] ?? false;
+        _notifyRecommendedVisions = settings['notify_recommended_visions'] ?? true;
+        _notifyCommentReplies = settings['notify_comment_replies'] ?? false;
+        _notifyVisionActivity = settings['notify_vision_activity'] ?? false;
+        notifyListeners();
+      }
+    } catch (e) {
+      print('Error loading notification settings: $e');
+    }
+  }
+
+  Future<bool> updateNotificationSetting(String setting, bool value) async {
+    // Store the previous value
+    bool previousValue;
+    switch (setting) {
+      case 'notify_subscriptions':
+        previousValue = _notifySubscriptions;
+        _notifySubscriptions = value;
+        break;
+      case 'notify_recommended_visions':
+        previousValue = _notifyRecommendedVisions;
+        _notifyRecommendedVisions = value;
+        break;
+      case 'notify_comment_replies':
+        previousValue = _notifyCommentReplies;
+        _notifyCommentReplies = value;
+        break;
+      case 'notify_vision_activity':
+        previousValue = _notifyVisionActivity;
+        _notifyVisionActivity = value;
+        break;
+      default:
+        return false;
+    }
+
+    // Notify listeners immediately for responsive UI
+    notifyListeners();
+
+    try {
+      final result = await _profileService.updateNotificationSettings({
+        setting: value,
+      });
+
+      if (result.containsKey('error')) {
+        // If there was an error, revert the change
+        switch (setting) {
+          case 'notify_subscriptions':
+            _notifySubscriptions = previousValue;
+            break;
+          case 'notify_recommended_visions':
+            _notifyRecommendedVisions = previousValue;
+            break;
+          case 'notify_comment_replies':
+            _notifyCommentReplies = previousValue;
+            break;
+          case 'notify_vision_activity':
+            _notifyVisionActivity = previousValue;
+            break;
+        }
+        notifyListeners();
+        return false;
+      }
+      return true;
+    } catch (e) {
+      // If there was an error, revert the change
+      switch (setting) {
+        case 'notify_subscriptions':
+          _notifySubscriptions = previousValue;
+          break;
+        case 'notify_recommended_visions':
+          _notifyRecommendedVisions = previousValue;
+          break;
+        case 'notify_comment_replies':
+          _notifyCommentReplies = previousValue;
+          break;
+        case 'notify_vision_activity':
+          _notifyVisionActivity = previousValue;
+          break;
+      }
+      notifyListeners();
+      return false;
     }
   }
 }

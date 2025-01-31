@@ -75,6 +75,9 @@ class _HashtagSectionState extends State<HashtagSection> {
               if (newValue.length > 3) {
                 final lowerValue = newValue.toLowerCase();
                 if (!userInterests.contains(lowerValue)) {
+                  setState(() {
+                    userInterests.add(lowerValue);
+                  });
                   widget.onChange(lowerValue);
                 }
               } else {
@@ -111,6 +114,9 @@ class _HashtagSectionState extends State<HashtagSection> {
                 if (data.isNotEmpty) {
                   final lowerData = data.toLowerCase();
                   if (!userInterests.contains(lowerData)) {
+                    setState(() {
+                      userInterests.add(lowerData);
+                    });
                     widget.onChange(lowerData);
                   }
                   state.closeSuggestionBox();

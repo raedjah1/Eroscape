@@ -7,6 +7,7 @@ import 'package:pov/models/story_node.dart';
 import 'package:pov/models/story_option.dart';
 import 'package:pov/models/vision_request.dart';
 import 'package:pov/models/visions.dart';
+import 'package:pov/models/draft_vision.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/utils/google_drive_picker.dart';
@@ -15,13 +16,18 @@ import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pov/screens/creator/vision_upload_form.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
+import 'package:pov/screens/creator/video_editor_screen.dart';
 
 class StoryTreePage extends StatefulWidget {
   final VisionRequest? visionRequest;
+  final List<StoryNode>? existingStoryNodes;
+  final DraftVision? draftVision;
 
   const StoryTreePage({
     super.key,
     this.visionRequest,
+    this.existingStoryNodes,
+    this.draftVision,
   });
 
   @override
@@ -53,13 +59,140 @@ class _StoryTreePageState extends State<StoryTreePage> {
       ..levelSeparation = (150)
       ..subtreeSeparation = (150)
       ..orientation = BuchheimWalkerConfiguration.ORIENTATION_TOP_BOTTOM;
+
+    // Load existing story nodes if available
+    if (widget.existingStoryNodes != null) {
+      _loadExistingStoryNodes(widget.existingStoryNodes!);
+    } else if (widget.draftVision?.storyNodes != null) {
+      _loadExistingStoryNodes(widget.draftVision!.storyNodes!);
+    }
+  }
+
+  void _loadExistingStoryNodes(List<StoryNode> nodes) async {
+    // Clear existing graph
+    final nodesToRemove = graph.nodes.where((node) => node.key!.value != 0).toList();
+    for (var node in nodesToRemove) {
+      graph.removeNode(node);
+    }
+    
+    isVideoNode.clear();
+    videoThumbnails.clear();
+    videoPaths.clear();
+    pollQuestions.clear();
+    pollOptions.clear();
+
+    // Create a map to store nodes by their IDs
+    Map<String, Node> graphNodes = {
+      '0': graph.nodes.first,
+    };
+
+    // First pass: Create all nodes
+    for (var storyNode in nodes) {
+      final nodeId = int.parse(storyNode.id);
+      // Check if node already exists to prevent duplicates
+      if (!graphNodes.containsKey(storyNode.id)) {
+        final node = Node.Id(nodeId);
+        graph.addNode(node);
+        graphNodes[storyNode.id] = node;
+
+        // Set node properties
+        isVideoNode[nodeId] = true;
+        pollQuestions[nodeId] = storyNode.question;
+
+        // Handle video paths and thumbnails for all options
+        for (var option in storyNode.options) {
+          if (option.videoUrl.isNotEmpty) {
+            videoPaths[nodeId] = option.videoUrl;
+            
+            // Only try to generate thumbnail if video path exists and is local
+            if (option.isLocalVideo) {
+              try {
+                final thumbnailPath = await VideoThumbnail.thumbnailFile(
+                  video: option.videoUrl,
+                  thumbnailPath: (await getTemporaryDirectory()).path,
+                  imageFormat: ImageFormat.PNG,
+                  quality: 75,
+                );
+                if (thumbnailPath != null && mounted) {
+                  setState(() {
+                    videoThumbnails[nodeId] = thumbnailPath;
+                  });
+                }
+              } catch (e) {
+                print('Error generating thumbnail for node $nodeId: $e');
+              }
+            }
+            break; // Use the first valid video URL found
+          }
+        }
+
+        // Add poll options if there are multiple options
+        if (storyNode.options.length > 1) {
+          pollOptions[nodeId] = storyNode.options.map((opt) => opt.text).toList();
+        }
+      }
+    }
+
+    // Second pass: Create edges based on nextNodeId
+    for (var storyNode in nodes) {
+      final currentNode = graphNodes[storyNode.id]!;
+      
+      for (var option in storyNode.options) {
+        if (option.nextNodeId != null && option.nextNodeId!.isNotEmpty) {
+          final nextNode = graphNodes[option.nextNodeId];
+          if (nextNode != null) {
+            // Check if edge already exists to prevent duplicates
+            if (!graph.edges.any((edge) => 
+              edge.source == currentNode && edge.destination == nextNode)) {
+              graph.addEdge(currentNode, nextNode);
+            }
+          }
+        }
+      }
+    }
+
+    // Add plus nodes where needed
+    final existingNodes = graph.nodes.toList(); // Create a copy for iteration
+    for (var node in existingNodes) {
+      if (!graph.edges.any((edge) => edge.source == node) && 
+          isVideoNode[node.key!.value] == true) {
+        final newPlusNodeId = graph.nodeCount();
+        final newPlusNode = Node.Id(newPlusNodeId);
+        graph.addEdge(node, newPlusNode);
+        isVideoNode[newPlusNodeId] = false;
+      }
+    }
+
+    // Set initial node as video node if it has no properties yet
+    if (!isVideoNode.containsKey(0)) {
+      isVideoNode[0] = true;
+      // Add a plus node for the initial node if it doesn't have any edges
+      if (!graph.edges.any((edge) => edge.source == graph.nodes.first)) {
+        final newPlusNodeId = graph.nodeCount();
+        final newPlusNode = Node.Id(newPlusNodeId);
+        graph.addEdge(graph.nodes.first, newPlusNode);
+        isVideoNode[newPlusNodeId] = false;
+      }
+    }
+
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   List<StoryNode> _convertGraphToStoryNodes() {
     List<StoryNode> storyNodes = [];
+    Set<String> processedNodeIds = {};
 
     void traverseGraph(Node node, List<StoryNode> nodes) {
+      // Skip if we've already processed this node
+      if (processedNodeIds.contains(node.key!.value.toString())) {
+        return;
+      }
+
       if (isVideoNode[node.key!.value] == true) {
+        processedNodeIds.add(node.key!.value.toString());
+        
         List<StoryOption> options = [];
         List<Node> childNodes = graph.edges
             .where((edge) => edge.source == node)
@@ -77,11 +210,12 @@ class _StoryTreePageState extends State<StoryTreePage> {
             if (i < childNodes.length) {
               int childNodeKey = childNodes[i].key!.value;
               String nextNodeId = isVideoNode[childNodeKey] == true ? childNodeKey.toString() : '';
+              String optionVideoPath = videoPaths[childNodeKey] ?? mainVideoPath;
               options.add(StoryOption(
                 text: optionText,
-                videoUrl: mainVideoPath, // Use the current node's video for the option
+                videoUrl: optionVideoPath,
                 isLocalVideo: true,
-                nextNodeId: nextNodeId, // Empty nextNodeId means this is an end
+                nextNodeId: nextNodeId,
               ));
             }
           }
@@ -98,7 +232,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
             text: "Continue",
             videoUrl: mainVideoPath,
             isLocalVideo: true,
-            nextNodeId: nextNodeId, // Empty nextNodeId means this is an end
+            nextNodeId: nextNodeId,
           ));
         }
 
@@ -137,7 +271,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
       print('- Question: ${node.question}');
       print('- Options: ${node.options.length}');
       for (var opt in node.options) {
-        print('  * ${opt.text} -> ${opt.nextNodeId}');
+        print('  * ${opt.text} -> ${opt.nextNodeId} (${opt.videoUrl})');
       }
     }
     
@@ -449,7 +583,9 @@ class _StoryTreePageState extends State<StoryTreePage> {
         backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         title: Text(
-          'Interactive Vision',
+          widget.existingStoryNodes != null || widget.draftVision?.storyNodes != null
+              ? 'Edit Interactive Vision'
+              : 'Interactive Vision',
           style: TextStyle(
             color: theme.colorScheme.onSurface,
             fontFamily: AppFonts.gilroyBold,
@@ -464,6 +600,27 @@ class _StoryTreePageState extends State<StoryTreePage> {
             ),
             onPressed: _playInteractiveStory,
           ),
+          if (widget.existingStoryNodes != null || widget.draftVision?.storyNodes != null)
+            IconButton(
+              icon: Icon(
+                Icons.edit,
+                color: theme.colorScheme.primary,
+              ),
+              onPressed: () {
+                // The page is already in edit mode, so we just show a helpful message
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'You can edit the story by tapping on any node.',
+                      style: TextStyle(
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
+                    ),
+                    backgroundColor: theme.colorScheme.primary,
+                  ),
+                );
+              },
+            ),
         ],
         leading: IconButton(
           icon: Icon(
@@ -604,19 +761,27 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 },
               );
             } else {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (context) =>
-                        VisionUploadForm(storyNodes: storyNodes, visionRequest: widget.visionRequest)),
-              );
+              if (widget.existingStoryNodes != null || widget.draftVision?.storyNodes != null) {
+                // If editing an existing story, return to previous screen with updated nodes
+                Navigator.pop(context, storyNodes);
+              } else {
+                // If creating a new story, proceed to upload form
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) =>
+                          VisionUploadForm(storyNodes: storyNodes, visionRequest: widget.visionRequest)),
+                );
+              }
             }
           }
         },
         backgroundColor: theme.colorScheme.primary,
         shape: const CircleBorder(),
         child: Icon(
-          Icons.upload,
+          widget.existingStoryNodes != null || widget.draftVision?.storyNodes != null
+              ? Icons.save
+              : Icons.upload,
           color: theme.colorScheme.onPrimary,
           size: 28,
         ),
@@ -656,12 +821,25 @@ class _StoryTreePageState extends State<StoryTreePage> {
             if (isVideo)
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  File(videoThumbnails[node.key!.value]!),
-                  fit: BoxFit.cover,
-                  width: 132,
-                  height: 96,
-                ),
+                child: videoThumbnails[node.key!.value] != null
+                    ? Image.file(
+                        File(videoThumbnails[node.key!.value]!),
+                        fit: BoxFit.cover,
+                        width: 132,
+                        height: 96,
+                      )
+                    : Container(
+                        width: 132,
+                        height: 96,
+                        color: theme.colorScheme.surface,
+                        child: Center(
+                          child: Icon(
+                            Icons.video_library,
+                            color: theme.colorScheme.onSurface,
+                            size: 32,
+                          ),
+                        ),
+                      ),
               )
             else
               Center(
@@ -981,25 +1159,36 @@ class _StoryTreePageState extends State<StoryTreePage> {
     final XFile? video = await _picker.pickVideo(source: source);
     if (video != null) {
       try {
-        final thumbnailPath = await _generateThumbnail(video.path);
-        if (thumbnailPath != null) {
-          setState(() {
-            videoThumbnails[node.key!.value] = thumbnailPath;
-            videoPaths[node.key!.value] = video.path;
-            print('Added video path for node ${node.key!.value}: ${video.path}'); // Debug
-            isVideoNode[node.key!.value] = true;
+        // Open video editor screen
+        if (mounted) {
+          final result = await Navigator.push<Map<String, String>>(
+            context,
+            MaterialPageRoute(
+              builder: (context) => VideoEditorScreen(
+                file: video,
+                visionRequest: widget.visionRequest,
+              ),
+            ),
+          );
 
-            // Remove any existing poll options for this node
-            pollOptions.remove(node.key!.value);
-            pollQuestions.remove(node.key!.value);
+          // If video was edited and saved
+          if (result != null && result['videoPath'] != null && result['thumbnailPath'] != null) {
+            setState(() {
+              videoThumbnails[node.key!.value] = result['thumbnailPath']!;
+              videoPaths[node.key!.value] = result['videoPath']!;
+              print('Added video path for node ${node.key!.value}: ${result['videoPath']}'); // Debug
+              isVideoNode[node.key!.value] = true;
 
-            final newPlusNodeId = graph.nodeCount();
-            final newPlusNode = Node.Id(newPlusNodeId);
-            graph.addEdge(node, newPlusNode);
-            isVideoNode[newPlusNodeId] = false;
-          });
-        } else {
-          print("Failed to generate thumbnail");
+              // Remove any existing poll options for this node
+              pollOptions.remove(node.key!.value);
+              pollQuestions.remove(node.key!.value);
+
+              final newPlusNodeId = graph.nodeCount();
+              final newPlusNode = Node.Id(newPlusNodeId);
+              graph.addEdge(node, newPlusNode);
+              isVideoNode[newPlusNodeId] = false;
+            });
+          }
         }
       } catch (e) {
         print("Error adding video: $e");
@@ -1050,6 +1239,10 @@ class _StoryTreePageState extends State<StoryTreePage> {
         return CreateInteractivePollDialog(
           onCreatePoll: (question, options) {
             setState(() {
+              // Store the parent node's video path before removing children
+              final parentVideoPath = videoPaths[parentNode.key!.value];
+              final parentThumbnail = videoThumbnails[parentNode.key!.value];
+
               // Remove existing child nodes
               List<Node> childrenToRemove = [];
               graph.edges
@@ -1073,6 +1266,14 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 final newNode = Node.Id(newNodeId);
                 graph.addEdge(parentNode, newNode);
                 isVideoNode[newNodeId] = false;
+
+                // Copy the parent's video path to each option
+                if (parentVideoPath != null) {
+                  videoPaths[newNodeId] = parentVideoPath;
+                }
+                if (parentThumbnail != null) {
+                  videoThumbnails[newNodeId] = parentThumbnail;
+                }
               }
             });
           },

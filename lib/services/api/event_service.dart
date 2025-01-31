@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,18 +24,50 @@ class EventService {
 
   Future<Map<String, dynamic>> createEvent(String title, String description, List<String> interests, DateTime startTime, String thumbnailPath, List<String> invitedCreatorIds) async {
     try {
+      // Validate thumbnail file exists
+      final thumbnailFile = File(thumbnailPath);
+      if (!await thumbnailFile.exists()) {
+        return {'error': true, 'message': 'Thumbnail file not found'};
+      }
+
+      // Check file size (limit to 10MB)
+      final fileSize = await thumbnailFile.length();
+      if (fileSize > 10 * 1024 * 1024) {
+        return {'error': true, 'message': 'Thumbnail file size exceeds 10MB'};
+      }
+
       var request = http.MultipartRequest('POST', Uri.parse('$baseUrl/events/'));
       request.headers['Authorization'] = 'Token ${apiService.token}';
+      
+      // Add text fields
       request.fields['title'] = title;
       request.fields['description'] = description;
       request.fields['interests'] = interests.join(',');
       request.fields['start_time'] = startTime.toIso8601String();
       request.fields['invited_creator_ids'] = invitedCreatorIds.join(',');
-      request.files.add(await http.MultipartFile.fromPath('thumbnail', thumbnailPath));
+
+      // Add thumbnail file with error handling
+      try {
+        request.files.add(await http.MultipartFile.fromPath(
+          'thumbnail',
+          thumbnailPath,
+          filename: thumbnailPath.split('/').last
+        ));
+      } catch (e) {
+        return {'error': true, 'message': 'Error processing thumbnail: $e'};
+      }
 
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
-      return jsonDecode(response.body);
+      
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Server error: ${response.statusCode}\n${response.body}',
+        };
+      }
     } catch (error) {
       return {'error': true, 'message': 'Error creating event: $error'};
     }

@@ -15,10 +15,12 @@ import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:pov/models/draft_vision.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:hive/hive.dart';
+import 'package:pov/screens/creator/story_tree_page.dart';
 
 class VisionUploadForm extends StatefulWidget {
   final String? videoPath;
   final String? thumbnailUrl;
+  final String? thumbnailPath;
   final bool isGoogleDrive;
   final List<StoryNode>? storyNodes;
   final String? googleDriveFileId;
@@ -28,6 +30,7 @@ class VisionUploadForm extends StatefulWidget {
     super.key,
     this.videoPath,
     this.thumbnailUrl,
+    this.thumbnailPath,
     this.isGoogleDrive = false,
     this.storyNodes,
     this.googleDriveFileId,
@@ -54,7 +57,33 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   @override
   void initState() {
     super.initState();
+    if (widget.thumbnailPath != null) {
+      setState(() {
+        _thumbnail = File(widget.thumbnailPath!);
+      });
+    } else if (widget.videoPath != null) {
+      _generateAndSetDefaultThumbnail();
+    }
     _loadDraftData();
+  }
+
+  Future<void> _generateAndSetDefaultThumbnail() async {
+    try {
+      final thumbnailPath = await VideoThumbnail.thumbnailFile(
+        video: widget.videoPath!,
+        imageFormat: ImageFormat.JPEG,
+        maxHeight: 256,
+        quality: 75,
+      );
+
+      if (thumbnailPath != null && mounted) {
+        setState(() {
+          _thumbnail = File(thumbnailPath);
+        });
+      }
+    } catch (e) {
+      print('Error generating default thumbnail: $e');
+    }
   }
 
   Future<void> _loadDraftData() async {
@@ -102,6 +131,23 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
 
   Future<void> _uploadForm() async {
     try {
+      print('Uploading vision with thumbnail: ${_thumbnail?.path}');
+
+      if (_thumbnail == null) {
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: const Text('Error'),
+              content: const Text('Thumbnail is required'),
+              actions: [TextButton(child: const Text('OK'), onPressed: () => Navigator.of(context).pop())],
+            );
+          },
+        );
+
+        return;
+      }
+
       final task = VisionUploadTask(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         videoFile: widget.videoPath != null ? File(widget.videoPath!) : null,
@@ -254,7 +300,59 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             _buildHashtagSection(),
             const SizedBox(height: 16),
             if (widget.videoPath != null) _buildVideoPreview(),
-            if (widget.storyNodes != null) _buildPreviewInteractiveStory(),
+            if (widget.storyNodes != null) Column(
+              children: [
+                _buildPreviewInteractiveStory(),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      final updatedNodes = await Navigator.push<List<StoryNode>>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => StoryTreePage(
+                            existingStoryNodes: widget.storyNodes,
+                            visionRequest: widget.visionRequest,
+                          ),
+                        ),
+                      );
+                      if (updatedNodes != null) {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => VisionUploadForm(
+                              videoPath: widget.videoPath,
+                              thumbnailUrl: widget.thumbnailUrl,
+                              thumbnailPath: widget.thumbnailPath,
+                              isGoogleDrive: widget.isGoogleDrive,
+                              storyNodes: updatedNodes,
+                              googleDriveFileId: widget.googleDriveFileId,
+                              visionRequest: widget.visionRequest,
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit),
+                    label: Text(
+                      'Edit Interactive Story',
+                      style: TextStyle(
+                        fontFamily: AppFonts.gilroyBold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             _buildAspectRatioSelector(),
             const SizedBox(height: 16),
@@ -273,7 +371,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                   }
                 });
               },
-              defaultThumbnailUrl: widget.thumbnailUrl,
+              defaultThumbnailUrl: widget.thumbnailUrl ?? widget.thumbnailPath,
             ),
             const SizedBox(height: 16),
             _buildPostTimeSelector(),
@@ -310,71 +408,35 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                 ),
               ),
             ),
-            const SizedBox(height: 36),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 62,
+              child: OutlinedButton(
+                onPressed: _saveDraft,
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: Text(
+                  'Save as Draft',
+                  style: TextStyle(
+                    fontFamily: 'GilroyBold',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 36)
           ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                height: 62,
-                child: ElevatedButton(
-                  onPressed: _uploadForm,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shadowColor: Colors.black.withOpacity(0.25),
-                    elevation: 4,
-                  ),
-                  child: const Text(
-                    'Continue',
-                    style: TextStyle(
-                      fontFamily: 'GilroyBold',
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 62,
-                child: OutlinedButton(
-                  onPressed: _saveDraft,
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: Text(
-                    'Save as Draft',
-                    style: TextStyle(
-                      fontFamily: 'GilroyBold',
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 36),
-            ],
-          ),
         ),
       ),
     );
@@ -710,6 +772,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
 
   Future<String?> _generateThumbnail() async {
     if (_thumbnail != null) return _thumbnail!.path;
+    if (widget.thumbnailPath != null) return widget.thumbnailPath;
     if (widget.videoPath == null) return null;
 
     try {

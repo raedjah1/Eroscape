@@ -35,6 +35,9 @@ class VisionProvider with ChangeNotifier {
   bool _isBanned = false;
   Map<String, dynamic>? _banDetails;
 
+  Vision? _latestLiveVision;
+  Vision? get latestLiveVision => _latestLiveVision;
+
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get hasError => _hasError;
@@ -42,6 +45,11 @@ class VisionProvider with ChangeNotifier {
   Map<String, dynamic>? get banDetails => _banDetails;
   List<Vision> get encodingVisions => List.unmodifiable(_encodingVisions);
   List<DraftVision> get draftVisions => List.unmodifiable(_draftVisions);
+
+  List<Vision> getCreatorVisions(int creatorId) {
+    final creatorVisionMap = _creatorVisions[creatorId] ?? {};
+    return creatorVisionMap.values.expand((list) => list).toList();
+  }
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -801,6 +809,31 @@ class VisionProvider with ChangeNotifier {
     } catch (error) {
       print('Error checking ban status: $error');
       return false;
+    }
+  }
+
+  Future<Vision?> getLatestLiveVision(int creatorId) async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final result = await _visionService.getLatestLiveVision(creatorId);
+      
+      if (!result.containsKey('error') && result['vision'] != null) {
+        _latestLiveVision = Vision.fromJson(result['vision']);
+        notifyListeners();
+        return _latestLiveVision;
+      }
+      
+      _latestLiveVision = null;
+      notifyListeners();
+      return null;
+    } catch (error) {
+      print('Error fetching latest live vision: $error');
+      _setError('Failed to fetch latest live vision: $error');
+      return null;
+    } finally {
+      _setLoading(false);
     }
   }
 }

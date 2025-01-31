@@ -116,4 +116,87 @@ class PaymentService {
       rethrow;
     }
   }
+
+
+  Future<Map<String, dynamic>> getCreatorBalance() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/get-creator-balance/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+      final data = jsonDecode(response.body);
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      return {
+        'available': data['available'] ?? 0.0,
+        'pending': data['pending'] ?? 0.0,
+      };
+    } catch (error) {
+      print('Error getting creator balance: $error');
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> withdrawEarnings(double amount) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/withdraw/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({'amount': amount}),
+      );
+      final data = jsonDecode(response.body);
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      return data;
+    } catch (error) {
+      print('Error withdrawing earnings: $error');
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> enableMonetization() async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/enable-monetization/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+      );
+      final data = jsonDecode(response.body);
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      return data;
+    } catch (error) {
+      print('Error enabling monetization: $error');
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> checkMonetizationStatus() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/check-monetization-status/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+      final data = jsonDecode(response.body);
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      return data;
+    } catch (error) {
+      print('Error checking monetization status: $error');
+      rethrow;
+    }
+  }
 }
