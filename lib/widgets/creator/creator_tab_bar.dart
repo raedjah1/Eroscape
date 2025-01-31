@@ -8,7 +8,7 @@ class CreatorTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Container(
       decoration: BoxDecoration(
         border: Border(
@@ -20,8 +20,10 @@ class CreatorTabBar extends StatelessWidget {
       ),
       child: TabBar(
         controller: tabController,
-        labelColor: theme.colorScheme.primary,
-        unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.5),
+        labelColor: theme
+            .colorScheme.onPrimary, // Updated for better contrast in dark mode
+        unselectedLabelColor: theme.colorScheme.onSurface
+            .withOpacity(0.7), // Adjusted opacity for better visibility
         indicatorColor: theme.colorScheme.primary,
         indicatorWeight: 2,
         labelStyle: theme.textTheme.bodyMedium?.copyWith(
