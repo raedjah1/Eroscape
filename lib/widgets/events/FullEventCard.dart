@@ -42,9 +42,9 @@ class _FullEventCardState extends State<FullEventCard> {
     return Card(
       elevation: 0,
       color: colorScheme.surface.withOpacity(0.8),
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: InkWell(
         onTap: () {
@@ -55,7 +55,7 @@ class _FullEventCardState extends State<FullEventCard> {
             ),
           );
         },
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -63,7 +63,7 @@ class _FullEventCardState extends State<FullEventCard> {
               children: [
                 ClipRRect(
                   borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(12)),
+                      const BorderRadius.vertical(top: Radius.circular(8)),
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
                     child: CachedNetworkImage(
@@ -82,7 +82,7 @@ class _FullEventCardState extends State<FullEventCard> {
                             children: [
                               Icon(
                                 Icons.event,
-                                size: 40,
+                                size: 32,
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                               const SizedBox(height: 4),
@@ -101,11 +101,11 @@ class _FullEventCardState extends State<FullEventCard> {
                 ),
                 if (widget.event.vision?.live == true)
                   Positioned(
-                    top: 8,
-                    right: 8,
+                    top: 4,
+                    right: 4,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: Colors.red,
                         borderRadius: BorderRadius.circular(4),
@@ -114,7 +114,7 @@ class _FullEventCardState extends State<FullEventCard> {
                         'LIVE',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 12,
+                          fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -123,57 +123,66 @@ class _FullEventCardState extends State<FullEventCard> {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    DateFormat('MMM d, h:mm a').format(widget.event.startTime),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurface.withOpacity(0.7),
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_today,
+                        size: 14,
+                        color: colorScheme.onSurface.withOpacity(0.7),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        DateFormat('MMM d, h:mm a')
+                            .format(widget.event.startTime),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          color: colorScheme.onSurface.withOpacity(0.7),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Text(
                     widget.event.title,
                     style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Text(
                     widget.event.description,
                     style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
                       color: colorScheme.onSurface.withOpacity(0.7),
                     ),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       CircleAvatar(
-                        radius: 16,
+                        radius: 12,
                         backgroundImage: NetworkImage(
                           widget.event.creator?.profilePicUrl ?? '',
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Hosted by:',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurface.withOpacity(0.7),
-                              ),
-                            ),
-                            Text(
                               widget.event.creator?.username ?? 'Unknown',
                               style: theme.textTheme.bodyMedium?.copyWith(
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -181,6 +190,7 @@ class _FullEventCardState extends State<FullEventCard> {
                         ),
                       ),
                       IconButton(
+                        iconSize: 20,
                         icon: Icon(
                           _isReminded
                               ? Icons.notifications_active

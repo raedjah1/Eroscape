@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/models/hashtag.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:logging/logging.dart';
 import '../../models/creator.dart';
 import '../../models/visions.dart';
 import '../../services/api/api_integration_service.dart';
 import '../../widgets/subscriptions/MiniSubscribtionCard.dart';
 import '../../widgets/visions/VisionCard.dart';
+import '../../widgets/visions/ShimmerVisionCard.dart';
 import '../../widgets/hashtag/HomeHashtagButton.dart';
 import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../widgets/creator/CreatorCard.dart';
 import '../../widgets/creator/ShimmerCreatorCard.dart';
+import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
+import '../spectator_screens/watch_vision_screen.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({super.key});
@@ -20,9 +25,13 @@ class SubscriptionsScreen extends StatefulWidget {
 }
 
 class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
+  final _logger = Logger('SubscriptionsScreen');
+
   List<Creator> _subscribedCreators = [];
   List<Creator> _popularCreators = [];
   Map<int, List<Vision>> _creatorVisions = {};
+  Map<int, bool> _loadingCreatorVisions = {};
+  Map<int, bool> _hasLoadedVisions = {};
   bool _isLoading = true;
   bool _isLoadingMore = false;
   int _currentPage = 1;
@@ -38,8 +47,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     super.initState();
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
-    _fetchSubscribedCreators();
-    _fetchUserInterests();
+    _loadInitialData();
+  }
+
+  Future<void> _loadInitialData() async {
+    await Future.wait([
+      _fetchSubscribedCreators(),
+      _fetchUserInterests(),
+      _fetchPopularCreators()
+    ]);
   }
 
   void _onScroll() {
@@ -56,17 +72,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       _subscribedCreators = [];
       _popularCreators = [];
       _creatorVisions = {};
+      _loadingCreatorVisions = {};
+      _hasLoadedVisions = {};
       _hashtags = [];
       _isLoadingHashtags = true;
       _selectedInterest = null;
       _selectedCreatorId = null;
     });
 
-    await Future.wait([
-      _fetchSubscribedCreators(),
-      _fetchUserInterests(),
-      _fetchPopularCreators()
-    ]);
+    await _loadInitialData();
   }
 
   Future<void> _fetchPopularCreators() async {
@@ -74,11 +88,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final creators = await apiService.profileService.getPopularCreators();
-      setState(() {
-        _popularCreators = creators;
-      });
+      if (mounted) {
+        setState(() {
+          _popularCreators = creators;
+        });
+      }
     } catch (e) {
-      print('Error fetching popular creators: $e');
+      _logger.warning('Error fetching popular creators: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load popular creators')),
+        );
+      }
     }
   }
 
@@ -87,15 +108,22 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final interests = await apiService.profileService.getUserInterests();
-      setState(() {
-        _hashtags = interests;
-        _isLoadingHashtags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _hashtags = interests;
+          _isLoadingHashtags = false;
+        });
+      }
     } catch (e) {
-      print('Error fetching user interests: $e');
-      setState(() {
-        _isLoadingHashtags = false;
-      });
+      _logger.warning('Error fetching user interests: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingHashtags = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load interests')),
+        );
+      }
     }
   }
 
@@ -116,6 +144,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         _selectedCreatorId = null;
       } else {
         _selectedCreatorId = creatorId;
+        if (!_hasLoadedVisions[creatorId]!) {
+          _loadingCreatorVisions[creatorId] = true;
+        }
       }
     });
     _fetchVisionsByCreator(creatorId);
@@ -123,17 +154,67 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return RefreshIndicator(
       onRefresh: _onRefresh,
       child: CustomScrollView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (_subscribedCreators.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Subscribed Creators',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      // TODO: Implement see more functionality
+                    },
+                    child: Text(
+                      'See more',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_isLoading) ...[
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 120,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: 6,
+                  itemBuilder: (context, index) => const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8.0),
+                    child: ShimmerMiniSubscriptionCard(),
+                  ),
+                ),
+              ),
+            ),
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: ShimmerVisionCard(),
+                ),
+                childCount: 3,
+              ),
+            ),
+          ] else if (_subscribedCreators.isEmpty) ...[
             SliverToBoxAdapter(child: _buildHashtagBar()),
-          if (_isLoading)
-            SliverToBoxAdapter(child: _buildShimmerGrid())
-          else if (_subscribedCreators.isEmpty)
             SliverPadding(
               padding: const EdgeInsets.all(16),
               sliver: SliverGrid(
@@ -151,7 +232,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     return CreatorCard(
                       creator: _popularCreators[index],
                       onSubscribe: () {
-                        print(
+                        _logger.info(
                             'Subscribe to: ${_popularCreators[index].username}');
                       },
                     );
@@ -161,17 +242,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                 ),
               ),
             )
-          else ...[
-            SliverToBoxAdapter(
-                child: _buildSectionTitle('Subscribed Creators')),
+          ] else ...[
             SliverToBoxAdapter(child: _buildSubscribedCreators()),
             SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final creator = _subscribedCreators[index];
                   final visions = _creatorVisions[creator.pk] ?? [];
+                  final isLoading = _loadingCreatorVisions[creator.pk] ?? false;
+                  final hasLoaded = _hasLoadedVisions[creator.pk] ?? false;
 
-                  if (visions.isEmpty) return const SizedBox.shrink();
                   if (_selectedCreatorId != null &&
                       _selectedCreatorId != creator.pk) {
                     return const SizedBox.shrink();
@@ -184,32 +264,114 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                         padding: const EdgeInsets.only(left: 16.0, top: 16.0),
                         child: GestureDetector(
                           onTap: () => _onCreatorSelected(creator.pk),
-                          child: CircleAvatar(
-                            backgroundImage: creator.profilePicUrl != null &&
-                                    creator.profilePicUrl!.isNotEmpty
-                                ? NetworkImage(creator.profilePicUrl!)
-                                : const AssetImage(
-                                        'assets/images/default_profile.png')
-                                    as ImageProvider,
-                            radius: 16,
-                            backgroundColor: _selectedCreatorId == creator.pk
-                                ? Theme.of(context).colorScheme.primary
-                                : null,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _selectedCreatorId == creator.pk
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              backgroundImage: creator.profilePicUrl != null &&
+                                      creator.profilePicUrl!.isNotEmpty
+                                  ? NetworkImage(creator.profilePicUrl!)
+                                  : const AssetImage(
+                                          'assets/images/default_profile.png')
+                                      as ImageProvider,
+                              radius: 16,
+                            ),
                           ),
                         ),
                       ),
-                      ...visions
-                          .map((vision) => Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 8),
-                                child: VisionCard(
-                                  vision: vision,
-                                  onPressed: () {
-                                    print('Vision selected: ${vision.title}');
-                                  },
-                                ),
-                              ))
-                          .toList(),
+                      if (isLoading) ...[
+                        const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: ShimmerVisionCard(),
+                        ),
+                      ] else if (hasLoaded && visions.isEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 12, horizontal: 16),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withOpacity(0.05),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.content_paste_off_rounded,
+                                    size: 32,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary
+                                        .withOpacity(0.7),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'No content from this creator yet',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withOpacity(0.7),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        ...visions
+                            .map((vision) => Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 8),
+                                  child: VisionCard(
+                                    vision: vision,
+                                    onPressed: () {
+                                      // Move selected vision to top of list
+                                      final selectedVision = vision;
+                                      final visionsList =
+                                          _creatorVisions[creator.pk] ?? [];
+                                      visionsList.remove(vision);
+                                      visionsList.insert(0, selectedVision);
+
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              WatchVisionScreen(
+                                            visions: visionsList,
+                                            enableRecommendations: true,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ))
+                            .toList(),
+                      ],
                     ],
                   );
                 },
@@ -238,6 +400,23 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
   }
 
+  Widget _buildSubscribedCreatorsShimmer() {
+    return SizedBox(
+      height: 120,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: 5,
+        itemBuilder: (context, index) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.0),
+            child: ShimmerMiniSubscriptionCard(),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildSubscribedCreators() {
     return SizedBox(
       height: 120,
@@ -249,7 +428,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           if (index == _subscribedCreators.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(horizontal: 8.0),
-              child: ShimmerCreatorCard(),
+              child: ShimmerMiniSubscriptionCard(),
             );
           }
           final creator = _subscribedCreators[index];
@@ -257,9 +436,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8.0),
             child: MiniSubscriptionCard(
               creator: creator,
+              isSelected: _selectedCreatorId == creator.pk,
               onUnsubscribe: () {
-                print('Unsubscribed from: ${creator.username}');
+                _logger.info('Unsubscribed from: ${creator.username}');
               },
+              onTap: _onCreatorSelected,
             ),
           );
         },
@@ -334,15 +515,19 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           Provider.of<APIIntegrationService>(context, listen: false);
       final creators = await apiService.profileService.getPopularCreators();
 
-      setState(() {
-        _popularCreators.addAll(creators);
-        _isLoadingMore = false;
-      });
+      if (mounted) {
+        setState(() {
+          _popularCreators.addAll(creators);
+          _isLoadingMore = false;
+        });
+      }
     } catch (e) {
-      print('Error fetching more popular creators: $e');
-      setState(() {
-        _isLoadingMore = false;
-      });
+      _logger.warning('Error fetching more popular creators: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+      }
     }
   }
 
@@ -353,53 +538,71 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       final creators = await apiService.subscriptionsService
           .getSubscribedCreators(page: page, perPage: _perPage);
 
-      setState(() {
-        if (page == 1) {
-          _subscribedCreators = creators;
-        } else {
-          _subscribedCreators.addAll(creators);
-        }
-      });
-
-      if (_subscribedCreators.isEmpty) {
-        await _fetchPopularCreators();
+      if (mounted) {
         setState(() {
-          _isLoading = false;
-          _isLoadingMore = false;
+          if (page == 1) {
+            _subscribedCreators = creators;
+          } else {
+            _subscribedCreators.addAll(creators);
+          }
         });
-      } else {
-        await Future.wait(_subscribedCreators
-            .map((creator) => _fetchVisionsByCreator(creator.pk)));
+
+        if (_subscribedCreators.isEmpty) {
+          await _fetchPopularCreators();
+          setState(() {
+            _isLoading = false;
+            _isLoadingMore = false;
+          });
+        } else {
+          await Future.wait(_subscribedCreators
+              .map((creator) => _fetchVisionsByCreator(creator.pk)));
+          setState(() {
+            _isLoading = false;
+            _isLoadingMore = false;
+          });
+        }
+      }
+    } catch (e) {
+      _logger.warning('Error fetching subscribed creators: $e');
+      if (mounted) {
         setState(() {
           _isLoading = false;
           _isLoadingMore = false;
         });
       }
-    } catch (e) {
-      print('Error fetching subscribed creators: $e');
-      setState(() {
-        _isLoading = false;
-        _isLoadingMore = false;
-      });
     }
   }
 
   Future<void> _fetchVisionsByCreator(int creatorId) async {
+    if (_loadingCreatorVisions[creatorId] ?? false) return;
+
+    setState(() {
+      _loadingCreatorVisions[creatorId] = true;
+    });
+
     final apiService =
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final response =
           await apiService.visionService.getVisionsByCreator(creatorId);
-      if (!response.containsKey('error')) {
+      if (!response.containsKey('error') && mounted) {
         List<Vision> visions = (response['results'] as List)
             .map((data) => Vision.fromJson(data))
             .toList();
         setState(() {
           _creatorVisions[creatorId] = visions;
+          _loadingCreatorVisions[creatorId] = false;
+          _hasLoadedVisions[creatorId] = true;
         });
       }
     } catch (e) {
-      print('Error fetching visions for creator $creatorId: $e');
+      _logger.warning('Error fetching visions for creator $creatorId: $e');
+      if (mounted) {
+        setState(() {
+          _loadingCreatorVisions[creatorId] = false;
+          _hasLoadedVisions[creatorId] = true;
+        });
+      }
     }
   }
 

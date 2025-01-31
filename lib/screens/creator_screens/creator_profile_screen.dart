@@ -50,9 +50,7 @@ class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
   double get minExtent => tabBar.preferredSize.height;
 
   @override
-  bool shouldRebuild(SliverPersistentHeaderDelegate oldDelegate) {
-    return false;
-  }
+  bool shouldRebuild(SliverPersistentHeaderDelegate oldDelegate) => false;
 }
 
 class CreatorProfileScreen extends StatefulWidget {
@@ -136,13 +134,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   }
 
   Future<void> _fetchVisions() async {
-    if (_isLoading) return;
+    if (_isLoading || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
       final visionProvider =
@@ -154,11 +148,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
       if (mounted) {
         setState(() {
-          if (_currentPage == 1) {
-            _visions = visions;
-          } else {
-            _visions.addAll(visions);
-          }
+          _visions = _currentPage == 1 ? visions : [..._visions, ...visions];
           _currentPage++;
         });
       }
@@ -178,21 +168,15 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
 
   Future<void> _fetchPrivateVisions() async {
-    if (_isLoadingPrivate) return;
+    if (_isLoadingPrivate || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoadingPrivate = true;
-    });
+    setState(() => _isLoadingPrivate = true);
 
     try {
       final visionProvider =
@@ -202,15 +186,11 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         page: _privateCurrentPage,
       );
 
-      print('Private Visions: $visions');
-
       if (mounted) {
         setState(() {
-          if (_privateCurrentPage == 1) {
-            _privateVisions = visions;
-          } else {
-            _privateVisions.addAll(visions);
-          }
+          _privateVisions = _privateCurrentPage == 1
+              ? visions
+              : [..._privateVisions, ...visions];
           _privateCurrentPage++;
         });
       }
@@ -218,7 +198,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Failed to load private visions. Please try again.'),
+            content:
+                const Text('Failed to load private visions. Please try again.'),
             backgroundColor: Theme.of(context).colorScheme.error,
             action: SnackBarAction(
               label: 'Retry',
@@ -230,21 +211,15 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoadingPrivate = false;
-        });
+        setState(() => _isLoadingPrivate = false);
       }
     }
   }
 
   Future<void> _fetchHighlightedVisions() async {
-    if (_isLoadingHighlights) return;
+    if (_isLoadingHighlights || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoadingHighlights = true;
-    });
+    setState(() => _isLoadingHighlights = true);
 
     try {
       final visionProvider =
@@ -256,11 +231,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
       if (mounted) {
         setState(() {
-          if (_highlightsCurrentPage == 1) {
-            _highlightedVisions = visions;
-          } else {
-            _highlightedVisions.addAll(visions);
-          }
+          _highlightedVisions = _highlightsCurrentPage == 1
+              ? visions
+              : [..._highlightedVisions, ...visions];
           _highlightsCurrentPage++;
         });
       }
@@ -268,7 +241,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Failed to load highlighted visions. Please try again.'),
+            content: const Text(
+                'Failed to load highlighted visions. Please try again.'),
             backgroundColor: Theme.of(context).colorScheme.error,
             action: SnackBarAction(
               label: 'Retry',
@@ -280,21 +254,15 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoadingHighlights = false;
-        });
+        setState(() => _isLoadingHighlights = false);
       }
     }
   }
 
   Future<void> _fetchEvents() async {
-    if (_isLoadingEvents) return;
+    if (_isLoadingEvents || !mounted) return;
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoadingEvents = true;
-    });
+    setState(() => _isLoadingEvents = true);
 
     try {
       final eventProvider = Provider.of<EventProvider>(context, listen: false);
@@ -303,11 +271,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
       if (mounted) {
         setState(() {
-          if (_eventsPage == 1) {
-            _events = events;
-          } else {
-            _events.addAll(events);
-          }
+          _events = _eventsPage == 1 ? events : [..._events, ...events];
           _eventsPage++;
         });
       }
@@ -516,8 +480,34 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         children: [
                           CreatorCoverImage(
                               coverImageUrl: widget.creator.coverPicUrl),
+                          Positioned(
+                            left: 16,
+                            bottom: -65,
+                            child: IconButton(
+                              icon: Icon(Icons.shopping_bag, size: 28),
+                              color: colorScheme.primary,
+                              onPressed: () {},
+                              style: IconButton.styleFrom(
+                                backgroundColor: colorScheme.surface,
+                                padding: const EdgeInsets.all(12),
+                              ),
+                            ),
+                          ),
                           CreatorProfilePicture(
                               profileImageUrl: widget.creator.profilePicUrl),
+                          Positioned(
+                            right: 16,
+                            bottom: -65,
+                            child: IconButton(
+                              icon: Icon(Icons.video_call, size: 28),
+                              color: colorScheme.primary,
+                              onPressed: () {},
+                              style: IconButton.styleFrom(
+                                backgroundColor: colorScheme.surface,
+                                padding: const EdgeInsets.all(12),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 64),
@@ -552,15 +542,19 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     showModalBottomSheet(
                                       context: context,
                                       isScrollControlled: true,
-                                      backgroundColor: theme.scaffoldBackgroundColor,
+                                      backgroundColor:
+                                          theme.scaffoldBackgroundColor,
                                       shape: const RoundedRectangleBorder(
                                         borderRadius: BorderRadius.vertical(
                                           top: Radius.circular(20),
                                         ),
                                       ),
-                                      builder: (context) => VisionRequestBottomSheet(
+                                      builder: (context) =>
+                                          VisionRequestBottomSheet(
                                         creatorId: widget.creator.pk,
-                                        creatorUsername: widget.creator.username ?? 'Unknown Creator',
+                                        creatorUsername:
+                                            widget.creator.username ??
+                                                'Unknown Creator',
                                       ),
                                     );
                                   },
@@ -592,7 +586,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         controller: _tabController,
                         labelColor: theme.colorScheme.primary,
                         unselectedLabelColor:
-                            theme.colorScheme.onSurface.withOpacity(0.5),
+                            theme.colorScheme.onSurface.withValues(),
                         indicatorColor: theme.colorScheme.primary,
                         indicatorWeight: 2,
                         labelStyle: theme.textTheme.bodyMedium?.copyWith(
@@ -659,12 +653,13 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.videocam_off,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface.withValues(),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t posted any visions yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -729,7 +724,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 NestedScrollView.sliverOverlapAbsorberHandleFor(
                                     context),
                           ),
-                          if (_isLoadingHighlights && _highlightedVisions.isEmpty)
+                          if (_isLoadingHighlights &&
+                              _highlightedVisions.isEmpty)
                             SliverToBoxAdapter(
                               child: Column(
                                 children: List.generate(
@@ -751,12 +747,14 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.star_border,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface
+                                          .withOpacity(0.5),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t added any highlights yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -798,8 +796,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                       },
                                     );
                                   },
-                                  childCount:
-                                      _highlightedVisions.length + (_isLoadingHighlights ? 3 : 0),
+                                  childCount: _highlightedVisions.length +
+                                      (_isLoadingHighlights ? 3 : 0),
                                 ),
                               ),
                             ),
@@ -817,7 +815,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         key: const PageStorageKey<String>('Events'),
                         slivers: <Widget>[
                           SliverOverlapInjector(
-                            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                    context),
                           ),
                           if (_isLoadingEvents && _events.isEmpty)
                             SliverToBoxAdapter(
@@ -841,12 +841,14 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.event_busy,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface
+                                          .withOpacity(0.5),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t posted any events yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -878,7 +880,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                       onToggleReminder: () {},
                                     );
                                   },
-                                  childCount: _events.length + (_isLoadingEvents ? 3 : 0),
+                                  childCount: _events.length +
+                                      (_isLoadingEvents ? 3 : 0),
                                 ),
                               ),
                             ),
@@ -901,45 +904,62 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     context),
                           ),
                           SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    backgroundColor: theme.scaffoldBackgroundColor,
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.vertical(
-                                        top: Radius.circular(20),
-                                      ),
-                                    ),
-                                    builder: (context) => VisionRequestListBottomSheet(
-                                      creatorId: widget.creator.pk,
-                                    ),
-                                  );
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColorLight,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                                vertical: 8.0,
+                              ),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minWidth: double.infinity,
                                 ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.list_alt, color: Colors.white),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'View My Requests',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontFamily: 'GilroyBold',
-                                        fontSize: 16,
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor:
+                                          theme.scaffoldBackgroundColor,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(
+                                          top: Radius.circular(20),
+                                        ),
                                       ),
+                                      builder: (context) =>
+                                          VisionRequestListBottomSheet(
+                                        creatorId: widget.creator.pk,
+                                      ),
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: primaryColorLight,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                      horizontal: 24,
                                     ),
-                                  ],
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.list_alt, color: Colors.white),
+                                      SizedBox(width: 12),
+                                      Flexible(
+                                        child: Text(
+                                          'View My Requests',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontFamily: 'GilroyBold',
+                                            fontSize: 16,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -966,12 +986,14 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     Icon(
                                       Icons.person_outline,
                                       size: 48,
-                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                      color: colorScheme.onSurface
+                                          .withOpacity(0.5),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       '${widget.creator.username} hasn\'t created any personalized content yet',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: colorScheme.onSurface,
                                       ),
                                       textAlign: TextAlign.center,
@@ -1003,7 +1025,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => WatchVisionScreen(
+                                            builder: (context) =>
+                                                WatchVisionScreen(
                                               visions: _privateVisions,
                                               enableRecommendations: false,
                                             ),
@@ -1012,7 +1035,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                       },
                                     );
                                   },
-                                  childCount: _privateVisions.length + (_isLoadingPrivate ? 3 : 0),
+                                  childCount: _privateVisions.length +
+                                      (_isLoadingPrivate ? 3 : 0),
                                 ),
                               ),
                             ),

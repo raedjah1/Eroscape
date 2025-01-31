@@ -98,45 +98,68 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Future<void> _fetchUserInterests() async {
     try {
       final interests = await apiService.profileService.getUserInterests();
-      setState(() {
-        _hashtags = interests;
-        _isLoadingHashtags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _hashtags = interests;
+          _isLoadingHashtags = false;
+        });
+      }
     } catch (error) {
       print('Error fetching user interests: $error');
-      setState(() {
-        _isLoadingHashtags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingHashtags = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load interests')),
+        );
+      }
     }
   }
 
   Future<void> _fetchPopularInterests() async {
     try {
       final interests = await apiService.profileService.getInterests();
-      setState(() {
-        _popularInterests = interests;
-        _isLoadingInterests = false;
-      });
+      if (mounted) {
+        setState(() {
+          _popularInterests = interests.length > 9
+              ? interests.sublist(0, 9)
+              : interests; // Limit to 9 popular interests
+          _isLoadingInterests = false;
+        });
+      }
     } catch (e) {
       print('Error fetching popular interests: $e');
-      setState(() {
-        _isLoadingInterests = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingInterests = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load popular interests')),
+        );
+      }
     }
   }
 
   Future<void> _fetchPopularCreators() async {
     try {
       final creators = await apiService.profileService.getPopularCreators();
-      setState(() {
-        _popularCreators = creators;
-        _isLoadingCreators = false;
-      });
+      if (mounted) {
+        setState(() {
+          _popularCreators = creators;
+          _isLoadingCreators = false;
+        });
+      }
     } catch (e) {
       print('Error fetching popular creators: $e');
-      setState(() {
-        _isLoadingCreators = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingCreators = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load popular creators')),
+        );
+      }
     }
   }
 
@@ -160,31 +183,40 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       final List<dynamic> results = response['results'];
 
       if (results.isEmpty) {
-        setState(() {
-          _isLoadingMoreVisions = false;
-        });
+        if (mounted) {
+          setState(() {
+            _isLoadingMoreVisions = false;
+          });
+        }
         return;
       }
 
-      setState(() {
-        if (_currentPage == 1) {
-          _trendingVisions =
-              results.map((data) => Vision.fromJson(data)).toList();
-        } else {
-          _trendingVisions.addAll(
-            results.map((data) => Vision.fromJson(data)).toList(),
-          );
-        }
-        _currentPage++;
-        _isLoadingVisions = false;
-        _isLoadingMoreVisions = false;
-      });
+      if (mounted) {
+        setState(() {
+          if (_currentPage == 1) {
+            _trendingVisions =
+                results.map((data) => Vision.fromJson(data)).toList();
+          } else {
+            _trendingVisions.addAll(
+              results.map((data) => Vision.fromJson(data)).toList(),
+            );
+          }
+          _currentPage++;
+          _isLoadingVisions = false;
+          _isLoadingMoreVisions = false;
+        });
+      }
     } catch (error) {
       print('Error fetching trending visions: $error');
-      setState(() {
-        _isLoadingVisions = false;
-        _isLoadingMoreVisions = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingVisions = false;
+          _isLoadingMoreVisions = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to load visions')),
+        );
+      }
     }
   }
 
@@ -220,11 +252,27 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Popular Hashtags',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Popular Hashtags',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          // TODO: Implement see more functionality
+                        },
+                        child: Text(
+                          'See more',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   _isLoadingInterests
@@ -262,42 +310,81 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
           // Popular Creators Section
           SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Text(
-                    'Popular Creators',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Popular Creators',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          // TODO: Implement see more functionality
+                        },
+                        child: Text(
+                          'See more',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(
-                  height: 300,
-                  child: _isLoadingCreators
-                      ? _buildCreatorLoadingIndicator()
-                      : _buildPopularCreators(),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 240,
+                    child: _isLoadingCreators
+                        ? _buildCreatorLoadingIndicator()
+                        : _buildPopularCreators(),
+                  ),
+                ],
+              ),
             ),
           ),
 
           // Trending Visions Section
-          if (_trendingVisions.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  'Trending Visions',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Trending Visions',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          // TODO: Implement see more functionality
+                        },
+                        child: Text(
+                          'See more',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 14),
+                ],
               ),
             ),
+          ),
 
+          if (_trendingVisions.isNotEmpty) ...[
             // Visions List
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -314,11 +401,18 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       child: VisionCard(
                         vision: _trendingVisions[index],
                         onPressed: () {
+                          // Move selected vision to top of list
+                          final selectedVision = _trendingVisions[index];
+                          setState(() {
+                            _trendingVisions.removeAt(index);
+                            _trendingVisions.insert(0, selectedVision);
+                          });
+
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) => WatchVisionScreen(
-                                singleVision: _trendingVisions[index],
+                                visions: _trendingVisions,
                                 enableRecommendations: true,
                               ),
                             ),

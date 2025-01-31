@@ -90,6 +90,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (widget.event.thumbnail == null || widget.event.thumbnail!.isEmpty) {
       return Container(
         color: theme.colorScheme.surfaceVariant,
+        constraints: BoxConstraints(
+          minHeight: 200,
+          maxHeight: MediaQuery.of(context).size.height * 0.4,
+        ),
         child: Center(
           child: Icon(
             Icons.event,
@@ -105,9 +109,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       fit: BoxFit.cover,
       placeholder: (context, url) => Container(
         color: theme.colorScheme.surfaceContainerHighest,
+        constraints: BoxConstraints(
+          minHeight: 200,
+          maxHeight: MediaQuery.of(context).size.height * 0.4,
+        ),
       ),
       errorWidget: (context, url, error) => Container(
         color: theme.colorScheme.surfaceContainerHighest,
+        constraints: BoxConstraints(
+          minHeight: 200,
+          maxHeight: MediaQuery.of(context).size.height * 0.4,
+        ),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -135,6 +147,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isLive = widget.event.vision?.live ?? false;
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
       body: CustomScrollView(
@@ -166,29 +179,39 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     Positioned(
                       top: 16,
                       right: 16,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(0.7),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.videocam,
-                              size: 16,
-                              color: theme.colorScheme.onPrimary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'LIVE NOW',
-                              style: theme.textTheme.bodySmall?.copyWith(
+                      child: SafeArea(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withOpacity(0.9),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.2),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.videocam,
+                                size: 20,
                                 color: theme.colorScheme.onPrimary,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 8),
+                              Text(
+                                'LIVE NOW',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onPrimary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -208,6 +231,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       fontWeight: FontWeight.bold,
                       color: theme.colorScheme.onSurface,
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -215,6 +240,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -238,12 +265,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (widget.event.creator != null)
-                    Row(
-                      children: [
-                        CreatorInfoItem(
-                          creator: widget.event.creator!,
+                    SizedBox(
+                      height: 100,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        scrollDirection: Axis.horizontal,
+                        itemCount: 1, // Replace with actual guest count
+                        itemBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: CreatorInfoItem(
+                            creator: widget.event.creator!,
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   const SizedBox(height: 16),
                   if (!isLive)
@@ -271,7 +305,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   ),
                                 ),
                               )
-                            : Text(_isReminded ? 'Reminded' : 'Remind Me'),
+                            : Center(
+                                child: SizedBox(
+                                  width: 120,
+                                  child: Text(
+                                    _isReminded ? 'Reminded' : 'Remind Me',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                 ],
@@ -280,7 +325,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: isLive
+      bottomNavigationBar: (isLive ?? false)
           ? Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(

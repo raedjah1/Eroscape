@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'; // For date formatting
 import 'package:pov/models/event.dart';
 import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 
@@ -14,7 +13,7 @@ class EventCard extends StatefulWidget {
     required this.event,
     required this.onTap,
     required this.onToggleReminder,
-    this.width = 300, // Default width for horizontal cards
+    this.width = 250, // Reduced width for better horizontal scrolling
   }) : super(key: key);
 
   @override
@@ -36,12 +35,12 @@ class _EventCardState extends State<EventCard> {
 
     return Container(
       width: widget.width,
-      margin: const EdgeInsets.only(right: 12),
+      margin: const EdgeInsets.only(right: 8), // Reduced margin
       child: Card(
         elevation: 0,
         color: theme.colorScheme.surface.withValues(),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8), // Smaller border radius
         ),
         child: InkWell(
           onTap: () {
@@ -52,7 +51,7 @@ class _EventCardState extends State<EventCard> {
               ),
             );
           },
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -60,7 +59,7 @@ class _EventCardState extends State<EventCard> {
                 children: [
                   ClipRRect(
                     borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(12)),
+                        const BorderRadius.vertical(top: Radius.circular(8)),
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
                       child: Image.network(
@@ -69,7 +68,7 @@ class _EventCardState extends State<EventCard> {
                         errorBuilder: (_, __, ___) => Container(
                           color: theme.colorScheme.surfaceContainerHighest,
                           child: Icon(Icons.event,
-                              size: 40,
+                              size: 32, // Smaller icon
                               color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ),
@@ -77,20 +76,21 @@ class _EventCardState extends State<EventCard> {
                   ),
                   if (widget.event.vision?.live == true)
                     Positioned(
-                      top: 8,
-                      right: 8,
+                      top: 4, // Reduced position
+                      right: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                            horizontal: 6, vertical: 2), // Reduced padding
                         decoration: BoxDecoration(
                           color: Colors.red,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius:
+                              BorderRadius.circular(2), // Smaller radius
                         ),
                         child: const Text(
                           'LIVE',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: 10, // Smaller font
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -99,19 +99,20 @@ class _EventCardState extends State<EventCard> {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(8), // Reduced padding
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       widget.event.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        // Smaller font
                         fontWeight: FontWeight.bold,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2), // Reduced spacing
                     Text(
                       widget.event.description,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -120,16 +121,16 @@ class _EventCardState extends State<EventCard> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4), // Reduced spacing
                     Row(
                       children: [
                         CircleAvatar(
-                          radius: 16,
+                          radius: 12, // Smaller avatar
                           backgroundImage: NetworkImage(
                             widget.event.creator?.profilePicUrl ?? '',
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4), // Reduced spacing
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +144,8 @@ class _EventCardState extends State<EventCard> {
                               ),
                               Text(
                                 widget.event.creator?.username ?? 'Unknown',
-                                style: theme.textTheme.bodyMedium?.copyWith(
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  // Smaller font
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -151,6 +153,7 @@ class _EventCardState extends State<EventCard> {
                           ),
                         ),
                         IconButton(
+                          iconSize: 20, // Smaller icon
                           icon: Icon(
                             _isReminded
                                 ? Icons.notifications_active

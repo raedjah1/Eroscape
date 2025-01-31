@@ -227,16 +227,33 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
       if (response.containsKey('results')) {
+        final List<dynamic> results = response['results'];
+
+        if (results.isEmpty && _eventsPage == 1) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(Icons.event, color: Colors.white),
+                    const SizedBox(width: 8),
+                    const Text('No recommended events found'),
+                  ],
+                ),
+                backgroundColor: Theme.of(context).colorScheme.secondary,
+              ),
+            );
+          }
+          return;
+        }
+
         setState(() {
           if (_eventsPage == 1) {
-            _recommendedEvents = (response['results'] as List)
-                .map((data) => Event.fromJson(data))
-                .toList();
+            _recommendedEvents =
+                results.map((data) => Event.fromJson(data)).toList();
           } else {
             _recommendedEvents.addAll(
-              (response['results'] as List)
-                  .map((data) => Event.fromJson(data))
-                  .toList(),
+              results.map((data) => Event.fromJson(data)).toList(),
             );
           }
           _eventsPage++;
@@ -244,10 +261,26 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 8),
+                const Text('Failed to load events'),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        _isLoadingMoreEvents = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreEvents = false;
+        });
+      }
     }
   }
 
@@ -271,6 +304,20 @@ class _HomeScreenState extends State<HomeScreen> {
       final List<dynamic> results = response['results'];
 
       if (results.isEmpty) {
+        if (_currentPage == 1 && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.remove_red_eye, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Text('No recommended visions found'),
+                ],
+              ),
+              backgroundColor: Theme.of(context).colorScheme.secondary,
+            ),
+          );
+        }
         setState(() {
           _isLoadingMoreVisions = false;
         });
@@ -338,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _startBanCheck() {
     // Check immediately
     _checkBanStatus();
-    
+
     // Then check every 5 minutes
     _banCheckTimer = Timer.periodic(const Duration(minutes: 5), (_) {
       _checkBanStatus();
@@ -347,10 +394,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _checkBanStatus() async {
     if (!mounted) return;
-    
+
     final visionProvider = Provider.of<VisionProvider>(context, listen: false);
     final isBanned = await visionProvider.checkBanStatus();
-    
+
     if (isBanned && mounted) {
       final banDetails = visionProvider.banDetails;
       showDialog(
@@ -365,7 +412,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Reason: ${banDetails?['reason'] ?? 'No reason provided'}'),
+                  Text(
+                      'Reason: ${banDetails?['reason'] ?? 'No reason provided'}'),
                   if (banDetails?['banned_until'] != null)
                     Text('Banned until: ${banDetails?['banned_until']}'),
                   if (banDetails?['is_permanent'] == true)
@@ -376,9 +424,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextButton(
                   onPressed: () async {
                     // Clear all user data
-                    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                    final profileProvider =
+                        Provider.of<ProfileProvider>(context, listen: false);
                     await profileProvider.clearUserData();
-                    
+
                     if (mounted) {
                       Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(
@@ -484,16 +533,35 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'Recommended Events',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Recommended Events',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          // TODO: Implement see more functionality
+                        },
+                        child: Text(
+                          'See more',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                         ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
-                  height: 320,
+                  height: 300,
                   child: NotificationListener<ScrollNotification>(
                     onNotification: (ScrollNotification scrollInfo) {
                       if (!_isLoadingMoreEvents &&
@@ -525,11 +593,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'Recommended Visions',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Recommended Visions',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          // TODO: Implement see more functionality
+                        },
+                        child: Text(
+                          'See more',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                         ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 12),

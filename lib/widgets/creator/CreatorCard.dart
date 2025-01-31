@@ -3,7 +3,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 import 'package:provider/provider.dart';
-import 'package:pov/services/api/subscriptions_service.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/widgets/bottomsheets/subscribtionbottomsheet.dart';
 
@@ -23,7 +22,6 @@ class CreatorCard extends StatefulWidget {
 
 class _CreatorCardState extends State<CreatorCard> {
   bool _isLoading = false;
-  bool _isSubscribed = false;
   bool _isCheckingSubscription = true;
 
   @override
@@ -32,7 +30,6 @@ class _CreatorCardState extends State<CreatorCard> {
     _checkSubscriptionStatus();
   }
 
-  // Utility function to format subscriber numbers
   String formatSubscribers(int count) {
     if (count >= 1000000) {
       return '${(count / 1000000).toStringAsFixed(1)}M';
@@ -51,16 +48,9 @@ class _CreatorCardState extends State<CreatorCard> {
     });
 
     try {
-      final subscriptionProvider =
-          Provider.of<SubscriptionProvider>(context, listen: false);
-      final Map<String, dynamic> result =
-          await subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
-
-      if (mounted) {
-        setState(() {
-          _isSubscribed = result['is_subscribed'] ?? false;
-        });
-      }
+      await context
+          .read<SubscriptionProvider>()
+          .checkSubscriptionStatus(widget.creator.pk);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -86,14 +76,14 @@ class _CreatorCardState extends State<CreatorCard> {
     setState(() => _isLoading = true);
 
     try {
-      final subscriptionProvider =
-          Provider.of<SubscriptionProvider>(context, listen: false);
+      final subscriptionProvider = context.read<SubscriptionProvider>();
+      final isSubscribed =
+          subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
 
-      if (_isSubscribed) {
+      if (isSubscribed) {
         final success =
             await subscriptionProvider.unsubscribe(widget.creator.pk);
         if (success && mounted) {
-          setState(() => _isSubscribed = false);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text('Successfully unsubscribed'),
@@ -120,7 +110,6 @@ class _CreatorCardState extends State<CreatorCard> {
               await subscriptionProvider.subscribe(widget.creator.pk, type);
 
           if (success && mounted) {
-            setState(() => _isSubscribed = true);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(type == SubscriptionType.free
@@ -155,158 +144,174 @@ class _CreatorCardState extends State<CreatorCard> {
     final colorScheme = theme.colorScheme;
     final isDarkMode = theme.brightness == Brightness.dark;
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CreatorProfileScreen(creator: widget.creator),
-          ),
-        );
-      },
-      child: SizedBox(
-        width: 180,
-        child: Container(
-          margin: const EdgeInsets.all(8.0),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface.withOpacity(0.8),
-            borderRadius: BorderRadius.circular(16.0),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16.0),
-            child: Stack(
-              children: [
-                Image.network(
-                  widget.creator.profilePicUrl ?? 'assets/images/Creator.png',
-                  height: 150.0,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Image.asset(
-                      'assets/images/Creator.png',
-                      height: 150.0,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    );
-                  },
-                ),
-                if (widget.creator.coverPicUrl != null)
-                  Positioned(
-                    top: 8.0,
-                    right: 8.0,
-                    child: Container(
-                      padding: const EdgeInsets.all(6.0),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SvgPicture.asset(
-                        'assets/icons/vr_headset.svg',
-                        width: 20.0,
-                        height: 20.0,
-                        color: Colors.white,
+    return Consumer<SubscriptionProvider>(
+        builder: (context, subscriptionProvider, child) {
+      final isSubscribed =
+          subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
+
+      return GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  CreatorProfileScreen(creator: widget.creator),
+            ),
+          );
+        },
+        child: SizedBox(
+          width: 140, // Reduced width for more compact card
+          child: Container(
+            margin: const EdgeInsets.all(4.0), // Reduced margin
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface.withOpacity(0.8),
+              borderRadius: BorderRadius.circular(12.0), // Smaller radius
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12.0),
+              child: Stack(
+                children: [
+                  Image.network(
+                    widget.creator.profilePicUrl ?? 'assets/images/Creator.png',
+                    height: 120.0, // Reduced height
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Image.asset(
+                        'assets/images/Creator.png',
+                        height: 120.0,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      );
+                    },
+                  ),
+                  if (widget.creator.coverPicUrl != null)
+                    Positioned(
+                      top: 4.0, // Reduced position
+                      right: 4.0,
+                      child: Container(
+                        padding: const EdgeInsets.all(4.0), // Reduced padding
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: SvgPicture.asset(
+                          'assets/icons/vr_headset.svg',
+                          width: 16.0, // Reduced size
+                          height: 16.0,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                widget.creator.username ?? 'Unknown Creator',
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isDarkMode
-                                      ? Colors.white
-                                      : colorScheme.onSurface,
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0), // Reduced padding
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.creator.username ?? 'Unknown Creator',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    // Smaller text
+                                    fontWeight: FontWeight.bold,
+                                    color: isDarkMode
+                                        ? Colors.white
+                                        : colorScheme.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                            if (widget.creator.isVerified)
-                              Icon(
-                                Icons.check_circle,
-                                color: isDarkMode
-                                    ? Colors.blueAccent
-                                    : colorScheme.primary,
-                                size: 16.0,
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4.0),
-                        Row(
-                          children: [
-                            Icon(Icons.person,
-                                size: 14.0,
-                                color: isDarkMode
-                                    ? Colors.white70
-                                    : colorScheme.onSurface.withOpacity(0.7)),
-                            const SizedBox(width: 4.0),
-                            Text(
-                              '${formatSubscribers(widget.creator.subscribers)} Subscribers',
-                              style: theme.textTheme.bodySmall?.copyWith(
+                              if (widget.creator.isVerified)
+                                Icon(
+                                  Icons.check_circle,
+                                  color: isDarkMode
+                                      ? Colors.blueAccent
+                                      : colorScheme.primary,
+                                  size: 14.0, // Smaller icon
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 2.0), // Reduced spacing
+                          Row(
+                            children: [
+                              Icon(Icons.person,
+                                  size: 12.0, // Smaller icon
                                   color: isDarkMode
                                       ? Colors.white70
                                       : colorScheme.onSurface.withOpacity(0.7)),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8.0),
-                        SizedBox(
-                          width: double.infinity,
-                          child: _isLoading || _isCheckingSubscription
-                              ? Center(
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                          colorScheme.primary),
+                              const SizedBox(width: 2.0), // Reduced spacing
+                              Text(
+                                '${formatSubscribers(widget.creator.subscribers)}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 10, // Smaller text
+                                    color: isDarkMode
+                                        ? Colors.white70
+                                        : colorScheme.onSurface
+                                            .withOpacity(0.7)),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4.0), // Reduced spacing
+                          SizedBox(
+                            width: double.infinity,
+                            child: _isLoading || _isCheckingSubscription
+                                ? Center(
+                                    child: SizedBox(
+                                      width: 20, // Smaller loader
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                                colorScheme.primary),
+                                      ),
+                                    ),
+                                  )
+                                : OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      side: BorderSide(
+                                          color: colorScheme.primary),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                            8.0), // Smaller radius
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 4), // Less padding
+                                      backgroundColor: isDarkMode
+                                          ? Colors.transparent
+                                          : colorScheme.surface,
+                                    ),
+                                    onPressed: () =>
+                                        _handleSubscribeClick(context),
+                                    child: Text(
+                                      isSubscribed ? 'Subscribed' : 'Subscribe',
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        fontSize: 10, // Smaller text
+                                        color: colorScheme.primary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
-                                )
-                              : OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    side:
-                                        BorderSide(color: colorScheme.primary),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12.0),
-                                    ),
-                                    backgroundColor: isDarkMode
-                                        ? Colors.transparent
-                                        : colorScheme.surface,
-                                  ),
-                                  onPressed: () =>
-                                      _handleSubscribeClick(context),
-                                  child: Text(
-                                    _isSubscribed ? 'Subscribed' : 'Subscribe',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 }

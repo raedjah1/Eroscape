@@ -41,5 +41,3 @@ const surfaceColorDark = Color(0xFF1E1E1E);
 // // Error Colors (Used for warnings and error states)
 // const errorColorLight = Color(0xFFEF5350);     // Bright red for errors and warnings in the light theme
 // const errorColorDark = Color(0xFFEF5350);      // Same bright red for errors and warnings in the dark theme
-//
-//

@@ -9,8 +9,8 @@ class ShimmerMiniSubscriptionCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Shimmer.fromColors(
-      baseColor: theme.cardColor.withOpacity(0.5),
-      highlightColor: theme.cardColor.withOpacity(0.3),
+      baseColor: theme.cardColor.withValues(),
+      highlightColor: theme.cardColor.withValues(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

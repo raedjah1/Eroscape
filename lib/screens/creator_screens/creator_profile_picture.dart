@@ -16,12 +16,12 @@ class CreatorProfilePicture extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: Colors.white.withOpacity(0.3),
+            color: Colors.white.withValues(),
             width: 4,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Colors.black.withValues(),
               blurRadius: 15,
               spreadRadius: 2,
             ),

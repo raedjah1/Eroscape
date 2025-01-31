@@ -23,7 +23,7 @@ class CreatorTabBar extends StatelessWidget {
         labelColor: theme
             .colorScheme.onPrimary, // Updated for better contrast in dark mode
         unselectedLabelColor: theme.colorScheme.onSurface
-            .withOpacity(0.7), // Adjusted opacity for better visibility
+            .withValues(), // Adjusted opacity for better visibility
         indicatorColor: theme.colorScheme.primary,
         indicatorWeight: 2,
         labelStyle: theme.textTheme.bodyMedium?.copyWith(

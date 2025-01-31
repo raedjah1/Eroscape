@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -15,6 +16,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:pov/screens/authentication_screens/forgotpassword_screen.dart';
+import 'package:pov/widgets/network/NetworkErrorWidget.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -28,21 +30,18 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final AuthService _authService = AuthService(APIIntegrationService());
   bool _obscureText = true;
+  bool _isLoading = false;
 
   void _showLoadingDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
-      },
-    );
+    setState(() {
+      _isLoading = true;
+    });
   }
 
   void _hideLoadingDialog() {
-    Navigator.of(context).pop();
+    setState(() {
+      _isLoading = false;
+    });
   }
 
   void _login() async {
@@ -79,51 +78,97 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleAuthSuccess(dynamic response) async {
-    _showLoadingDialog();
-    final String token = response['token'];
-    final String? username = response['username'];
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
-    final prefs = await SharedPreferences.getInstance();
-
-    await prefs.setString('auth_token', token);
-    if (username != null) {
-      await prefs.setString('username', username);
-    }
-    apiService.token = token;
-
-    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-    await profileProvider.loadInterests();
-
     if (!mounted) return;
-    _hideLoadingDialog();
 
-    print(profileProvider.interests);
+    _showLoadingDialog();
 
-    if (profileProvider.interests.isEmpty) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => HashtagScreen(apiService: apiService)),
-      );
-    } else if (username == null || username.contains('@')) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
-      );
-    } else {
-      final prefs = await SharedPreferences.getInstance();
-      final userMode = prefs.getString('user_mode');
+    try {
+      final result = await InternetAddress.lookup('google.com');
+      if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
+        final String token = response['token'];
+        final String? username = response['username'];
+        final apiService =
+            Provider.of<APIIntegrationService>(context, listen: false);
+        final prefs = await SharedPreferences.getInstance();
 
-      if (userMode == 'creator') {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatorMainScreen()),
-        );
-      } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => HomeScreen()),
-        );
+        await prefs.setString('auth_token', token);
+        if (username != null) {
+          await prefs.setString('username', username);
+        }
+        apiService.token = token;
+
+        final profileProvider =
+            Provider.of<ProfileProvider>(context, listen: false);
+
+        try {
+          await profileProvider.loadInterests();
+
+          if (!mounted) return;
+          _hideLoadingDialog();
+
+          if (profileProvider.interests.isEmpty) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => HashtagScreen(apiService: apiService),
+              ),
+            );
+          } else if (username == null || username.contains('@')) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UploadProfilePictureScreen(),
+              ),
+            );
+          } else {
+            final prefs = await SharedPreferences.getInstance();
+            final userMode = prefs.getString('user_mode');
+
+            if (userMode == 'creator') {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CreatorMainScreen(),
+                ),
+              );
+            } else {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => HomeScreen()),
+              );
+            }
+          }
+        } catch (e) {
+          if (!mounted) return;
+          _hideLoadingDialog();
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => NetworkErrorWidget(
+              onRetry: () {
+                Navigator.pop(context);
+                _handleAuthSuccess(response);
+              },
+              message: 'Unable to load your interests. Please try again.',
+            ),
+          );
+        }
       }
+    } catch (e) {
+      if (!mounted) return;
+      _hideLoadingDialog();
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => NetworkErrorWidget(
+          onRetry: () {
+            Navigator.pop(context);
+            _handleAuthSuccess(response);
+          },
+          message:
+              'Unable to connect to our servers. Please check your connection.',
+        ),
+      );
     }
   }
 
@@ -149,48 +194,59 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     _hideLoadingDialog();
     await _handleSocialLogin(response);
-  } 
+  }
 
   @override
   Widget build(BuildContext context) {
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
     final Color surface = Theme.of(context).colorScheme.surface;
-    return Scaffold(
-      backgroundColor: surface,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Header section with welcome text
-                _buildHeader(onSurface),
-                
-                // Email input field
-                _buildEmailField(onSurface),
-                
-                // Password input field 
-                _buildPasswordField(onSurface),
-                
-                // Forgot password link
-                _buildForgotPasswordLink(),
-                
-                // Login button
-                _buildLoginButton(),
-                
-                // Social login section
-                _buildSocialLoginSection(onSurface),
-                
-                // Sign up section
-                _buildSignUpSection(onSurface),
-                
-                const SizedBox(height: 20),
-              ],
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: surface,
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Header section with welcome text
+                    _buildHeader(onSurface),
+
+                    // Email input field
+                    _buildEmailField(onSurface),
+
+                    // Password input field
+                    _buildPasswordField(onSurface),
+
+                    // Forgot password link
+                    _buildForgotPasswordLink(),
+
+                    // Login button
+                    _buildLoginButton(),
+
+                    // Social login section
+                    _buildSocialLoginSection(onSurface),
+
+                    // Sign up section
+                    _buildSignUpSection(onSurface),
+
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-      ),
+        if (_isLoading)
+          Container(
+            color: Colors.black54,
+            child: const Center(
+              child: CircularProgressIndicator(),
+            ),
+          ),
+      ],
     );
   }
 
@@ -247,8 +303,8 @@ class _LoginScreenState extends State<LoginScreen> {
           child: TextField(
             controller: _emailController,
             decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 20),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               border: InputBorder.none,
               hintText: 'Enter your Email here',
               hintStyle: TextStyle(
@@ -291,8 +347,8 @@ class _LoginScreenState extends State<LoginScreen> {
             controller: _passwordController,
             obscureText: _obscureText,
             decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 20),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               border: InputBorder.none,
               hintText: 'Enter Password here',
               hintStyle: TextStyle(
@@ -329,7 +385,8 @@ class _LoginScreenState extends State<LoginScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const ForgotPasswordScreen()),
+              MaterialPageRoute(
+                  builder: (context) => const ForgotPasswordScreen()),
             );
           },
           child: const Center(
@@ -432,7 +489,8 @@ class _LoginScreenState extends State<LoginScreen> {
         try {
           final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
           if (googleUser != null) {
-            final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+            final GoogleSignInAuthentication googleAuth =
+                await googleUser.authentication;
             final String? token = googleAuth.idToken;
 
             if (token != null) {
@@ -441,7 +499,9 @@ class _LoginScreenState extends State<LoginScreen> {
               print('Failed to get Google sign-in token');
 
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Google sign in failed. Please try again later.')),
+                const SnackBar(
+                    content:
+                        Text('Google sign in failed. Please try again later.')),
               );
             }
           }
@@ -449,7 +509,9 @@ class _LoginScreenState extends State<LoginScreen> {
           print('Error during Google sign-in: $error');
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Google sign in failed. Please try again later.')),
+            const SnackBar(
+                content:
+                    Text('Google sign in failed. Please try again later.')),
           );
         }
       },
@@ -485,9 +547,8 @@ class _LoginScreenState extends State<LoginScreen> {
     return ElevatedButton.icon(
       onPressed: () async {
         final LoginResult result = await FacebookAuth.instance.login(
-          permissions: ['email', 'public_profile'],
-          loginTracking: LoginTracking.enabled
-        );
+            permissions: ['email', 'public_profile'],
+            loginTracking: LoginTracking.enabled);
         if (result.status == LoginStatus.success) {
           final userData = await FacebookAuth.instance.getUserData();
           _loginFacebook(userData);
@@ -495,7 +556,9 @@ class _LoginScreenState extends State<LoginScreen> {
           print('Facebook login failed: ${result.message}');
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Facebook sign in failed. Please try again later.')),
+            const SnackBar(
+                content:
+                    Text('Facebook sign in failed. Please try again later.')),
           );
         }
       },
@@ -537,14 +600,14 @@ class _LoginScreenState extends State<LoginScreen> {
               AppleIDAuthorizationScopes.fullName,
             ],
           );
-          
+
           _loginApple(credential.authorizationCode);
-          
         } catch (error) {
           print('Apple sign in failed: $error');
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Apple sign in failed. Please try again later.')),
+            const SnackBar(
+                content: Text('Apple sign in failed. Please try again later.')),
           );
         }
       },

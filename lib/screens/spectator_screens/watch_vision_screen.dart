@@ -11,6 +11,7 @@ import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/utils/app_state.dart';
 import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/bottomsheets/breakreminder_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/report_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/share_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
@@ -37,7 +38,7 @@ import 'package:pov/utils/standard_video_player.dart';
 ///
 /// This screen supports:
 /// - VR content playback
-/// - Gyroscope-based camera rotation
+/// - Gyroscope-based camera rotation 
 /// - Swipe navigation between multiple visions
 /// - Live chat for live visions
 /// - Video controls and progress tracking
@@ -487,6 +488,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void _showBreakReminder() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => BreakReminderBottomSheet(
         watchingHours: _watchingHours,
         onDisableReminder: () {
@@ -632,7 +635,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   void _showVisionDescriptionBottomSheet(Vision vision) {
-    debugPrint('Opening vision description bottom sheet for vision ${vision.pk}');
+    debugPrint(
+        'Opening vision description bottom sheet for vision ${vision.pk}');
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -642,11 +646,21 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         host: vision.creator!,
         guests: const [],
         onReport: () {
-          // TODO: Implement report functionality
           Navigator.pop(context);
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (context) => ReportBottomSheet(
+              type: 'vision',
+              reportedUserId: vision.creator!.pk,
+              visionId: vision.pk,
+            ),
+          );
         },
         onTip: () {
-          debugPrint('Tip button pressed in description sheet for vision ${vision.pk}');
+          debugPrint(
+              'Tip button pressed in description sheet for vision ${vision.pk}');
           Navigator.pop(context); // Close description sheet
           _showTipBottomSheet(vision);
         },
@@ -657,6 +671,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void _showShareBottomSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => ShareBottomSheet(
         onInstagramShare: () {
           // TODO: Implement Instagram sharing
@@ -702,6 +718,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   void _showVRSupportedBottomSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => VRSupportedBottomSheet(
         onConnectVR: () {
           // TODO: Implement VR connection
@@ -728,7 +746,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         child: ChatModal(
           vision: vision,
           onTipPressed: () {
-            debugPrint('Tip button pressed in chat modal for vision ${vision.pk}');
+            debugPrint(
+                'Tip button pressed in chat modal for vision ${vision.pk}');
             Navigator.pop(context); // Close chat modal
             _showTipBottomSheet(vision);
           },
@@ -750,7 +769,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
         child: CommentModal(
           visionId: vision.pk,
           onTipPressed: () {
-            debugPrint('Tip button pressed in comment modal for vision ${vision.pk}');
+            debugPrint(
+                'Tip button pressed in comment modal for vision ${vision.pk}');
             Navigator.pop(context); // Close comment modal
             _showTipBottomSheet(vision);
           },
@@ -810,7 +830,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     }
   }
 
-  Future<void> _handleSendTip(Vision vision, String message, double amount) async {
+  Future<void> _handleSendTip(
+      Vision vision, String message, double amount) async {
     if (vision.creator == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Creator not found')),
@@ -820,8 +841,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
     try {
       // Send tip through payments provider
-      await Provider.of<PaymentsProvider>(context, listen: false)
-          .sendTip(
+      await Provider.of<PaymentsProvider>(context, listen: false).sendTip(
         amount: amount,
         creatorId: vision.creator!.pk,
         commentText: message,
@@ -857,14 +877,22 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       if (context.mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Watch Vision Tip sent successfully!')),
+          const SnackBar(
+            content: Flexible(
+              child: Text('Watch Vision Tip sent successfully!'),
+            ),
+          ),
         );
       }
     } catch (e) {
       debugPrint('Error sending tip: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
+          SnackBar(
+            content: Flexible(
+              child: Text('Failed to send tip: ${e.toString()}'),
+            ),
+          ),
         );
       }
     }
@@ -947,9 +975,13 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                         color: Colors.transparent,
                         height: 50,
                         child: Center(
-                          child: Text(
-                            _visionList[_currentIndex].live ? 'Open Chat' : 'Open Comments',
-                            style: const TextStyle(color: Colors.white),
+                          child: Flexible(
+                            child: Text(
+                              _visionList[_currentIndex].live
+                                  ? 'Open Chat'
+                                  : 'Open Comments',
+                              style: const TextStyle(color: Colors.white),
+                            ),
                           ),
                         ),
                       ),
@@ -1094,28 +1126,32 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                       vision: vision,
                       isTesting: widget.isTesting,
                       onInfoPressed: () {
-                        if(widget.isTesting) return;
+                        if (widget.isTesting) return;
                         _showVisionDescriptionBottomSheet(vision);
                       },
                       onSharePressed: () {
-                        if(widget.isTesting) return;
+                        if (widget.isTesting) return;
                         _showShareBottomSheet();
                       },
                       onPollPressed: () {
-                        if(widget.isTesting) return;
+                        if (widget.isTesting) return;
                         _showPollResultsDialog();
                       },
                       onVRPressed: () {
-                        if(widget.isTesting) return;
+                        if (widget.isTesting) return;
                         _showVRSupportedBottomSheet();
                       },
-                      onRecenterPressed: (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360') 
-                        ? () => _recenterVRView(_currentIndex)
-                        : null,
-                      onGyroscopeToggle: (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
-                        ? () => _toggleGyroscope(_currentIndex)
-                        : null,
-                      isGyroscopeEnabled: _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled,
+                      onRecenterPressed: (vision.aspectRatio == 'VR180' ||
+                              vision.aspectRatio == 'VR360')
+                          ? () => _recenterVRView(_currentIndex)
+                          : null,
+                      onGyroscopeToggle: (vision.aspectRatio == 'VR180' ||
+                              vision.aspectRatio == 'VR360')
+                          ? () => _toggleGyroscope(_currentIndex)
+                          : null,
+                      isGyroscopeEnabled: _vrPlayerKeys[_currentIndex]
+                          ?.currentState
+                          ?.isGyroscopeEnabled,
                     ),
                   ),
 
@@ -1165,8 +1201,11 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                   // Chat input (if enabled and live)
                   if (widget.enableChat && vision.live)
                     IconButton(
-                      icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
-                      onPressed: widget.isTesting ? null : () => _showChatModal(vision),
+                      icon: const Icon(Icons.chat_bubble_outline,
+                          color: Colors.white),
+                      onPressed: widget.isTesting
+                          ? null
+                          : () => _showChatModal(vision),
                     ),
                 ],
               ),
@@ -1188,7 +1227,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                   : null,
               child: vision.creator?.profilePicUrl == null
                   ? Text(
-                      vision.creator?.username?.substring(0, 1).toUpperCase() ?? '')
+                      vision.creator?.username?.substring(0, 1).toUpperCase() ??
+                          '')
                   : null,
             ),
             const SizedBox(width: 8),
