@@ -4,6 +4,7 @@ import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/utils/app_state.dart';
+import 'package:pov/widgets/visions/ShimmerHighlightScreen.dart';
 
 class HighlightsScreen extends StatefulWidget {
   const HighlightsScreen({super.key});
@@ -86,7 +87,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepA
     }
 
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const ShimmerHighlightScreen();
     }
 
     if (_highlights.isEmpty) {
@@ -99,6 +100,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepA
       enableChat: false,
       isActive: _isActive,
       showCloseButton: false,
+      showControls: false,
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-String apiBaseUrl = 'https://227e-129-59-122-31.ngrok-free.app/';
+String apiBaseUrl = 'https://53cf-129-59-122-31.ngrok-free.app/';
 // String apiBaseUrl = 'http://povbackend-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/';
 String streamingEnvBaseUrl = 'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
 

@@ -8,12 +8,14 @@ class VRVideoPlayer extends StatefulWidget {
   final VideoPlayerController controller;
   final int mediaFormat;
   final Function(dynamic)? onError;
+  final bool fullscreen;
 
   const VRVideoPlayer({
     super.key,
     required this.controller,
     required this.mediaFormat,
     this.onError,
+    this.fullscreen = false,
   });
 
   @override
@@ -147,22 +149,64 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
       double sensitivity = GYRO_SENSITIVITY;
       _gyroYaw -= gyroY * sensitivity;
       _gyroPitch += gyroX * sensitivity;
-      
-      if (widget.mediaFormat == MediaFormat.VR2D180 || 
-          widget.mediaFormat == MediaFormat.VR3D180_OU ||
-          widget.mediaFormat == MediaFormat.VR3D180_SBS) {
-        _gyroYaw = _gyroYaw.clamp(-90.0, 90.0);
-      } else {
-        _gyroYaw = _gyroYaw % 360;
-      }
 
-      _gyroPitch = max(-45, min(45, _gyroPitch));
+      if(isTouch)
+      {
+              if (widget.mediaFormat == MediaFormat.VR2D180 || 
+                widget.mediaFormat == MediaFormat.VR3D180_OU ||
+                widget.mediaFormat == MediaFormat.VR3D180_SBS) {
+                _gyroYaw = _gyroYaw.clamp(-90.0, 90.0);
+                _gyroPitch = _gyroPitch.clamp(-90.0, 90.0);
+            } else {
+              if(widget.fullscreen) {
+                _gyroYaw = _gyroYaw % 360;
+              } else {
+                _gyroPitch = _gyroPitch.clamp(-90.0, 90.0);
+              }
+            }
+
+            if(widget.fullscreen) {
+              _gyroPitch = max(-45, min(45, _gyroPitch));
+            } else {
+             // _gyroYaw = max(-45, min(45, _gyroYaw));
+            }
+      } else {      
+            if (widget.mediaFormat == MediaFormat.VR2D180 || 
+                widget.mediaFormat == MediaFormat.VR3D180_OU ||
+                widget.mediaFormat == MediaFormat.VR3D180_SBS) {
+              if(widget.fullscreen) {
+                _gyroPitch = _gyroPitch.clamp(-90.0, 90.0);
+              } else {
+                _gyroYaw = _gyroYaw.clamp(-90.0, 90.0);
+              }
+            } else {
+              if(widget.fullscreen) {
+                _gyroPitch = _gyroPitch % 360;
+              } else {
+                _gyroYaw = _gyroYaw % 360;
+              }
+            }
+
+            if(!widget.fullscreen) {
+              //_gyroYaw = max(-45, min(45, _gyroYaw));
+            } else {
+              _gyroPitch = max(-45, min(45, _gyroPitch));
+            }
+      }
       
       if (widget.controller.value.isInitialized) {
         if (isTouch) {
-          widget.controller.setCameraRotation(0.0, -_gyroPitch, -_gyroYaw);
+          if (widget.fullscreen) {
+            widget.controller.setCameraRotation(0.0, _gyroPitch, -_gyroYaw);
+          } else {
+            widget.controller.setCameraRotation(0.0, _gyroPitch, -_gyroYaw);
+          }
         } else {
-          widget.controller.setCameraRotation(0.0, -_gyroPitch, _gyroYaw);
+          if (widget.fullscreen) {
+            widget.controller.setCameraRotation(0.0, -_gyroYaw, -_gyroPitch);
+          } else {
+            widget.controller.setCameraRotation(0.0, -_gyroPitch, _gyroYaw);
+          }
         }
       }
     });
@@ -171,6 +215,8 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      // Allow tap events to pass through to parent
+      behavior: HitTestBehavior.translucent,
       onPanStart: (_) => setState(() => _isTouchRotationEnabled = true),
       onPanUpdate: (details) {
         if (_isTouchRotationEnabled) {
@@ -178,16 +224,32 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
         }
       },
       onPanEnd: (_) => setState(() => _isTouchRotationEnabled = false),
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: MediaQuery.of(context).size.width,
-            height: MediaQuery.of(context).size.height,
-            child: VideoPlayer(widget.controller),
-          ),
-        ),
-      ),
+      child: widget.fullscreen
+          ? (widget.controller.value.isInitialized
+              ? SizedBox.expand(
+              child: FittedBox(
+                    // For non‑fullscreen, we continue to use cover fit.
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                        width: 1024,
+                        height: 796,
+                        child: VideoPlayer(widget.controller),
+                    ),
+              ),
+            )
+                
+              : Container(color: Colors.black))
+          : SizedBox.expand(
+              child: FittedBox(
+                    // For non‑fullscreen, we continue to use cover fit.
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                        width: MediaQuery.of(context).size.width,
+                        height: MediaQuery.of(context).size.height,
+                        child: VideoPlayer(widget.controller),
+                    ),
+              ),
+            ),
     );
   }
 }

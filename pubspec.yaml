@@ -81,6 +81,7 @@ dependencies:
   indexed: ^0.0.8
   quiver: ^3.2.1
   just_audio: ^0.9.40
+  # video_player_extra: ^2.2.11+4
   video_player_extra:
     git:
       url: https://github.com/mnm967/plugins

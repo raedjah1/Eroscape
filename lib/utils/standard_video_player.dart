@@ -19,6 +19,21 @@ class StandardVideoPlayer extends StatelessWidget {
     }
 
     final isPortrait = controller.value.size.height > controller.value.size.width;
+    final isLandscapeMode = MediaQuery.of(context).orientation == Orientation.landscape;
+
+    // In landscape mode, always fill the screen
+    if (isLandscapeMode) {
+      return SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: controller.value.size.width,
+            height: controller.value.size.height,
+            child: VideoPlayer(controller),
+          ),
+        ),
+      );
+    }
 
     if (isPortrait) {
       return SizedBox.expand(

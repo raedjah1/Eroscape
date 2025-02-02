@@ -16,7 +16,7 @@ class BottomNavBar extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      height: 128,
+      height: 110,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withOpacity(0.5), // Synchronize with top nav bar
         boxShadow: [
