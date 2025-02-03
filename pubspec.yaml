@@ -87,7 +87,7 @@ dependencies:
       url: https://github.com/mnm967/plugins
       path: packages/video_player/video_player
       ref: video_player_360
-  file_picker: ^8.0.7
+  file_picker: ^8.3.1
   gauge_indicator: ^0.4.3
   super_tag_editor: ^0.3.0
   sensors_plus: ^6.0.1
@@ -106,6 +106,8 @@ dependencies:
   ip_country_lookup: ^1.0.3
   sentry_flutter: ^8.12.0
   video_editor_2: ^3.1.1
+  share_plus: ^7.2.2
+  cross_file: ^0.3.4+1
 
 dev_dependencies:
   flutter_test:
@@ -144,6 +146,7 @@ flutter:
     - assets/videos/onboarding_2.mp4
     - assets/videos/onboarding_3.mp4
     - assets/images/video_preview_phone.svg
+    - assets/images/fox_logo.png
     
     #Icons
     - assets/icons/creator/add_user.svg

@@ -4,6 +4,7 @@ import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/widgets/visions/VisionCard.dart';
 import 'package:pov/themes/app_fonts.dart';
+import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 
 class WatchHistoryScreen extends StatefulWidget {
   const WatchHistoryScreen({super.key});
@@ -235,7 +236,15 @@ class _WatchHistoryScreenState extends State<WatchHistoryScreen> {
                 child: VisionCard(
                   vision: vision,
                   onPressed: () {
-                    // Implement navigation to vision details
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => WatchVisionScreen(
+                          singleVision: vision,
+                          enableRecommendations: false,
+                        ),
+                      ),
+                    );
                   },
                 ),
               ),

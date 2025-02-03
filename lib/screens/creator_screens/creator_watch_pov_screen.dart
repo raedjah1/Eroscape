@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:keyboard_detection/keyboard_detection.dart';
@@ -537,9 +538,13 @@ class _CreatowWatchPovScreenState extends State<CreatorWatchPovScreen>
   }
 
   void _showShareBottomSheet() {
+    final vision = _visionList[_currentIndex];
     showModalBottomSheet(
       context: context,
       builder: (context) => ShareBottomSheet(
+        videoUrl: vision.url,
+        parentContext: context,
+        vision: vision,
         onInstagramShare: () {
           // TODO: Implement Instagram sharing
           Navigator.pop(context);
@@ -1199,7 +1204,7 @@ class _CreatowWatchPovScreenState extends State<CreatorWatchPovScreen>
           children: [
             CircleAvatar(
               backgroundImage: vision.creator?.profilePicUrl != null
-                  ? NetworkImage(vision.creator!.profilePicUrl!)
+                  ? CachedNetworkImageProvider(vision.creator!.profilePicUrl!)
                   : null,
               child: vision.creator?.profilePicUrl == null
                   ? Text(

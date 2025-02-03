@@ -4,6 +4,7 @@ import 'package:numeral/numeral.dart';
 import 'package:pov/models/activity_item.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import 'package:cached_network_image/cached_network_image.dart';
 
 class ActivityCard extends StatelessWidget {
   final ActivityItem activity;
@@ -34,7 +35,7 @@ class ActivityCard extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 24,
-                          backgroundImage: NetworkImage(
+                          backgroundImage: CachedNetworkImageProvider(
                               activity.creator.profilePicUrl ?? ''),
                           backgroundColor:
                               theme.colorScheme.primary.withOpacity(0.1),
@@ -111,8 +112,8 @@ class ActivityCard extends StatelessWidget {
                 const SizedBox(width: 16),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    activity.imageUrl!,
+                  child: CachedNetworkImage(
+                    imageUrl: activity.imageUrl!,
                     fit: BoxFit.cover,
                     width: 128,
                     height: 128,

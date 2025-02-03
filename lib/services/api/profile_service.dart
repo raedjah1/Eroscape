@@ -304,25 +304,29 @@ class ProfileService {
     }
   }
 
-  List<Creator>? _cachedPopularCreators; // In-memory cache for popular creators
+  List<Creator>? _cachedPopularCreators;
 
-  Future<List<Creator>> getPopularCreators() async {
-    // Return cached data if available
-    // if (_cachedPopularCreators != null) {
-    //   return _cachedPopularCreators!;
-    // }
-
+  Future<Map<String, dynamic>> getPopularCreators({int page = 1, String? interest}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
 
       if (token.isEmpty) {
         print('Error fetching popular creators: Token is missing');
-        return [];
+        return {'results': [], 'hasNext': false};
       }
 
+      final queryParams = {
+        'page': page.toString(),
+        if (interest != null) 'interest': interest,
+      };
+
+      final uri = Uri.parse('$baseUrl/users/popular-creators/').replace(
+        queryParameters: queryParams,
+      );
+
       final response = await http.get(
-        Uri.parse('$baseUrl/users/popular-creators/'),
+        uri,
         headers: {'Authorization': 'Token $token'},
       );
 
@@ -332,21 +336,27 @@ class ProfileService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['results'] != null) {
-          _cachedPopularCreators = (data['results'] as List)
+          final creators = (data['results'] as List)
               .map((c) => Creator.fromJson(c))
               .toList();
-          return _cachedPopularCreators!;
+          if (page == 1) {
+            _cachedPopularCreators = creators;
+          }
+          return {
+            'results': creators,
+            'hasNext': data['next'] != null,
+          };
         } else {
           print('No popular creators data found in response');
-          return [];
+          return {'results': [], 'hasNext': false};
         }
       } else {
         print('Error fetching popular creators: ${response.statusCode} - ${response.body}');
-        return [];
+        return {'results': [], 'hasNext': false};
       }
     } catch (e) {
       print('Error fetching popular creators: $e');
-      return [];
+      return {'results': [], 'hasNext': false};
     }
   }
 

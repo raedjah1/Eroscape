@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:keyboard_detection/keyboard_detection.dart';
@@ -50,22 +51,24 @@ class WatchVisionScreen extends StatefulWidget {
   final Vision? singleVision;
   final bool enableRecommendations;
   final bool enableChat;
-  final bool isTesting;
-  final bool isActive;
-  final bool showCloseButton;
   final bool showControls;
+  final bool showCloseButton;
+  final bool isActive;
+  final bool isTesting;
+  final String? authToken;
 
   const WatchVisionScreen({
-    super.key,
+    Key? key,
     this.visions,
     this.singleVision,
     this.enableRecommendations = true,
-    this.enableChat = false,
-    this.isTesting = false,
-    this.isActive = true,
-    this.showCloseButton = true,
+    this.enableChat = true,
     this.showControls = true,
-  });
+    this.showCloseButton = true,
+    this.isActive = true,
+    this.isTesting = false,
+    this.authToken,
+  }) : super(key: key);
 
   @override
   _WatchVisionScreenState createState() => _WatchVisionScreenState();
@@ -78,6 +81,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   final Map<int, vr_player.VideoPlayerController> _vrControllers = {};
   final Set<int> _standardVideoIndices = {};
   final PageController _pageController = PageController();
+  final Map<int, GlobalKey> _standardPlayerKeys = {};
+  final Map<int, GlobalKey<VRVideoPlayerState>> _vrPlayerKeys = {};
   List<Vision> _visionList = [];
   int _currentIndex = 0;
   bool _controlsVisible = true;
@@ -117,9 +122,6 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   final Queue<ChatMessage> _tipQueue = Queue<ChatMessage>();
   bool _isShowingTip = false;
 
-  // Add VR player reference
-  final Map<int, GlobalKey<VRVideoPlayerState>> _vrPlayerKeys = {};
-
   // Add viewer count state
   int _viewerCount = 0;
   StreamSubscription<int>? _viewerCountSubscription;
@@ -127,12 +129,16 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   // Add fullscreen state
   bool _isFullscreen = false;
 
+  // Add chat overlay state
+  bool _isChatOverlayVisible = false;
+
   @override
   void initState() {
     super.initState();
     // Initialize vision list first
     _initializeVisionList();
-    // Initialize VR player key for current index
+    // Initialize player key for current index
+    _standardPlayerKeys[_currentIndex] = GlobalKey();
     _vrPlayerKeys[_currentIndex] = GlobalKey<VRVideoPlayerState>();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -213,12 +219,20 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       return;
     }
 
+    // Check if a controller already exists and is initialized
+    if (_standardControllers.containsKey(index) && _standardControllers[index]?.value.isInitialized == true) {
+      return;
+    }
+    if (_vrControllers.containsKey(index) && _vrControllers[index]?.value.isInitialized == true) {
+      return;
+    }
+
     // Cleanup any existing controller first
     await _cleanupControllerAtIndex(index);
 
     try {
       final vision = _visionList[index];
-      print('Vision URL: ${vision.url}');
+      debugPrint('Initializing video at index $index: ${vision.url}');
 
       await Future.delayed(const Duration(milliseconds: 100));
 
@@ -229,15 +243,44 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
       final isStandardVideo = mediaFormat == vr_player.MediaFormat.STANDARD;
       
+      // Handle Google Drive URLs
+      String videoUrl = vision.url;
+      Map<String, String> headers = {};
+      
+      if (vision.url.contains('www.googleapis.com/drive') && widget.authToken != null) {
+        videoUrl = vision.url;
+        if (!videoUrl.contains('alt=media')) {
+          videoUrl = '${videoUrl}alt=media';
+        }
+        if (!videoUrl.contains('key=')) {
+          videoUrl = '${videoUrl}&key=AIzaSyArcdNRJYUBwwL30WqdX1JmiK7oNOWF4pQ';
+        }
+        if (!videoUrl.contains('quality=')) {
+          videoUrl = '$videoUrl&quality=hd1080';
+        }
+        headers = {
+          'Authorization': 'Bearer ${widget.authToken}',
+        };
+      }
+
       if (isStandardVideo) {
-        final controller = standard_player.VideoPlayerController.network(vision.url);
+        // Check again before creating new controller
+        if (_standardControllers.containsKey(index)) return;
+
+        final controller = standard_player.VideoPlayerController.network(
+          videoUrl,
+          httpHeaders: headers,
+        );
         
         controller.addListener(() {
-          if (controller.value.hasError && mounted) {
-            setState(() {
-              _hasVideoError[index] = true;
-              _errorMessages[index] = controller.value.errorDescription ?? 'Video playback error occurred';
-            });
+          if (controller.value.hasError) {
+            debugPrint('Video player error: ${controller.value.errorDescription}');
+            if (mounted) {
+              setState(() {
+                _hasVideoError[index] = true;
+                _errorMessages[index] = controller.value.errorDescription ?? 'Video playback error occurred';
+              });
+            }
           }
         });
 
@@ -266,7 +309,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             _hasVideoError[index] = false;
             _errorMessages[index] = null;
 
-            if (index == _currentIndex) {
+            if (index == _currentIndex && widget.isActive) {
               controller.play();
               _handleViewCount(index);
             }
@@ -285,8 +328,12 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
           rethrow;
         }
       } else {
+        // Check again before creating new controller
+        if (_vrControllers.containsKey(index)) return;
+
         final controller = vr_player.VideoPlayerController.network(
-          vision.url,
+          videoUrl,
+          httpHeaders: headers,
           videoPlayerOptions: vr_player.VideoPlayerOptions(
             mixWithOthers: true,
             mediaFormat: mediaFormat,
@@ -326,7 +373,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
             _hasVideoError[index] = false;
             _errorMessages[index] = null;
 
-            if (index == _currentIndex) {
+            if (index == _currentIndex && widget.isActive) {
               controller.play();
               _handleViewCount(index);
             }
@@ -358,37 +405,53 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   Future<void> _cleanupControllerAtIndex(int index) async {
     try {
-      if (_standardVideoIndices.contains(index)) {
+      // Cancel any existing view timer first
+      _viewTimers[index]?.cancel();
+      _viewTimers.remove(index);
+
+      // Cleanup standard controller
+      if (_standardControllers.containsKey(index)) {
         final controller = _standardControllers[index];
         if (controller != null) {
-          controller.pause();
+          await controller.pause();
           controller.removeListener(() {});
-          controller.dispose();
+          await controller.dispose();
           if (mounted) {
             setState(() {
               _standardControllers.remove(index);
               _standardVideoIndices.remove(index);
-            });
-          }
-        }
-      } else {
-        final controller = _vrControllers[index];
-        if (controller != null) {
-          controller.pause();
-          controller.removeListener(() {});
-          controller.dispose();
-          if (mounted) {
-            setState(() {
-              _vrControllers.remove(index);
+              if (index != _currentIndex) {
+                _standardPlayerKeys.remove(index);
+              }
             });
           }
         }
       }
 
+      // Cleanup VR controller
+      if (_vrControllers.containsKey(index)) {
+        final controller = _vrControllers[index];
+        if (controller != null) {
+          await controller.pause();
+          controller.removeListener(() {});
+          await controller.dispose();
+          if (mounted) {
+            setState(() {
+              _vrControllers.remove(index);
+              if (index != _currentIndex) {
+                _vrPlayerKeys.remove(index);
+              }
+            });
+          }
+        }
+      }
+
+      // Clear error states
       if (mounted) {
         setState(() {
-          _viewTimers[index]?.cancel();
-          _viewTimers.remove(index);
+          _hasVideoError.remove(index);
+          _errorMessages.remove(index);
+          _viewsCounted.remove(index);
         });
       }
     } catch (e) {
@@ -397,9 +460,6 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   int _getMediaFormat(String aspectRatio, String stereoMapping) {
-    debugPrint("VR: "+aspectRatio);
-    debugPrint("VR: "+stereoMapping);
-
     if (aspectRatio == 'VR180') {
       return stereoMapping == 'sidebyside'
           ? vr_player.MediaFormat.VR3D180_SBS
@@ -550,6 +610,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     _chatService?.dispose();
     _tipQueue.clear();
     _viewerCountSubscription?.cancel();
+    _standardPlayerKeys.clear();
+    _vrPlayerKeys.clear();
     super.dispose();
   }
 
@@ -590,6 +652,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   void _pauseAllVideos() {
+    print("Pausing all videos");
     for (var controller in _standardControllers.values) {
       if ((controller).value.isPlaying) {
         (controller).pause();
@@ -603,6 +666,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   void _playCurrentVideo() {
+    print("Playing current video");
     if (_standardVideoIndices.contains(_currentIndex)) {
       final controller = _standardControllers[_currentIndex];
       if (controller != null && !(controller).value.isPlaying) {
@@ -691,25 +755,43 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
   }
 
   void _showShareBottomSheet() {
+    final vision = _visionList[_currentIndex];
+    final controller = _standardVideoIndices.contains(_currentIndex) 
+        ? _standardControllers[_currentIndex]
+        : _vrControllers[_currentIndex];
+
+    // Use the existing key instead of creating a new one
+    final playerKey = _standardVideoIndices.contains(_currentIndex)
+        ? _standardPlayerKeys[_currentIndex]
+        : _vrPlayerKeys[_currentIndex];
+
+    if (playerKey == null) {
+      debugPrint('Warning: No player key found for index $_currentIndex');
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => ShareBottomSheet(
+        videoUrl: vision.url,
+        parentContext: context,
+        playerController: controller,
+        playerKey: playerKey,
+        aspectRatio: vision.aspectRatio,
+        stereoMapping: vision.stereoMapping,
+        vision: vision,
         onInstagramShare: () {
-          // TODO: Implement Instagram sharing
           Navigator.pop(context);
         },
         onTikTokShare: () {
-          // TODO: Implement TikTok sharing
           Navigator.pop(context);
         },
         onTwitterShare: () {
-          // TODO: Implement Twitter sharing
           Navigator.pop(context);
         },
         onOtherShare: () {
-          // TODO: Implement other sharing options
           Navigator.pop(context);
         },
       ),
@@ -957,6 +1039,12 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     });
   }
 
+  void _toggleChatOverlay() {
+    setState(() {
+      _isChatOverlayVisible = !_isChatOverlayVisible;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return OrientationBuilder(
@@ -998,37 +1086,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                           ),
                         ),
                       ),
-                    ),
-                  if (widget.enableChat)
-                    Positioned(
-                      bottom: !widget.showCloseButton ? 8 : 0, // Adjust bottom position if progress bar is shown
-                      left: 0,
-                      right: 0,
-                      child: GestureDetector(
-                        onTap: () {
-                          final vision = _visionList[_currentIndex];
-                          if (vision.live) {
-                            _showChatModal(vision);
-                          } else {
-                            _showCommentModal(vision);
-                          }
-                        },
-                        child: Container(
-                          color: Colors.transparent,
-                          height: 50,
-                          child: Center(
-                            child: Flexible(
-                              child: Text(
-                                _visionList[_currentIndex].live
-                                    ? 'Open Chat'
-                                    : 'Open Comments',
-                                style: const TextStyle(color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    )
                 ],
               ),
             ),
@@ -1056,12 +1114,31 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     );
     final isStandardVideo = mediaFormat == vr_player.MediaFormat.STANDARD;
 
+    // Handle Google Drive URLs
+    String videoUrl = vision.url;
+    Map<String, String> headers = {};
+    
+    if (vision.url.contains('www.googleapis.com/drive') && widget.authToken != null) {
+      videoUrl = vision.url;
+      if (!videoUrl.contains('alt=media')) {
+        videoUrl = '${videoUrl}alt=media';
+      }
+      if (!videoUrl.contains('key=')) {
+        videoUrl = '${videoUrl}&key=AIzaSyArcdNRJYUBwwL30WqdX1JmiK7oNOWF4pQ';
+      }
+      
+      // Use the auth token passed from the picker
+      headers = {
+        'Authorization': 'Bearer ${widget.authToken}',
+      };
+
+      print('Final video URL: $videoUrl');
+      print('Headers: $headers');
+    }
+
     final standardController = _standardControllers[index];
     final vrController = _vrControllers[index];
-
-    final isPaused = _isCurrentVideoPaused(index);
-    debugPrint('Video at index $index isPaused: $isPaused, currentIndex: $_currentIndex');
-
+    
     // If this is an interactive vision with story nodes, use InteractiveVisionStoryPage
     if (vision.isInteractive &&
         vision.storyNodes != null &&
@@ -1153,6 +1230,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                    (!isStandardVideo && vrController?.value.isInitialized == true))
             isStandardVideo && standardController != null
               ? StandardVideoPlayer(
+                  key: _standardPlayerKeys[index],
                   controller: standardController,
                   onError: (error) {
                     setState(() {
@@ -1230,6 +1308,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                       isGyroscopeEnabled: _vrPlayerKeys[_currentIndex]
                           ?.currentState
                           ?.isGyroscopeEnabled,
+                      onChatToggle: () { _toggleChatOverlay(); },
+                      isChatOverlayActive: _isChatOverlayVisible
                     ),
                   ),
 
@@ -1266,25 +1346,26 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                     ),
 
                   // Description
-                  Positioned(
-                    left: 16,
-                    right: 48,
-                    bottom: 32,
-                    child: VisionDescription(
-                      vision: vision,
-                      onTap: () => _showVisionDescriptionBottomSheet(vision),
+                  if (!_isChatOverlayVisible)
+                    Positioned(
+                      left: 16,
+                      right: 48,
+                      bottom: 32,
+                      child: VisionDescription(
+                        vision: vision,
+                        onTap: () => _showVisionDescriptionBottomSheet(vision),
+                      ),
                     ),
-                  ),
 
                   // Chat input (if enabled and live)
-                  if (widget.enableChat && vision.live)
-                    IconButton(
-                      icon: const Icon(Icons.chat_bubble_outline,
-                          color: Colors.white),
-                      onPressed: widget.isTesting
-                          ? null
-                          : () => _showChatModal(vision),
-                    ),
+                  // if (widget.enableChat && vision.live)
+                  //   IconButton(
+                  //     icon: const Icon(Icons.chat_bubble_outline,
+                  //         color: Colors.white),
+                  //     onPressed: widget.isTesting
+                  //         ? null
+                  //         : () => _showChatModal(vision),
+                  //   ),
                 ],
               ),
             ),
@@ -1308,6 +1389,17 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                 ),
               ),
             ),
+          if (_visionList.isNotEmpty && _visionList[_currentIndex].live && _isChatOverlayVisible)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: ChatModal(
+                vision: _visionList[_currentIndex],
+                isOverlay: true,
+                onTipPressed: () => _showTipBottomSheet(_visionList[_currentIndex]),
+              ),
+            )
         ],
       ),
     );
@@ -1321,7 +1413,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
           children: [
             CircleAvatar(
               backgroundImage: vision.creator?.profilePicUrl != null
-                  ? NetworkImage(vision.creator!.profilePicUrl!)
+                  ? CachedNetworkImageProvider(vision.creator!.profilePicUrl!)
                   : null,
               child: vision.creator?.profilePicUrl == null
                   ? Text(
@@ -1405,13 +1497,25 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     _viewTimers[_currentIndex]?.cancel();
     _viewerCountSubscription?.cancel();
 
-    // Pause all videos first (skip for interactive visions)
+    // Pause current video first (skip for interactive visions)
     if (!_visionList[_currentIndex].isInteractive) {
-      _pauseAllVideos();
+      if (_standardControllers.containsKey(_currentIndex)) {
+        await _standardControllers[_currentIndex]?.pause();
+      } else if (_vrControllers.containsKey(_currentIndex)) {
+        await _vrControllers[_currentIndex]?.pause();
+      }
     }
 
     final previousIndex = _currentIndex;
     final isScrollingBack = index < previousIndex;
+
+    // Create keys for the new index if they don't exist
+    if (!_standardPlayerKeys.containsKey(index)) {
+      _standardPlayerKeys[index] = GlobalKey();
+    }
+    if (!_vrPlayerKeys.containsKey(index)) {
+      _vrPlayerKeys[index] = GlobalKey<VRVideoPlayerState>();
+    }
 
     setState(() {
       _currentIndex = index;
@@ -1423,9 +1527,13 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     // Initialize current video if needed (skip for interactive visions)
     final currentVision = _visionList[index];
     if (!currentVision.isInteractive) {
-      if (!_standardControllers.containsKey(index) && !_vrControllers.containsKey(index)) {
+      bool needsInitialization = !_standardControllers.containsKey(index) && 
+                               !_vrControllers.containsKey(index);
+      
+      if (needsInitialization) {
         await _initializeVideoPlayer(index);
       } else {
+        // Reset and play existing controller
         final standardController = _standardControllers[index];
         final vrController = _vrControllers[index];
         
@@ -1441,13 +1549,23 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       }
     }
 
-    // Preload adjacent videos (skip for interactive visions)
-    final adjacentIndices = [
-      index - 1,
-      index + 1
-    ].where((i) => i >= 0 && i < _visionList.length).toList();
+    // Only preload one video ahead and one behind
+    final preloadIndices = [
+      if (index > 0) index - 1,
+      if (index < _visionList.length - 1) index + 1,
+    ];
 
-    for (final nextIndex in adjacentIndices) {
+    // Create keys for preload indices
+    for (final nextIndex in preloadIndices) {
+      if (!_standardPlayerKeys.containsKey(nextIndex)) {
+        _standardPlayerKeys[nextIndex] = GlobalKey();
+      }
+      if (!_vrPlayerKeys.containsKey(nextIndex)) {
+        _vrPlayerKeys[nextIndex] = GlobalKey<VRVideoPlayerState>();
+      }
+    }
+
+    for (final nextIndex in preloadIndices) {
       if (!_standardControllers.containsKey(nextIndex) && 
           !_vrControllers.containsKey(nextIndex) &&
           !_visionList[nextIndex].isInteractive) {
@@ -1464,22 +1582,15 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
     if (_visionList[index].live) {
       _initializeViewerCount(_visionList[index]);
     }
-
-    // Add VR player key for new index
-    if (!_vrPlayerKeys.containsKey(index)) {
-      _vrPlayerKeys[index] = GlobalKey<VRVideoPlayerState>();
-    }
   }
 
   Future<void> _cleanupDistantControllers(int currentIndex) async {
-    final allIndices = {
-      ..._standardControllers.keys,
-      ..._vrControllers.keys,
-    };
-
-    final indicesToCleanup = allIndices
-      .where((index) => (index - currentIndex).abs() > _maxLoadedVideos)
-      .toList();
+    final allIndices = {..._standardControllers.keys, ..._vrControllers.keys};
+    
+    // Keep only current index and adjacent indices
+    final indicesToCleanup = allIndices.where((index) => 
+      (index - currentIndex).abs() > 1 // Only keep current and adjacent
+    ).toList();
 
     for (var index in indicesToCleanup) {
       await _cleanupControllerAtIndex(index);
@@ -1521,7 +1632,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       standardController.addListener(() {
         if (mounted) {
           // Check if video ended and loop if needed
-          if (standardController.value.position >= standardController.value.duration) {
+          if (standardController.value.position >= standardController.value.duration 
+            && !_visionList[index].isInteractive && !_visionList[index].live) {
             standardController.seekTo(Duration.zero);
             standardController.play();
           }
@@ -1534,7 +1646,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
       vrController.addListener(() {
         if (mounted) {
           // Check if video ended and loop if needed
-          if (vrController.value.position >= vrController.value.duration) {
+          if (vrController.value.position >= vrController.value.duration 
+            && !_visionList[index].isInteractive && !_visionList[index].live) {
             vrController.seekTo(Duration.zero);
             vrController.play();
           }
@@ -1564,8 +1677,16 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
 
   // Add method to toggle fullscreen mode
   void _toggleFullscreen(bool fullscreen) {
+    bool wasChatVisible = _isChatOverlayVisible;
     setState(() {
       _isFullscreen = fullscreen;
+      if (fullscreen) {
+        // Hide chat when entering fullscreen
+        _isChatOverlayVisible = false;
+      } else if (wasChatVisible) {
+        // Restore chat visibility when exiting fullscreen
+        _isChatOverlayVisible = true;
+      }
     });
     if (fullscreen) {
       SystemChrome.setPreferredOrientations([
@@ -1594,23 +1715,25 @@ class _WatchVisionScreenState extends State<WatchVisionScreen>
                   left: 16,
                   child: Row(
                     children: [
-                      SquareIconTextButton(
-                        icon: Icon(
-                          _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled == true 
-                              ? Icons.screen_rotation 
-                              : Icons.screen_rotation_outlined,
-                          color: Colors.white,
-                          size: 24,
+                      // Only show gyro button for VR videos
+                      if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
+                        SquareIconTextButton(
+                          icon: Icon(
+                            _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled == true 
+                                ? Icons.screen_rotation 
+                                : Icons.screen_rotation_outlined,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                          text: _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled == true 
+                                ? 'Gyro On' 
+                                : 'Gyro Off',
+                          onPressed: () => _toggleGyroscope(_currentIndex),
+                          size: 60,
+                          color: _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled == true 
+                                ? Theme.of(context).primaryColor.withOpacity(0.2)
+                                : null,
                         ),
-                        text: _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled == true 
-                              ? 'Gyro On' 
-                              : 'Gyro Off',
-                        onPressed: () => _toggleGyroscope(_currentIndex),
-                        size: 60,
-                        color: _vrPlayerKeys[_currentIndex]?.currentState?.isGyroscopeEnabled == true 
-                              ? Theme.of(context).primaryColor.withOpacity(0.2)
-                              : null,
-                      ),
                       if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
                         Padding(
                           padding: _isFullscreen ? const EdgeInsets.only(left: 16) : const EdgeInsets.only(left: 0),

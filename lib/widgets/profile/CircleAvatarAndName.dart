@@ -4,6 +4,7 @@
 // Profile Display: Displaying creator's profile picture, username, and subscriber count.
 // Interactivity: Allows navigation to the creator's profile screen when the avatar is tapped.
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/creator.dart';
@@ -31,7 +32,7 @@ class CircleAvatarAndName extends StatelessWidget {
           },
           child: CircleAvatar(
             radius: radius,
-            backgroundImage: NetworkImage(creator.profilePicUrl!),
+            backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl!),
           ),
         ),
         const SizedBox(width: 8),

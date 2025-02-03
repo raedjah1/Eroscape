@@ -2,6 +2,7 @@
 
 
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/user.dart';
 
@@ -39,7 +40,7 @@ class UserDetailsDialog extends StatelessWidget {
                   left: MediaQuery.of(context).size.width / 2 - 40,
                   child: CircleAvatar(
                     radius: 40,
-                    backgroundImage: NetworkImage(user.profilePicUrl),
+                    backgroundImage: CachedNetworkImageProvider(user.profilePicUrl),
                   ),
                 ),
               ],

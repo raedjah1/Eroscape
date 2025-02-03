@@ -63,6 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
     'Subscriptions',
     'Events'
   ];
+  bool _hasMoreEvents = true;
+  bool _hasMoreVisions = true;
 
   void _openSearch() {
     Navigator.push(
@@ -145,8 +147,17 @@ class _HomeScreenState extends State<HomeScreen> {
       _eventsPage = 1;
       _recommendedEvents = [];
       _recommendedVisions = [];
+      _isLoadingMoreEvents = false;
+      _isLoadingMoreVisions = false;
+      _hasMoreEvents = true;
+      _hasMoreVisions = true;
     });
-    await _initializeData();
+    
+    Future.wait([
+      _fetchUserInterests(),
+      _fetchRecommendedEvents(),
+      _fetchRecommendedVisions(),
+    ]);
   }
 
   void _onScroll() {
@@ -214,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _fetchRecommendedEvents() async {
-    if (_isLoadingMoreEvents) return;
+    if (_isLoadingMoreEvents || !_hasMoreEvents) return;
 
     setState(() {
       _isLoadingMoreEvents = true;
@@ -228,9 +239,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
+        final bool hasNextPage = response['next'] != null;
 
-        if (results.isEmpty && _eventsPage == 1) {
-          if (mounted) {
+        if (results.isEmpty) {
+          if (_eventsPage == 1 && mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Row(
@@ -244,20 +256,25 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             );
           }
+          setState(() {
+            _hasMoreEvents = false;
+          });
           return;
         }
 
-        setState(() {
-          if (_eventsPage == 1) {
-            _recommendedEvents =
-                results.map((data) => Event.fromJson(data)).toList();
-          } else {
-            _recommendedEvents.addAll(
-              results.map((data) => Event.fromJson(data)).toList(),
-            );
-          }
-          _eventsPage++;
-        });
+        if (mounted) {
+          setState(() {
+            if (_eventsPage == 1) {
+              _recommendedEvents = results.map((data) => Event.fromJson(data)).toList();
+            } else {
+              _recommendedEvents.addAll(
+                results.map((data) => Event.fromJson(data)).toList(),
+              );
+            }
+            _eventsPage++;
+            _hasMoreEvents = hasNextPage;
+          });
+        }
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
@@ -285,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _fetchRecommendedVisions() async {
-    if (_isLoadingMoreVisions) return;
+    if (_isLoadingMoreVisions || !_hasMoreVisions) return;
 
     setState(() {
       _isLoadingMoreVisions = true;
@@ -302,6 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       final List<dynamic> results = response['results'];
+      final bool hasNextPage = response['next'] != null;
 
       if (results.isEmpty) {
         if (_currentPage == 1 && mounted) {
@@ -319,33 +337,46 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         }
         setState(() {
-          _isLoadingMoreVisions = false;
+          _hasMoreVisions = false;
         });
         return;
       }
 
-      setState(() {
-        if (_currentPage == 1) {
-          _recommendedVisions =
-              results.map((data) => Vision.fromJson(data)).toList();
-        } else {
-          _recommendedVisions.addAll(
-            results.map((data) => Vision.fromJson(data)).toList(),
-          );
-        }
-        _currentPage++;
-      });
+      if (mounted) {
+        setState(() {
+          if (_currentPage == 1) {
+            _recommendedVisions = results.map((data) => Vision.fromJson(data)).toList();
+          } else {
+            _recommendedVisions.addAll(
+              results.map((data) => Vision.fromJson(data)).toList(),
+            );
+          }
+          _currentPage++;
+          _hasMoreVisions = hasNextPage;
+        });
+      }
     } catch (error) {
       print('Error fetching recommended visions: $error');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to load visions. Please try again.'),
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 8),
+                const Text('Failed to load visions'),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        _isLoadingMoreVisions = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingMoreVisions = false;
+        });
+      }
     }
   }
 
@@ -377,6 +408,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _recommendedVisions = [];
       _eventsPage = 1;
       _currentPage = 1;
+      _hasMoreEvents = true;
+      _hasMoreVisions = true;
     });
     _fetchRecommendedEvents();
     _fetchRecommendedVisions();
@@ -497,167 +530,162 @@ class _HomeScreenState extends State<HomeScreen> {
       color: Theme.of(context).colorScheme.primary,
       backgroundColor: Theme.of(context).colorScheme.surface,
       onRefresh: _refreshData,
-      child: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          SliverToBoxAdapter(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: _showHashtags ? 55 : 0,
-              child: _hashtags.isEmpty
-                  ? _buildHashtagLoadingIndicator()
-                  : SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
-                      child: Row(
-                        children: _hashtags.map((hashtag) {
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: HomeHashtagButton(
-                              hashtag: hashtag.name,
-                              isSelected: _selectedInterest == hashtag.name,
-                              onPressed: () =>
-                                  _onInterestSelected(hashtag.name),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Recommended Events',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          // TODO: Implement see more functionality
-                        },
-                        child: Text(
-                          'See more',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 300,
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (ScrollNotification scrollInfo) {
-                      if (!_isLoadingMoreEvents &&
-                          scrollInfo.metrics.pixels ==
-                              scrollInfo.metrics.maxScrollExtent) {
-                        _fetchRecommendedEvents();
-                      }
-                      return true;
-                    },
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: _recommendedEvents.length + 1,
-                      itemBuilder: (context, index) {
-                        if (index == _recommendedEvents.length) {
-                          return _isLoadingMoreEvents
-                              ? const ShimmerEventCard()
-                              : const SizedBox.shrink();
-                        }
-                        return EventCard(
-                          event: _recommendedEvents[index],
-                          onTap: () {},
-                          onToggleReminder: () {},
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Recommended Visions',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          // TODO: Implement see more functionality
-                        },
-                        child: Text(
-                          'See more',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  if (index == _recommendedVisions.length) {
-                    return _isLoadingMoreVisions
-                        ? const ShimmerVisionCard()
-                        : const SizedBox.shrink();
-                  }
-                  return VisionCard(
-                    vision: _recommendedVisions[index],
-                    onPressed: () {
-                      // Move selected vision to top of list
-                      final selectedVision = _recommendedVisions[index];
-                      _recommendedVisions.removeAt(index);
-                      _recommendedVisions.insert(0, selectedVision);
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (ScrollNotification scrollInfo) {
+          if (scrollInfo is ScrollUpdateNotification) {
+            // Handle hashtag visibility
+            if (scrollInfo.metrics.pixels > 100) {
+              if (_showHashtags) {
+                setState(() => _showHashtags = false);
+              }
+            } else {
+              if (!_showHashtags) {
+                setState(() => _showHashtags = true);
+              }
+            }
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => WatchVisionScreen(
-                            visions: _recommendedVisions,
-                            enableRecommendations: true,
-                          ),
+            // Handle vision pagination
+            if (!_isLoadingMoreVisions &&
+                scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 600) {
+              _fetchRecommendedVisions();
+            }
+          }
+          return false; // Don't block parent scroll notifications for RefreshIndicator
+        },
+        child: CustomScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(), // Ensure refresh works even when content is short
+          slivers: [
+            SliverToBoxAdapter(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: _showHashtags ? 55 : 0,
+                child: _hashtags.isEmpty
+                    ? _buildHashtagLoadingIndicator()
+                    : SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        child: Row(
+                          children: _hashtags.map((hashtag) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: HomeHashtagButton(
+                                hashtag: hashtag.name,
+                                isSelected: _selectedInterest == hashtag.name,
+                                onPressed: () =>
+                                    _onInterestSelected(hashtag.name),
+                              ),
+                            );
+                          }).toList(),
                         ),
-                      );
-                    },
-                  );
-                },
-                childCount: _recommendedVisions.length + 1,
+                      ),
               ),
             ),
-          ),
-        ],
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Recommended Events',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 300,
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (ScrollNotification scrollInfo) {
+                        // For horizontal events list, check if we're within 1.5 cards of the end
+                        // Assuming each event card width + padding is around 300
+                        if (!_isLoadingMoreEvents &&
+                            scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 450) {
+                          _fetchRecommendedEvents();
+                        }
+                        return true;
+                      },
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: _recommendedEvents.length + (_isLoadingMoreEvents ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index == _recommendedEvents.length) {
+                            return const ShimmerEventCard();
+                          }
+                          return EventCard(
+                            event: _recommendedEvents[index],
+                            onTap: () {},
+                            onToggleReminder: () {},
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Recommended Visions',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    if (index == _recommendedVisions.length) {
+                      return _isLoadingMoreVisions
+                          ? const ShimmerVisionCard()
+                          : const SizedBox.shrink();
+                    }
+                    return VisionCard(
+                      vision: _recommendedVisions[index],
+                      onPressed: () {
+                        // Move selected vision to top of list
+                        final selectedVision = _recommendedVisions[index];
+                        _recommendedVisions.removeAt(index);
+                        _recommendedVisions.insert(0, selectedVision);
+
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => WatchVisionScreen(
+                              visions: _recommendedVisions,
+                              enableRecommendations: true,
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                  childCount: _recommendedVisions.length + (_isLoadingMoreVisions ? 1 : 0),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

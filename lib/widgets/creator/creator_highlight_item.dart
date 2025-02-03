@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/visions.dart';
 import 'package:intl/intl.dart';
@@ -26,7 +27,7 @@ class CreatorHighlightItem extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           image: DecorationImage(
-            image: NetworkImage(vision.thumbnail),
+            image: CachedNetworkImageProvider(vision.thumbnail),
             fit: BoxFit.cover,
           ),
         ),

@@ -224,32 +224,31 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
         }
       },
       onPanEnd: (_) => setState(() => _isTouchRotationEnabled = false),
-      child: widget.fullscreen
-          ? (widget.controller.value.isInitialized
-              ? SizedBox.expand(
-              child: FittedBox(
-                    // For non‑fullscreen, we continue to use cover fit.
-                    fit: BoxFit.cover,
-                    child: SizedBox(
+      child: RepaintBoundary(
+        child: widget.fullscreen
+            ? (widget.controller.value.isInitialized
+                ? SizedBox.expand(
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
                         width: 1024,
                         height: 796,
                         child: VideoPlayer(widget.controller),
+                      ),
                     ),
+                  )
+                : Container(color: Colors.black))
+            : SizedBox.expand(
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: 796,
+                    height: 1024,
+                    child: VideoPlayer(widget.controller),
+                  ),
+                ),
               ),
-            )
-                
-              : Container(color: Colors.black))
-          : SizedBox.expand(
-              child: FittedBox(
-                    // For non‑fullscreen, we continue to use cover fit.
-                    fit: BoxFit.cover,
-                    child: SizedBox(
-                        width: MediaQuery.of(context).size.width,
-                        height: MediaQuery.of(context).size.height,
-                        child: VideoPlayer(widget.controller),
-                    ),
-              ),
-            ),
+      ),
     );
   }
 }

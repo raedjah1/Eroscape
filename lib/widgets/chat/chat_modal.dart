@@ -11,12 +11,14 @@ class ChatModal extends StatefulWidget {
   final Vision vision;
   final VoidCallback? onTipPressed;
   final bool showBanOption;
+  final bool isOverlay;
 
   const ChatModal({
     super.key,
     required this.vision,
     this.onTipPressed,
     this.showBanOption = false,
+    this.isOverlay = false,
   });
 
   @override
@@ -166,9 +168,9 @@ class _ChatModalState extends State<ChatModal> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF343434),
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: widget.isOverlay ? Colors.black.withOpacity(0.5) : const Color(0xFF343434),
+        borderRadius: widget.isOverlay ? null : const BorderRadius.only(
           topLeft: Radius.circular(25),
           topRight: Radius.circular(25),
         ),
@@ -191,7 +193,9 @@ class _ChatModalState extends State<ChatModal> {
 
           // Messages List
           SizedBox(
-            height: MediaQuery.of(context).size.height * 0.4,
+            height: widget.isOverlay
+                ? MediaQuery.of(context).size.height * 0.3
+                : MediaQuery.of(context).size.height * 0.4,
             child: _isLoading
                 ? const Center(
                     child: CircularProgressIndicator(

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/subscription.dart';
 
@@ -32,7 +33,7 @@ class SubscriptionCardForSubscriptions extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundImage: NetworkImage(
+                  backgroundImage: CachedNetworkImageProvider(
                     creator.profilePicUrl ?? 'assets/images/default_avatar.png', // Fallback to default image
                   ),
                   radius: 30.0,

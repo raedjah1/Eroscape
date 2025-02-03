@@ -2,7 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
-class StandardVideoPlayer extends StatelessWidget {
+class StandardVideoPlayer extends StatefulWidget {
   final VideoPlayerController controller;
   final Function(dynamic)? onError;
 
@@ -13,12 +13,17 @@ class StandardVideoPlayer extends StatelessWidget {
   });
 
   @override
+  State<StandardVideoPlayer> createState() => _StandardVideoPlayerState();
+}
+
+class _StandardVideoPlayerState extends State<StandardVideoPlayer> {
+  @override
   Widget build(BuildContext context) {
-    if (!controller.value.isInitialized) {
+    if (!widget.controller.value.isInitialized) {
       return const SizedBox.shrink();
     }
 
-    final isPortrait = controller.value.size.height > controller.value.size.width;
+    final isPortrait = widget.controller.value.size.height > widget.controller.value.size.width;
     final isLandscapeMode = MediaQuery.of(context).orientation == Orientation.landscape;
 
     // In landscape mode, always fill the screen
@@ -27,9 +32,9 @@ class StandardVideoPlayer extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.cover,
           child: SizedBox(
-            width: controller.value.size.width,
-            height: controller.value.size.height,
-            child: VideoPlayer(controller),
+            width: widget.controller.value.size.width,
+            height: widget.controller.value.size.height,
+            child: VideoPlayer(widget.controller),
           ),
         ),
       );
@@ -40,9 +45,9 @@ class StandardVideoPlayer extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.cover,
           child: SizedBox(
-            width: controller.value.size.width,
-            height: controller.value.size.height,
-            child: VideoPlayer(controller),
+            width: widget.controller.value.size.width,
+            height: widget.controller.value.size.height,
+            child: VideoPlayer(widget.controller),
           ),
         ),
       );
@@ -54,12 +59,12 @@ class StandardVideoPlayer extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.cover,
               child: SizedBox(
-                width: controller.value.size.width,
-                height: controller.value.size.height,
+                width: widget.controller.value.size.width,
+                height: widget.controller.value.size.height,
                 child: ClipRect(
                   child: ImageFiltered(
                     imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                    child: VideoPlayer(controller),
+                    child: VideoPlayer(widget.controller),
                   ),
                 ),
               ),
@@ -68,8 +73,8 @@ class StandardVideoPlayer extends StatelessWidget {
           // Main centered video
           Center(
             child: AspectRatio(
-              aspectRatio: controller.value.aspectRatio,
-              child: VideoPlayer(controller),
+              aspectRatio: widget.controller.value.aspectRatio,
+              child: VideoPlayer(widget.controller),
             ),
           ),
         ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../models/visions.dart';
 
@@ -85,19 +86,17 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
             child: Stack(
               children: [
                 // Background Image/Video Thumbnail
-                Image.network(
-                  widget.vision.thumbnail.isNotEmpty
+                CachedNetworkImage(
+                  imageUrl: widget.vision.thumbnail.isNotEmpty
                       ? widget.vision.thumbnail
                       : 'assets/images/trending.png',
                   width: double.infinity,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Image.asset(
-                      'assets/images/trending.jpg',
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    );
-                  },
+                  errorWidget: (context, url, error) => Image.asset(
+                    'assets/images/trending.jpg',
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 // Conditional Gradient Overlay
                 if (isDarkMode)
@@ -142,15 +141,26 @@ class _TrendingVisionCardState extends State<TrendingVisionCard> {
                         Row(
                           children: [
                             CircleAvatar(
-                              backgroundImage: widget
-                                          .vision.creator?.profilePicUrl !=
-                                      null
-                                  ? NetworkImage(
-                                      widget.vision.creator!.profilePicUrl!)
-                                  : const AssetImage(
-                                          'assets/images/default_avatar.png')
-                                      as ImageProvider,
                               radius: 14,
+                              child: ClipOval(
+                                child: widget.vision.creator?.profilePicUrl != null
+                                    ? CachedNetworkImage(
+                                        imageUrl: widget
+                                            .vision.creator!.profilePicUrl!,
+                                        fit: BoxFit.cover,
+                                        width: 28,
+                                        height: 28,
+                                        errorWidget: (context, url, error) =>
+                                            Image.asset(
+                                          'assets/images/default_avatar.png',
+                                          fit: BoxFit.cover,
+                                        ),
+                                      )
+                                    : Image.asset(
+                                        'assets/images/default_avatar.png',
+                                        fit: BoxFit.cover,
+                                      ),
+                              ),
                             ),
                             const SizedBox(width: 8.0),
                             Expanded(

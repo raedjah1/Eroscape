@@ -30,7 +30,7 @@ class DraftVision extends HiveObject {
   final String stereoMapping;
 
   @HiveField(8)
-  final String videoStyle;
+  final String maxResolution;
 
   @HiveField(9)
   final DateTime createdAt;
@@ -53,7 +53,7 @@ class DraftVision extends HiveObject {
     this.isHighlight = false,
     required this.aspectRatio,
     required this.stereoMapping,
-    required this.videoStyle,
+    required this.maxResolution,
     required this.createdAt,
     this.isGoogleDrive = false,
     this.googleDriveFileId,
@@ -70,7 +70,7 @@ class DraftVision extends HiveObject {
       'isHighlight': isHighlight,
       'aspectRatio': aspectRatio,
       'stereoMapping': stereoMapping,
-      'videoStyle': videoStyle,
+      'maxResolution': maxResolution,
       'createdAt': createdAt.toIso8601String(),
       'isGoogleDrive': isGoogleDrive,
       'googleDriveFileId': googleDriveFileId,
@@ -88,7 +88,7 @@ class DraftVision extends HiveObject {
       isHighlight: json['isHighlight'] ?? false,
       aspectRatio: json['aspectRatio'] ?? '16:9',
       stereoMapping: json['stereoMapping'] ?? 'Normal',
-      videoStyle: json['videoStyle'] ?? 'Fit',
+      maxResolution: json['maxResolution'] ?? '2160p',
       createdAt: json['createdAt'] != null ? DateTime.parse(json['createdAt']) : DateTime.now(),
       isGoogleDrive: json['isGoogleDrive'] ?? false,
       googleDriveFileId: json['googleDriveFileId'],

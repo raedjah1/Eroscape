@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
@@ -39,7 +40,7 @@ class CreatorSearchCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
+                backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ?? ''),
               ),
               const SizedBox(width: 12),
               Expanded(

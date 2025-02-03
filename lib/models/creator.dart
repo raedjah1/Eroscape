@@ -10,7 +10,7 @@ class Creator {
   String? bio;
   bool isVerified;
   List<String> interests;
-  String? subscriptionId;
+  bool isSubscribed;
 
   Creator({
     required this.pk,
@@ -24,7 +24,7 @@ class Creator {
     this.bio,
     this.isVerified = false,
     this.interests = const [],
-    this.subscriptionId,
+    this.isSubscribed = false,
   });
 
   // Factory method to create a Creator object from JSON with error handling
@@ -57,7 +57,7 @@ class Creator {
       bio: user['bio'],
       isVerified: user['is_verified'] ?? false,
       interests: parseInterests(data['interests']),
-      subscriptionId: data['subscription_id'],
+      isSubscribed: data['is_subscribed'] ?? false,
     );
   }
 
@@ -89,7 +89,7 @@ class Creator {
       bio: user['bio'],
       isVerified: user['is_verified'] ?? false,
       interests: parseInterests(data['interests']),
-      subscriptionId: data['subscription_id'],
+      isSubscribed: data['is_subscribed'] ?? false,
     );
   }
 
@@ -107,7 +107,7 @@ class Creator {
       'bio': bio,
       'is_verified': isVerified,
       'interests': interests,
-      'subscription_id': subscriptionId,
+      'is_subscribed': isSubscribed,
     };
   }
 }

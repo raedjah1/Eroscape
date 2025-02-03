@@ -33,7 +33,7 @@ class VisionErrorDisplay extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                errorMessage ?? 'Unable to play this video. Please try again.',
+                errorMessage ?? 'Unabe to play this video. Please try again.',
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: Colors.white,
                   height: 1.4,

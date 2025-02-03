@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/authentication_screens/login_screen.dart';
@@ -46,7 +47,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.secondary,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         leading: widget.showBackButton
             ? IconButton(
@@ -70,7 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         backgroundImage:
                             profileProvider.profilePicUrl != null &&
                                     profileProvider.profilePicUrl!.isNotEmpty
-                                ? NetworkImage(profileProvider.profilePicUrl!)
+                                ? CachedNetworkImageProvider(profileProvider.profilePicUrl!)
                                 : const AssetImage('assets/images/Creator.png')
                                     as ImageProvider,
                       ),

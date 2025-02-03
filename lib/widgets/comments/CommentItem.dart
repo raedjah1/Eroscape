@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/models/comment.dart';
@@ -72,7 +73,7 @@ class _CommentItemState extends State<CommentItem> {
             children: [
               CircleAvatar(
                 radius: 16,
-                backgroundImage: NetworkImage(widget.comment.user.profilePicUrl ?? ''),
+                backgroundImage: CachedNetworkImageProvider(widget.comment.user.profilePicUrl ?? ''),
                 backgroundColor: Colors.grey.withOpacity(0.1),
               ),
               const SizedBox(width: 8),

@@ -23,6 +23,8 @@ class VisionActionButtons extends StatelessWidget {
   final VoidCallback? onGyroscopeToggle;
   final bool? isGyroscopeEnabled;
   final bool isTesting;
+  final VoidCallback? onChatToggle;
+  final bool? isChatOverlayActive;
 
   const VisionActionButtons({
     super.key,
@@ -35,6 +37,8 @@ class VisionActionButtons extends StatelessWidget {
     this.onGyroscopeToggle,
     this.isGyroscopeEnabled,
     required this.isTesting,
+    this.onChatToggle,
+    this.isChatOverlayActive,
   });
 
   Future<void> _handleDoubleTapLike(BuildContext context) async {
@@ -252,8 +256,17 @@ class VisionActionButtons extends StatelessWidget {
                       size: 24
                     ),
                     text: vision.live ? 'Chat' : 'Comment',
-                    onPressed: () => _showCommentModal(context),
+                    onPressed: () {
+                      if (vision.live && onChatToggle != null) {
+                        onChatToggle!();
+                      } else {
+                        _showCommentModal(context);
+                      }
+                    },
                     size: 60,
+                    color: vision.live && (isChatOverlayActive ?? false)
+                        ? Theme.of(context).primaryColor.withOpacity(0.2)
+                        : null,
                   ),
                   const SizedBox(height: 16),
 

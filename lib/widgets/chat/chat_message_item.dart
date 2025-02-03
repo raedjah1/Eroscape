@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/chat_message.dart';
 
@@ -26,7 +27,7 @@ class ChatMessageItem extends StatelessWidget {
           CircleAvatar(
             radius: 16,
             backgroundImage: message.profilePictureUrl != null && message.profilePictureUrl!.isNotEmpty
-                ? NetworkImage(message.profilePictureUrl!)
+                ? CachedNetworkImageProvider(message.profilePictureUrl!)
                 : null,
             child: message.profilePictureUrl == null || message.profilePictureUrl!.isEmpty
                 ? Text(message.username.substring(0, 1).toUpperCase())

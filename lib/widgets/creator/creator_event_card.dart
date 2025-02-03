@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pov/models/event.dart';
@@ -86,7 +87,7 @@ class CreatorEventCard extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 10,
-                            backgroundImage: NetworkImage(event.creator!.profilePicUrl ?? ''),
+                            backgroundImage: CachedNetworkImageProvider(event.creator!.profilePicUrl ?? ''),
                           ),
                           const SizedBox(width: 4),
                           Expanded(

@@ -25,7 +25,7 @@ class DraftVisionAdapter extends TypeAdapter<DraftVision> {
       isHighlight: fields[5] as bool,
       aspectRatio: fields[6] as String,
       stereoMapping: fields[7] as String,
-      videoStyle: fields[8] as String,
+      maxResolution: fields[8] as String,
       createdAt: fields[9] as DateTime,
       isGoogleDrive: fields[10] as bool,
       googleDriveFileId: fields[11] as String?,
@@ -54,7 +54,7 @@ class DraftVisionAdapter extends TypeAdapter<DraftVision> {
       ..writeByte(7)
       ..write(obj.stereoMapping)
       ..writeByte(8)
-      ..write(obj.videoStyle)
+      ..write(obj.maxResolution)
       ..writeByte(9)
       ..write(obj.createdAt)
       ..writeByte(10)

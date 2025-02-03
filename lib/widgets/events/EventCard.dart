@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pov/models/event.dart';
 import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class EventCard extends StatefulWidget {
   final Event event;
@@ -62,10 +63,10 @@ class _EventCardState extends State<EventCard> {
                         const BorderRadius.vertical(top: Radius.circular(8)),
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
-                      child: Image.network(
-                        widget.event.thumbnail ?? '',
+                      child: CachedNetworkImage(
+                        imageUrl: widget.event.thumbnail ?? '',
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorWidget: (_, __, ___) => Container(
                           color: theme.colorScheme.surfaceContainerHighest,
                           child: Icon(Icons.event,
                               size: 32, // Smaller icon
@@ -126,8 +127,15 @@ class _EventCardState extends State<EventCard> {
                       children: [
                         CircleAvatar(
                           radius: 12, // Smaller avatar
-                          backgroundImage: NetworkImage(
-                            widget.event.creator?.profilePicUrl ?? '',
+                          child: ClipOval(
+                            child: CachedNetworkImage(
+                              imageUrl: widget.event.creator?.profilePicUrl ?? '',
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Icon(
+                                Icons.person,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 4), // Reduced spacing

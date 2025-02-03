@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/chat_message.dart';
 
@@ -27,7 +28,7 @@ class TipNotification extends StatelessWidget {
       ),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundImage: NetworkImage(tipMessage.profilePictureUrl),
+          backgroundImage: CachedNetworkImageProvider(tipMessage.profilePictureUrl),
           backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
         ),
         title: Row(

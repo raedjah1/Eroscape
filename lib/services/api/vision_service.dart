@@ -31,6 +31,7 @@ class VisionService {
     Function(String) onError,
     {String aspectRatio = '16:9',
     String stereoMapping = 'Normal',
+    String maxResolution = '2160p',  // Added maxResolution parameter
     bool isInteractive = false,
     VisionRequest? visionRequest}
   ) async {
@@ -130,7 +131,7 @@ class VisionService {
         data: jsonEncode({
           'vision_key': visionKey,
           'url': metadataResponse.data['get_url'],
-          'max_resolution': '2160p'
+          'max_resolution': maxResolution  // Use maxResolution parameter
         }),
         options: Options(
           headers: {
@@ -662,38 +663,90 @@ class VisionService {
       String description,
       List<String> hashtags,
       String thumbnailPath,
-      Map<String, dynamic> googleDriveFileInfo, 
+      String googleDriveUrl,
+      String authToken,
       bool isHighlight,
       Function(double) onProgress,
-      {VisionRequest? visionRequest}) async {
+      Function(String) onError,
+      {String aspectRatio = '16:9',
+      String stereoMapping = 'Normal',
+      String maxResolution = '2160p',  // Added maxResolution parameter
+      VisionRequest? visionRequest}) async {
     try {
+      // 1. Create vision metadata on your backend
       final payload = {
         'title': title,
         'description': description,
-        'thumbnail':
-            'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
-        'interests': hashtags,
+        'thumbnail': thumbnailPath,
+        'interests': hashtags.join(','),
         'views': 0,
-        'google_drive_file_id': googleDriveFileInfo['id'],
-        'google_drive_access_token': googleDriveFileInfo['accessToken'],
+        'is_highlight': isHighlight,
+        'aspect_ratio': aspectRatio,
+        'stereo_mapping': stereoMapping,
         if (visionRequest != null) 'vision_request_id': visionRequest.id,
       };
 
-      final request = await http.post(
-        Uri.parse('$baseUrl/create-vision-from-google-drive/'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode(payload),
+      final dio = Dio();
+      // Add timeout settings
+      dio.options.connectTimeout = const Duration(seconds: 30);
+      dio.options.receiveTimeout = const Duration(seconds: 30);
+      dio.options.sendTimeout = const Duration(minutes: 30);
+
+      final metadataResponse = await dio.post(
+        '$baseUrl/create-vision/',
+        data: payload,
+        options: Options(
+          headers: {'Authorization': 'Token ${apiService.token}'},
+          validateStatus: (status) => status! < 500,
+        ),
       );
 
-      return jsonDecode(request.body);
+      print('Metadata response: ${metadataResponse.statusCode}');
+      print('Metadata response: ${metadataResponse.data}');
+
+      if (metadataResponse.statusCode != 200) {
+        onError('Failed to create vision metadata: ${metadataResponse.data}');
+        return {'error': true, 'message': 'Failed to create vision metadata'};
+      }
+
+      final metadataResult = metadataResponse.data;
+      final String visionKey = metadataResult['id'].toString();
+
+      // 2. Send URL and token to encoding service
+      final encodingResponse = await dio.post(
+        '$streamingEnvBaseUrl/api/upload',
+        data: jsonEncode({
+          'vision_key': visionKey,
+          'url': googleDriveUrl,
+          'auth_token': authToken,
+          'max_resolution': maxResolution  // Use passed maxResolution
+        }),
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json'
+          },
+        ),
+      );
+
+      print('Encoding response: ${encodingResponse.toString()}');
+      print('Encoding response status code: ${encodingResponse.statusCode}');
+
+      if (encodingResponse.statusCode != 200) {
+        onError('There was an error encoding the vision. Please try again');
+        return {
+          'error': true,
+          'message': 'There was an error encoding the vision. Please try again'
+        };
+      }
+
+      final encodingResult = encodingResponse.data;
+      metadataResult['hls_url'] = encodingResult['hls_url'];
+
+      return metadataResult;
     } catch (error) {
-      return {
-        'error': true,
-        'message': 'Error uploading vision from Google Drive: $error'
-      };
+      print('Error uploading vision: $error');
+      onError('There was an error uploading vision: $error');
+      return {'error': true, 'message': 'There was an error uploading vision'};
     }
   }
 

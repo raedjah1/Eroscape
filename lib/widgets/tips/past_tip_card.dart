@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pov/models/tip.dart';
@@ -26,7 +27,7 @@ class PastTipCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 24,
-              backgroundImage: NetworkImage(tip.creator.profilePicUrl ?? ''),
+              backgroundImage: CachedNetworkImageProvider(tip.creator.profilePicUrl ?? ''),
               backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
             ),
             const SizedBox(width: 16),

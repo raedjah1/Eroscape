@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/themes/app_fonts.dart';
@@ -46,7 +47,7 @@ class RemoveCollaboratorBottomSheet extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 30,
-                  backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
+                  backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ?? ''),
                   backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
                 ),
                 const SizedBox(width: 16),

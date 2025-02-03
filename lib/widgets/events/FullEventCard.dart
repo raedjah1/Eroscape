@@ -170,7 +170,7 @@ class _FullEventCardState extends State<FullEventCard> {
                     children: [
                       CircleAvatar(
                         radius: 12,
-                        backgroundImage: NetworkImage(
+                        backgroundImage: CachedNetworkImageProvider(
                           widget.event.creator?.profilePicUrl ?? '',
                         ),
                       ),

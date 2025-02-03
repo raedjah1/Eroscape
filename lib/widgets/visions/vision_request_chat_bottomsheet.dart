@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/chat_message.dart';
 import 'package:pov/models/vision_request.dart';
@@ -242,7 +243,7 @@ class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSh
                   radius: 14,
                   backgroundColor: Colors.grey[800],
                   backgroundImage: widget.request.creator.profilePicUrl != null && widget.request.creator.profilePicUrl!.isNotEmpty
-                      ? NetworkImage(widget.request.creator.profilePicUrl!)
+                      ? CachedNetworkImageProvider(widget.request.creator.profilePicUrl!)
                       : null,
                   child: widget.request.creator.profilePicUrl == null || widget.request.creator.profilePicUrl!.isEmpty
                       ? const Icon(Icons.person, size: 16, color: Colors.white)

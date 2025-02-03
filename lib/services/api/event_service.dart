@@ -225,13 +225,39 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> getUpcomingEvents() async {
+  Future<Map<String, dynamic>> getUpcomingEvents({
+    int page = 1,
+    String? interest,
+  }) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+      
+      if (token.isEmpty) {
+        return {'error': true, 'message': 'Token is missing'};
+      }
+
+      final queryParams = {
+        'page': page.toString(),
+        if (interest != null) 'interest': interest,
+      };
+
       final response = await http.get(
-        Uri.parse('$baseUrl/upcoming/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        Uri.parse('$baseUrl/upcoming/').replace(queryParameters: queryParams),
+        headers: {
+          'Authorization': 'Token $token',
+          'Content-Type': 'application/json',
+        },
       );
-      return jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch upcoming events',
+        };
+      }
     } catch (error) {
       return {'error': true, 'message': 'Error fetching upcoming events: $error'};
     }

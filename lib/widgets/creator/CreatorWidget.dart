@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/creator.dart';
@@ -20,7 +21,7 @@ class CreatorWidget extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: isDetailed ? 24 : 16,
-          backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
+          backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ?? ''),
           backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
         ),
         const SizedBox(width: 12),

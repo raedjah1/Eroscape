@@ -13,6 +13,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import 'package:pov/models/vision_request.dart';
+import 'package:video_player/video_player.dart';
+import 'dart:async';
+import 'package:file_picker/file_picker.dart';
 
 class CreatorUploadVisionScreen extends StatefulWidget {
   final VisionRequest? visionRequest;
@@ -32,6 +35,14 @@ class CreatorUploadVisionScreen extends StatefulWidget {
 class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
   bool _isRecording = false;
   final _uuid = const Uuid();
+  Duration _recordingDuration = Duration.zero;
+  Timer? _recordingTimer;
+
+  @override
+  void dispose() {
+    _recordingTimer?.cancel();
+    super.dispose();
+  }
 
   Future<String> _moveToDocuments(File sourceFile) async {
     try {
@@ -60,48 +71,141 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
   }
 
   Future<void> _pickVideoFromGallery() async {
-    final pickedFile = await ImagePicker().pickVideo(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      // Open video editor with original file
-      _openVideoEditor(pickedFile);
+    try {
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.video,
+        allowMultiple: false,
+        allowCompression: false,
+        withData: false,
+        dialogTitle: 'Select a video',
+      );
+      
+      // Close loading dialog
+      if (mounted) {
+        Navigator.pop(context);
+      }
+      
+      if (result != null && result.files.single.path != null) {
+        final videoFile = File(result.files.single.path!);
+        
+        // Move file to documents directory
+        final permanentPath = videoFile.path;
+        print('Permanent path: $permanentPath');
+        
+        if (mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => VisionUploadForm(
+                videoPath: permanentPath,
+                visionRequest: widget.visionRequest,
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      // Close any open dialogs
+      if (mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+      
+      print('Error picking video: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error selecting video: $e')),
+      );
     }
   }
 
   Future<void> _pickVideoFromGoogleDrive() async {
-    final fileInfo = await GoogleDrivePicker.pickFileAndGetDownloadUrl(context);
-    
-    if (fileInfo != null) {
-      setState(() {});
-      _uploadVision(googleDriveFileInfo: fileInfo);
-    }
-  }
+    try {
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Loading from Google Drive...',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
 
-  void _openVideoEditor(XFile videoFile) async {
-    final result = await Navigator.push<Map<String, String>>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => VideoEditorScreen(
-          file: videoFile,
-          visionRequest: widget.visionRequest,
-          isHighlight: widget.isHighlight,
-        ),
-      ),
-    );
-
-    // If video was edited and saved successfully
-    if (result != null && result['videoPath'] != null && result['thumbnailPath'] != null) {
+      final fileInfo = await GoogleDrivePicker.pickFileAndGetDownloadUrl(context);
+      
+      // Close loading dialog
       if (mounted) {
+        Navigator.pop(context);
+      }
+      
+      if (fileInfo != null && fileInfo['downloadUrl'] != null) {
+        setState(() {});
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => VisionUploadForm(
-              videoPath: result['videoPath'],
-              thumbnailPath: result['thumbnailPath'],
+              videoPath: "${fileInfo['downloadUrl']}&alt=media",
+              thumbnailUrl: fileInfo['thumbnailUrl'],
+              isGoogleDrive: true,
+              googleDriveFileId: fileInfo['id'],
+              authToken: fileInfo['auth_token'],
               visionRequest: widget.visionRequest,
+              width: fileInfo['width'],
+              height: fileInfo['height'],
+              durationMillis: fileInfo['durationMillis'],
             ),
           ),
         );
       }
+    } catch (e) {
+      // Close loading dialog
+      if (mounted) {
+        Navigator.pop(context);
+      }
+      
+      print('Error picking from Google Drive: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error loading from Google Drive: $e')),
+      );
+    }
+  }
+
+  void _openVideoEditor(XFile videoFile) async {
+    // Move to documents first to ensure file persistence
+    final permanentPath = videoFile.path;
+    
+    if (mounted) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => VisionUploadForm(
+            videoPath: permanentPath,
+            visionRequest: widget.visionRequest,
+          ),
+        ),
+      );
     }
   }
 
@@ -123,6 +227,7 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
               thumbnailUrl: thumbnailUrl,
               isGoogleDrive: googleDriveFileInfo != null,
               googleDriveFileId: googleDriveFileInfo?['id'],
+              authToken: googleDriveFileInfo?['auth_token'],
               visionRequest: widget.visionRequest),
         ),
       );
@@ -146,7 +251,9 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
             CameraAwesomeBuilder.awesome(
               saveConfig: SaveConfig.video(
                 videoOptions: VideoOptions(
-                    enableAudio: true, quality: VideoRecordingQuality.highest),
+                    enableAudio: true, 
+                    quality: VideoRecordingQuality.highest,
+                ),
               ),
               bottomActionsBuilder: (state) => AwesomeBottomActions(
                 state: state,
@@ -160,10 +267,22 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                 print('Event status: ${event.status}');
                 
                 if (event.status == MediaCaptureStatus.capturing && event.isVideo) {
-                  setState(() => _isRecording = true);
+                  setState(() {
+                    _isRecording = true;
+                    _recordingDuration = Duration.zero;
+                  });
+                  _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+                    setState(() {
+                      _recordingDuration += const Duration(seconds: 1);
+                    });
+                  });
                   print('Started recording video');
                 } else if (event.status == MediaCaptureStatus.success && event.isVideo) {
-                  setState(() => _isRecording = false);
+                  _recordingTimer?.cancel();
+                  setState(() {
+                    _isRecording = false;
+                    _recordingDuration = Duration.zero;
+                  });
                   print('Finished recording video');
                   event.captureRequest.when(
                     single: (single) async {
@@ -174,7 +293,27 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                           // Move to documents first to ensure file persistence
                           final permanentPath = await _moveToDocuments(videoFile);
                           print('Moved video to permanent path: $permanentPath');
-                          _openVideoEditor(XFile(permanentPath));
+                          if (mounted) {
+                            // Get video duration
+                            final videoInfo = await VideoPlayerController.file(File(permanentPath));
+                            await videoInfo.initialize();
+                            final duration = videoInfo.value.duration;
+                            await videoInfo.dispose();
+
+                            if (duration.inSeconds < 30) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Video must be at least 30 seconds long'),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                              // Delete the short video
+                              await File(permanentPath).delete();
+                              return;
+                            }
+                            
+                            _openVideoEditor(XFile(permanentPath));
+                          }
                         } else {
                           print('Error: Video file does not exist at path: ${single.file!.path}');
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -224,6 +363,29 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                             const SizedBox.shrink(),
                       ),
                     ),
+                    if (_isRecording)
+                      Positioned(
+                        bottom: 0,  
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Text(
+                              '${_recordingDuration.inMinutes.toString().padLeft(2, '0')}:${(_recordingDuration.inSeconds % 60).toString().padLeft(2, '0')}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (!_isRecording) ...[
                       if (widget.isHighlight)
                         Positioned(
@@ -249,20 +411,22 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            SquareIconTextButton(
-                              icon: SvgPicture.asset(
-                                  'assets/icons/creator/create_vision_interactive.svg'),
-                              text: 'Interactive',
-                              color: Theme.of(context).primaryColor,
-                              onPressed: () {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (context) => StoryTreePage(visionRequest: widget.visionRequest)),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 24),
+                            if (!widget.isHighlight) ...[
+                              SquareIconTextButton(
+                                icon: SvgPicture.asset(
+                                    'assets/icons/creator/create_vision_interactive.svg'),
+                                text: 'Interactive',
+                                color: Theme.of(context).primaryColor,
+                                onPressed: () {
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (context) => StoryTreePage(visionRequest: widget.visionRequest)),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 24),
+                            ],
                             SquareIconTextButton(
                               icon: const Icon(Icons.photo_library),
                               text: 'Gallery',

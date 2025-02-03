@@ -403,17 +403,26 @@ class VisionProvider with ChangeNotifier {
     required String title,
     required String description,
     required List<String> hashtags,
-    Map<String, dynamic>? googleDriveFileInfo,
+    String? googleDriveUrl,
+    String? googleDriveAuthToken,
     bool isHighlight = false,
+    String aspectRatio = '16:9',
+    String stereoMapping = 'Normal',
+    VisionRequest? visionRequest,
   }) async {
     final task = VisionUploadTask(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
       videoFile: videoFile,
       thumbnailFile: thumbnailFile,
       title: title,
       description: description,
       hashtags: hashtags,
-      googleDriveFileInfo: googleDriveFileInfo,
-      isHighlight: isHighlight, id: '',
+      isHighlight: isHighlight,
+      aspectRatio: aspectRatio,
+      stereoMapping: stereoMapping,
+      googleDriveUrl: googleDriveUrl,
+      googleDriveAuthToken: googleDriveAuthToken,
+      visionRequest: visionRequest
     );
     await _uploadQueueService.addToQueue(task);
     notifyListeners();

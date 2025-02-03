@@ -6,7 +6,9 @@ import 'package:http/http.dart' as http;
 
 class GoogleDrivePicker {
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: [drive.DriveApi.driveReadonlyScope],
+    scopes: [
+      drive.DriveApi.driveReadonlyScope,
+    ],
   );
 
   static Future<Map<String, String>?> pickFileAndGetDownloadUrl(BuildContext context) async {
@@ -79,8 +81,6 @@ class GoogleDrivePicker {
           },
         );
 
-        print("Selected file: $selectedFile");
-
         if (selectedFile == null) return null;
 
         if (selectedFile.id == '..') {
@@ -98,14 +98,14 @@ class GoogleDrivePicker {
       // Get the file metadata
       final fileMetadata = await driveApi.files.get(
         selectedFile.id!,
-        $fields: 'id,name,size,mimeType,thumbnailLink,webContentLink',
+        $fields: 'id,name,size,mimeType,thumbnailLink,videoMediaMetadata',
       ) as drive.File;
 
       // Get the thumbnail URL
       final thumbnailUrl = fileMetadata.thumbnailLink;
 
-      // Get the download URL
-      final downloadUrl = fileMetadata.webContentLink;
+      // Create a direct streaming URL for the video
+      final baseUrl = 'https://www.googleapis.com/drive/v3/files/${fileMetadata.id}';
 
       if (thumbnailUrl == null) {
         print("No thumbnail available for this file.");
@@ -113,20 +113,30 @@ class GoogleDrivePicker {
         print("Thumbnail URL: $thumbnailUrl");
       }
 
-      if (downloadUrl == null) {
-        print("No download URL available for this file.");
-      } else {
-        print("Download URL: $downloadUrl");
-      }
+      print("Base URL: $baseUrl");
 
+      // Get a fresh access token to ensure it doesn't expire quickly
+      final freshAuth = await account.authentication;
+
+      // Extract video metadata if available
+      final videoMetadata = fileMetadata.videoMediaMetadata;
+      final width = videoMetadata?.width?.toString() ?? '';
+      final height = videoMetadata?.height?.toString() ?? '';
+      final durationMillis = videoMetadata?.durationMillis?.toString() ?? '';
+      print('width: $width');
+      print('height: $height');
+      print('durationMillis: $durationMillis');
       return {
         'id': fileMetadata.id ?? '',
-        'auth_token': auth.accessToken ?? '',
+        'auth_token': freshAuth.accessToken ?? '',
         'name': fileMetadata.name ?? 'unnamed_file',
         'size': fileMetadata.size?.toString() ?? '0',
         'mimeType': fileMetadata.mimeType ?? 'application/octet-stream',
         'thumbnailUrl': thumbnailUrl ?? '',
-        'downloadUrl': downloadUrl ?? '',
+        'downloadUrl': '$baseUrl?key=AIzaSyArcdNRJYUBwwL30WqdX1JmiK7oNOWF4pQ',
+        'width': width,
+        'height': height,
+        'durationMillis': durationMillis,
       };
     } catch (error) {
       print('Error picking file from Google Drive: $error');

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/models/hashtag.dart';
@@ -84,10 +85,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _fetchPopularCreators() async {
-    final apiService =
-        Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
     try {
-      final creators = await apiService.profileService.getPopularCreators();
+      final response = await apiService.profileService.getPopularCreators();
+      final creators = response['results'] as List<Creator>;
       if (mounted) {
         setState(() {
           _popularCreators = creators;
@@ -231,10 +232,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     }
                     return CreatorCard(
                       creator: _popularCreators[index],
-                      onSubscribe: () {
-                        _logger.info(
-                            'Subscribe to: ${_popularCreators[index].username}');
-                      },
                     );
                   },
                   childCount:
@@ -277,7 +274,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                             child: CircleAvatar(
                               backgroundImage: creator.profilePicUrl != null &&
                                       creator.profilePicUrl!.isNotEmpty
-                                  ? NetworkImage(creator.profilePicUrl!)
+                                  ? CachedNetworkImageProvider(creator.profilePicUrl!)
                                   : const AssetImage(
                                           'assets/images/default_profile.png')
                                       as ImageProvider,
@@ -511,14 +508,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     });
 
     try {
-      final apiService =
-          Provider.of<APIIntegrationService>(context, listen: false);
-      final creators = await apiService.profileService.getPopularCreators();
+      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+      final response = await apiService.profileService.getPopularCreators(page: _currentPage + 1);
+      final creators = response['results'] as List<Creator>;
+      final hasNext = response['hasNext'] as bool;
 
       if (mounted) {
         setState(() {
           _popularCreators.addAll(creators);
           _isLoadingMore = false;
+          if (hasNext) {
+            _currentPage++;
+          }
         });
       }
     } catch (e) {

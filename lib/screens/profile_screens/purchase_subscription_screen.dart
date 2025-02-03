@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/themes/app_fonts.dart';
@@ -655,7 +656,7 @@ class _PurchasesAndSubscriptionsScreenState
           children: [
             CircleAvatar(
               radius: 24,
-              backgroundImage: NetworkImage(creator.profilePicUrl ??
+              backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ??
                   'assets/images/profile_placeholder.png'),
             ),
             const SizedBox(width: 16),
@@ -733,13 +734,6 @@ class _PurchasesAndSubscriptionsScreenState
     try {
       final subscriptionProvider =
           Provider.of<SubscriptionProvider>(context, listen: false);
-
-      // First cancel the subscription through Stripe
-      final cancelResult =
-          await StripeService.cancelSubscription(creator.subscriptionId!);
-      if (!cancelResult['success']) {
-        throw Exception(cancelResult['error']);
-      }
 
       // Then update local state
       final result = await subscriptionProvider.unsubscribe(creator.pk);

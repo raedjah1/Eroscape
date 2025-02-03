@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:numeral/numeral.dart';
 import 'package:pov/models/creator.dart';
@@ -54,7 +55,7 @@ class CreatorProfileHeader extends StatelessWidget {
           width: double.infinity,
           decoration: BoxDecoration(
             image: DecorationImage(
-              image: NetworkImage(coverImageUrl ?? ''),
+              image: CachedNetworkImageProvider(coverImageUrl ?? ''),
               fit: BoxFit.cover,
               onError: (error, stackTrace) {
                 print('Error loading cover image: $error');
@@ -101,7 +102,7 @@ class CreatorProfileHeader extends StatelessWidget {
                 radius: 40,
                 backgroundImage:
                     profileImageUrl != null && profileImageUrl!.isNotEmpty
-                        ? NetworkImage(profileImageUrl!)
+                        ? CachedNetworkImageProvider(profileImageUrl!)
                         : const AssetImage('assets/images/default_avatar.png')
                             as ImageProvider,
                 backgroundColor:

@@ -270,7 +270,8 @@ class ProfileProvider with ChangeNotifier {
   }
 
   Future<List<Creator>> getPopularCreators() async {
-    return await _profileService.getPopularCreators();
+    final response = await _profileService.getPopularCreators();
+    return response['results'] as List<Creator>;
   }
 
   Future<Map<String, dynamic>> getCreatorLiveStatus(int creatorId) async {

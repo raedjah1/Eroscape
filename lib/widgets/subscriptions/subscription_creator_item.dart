@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/creator.dart';
 
@@ -29,7 +30,7 @@ class SubscriptionsCreatorItem extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 34,
-                backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
+                backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ?? ''),
                 backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
               ),
               const SizedBox(height: 16),

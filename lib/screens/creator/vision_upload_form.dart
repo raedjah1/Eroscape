@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:pov/models/story_node.dart';
 import 'package:pov/models/vision_request.dart';
@@ -16,6 +17,15 @@ import 'package:pov/models/draft_vision.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:hive/hive.dart';
 import 'package:pov/screens/creator/story_tree_page.dart';
+import 'package:pov/utils/google_drive_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as path;
+import 'package:ffmpeg_kit_flutter_full/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_full/return_code.dart';
+import 'package:ffmpeg_kit_flutter_full/session.dart';
+import 'package:uuid/uuid.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:flutter/foundation.dart';
 
 class VisionUploadForm extends StatefulWidget {
   final String? videoPath;
@@ -25,6 +35,10 @@ class VisionUploadForm extends StatefulWidget {
   final List<StoryNode>? storyNodes;
   final String? googleDriveFileId;
   final VisionRequest? visionRequest;
+  final String? authToken;
+  final String? width;
+  final String? height;
+  final String? durationMillis;
 
   const VisionUploadForm({
     super.key,
@@ -35,6 +49,10 @@ class VisionUploadForm extends StatefulWidget {
     this.storyNodes,
     this.googleDriveFileId,
     this.visionRequest,
+    this.authToken,
+    this.width,
+    this.height,
+    this.durationMillis,
   });
 
   @override
@@ -48,11 +66,15 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
 
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
-  String _selectedVideoStyle = 'Fit';
+  String _selectedResolution = '2160p';
   File? _thumbnail;
   String? _thumbnailUrl;
   DateTime _eventDateTime = DateTime.now();
   String _postTime = 'Immediately';
+  bool _isGeneratingPreview = false;
+  bool _previewGenerationFailed = false;
+  String? _previewPath;
+  Session? _currentSession;
 
   @override
   void initState() {
@@ -65,6 +87,22 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       _generateAndSetDefaultThumbnail();
     }
     _loadDraftData();
+    _checkAndGeneratePreview();
+    _setInitialResolution();
+  }
+
+  void _setInitialResolution() {
+    if (widget.height != null) {
+      final height = int.tryParse(widget.height!) ?? 0;
+      // Find closest resolution
+      if (height <= 1080) {
+        _selectedResolution = '1080p';
+      } else if (height <= 2160) {
+        _selectedResolution = '2160p';
+      } else {
+        _selectedResolution = '4320p';
+      }
+    }
   }
 
   Future<void> _generateAndSetDefaultThumbnail() async {
@@ -116,10 +154,146 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           _hashtags.addAll(draft.hashtags);
           _selectedAspectRatio = draft.aspectRatio;
           _selectedStereoMapping = draft.stereoMapping;
-          _selectedVideoStyle = draft.videoStyle;
+          _selectedResolution = draft.maxResolution;
           if (draft.thumbnailPath.isNotEmpty) {
             _thumbnail = File(draft.thumbnailPath);
           }
+        });
+      }
+    }
+  }
+
+  Future<void> _checkAndGeneratePreview() async {
+    if (widget.width == null || widget.height == null) return;
+
+    final width = int.tryParse(widget.width!) ?? 0;
+    final height = int.tryParse(widget.height!) ?? 0;
+    debugPrint('Checking video dimensions - width: $width, height: $height');
+
+    if (width > 3840 || height > 2160) {
+      setState(() {
+        _isGeneratingPreview = true;
+      });
+
+      try {
+        final tempDir = await getTemporaryDirectory();
+        final uuid = const Uuid();
+        final outputPath = path.join(tempDir.path, '${uuid.v4()}_preview.mp4');
+
+        // Build FFmpeg command with headers if needed
+        String command;
+        if (widget.isGoogleDrive && widget.authToken != null) {
+          // For Google Drive videos, include Authorization header
+          command = '-headers "Authorization: Bearer ${widget.authToken}\r\n" '
+              '-i "${widget.videoPath}" -t 5 '
+              '-c:v h264_videotoolbox -preset ultrafast '
+              '-vf "scale=2160:trunc(ow/a/2)*2" '
+              '-b:v 8M -maxrate 10M -bufsize 10M '
+              '-movflags +faststart '
+              '-pix_fmt yuv420p '
+              '-c:a aac -b:a 192k '
+              '-progress pipe:1 '
+              '"$outputPath"';
+        } else {
+          // For local files or other sources
+          command = '-i "${widget.videoPath}" -t 5 '
+              '-c:v h264_videotoolbox -preset ultrafast '
+              '-vf "scale=2160:trunc(ow/a/2)*2" '
+              '-b:v 8M -maxrate 10M -bufsize 10M '
+              '-movflags +faststart '
+              '-pix_fmt yuv420p '
+              '-c:a aac -b:a 192k '
+              '-progress pipe:1 '
+              '"$outputPath"';
+        }
+
+        debugPrint('Executing FFmpeg command: $command');
+        
+        // Create completer to handle async completion
+        final completer = Completer<bool>();
+        
+        // Execute FFmpeg asynchronously with callbacks
+        _currentSession = await FFmpegKit.executeAsync(
+          command,
+          (session) async {
+            final returnCode = await session.getReturnCode();
+            
+            if (ReturnCode.isSuccess(returnCode)) {
+              final previewFile = File(outputPath);
+              if (await previewFile.exists() && await previewFile.length() > 0) {
+                if (mounted) {
+                  setState(() {
+                    _previewPath = outputPath;
+                  });
+                }
+                completer.complete(true);
+              } else {
+                debugPrint('Preview file is empty or does not exist');
+                if (await previewFile.exists()) {
+                  await previewFile.delete();
+                }
+                completer.complete(false);
+              }
+            } else {
+              completer.complete(false);
+            }
+          },
+          (log) {
+            // Real-time log output
+            debugPrint('FFmpeg: ${log.getMessage()}');
+          },
+          (statistics) {
+            // Real-time progress updates
+            if (statistics.getTime() != null) {
+              debugPrint('Progress: ${statistics.getTime()}ms');
+            }
+          },
+        );
+
+        // Wait for completion
+        final success = await completer.future;
+        
+        if (!success) {
+          final logs = await _currentSession?.getAllLogs();
+          final logMessages = logs?.map((log) => log.getMessage()).join('\n');
+          debugPrint('Failed to generate preview. FFmpeg logs:');
+          debugPrint(logMessages);
+          
+          final failStackTrace = await _currentSession?.getFailStackTrace();
+          if (failStackTrace != null) {
+            debugPrint('Failure stack trace:');
+            debugPrint(failStackTrace);
+          }
+
+          // Clean up failed output file if it exists
+          if (await File(outputPath).exists()) {
+            await File(outputPath).delete();
+          }
+
+          if (mounted) {
+            setState(() {
+              _previewGenerationFailed = true;
+            });
+          }
+        } else {
+          debugPrint('Successfully generated preview');
+          final previewFile = File(outputPath);
+          debugPrint('Preview file size: ${await previewFile.length()} bytes');
+        }
+      } catch (e, stack) {
+        debugPrint('Error generating preview: $e');
+        debugPrint('Stack trace: $stack');
+        
+        if (mounted) {
+          setState(() {
+            _previewGenerationFailed = true;
+          });
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _isGeneratingPreview = false;
         });
       }
     }
@@ -129,12 +303,83 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
+    
+    // Cancel any ongoing FFmpeg session and clean up
+    if (_currentSession != null) {
+      debugPrint('Cancelling ongoing FFmpeg session');
+      _currentSession?.cancel().then((_) async {
+        // Wait a brief moment for the session to fully cancel
+        await Future.delayed(const Duration(milliseconds: 100));
+        
+        // Clean up preview file
+        if (_previewPath != null) {
+          try {
+            final file = File(_previewPath!);
+            if (await file.exists()) {
+              await file.delete();
+              debugPrint('Successfully deleted preview file: $_previewPath');
+            }
+          } catch (e) {
+            debugPrint('Error deleting preview file: $e');
+          }
+        }
+      });
+    }
+
+    if (_previewPath != null) {
+      try {
+        File(_previewPath!).delete()
+            .then((_) => debugPrint('Successfully deleted preview file: $_previewPath'))
+            .catchError((e) => debugPrint('Error deleting preview file: $e'));
+      } catch (e) {
+        debugPrint('Error attempting to delete preview file: $e');
+      }
+    }
+    
     super.dispose();
   }
 
   Future<void> _uploadForm() async {
     try {
-      print('Uploading vision with thumbnail: ${_thumbnail?.path}');
+      // If we have a thumbnail URL but no local file, download it first
+      if (_thumbnail == null && widget.thumbnailUrl != null) {
+        setState(() {
+          _isGeneratingPreview = true;  // Reuse loading state
+        });
+
+        try {
+          final tempDir = await getTemporaryDirectory();
+          final uuid = const Uuid();
+          final thumbnailPath = path.join(tempDir.path, '${uuid.v4()}_thumbnail.jpg');
+          
+          final client = HttpClient();
+          final request = await client.getUrl(Uri.parse(widget.thumbnailUrl!));
+          if (widget.isGoogleDrive && widget.authToken != null) {
+            request.headers.add('Authorization', 'Bearer ${widget.authToken}');
+          }
+          final response = await request.close();
+          
+          if (response.statusCode == 200) {
+            final file = File(thumbnailPath);
+            await response.pipe(file.openWrite());
+            setState(() {
+              _thumbnail = file;
+            });
+          } else {
+            throw Exception('Failed to download thumbnail: ${response.statusCode}');
+          }
+        } catch (e) {
+          debugPrint('Error downloading thumbnail: $e');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error downloading thumbnail: ${e.toString()}')),
+          );
+          return;
+        } finally {
+          setState(() {
+            _isGeneratingPreview = false;
+          });
+        }
+      }
 
       if (_thumbnail == null) {
         showDialog(
@@ -151,19 +396,24 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         return;
       }
 
+      debugPrint('Uploading vision with thumbnail: ${_thumbnail?.path}');
+
       final task = VisionUploadTask(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        videoFile: widget.videoPath != null ? File(widget.videoPath!) : null,
+        videoFile: widget.videoPath != null && !widget.isGoogleDrive ? File(widget.videoPath!) : null,
         thumbnailFile: _thumbnail,
         title: _titleController.text,
         description: _descriptionController.text,
         hashtags: _hashtags,
         isLive: false,
-        isHighlight: _selectedVideoStyle == 'Highlight',
+        isHighlight: false,
         aspectRatio: _selectedAspectRatio,
         stereoMapping: _selectedStereoMapping,
+        maxResolution: _selectedResolution,
         storyNodes: widget.storyNodes,
         visionRequest: widget.visionRequest,
+        googleDriveUrl: widget.isGoogleDrive ? widget.videoPath : null,
+        googleDriveAuthToken: widget.isGoogleDrive ? widget.authToken : null,
       );
 
       final visionUploadQueueService =
@@ -183,7 +433,6 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                 child: const Text('OK'),
                 onPressed: () {
                   Navigator.of(context).pop(); // Close the dialog
-                  Navigator.of(context).pop(); // Go back to previous screen
                   Navigator.of(context).pop(); // Go back to previous screen
                 },
               ),
@@ -209,10 +458,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         thumbnailPath: _thumbnail?.path ?? widget.thumbnailUrl ?? '',
         videoPath: widget.videoPath ?? '',
         hashtags: _hashtags,
-        isHighlight: _selectedVideoStyle == 'Highlight',
+        isHighlight: false,
         aspectRatio: _selectedAspectRatio,
         stereoMapping: _selectedStereoMapping,
-        videoStyle: _selectedVideoStyle,
+        maxResolution: _selectedResolution,
         createdAt: DateTime.now(),
         isGoogleDrive: widget.isGoogleDrive,
         googleDriveFileId: widget.googleDriveFileId,
@@ -309,6 +558,12 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             const SizedBox(height: 16),
             _buildHashtagSection(),
             const SizedBox(height: 16),
+            _buildAspectRatioSelector(),
+            const SizedBox(height: 16),
+            _buildStereoMappingSelector(),
+            const SizedBox(height: 16),
+            _buildVideoStyleSelector(),
+            const SizedBox(height: 16),
             if (widget.videoPath != null) _buildVideoPreview(),
             if (widget.storyNodes != null) Column(
               children: [
@@ -339,6 +594,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                               storyNodes: updatedNodes,
                               googleDriveFileId: widget.googleDriveFileId,
                               visionRequest: widget.visionRequest,
+                              authToken: widget.authToken,
                             ),
                           ),
                         );
@@ -363,12 +619,6 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            _buildAspectRatioSelector(),
-            const SizedBox(height: 16),
-            _buildStereoMappingSelector(),
-            const SizedBox(height: 16),
-            _buildVideoStyleSelector(),
             const SizedBox(height: 16),
             UploadImageItem(
               label: 'Thumbnail',
@@ -607,7 +857,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                                     interests: _hashtags,
                                     live: false,
                                     aspectRatio: _selectedAspectRatio,
-                                    stereoMapping: _selectedStereoMapping,
+                                    stereoMapping: _selectedStereoMapping.toLowerCase().replaceAll(' ', ''),
                                     createdAt: DateTime.now(),
                                     isLocked: false,
                                     isLiked: false,
@@ -675,125 +925,241 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   }
 
   Widget _buildPreviewContent(String imagePath) {
-    return Stack(
-      alignment: Alignment.center,
+    final width = int.tryParse(widget.width ?? '0') ?? 0;
+    final height = int.tryParse(widget.height ?? '0') ?? 0;
+    final isHighResolution = width > 3840 || height > 2160;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: double.infinity,
-          height: 256,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 10,
-                spreadRadius: 5,
+        if (isHighResolution)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
               ),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: widget.thumbnailUrl != null &&
-                        widget.thumbnailUrl!.startsWith('http')
-                    ? Image.network(
-                        imagePath,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
-                      )
-                    : Image.file(
-                        File(imagePath),
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
-                      ),
-              ),
-              GestureDetector(
-                onTap: () {
-                  Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (context) {
-                    if (widget.storyNodes != null) {
-                      return WatchVisionScreen(
-                        visions: [
-                          Vision(
-                            pk: -1,
-                            title: _titleController.text.isNotEmpty
-                                ? _titleController.text
-                                : 'Preview',
-                            thumbnail: _thumbnail?.path ?? '',
-                            description: _descriptionController.text,
-                            views: 0,
-                            url: widget.storyNodes![0].options[0].videoUrl,
-                            creator: null,
-                            likes: 0,
-                            interests: _hashtags,
-                            live: false,
-                            aspectRatio: _selectedAspectRatio,
-                            stereoMapping: _selectedStereoMapping,
-                            createdAt: DateTime.now(),
-                            isLocked: false,
-                            isLiked: false,
-                            status: 'preview',
-                            isInteractive: true,
-                            storyNodes: widget.storyNodes,
-                          )
-                        ],
-                        enableRecommendations: false,
-                        enableChat: false,
-                        isTesting: true,
-                      );
-                    } else {
-                      return WatchVisionScreen(
-                        visions: [
-                          Vision(
-                            pk: -1,
-                            title: _titleController.text.isNotEmpty
-                                ? _titleController.text
-                                : 'Preview',
-                            thumbnail: _thumbnail?.path ?? '',
-                            description: _descriptionController.text,
-                            views: 0,
-                            url: widget.videoPath!.startsWith('http')
-                                ? widget.videoPath!
-                                : 'file://${widget.videoPath!}',
-                            creator: null,
-                            likes: 0,
-                            interests: _hashtags,
-                            live: false,
-                            aspectRatio: _selectedAspectRatio,
-                            stereoMapping: _selectedStereoMapping,
-                            createdAt: DateTime.now(),
-                            isLocked: false,
-                            isLiked: false,
-                            status: 'preview',
-                            isInteractive: false,
-                            storyNodes: null,
-                          )
-                        ],
-                        enableRecommendations: false,
-                        enableChat: false,
-                      );
-                    }
-                  }));
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.play_arrow,
-                    color: Colors.white,
-                    size: 48,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your video is above 4K resolution. A 5-second preview is being generated for smooth playback. The original file will be used when uploading.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 14,
+                      fontFamily: 'GilroyMedium',
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: double.infinity,
+              height: 256,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 10,
+                    spreadRadius: 5,
+                  ),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: widget.thumbnailUrl != null &&
+                            widget.thumbnailUrl!.startsWith('http')
+                        ? Image.network(
+                            imagePath,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                          )
+                        : Image.file(
+                            File(imagePath),
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                          ),
+                  ),
+                  if (!_isGeneratingPreview && !_previewGenerationFailed)
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.of(context)
+                            .push(MaterialPageRoute(builder: (context) {
+                          if (widget.storyNodes != null) {
+                            return WatchVisionScreen(
+                              visions: [
+                                Vision(
+                                  pk: -1,
+                                  title: _titleController.text.isNotEmpty
+                                      ? _titleController.text
+                                      : 'Preview',
+                                  thumbnail: _thumbnail?.path ?? '',
+                                  description: _descriptionController.text,
+                                  views: 0,
+                                  url: _previewPath != null 
+                                      ? 'file://$_previewPath'
+                                      : widget.storyNodes![0].options[0].videoUrl,
+                                  creator: null,
+                                  likes: 0,
+                                  interests: _hashtags,
+                                  live: false,
+                                  aspectRatio: _selectedAspectRatio,
+                                  stereoMapping: _selectedStereoMapping.toLowerCase().replaceAll(' ', ''),
+                                  createdAt: DateTime.now(),
+                                  isLocked: false,
+                                  isLiked: false,
+                                  status: 'preview',
+                                  isInteractive: true,
+                                  storyNodes: widget.storyNodes,
+                                )
+                              ],
+                              enableRecommendations: false,
+                              enableChat: false,
+                              isTesting: true,
+                            );
+                          } else {
+                            return WatchVisionScreen(
+                              visions: [
+                                Vision(
+                                  pk: -1,
+                                  title: _titleController.text.isNotEmpty
+                                      ? _titleController.text
+                                      : 'Preview',
+                                  thumbnail: _thumbnail?.path ?? '',
+                                  description: _descriptionController.text,
+                                  views: 0,
+                                  url: _previewPath != null
+                                      ? 'file://$_previewPath'
+                                      : (widget.videoPath!.startsWith('http')
+                                          ? widget.videoPath!
+                                          : 'file://${widget.videoPath!}'),
+                                  creator: null,
+                                  likes: 0,
+                                  interests: _hashtags,
+                                  live: false,
+                                  aspectRatio: _selectedAspectRatio,
+                                  stereoMapping: _selectedStereoMapping.toLowerCase().replaceAll(' ', ''),
+                                  createdAt: DateTime.now(),
+                                  isLocked: false,
+                                  isLiked: false,
+                                  status: 'preview',
+                                  isInteractive: false,
+                                  storyNodes: null,
+                                )
+                              ],
+                              enableRecommendations: false,
+                              enableChat: false,
+                              // Only pass auth token for Google Drive videos when not using preview
+                              authToken: _previewPath == null && widget.isGoogleDrive ? widget.authToken : null,
+                            );
+                          }
+                        }));
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow,
+                          color: Colors.white,
+                          size: 48,
+                        ),
+                      ),
+                    ),
+                  if (_isGeneratingPreview)
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.7),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          ),
+                          SizedBox(height: 16),
+                          Text(
+                            'Generating preview...',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontFamily: 'GilroyMedium',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_previewGenerationFailed)
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.7),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            color: Colors.red,
+                            size: 48,
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Preview generation failed',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontFamily: 'GilroyMedium',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Original file too large to preview',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.7),
+                              fontSize: 14,
+                              fontFamily: 'GilroyMedium',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -928,43 +1294,65 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   }
 
   Widget _buildVideoStyleSelector() {
+    final bool isHeightProvided = widget.height != null;
+    final height = int.tryParse(widget.height ?? '0') ?? 0;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Preferred Video Style',
+          'Resolution',
           style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium),
         ),
+        if (isHeightProvided) 
+          const SizedBox(height: 8),
+        if (isHeightProvided)
+          Text(
+            'Resolution automatically selected based on video height',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+              fontSize: 14,
+              fontFamily: AppFonts.gilroyMedium,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
         const SizedBox(height: 8),
         Row(
-          children: ['Fill', 'Fit']
-              .map((style) => Expanded(
+          children: ['1080p', '2160p', '4320p']
+              .map((resolution) => Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: ElevatedButton(
-                        onPressed: () =>
-                            setState(() => _selectedVideoStyle = style),
+                        onPressed: isHeightProvided ? null : () => setState(() => _selectedResolution = resolution),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedVideoStyle == style
+                          backgroundColor: _selectedResolution == resolution
                               ? Theme.of(context).colorScheme.primary
                               : Theme.of(context).colorScheme.surface,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                             side: BorderSide(
-                              color: _selectedVideoStyle == style
+                              color: _selectedResolution == resolution
                                   ? Colors.transparent
                                   : Colors.white,
                               width: 1,
                             ),
                           ),
                           minimumSize: const Size(0, 64),
+                          disabledBackgroundColor: _selectedResolution == resolution
+                              ? Theme.of(context).colorScheme.primary.withOpacity(0.7)
+                              : Theme.of(context).colorScheme.surface.withOpacity(0.3),
                         ),
                         child: Center(
                           child: Text(
-                            style,
+                            resolution,
                             textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isHeightProvided && _selectedResolution != resolution
+                                  ? Theme.of(context).colorScheme.onSurface.withOpacity(0.3)
+                                  : null,
+                            ),
                           ),
                         ),
                       ),

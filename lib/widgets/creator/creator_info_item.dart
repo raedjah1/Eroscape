@@ -2,13 +2,14 @@
 /// This widget includes the creator's profile picture, username,
 /// and subscriber count, and handles navigation to the profile screen.
 library;
-//Displays: Creator’s profile picture, username, verification status, and subscriber count.
+//Displays: Creator's profile picture, username, verification status, and subscriber count.
 // Uses: Theme data for styling, and SVG for the user icon.
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:numeral/numeral.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/themes/app_fonts.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class CreatorInfoItem extends StatelessWidget {
   final Creator creator;
@@ -36,7 +37,7 @@ class CreatorInfoItem extends StatelessWidget {
           },
           child: CircleAvatar(
             radius: 16,
-            backgroundImage: NetworkImage(creator.profilePicUrl ?? ''),
+            backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ?? ''),
             backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
           ),
         ),

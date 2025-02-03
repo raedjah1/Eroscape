@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class CreatorCoverImage extends StatelessWidget {
   final String? coverImageUrl;
@@ -38,26 +39,15 @@ class CreatorCoverImage extends StatelessWidget {
                 ),
               ),
             // Cover Image
-            Image.network(
-              coverImageUrl ?? '',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Image.asset(
+            if (coverImageUrl != null && coverImageUrl!.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: coverImageUrl!,
+                fit: BoxFit.cover,
+                errorWidget: (context, url, error) => Image.asset(
                   'assets/images/onboarding_2_background.png', // Default cover image
                   fit: BoxFit.cover,
-                );
-              },
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-                return Shimmer.fromColors(
-                  baseColor: theme.colorScheme.surfaceVariant,
-                  highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
-                  child: Container(
-                    color: theme.colorScheme.surface,
-                  ),
-                );
-              },
-            ),
+                ),
+              ),
             // Gradient Overlay
             Positioned.fill(
               child: Container(

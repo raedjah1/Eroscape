@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/screens/profile_screens/profile_screen.dart'; // Import the ProfileScreen
 import 'package:shared_preferences/shared_preferences.dart';
@@ -92,7 +93,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
         IconButton(
           icon: CircleAvatar(
             backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty
-                ? NetworkImage(profileImageUrl!)
+                ? CachedNetworkImageProvider(profileImageUrl!)
                 : const AssetImage('assets/images/profileIcon.PNG') as ImageProvider,
             radius: 16,
           ),

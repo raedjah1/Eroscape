@@ -49,7 +49,7 @@ class LiveChatService {
       }, SetOptions(merge: true));
 
       // Set up periodic updates to keep viewer active
-      Timer.periodic(const Duration(seconds: 30), (timer) async {
+      Timer.periodic(const Duration(seconds: 15), (timer) async {
         if (_viewerId != null && _currentVision != null) {
           try {
             await _firestore
@@ -81,12 +81,12 @@ class LiveChatService {
         .collection('active_viewers')
         .snapshots()
         .listen((snapshot) {
-      // Filter out stale viewers (inactive for more than 1 minute)
+      // Filter out stale viewers (inactive for more than 30 seconds)
       final now = DateTime.now();
       final activeViewers = snapshot.docs.where((doc) {
         final timestamp = (doc.data()['timestamp'] as Timestamp?)?.toDate();
         if (timestamp == null) return false;
-        return now.difference(timestamp).inMinutes < 1;
+        return now.difference(timestamp).inSeconds < 30;
       }).length;
       
       _viewerCountController.add(activeViewers);

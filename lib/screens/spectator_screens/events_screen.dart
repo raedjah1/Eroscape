@@ -32,12 +32,14 @@ class _EventsScreenState extends State<EventsScreen> {
   int _popularPage = 1;
   int _recommendedPage = 1;
   final bool _showHashtags = true;
+  bool _hasMorePopular = true;
+  bool _hasMoreRecommended = true;
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-    _scrollController.addListener(_onScroll);
+    _scrollController.addListener(_onVerticalScroll);
     apiService = Provider.of<APIIntegrationService>(context, listen: false);
     _initializeData();
   }
@@ -56,17 +58,39 @@ class _EventsScreenState extends State<EventsScreen> {
       _recommendedEvents = [];
       _isLoadingPopular = true;
       _isLoadingRecommended = true;
+      _isLoadingMorePopular = false;
+      _isLoadingMoreRecommended = false;
+      _hasMorePopular = true;
+      _hasMoreRecommended = true;
     });
-    await Future.wait([
-      _fetchUserInterests(),
-      _fetchPopularEvents(),
-      _fetchRecommendedEvents()
-    ]);
+
+    try {
+      // Wait for all fetches to complete
+      await Future.wait([
+        _fetchUserInterests(),
+        _fetchPopularEvents(),
+        _fetchRecommendedEvents()
+      ]);
+    } catch (error) {
+      print('Error during refresh: $error');
+      if (mounted) {
+        _showErrorSnackBar('Failed to refresh content');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingPopular = false;
+          _isLoadingRecommended = false;
+        });
+      }
+    }
   }
 
-  void _onScroll() {
-    if (_scrollController.position.pixels ==
-        _scrollController.position.maxScrollExtent) {
+  void _onVerticalScroll() {
+    // Check if we're near the end (within 2 full event cards)
+    // Assuming each full event card height + padding is around 300
+    if (!_isLoadingMoreRecommended &&
+        _scrollController.position.maxScrollExtent - _scrollController.position.pixels <= 600) {
       _fetchRecommendedEvents();
     }
   }
@@ -88,21 +112,48 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   Future<void> _fetchPopularEvents() async {
-    if (_isLoadingMorePopular) return;
+    if (_isLoadingMorePopular || !_hasMorePopular) return;
 
     setState(() {
       _isLoadingMorePopular = true;
     });
 
     try {
-      final response = await apiService.eventService.getUpcomingEvents();
+      final response = await apiService.eventService.getUpcomingEvents(
+        page: _popularPage,
+        interest: _selectedInterest,
+      );
 
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
+        final bool hasNextPage = response['next'] != null;
+
+        if (results.isEmpty) {
+          if (_popularPage == 1 && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: Theme.of(context).colorScheme.secondary,
+                content: Row(
+                  children: [
+                    const Icon(Icons.event, color: Colors.white),
+                    const SizedBox(width: 8),
+                    const Text('No popular events found'),
+                  ],
+                ),
+              ),
+            );
+          }
+          setState(() {
+            _hasMorePopular = false;
+            _isLoadingMorePopular = false;
+            _isLoadingPopular = false;
+          });
+          return;
+        }
+
         setState(() {
           if (_popularPage == 1) {
-            _popularEvents =
-                results.map((data) => Event.fromJson(data)).toList();
+            _popularEvents = results.map((data) => Event.fromJson(data)).toList();
           } else {
             _popularEvents.addAll(
               results.map((data) => Event.fromJson(data)).toList(),
@@ -110,21 +161,25 @@ class _EventsScreenState extends State<EventsScreen> {
           }
           _popularPage++;
           _isLoadingPopular = false;
+          _isLoadingMorePopular = false;
+          _hasMorePopular = hasNextPage;
         });
       }
     } catch (error) {
       print('Error fetching popular events: $error');
-      _showErrorSnackBar('Failed to load popular events');
-    } finally {
-      setState(() {
-        _isLoadingMorePopular = false;
-        _isLoadingPopular = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingPopular = false;
+          _isLoadingMorePopular = false;
+          _hasMorePopular = false;
+        });
+        _showErrorSnackBar('Failed to load popular events');
+      }
     }
   }
 
   Future<void> _fetchRecommendedEvents() async {
-    if (_isLoadingMoreRecommended) return;
+    if (_isLoadingMoreRecommended || !_hasMoreRecommended) return;
 
     setState(() {
       _isLoadingMoreRecommended = true;
@@ -138,18 +193,34 @@ class _EventsScreenState extends State<EventsScreen> {
 
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
+        final bool hasNextPage = response['next'] != null;
 
         if (results.isEmpty) {
+          if (_recommendedPage == 1 && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: Theme.of(context).colorScheme.secondary,
+                content: Row(
+                  children: [
+                    const Icon(Icons.event_note, color: Colors.white),
+                    const SizedBox(width: 8),
+                    const Text('No recommended events found'),
+                  ],
+                ),
+              ),
+            );
+          }
           setState(() {
+            _hasMoreRecommended = false;
             _isLoadingMoreRecommended = false;
+            _isLoadingRecommended = false;
           });
           return;
         }
 
         setState(() {
           if (_recommendedPage == 1) {
-            _recommendedEvents =
-                results.map((data) => Event.fromJson(data)).toList();
+            _recommendedEvents = results.map((data) => Event.fromJson(data)).toList();
           } else {
             _recommendedEvents.addAll(
               results.map((data) => Event.fromJson(data)).toList(),
@@ -157,16 +228,20 @@ class _EventsScreenState extends State<EventsScreen> {
           }
           _recommendedPage++;
           _isLoadingRecommended = false;
+          _isLoadingMoreRecommended = false;
+          _hasMoreRecommended = hasNextPage;
         });
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
-      _showErrorSnackBar('Failed to load recommended events');
-    } finally {
-      setState(() {
-        _isLoadingMoreRecommended = false;
-        _isLoadingRecommended = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingRecommended = false;
+          _isLoadingMoreRecommended = false;
+          _hasMoreRecommended = false;
+        });
+        _showErrorSnackBar('Failed to load recommended events');
+      }
     }
   }
 
@@ -208,10 +283,21 @@ class _EventsScreenState extends State<EventsScreen> {
       } else {
         _selectedInterest = interest;
       }
+      // Reset popular events
+      _popularPage = 1;
+      _popularEvents = [];
+      _isLoadingPopular = true;
+      _isLoadingMorePopular = false;
+      
+      // Reset recommended events
       _recommendedPage = 1;
       _recommendedEvents = [];
       _isLoadingRecommended = true;
+      _isLoadingMoreRecommended = false;
     });
+    
+    // Fetch both lists with the new interest
+    _fetchPopularEvents();
     _fetchRecommendedEvents();
   }
 
@@ -273,59 +359,40 @@ class _EventsScreenState extends State<EventsScreen> {
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          // TODO: Implement see more functionality
-                        },
-                        child: Text(
-                          'See more',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
+                      )
                     ],
                   ),
                 ),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: SizedBox(
-                    height: 300,
-                    child: _isLoadingPopular
-                        ? ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            itemCount: 3,
-                            itemBuilder: (context, index) => ShimmerEventCard(),
-                          )
-                        : _popularEvents.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'No popular events found',
-                                  style: theme.textTheme.bodyLarge,
-                                ),
-                              )
-                            : ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                itemCount: _popularEvents.length +
-                                    (_isLoadingMorePopular ? 1 : 0),
-                                itemBuilder: (context, index) {
-                                  if (index == _popularEvents.length) {
-                                    return ShimmerEventCard();
-                                  }
-                                  return EventCard(
-                                    event: _popularEvents[index],
-                                    onTap: () {
-                                      // Handle event tap
-                                    },
-                                    onToggleReminder: () =>
-                                        _handleReminder(_popularEvents[index]),
-                                  );
-                                },
-                              ),
+                NotificationListener<ScrollNotification>(
+                  onNotification: (scrollInfo) {
+                    // For horizontal events list, check if we're within 1.5 cards of the end
+                    // Assuming each event card width + padding is around 300
+                    if (!_isLoadingMorePopular &&
+                        scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 450) {
+                      _fetchPopularEvents();
+                    }
+                    return true;
+                  },
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: SizedBox(
+                      height: 300,
+                      child: _isLoadingPopular
+                          ? ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              itemCount: 3,
+                              itemBuilder: (context, index) => ShimmerEventCard(),
+                            )
+                          : _popularEvents.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    'No popular events found',
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                )
+                              : _buildPopularEvents(),
+                    ),
                   ),
                 ),
               ],
@@ -415,6 +482,37 @@ class _EventsScreenState extends State<EventsScreen> {
             child: PlaceholderHashtagButton(),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPopularEvents() {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (scrollInfo) {
+        // For horizontal events list, check if we're within 1.5 cards of the end
+        // Assuming each event card width + padding is around 300
+        if (!_isLoadingMorePopular &&
+            scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 450) {
+          _fetchPopularEvents();
+        }
+        return true;
+      },
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _popularEvents.length + (_isLoadingMorePopular ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == _popularEvents.length) {
+            return ShimmerEventCard();
+          }
+          return EventCard(
+            event: _popularEvents[index],
+            onTap: () {
+              // Handle event tap
+            },
+            onToggleReminder: () => _handleReminder(_popularEvents[index]),
+          );
+        },
       ),
     );
   }

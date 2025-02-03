@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/user.dart';
 import 'package:pov/screens/profile_screens/change_password_screen.dart';
@@ -123,7 +124,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundImage: NetworkImage(user.profilePicUrl),
+                backgroundImage: CachedNetworkImageProvider(user.profilePicUrl),
               ),
               const SizedBox(width: 16),
               Expanded(

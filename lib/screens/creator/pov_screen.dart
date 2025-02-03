@@ -51,6 +51,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   String _selectedCameraType = 'Phone';
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
+  String _selectedQuality = '4K';
 
   String _streamName = '';
   String rtmpLink = '';
@@ -124,8 +125,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     _streamCheckTimer?.cancel();
     
     // Start polling for the HLS stream
-    _streamCheckTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+    _streamCheckTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
       final hlsUrl = '$FILE_HOST$rtmpStreamKey.m3u8';
+      print('HLS URL: $hlsUrl');
       try {
         final response = await http.head(Uri.parse(hlsUrl));
         if (response.statusCode == 200) {
@@ -139,25 +141,59 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   }
 
   void _initializeExternalPlayer(String hlsUrl) async {
-    try {
-      if (_externalController != null) {
-        await _externalController!.dispose();
+    int maxRetries = 10;  // Maximum number of retries
+    int currentRetry = 0;
+    Duration retryDelay = const Duration(seconds: 3);  // Delay between retries
+    Timer? retryTimer;
+
+    Future<bool> tryInitialize() async {
+      print('Attempt $currentRetry: Initializing external player');
+      try {
+        if (_externalController != null) {
+          await _externalController!.dispose();
+        }
+
+        final controller = VideoPlayerController.network(hlsUrl);
+        await controller.initialize();
+        await controller.play();
+
+        setState(() {
+          _externalController = controller;
+          _isExternalStreamActive = true;
+        });
+
+        print('Successfully initialized external player');
+        return true;
+      } catch (e) {
+        print('Attempt $currentRetry: Error initializing external player: $e');
+        return false;
       }
+    }
 
-      final controller = VideoPlayerController.network(
-        hlsUrl,
-      );
+    void startRetrying() {
+      retryTimer = Timer.periodic(retryDelay, (timer) async {
+        if (currentRetry >= maxRetries) {
+          timer.cancel();
+          _showErrorDialog(
+            'External Camera Error',
+            'Failed to initialize external camera after multiple attempts. Please check your stream settings and try again.',
+          );
+          return;
+        }
 
-      await controller.initialize();
-      await controller.play();
-
-      setState(() {
-        _externalController = controller;
-        _isExternalStreamActive = true;
+        currentRetry++;
+        bool success = await tryInitialize();
+        
+        if (success) {
+          timer.cancel();
+        }
       });
-    } catch (e) {
-      print('Error initializing external player: $e');
-      _showErrorDialog('External Camera Error', 'Failed to initialize external camera: $e');
+    }
+
+    // First attempt
+    bool success = await tryInitialize();
+    if (!success) {
+      startRetrying();
     }
   }
 
@@ -750,50 +786,92 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'You can connect your camera to this RTMP stream:',
-                          style: Theme.of(context).textTheme.bodyLarge,
-                          textAlign: TextAlign.center,
+                          'RTMP URL',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          readOnly: true,
+                          controller: TextEditingController(text: rtmpLink),
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 16),
+                            fillColor: const Color(0xFF343434),
+                            filled: true,
+                            suffixIcon: IconButton(
+                              icon: const Icon(Icons.copy),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: rtmpLink));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('RTMP URL Copied',
+                                        style: TextStyle(color: Colors.white)),
+                                    backgroundColor:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 16),
-                        Column(
-                          children: [
-                            TextField(
-                              readOnly: true,
-                              controller: TextEditingController(
-                                  text: (rtmpLink + rtmpStreamKey)),
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 16),
-                                fillColor: Color(0xFF343434),
-                                filled: true,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            SizedBox(
-                              height: 56,
-                              width: double.infinity,
-                              child: SquareIconTextButton(
-                                icon: const Icon(Icons.copy, color: Colors.white),
-                                text: 'Copy',
-                                onPressed: () {
-                                  Clipboard.setData(ClipboardData(
-                                      text: rtmpLink + rtmpStreamKey));
-                                  Navigator.pop(context);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text('Copied to Clipboard',
-                                          style: TextStyle(color: Colors.white)),
-                                      backgroundColor:
-                                          Theme.of(context).colorScheme.primary,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                          ],
+                        Text(
+                          'Stream Key',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
                         ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          readOnly: true,
+                          controller: TextEditingController(text: rtmpStreamKey),
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 16),
+                            fillColor: const Color(0xFF343434),
+                            filled: true,
+                            suffixIcon: IconButton(
+                              icon: const Icon(Icons.copy),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: rtmpStreamKey));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Stream Key Copied',
+                                        style: TextStyle(color: Colors.white)),
+                                    backgroundColor:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          'Quality: $_selectedQuality',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Aspect Ratio: $_selectedAspectRatio',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Stereo Mapping: $_selectedStereoMapping',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
                       ],
                     ),
                   );
@@ -976,6 +1054,45 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
+                          'Quality',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: ['1080p', '4K', '8K']
+                              .map((quality) => Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: ElevatedButton(
+                                        onPressed: () {
+                                          setState(() => _selectedQuality = quality);
+                                          this.setState(() => _selectedQuality = quality);
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: _selectedQuality == quality
+                                              ? Theme.of(context).colorScheme.primary
+                                              : Theme.of(context).colorScheme.surface,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                            side: BorderSide(
+                                              color: _selectedQuality == quality
+                                                  ? Colors.transparent
+                                                  : Colors.white,
+                                              width: 1,
+                                            ),
+                                          ),
+                                          minimumSize: const Size(0, 64),
+                                        ),
+                                        child: Text(quality),
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
                           'Stereo Mapping',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontFamily: AppFonts.gilroyMedium,
@@ -1105,7 +1222,14 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                                   print(publicIp);
                                   
                                   setState(() {
-                                    rtmpLink = 'rtmp://$publicIp:1935/stream4k/';
+                                    String streamApp = 'stream'; // Default 1080p
+                                    if (_selectedQuality == '4K') {
+                                      streamApp = 'stream4k';
+                                    } else if (_selectedQuality == '8K') {
+                                      streamApp = 'stream8k';
+                                    }
+                                    
+                                    rtmpLink = 'rtmp://$publicIp:1935/$streamApp/';
                                     rtmpStreamKey = response['rtmp_stream_key'].toString();
                                   });
 

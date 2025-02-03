@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-String apiBaseUrl = 'https://53cf-129-59-122-31.ngrok-free.app/';
+String apiBaseUrl = 'https://4898-129-59-122-31.ngrok-free.app/';
 // String apiBaseUrl = 'http://povbackend-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/';
 String streamingEnvBaseUrl = 'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
 
@@ -12,7 +12,7 @@ const primaryColorDark = Color(0xff3caea3); // A deeper, richer teal
 const secondaryColorLight = Color(0xFFE0E0E0);
 const secondaryColorDark = Color.fromARGB(255, 0, 0, 0);
 const backgroundColorLight = Color(0xFFEFEFEF);
-const backgroundColorDark = Color.fromARGB(255, 0, 0, 0);
+const backgroundColorDark = Color(0xFF101010);
 const surfaceColorLight = Color(0xFFFFFFFF);
 const surfaceColorDark = Color(0xFF1E1E1E);
 //

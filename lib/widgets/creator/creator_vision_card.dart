@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/screens/creator_screens/creator_watch_pov_screen.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class CreatorVisionCard extends StatelessWidget {
   final Vision vision;
@@ -44,10 +45,10 @@ class CreatorVisionCard extends StatelessWidget {
                 width: 128,
                 height: 128,
                 child: vision.thumbnail.startsWith('http')
-                  ? Image.network(
-                      vision.thumbnail,
+                  ? CachedNetworkImage(
+                      imageUrl: vision.thumbnail,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
+                      errorWidget: (context, url, error) {
                         debugPrint('Error loading thumbnail: $error');
                         return Container(
                           color: theme.colorScheme.surface.withOpacity(0.5),
@@ -165,4 +166,3 @@ class CreatorVisionCard extends StatelessWidget {
     }
   }
 }
-

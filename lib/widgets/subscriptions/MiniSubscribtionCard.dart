@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/models/creator.dart';
@@ -174,7 +175,7 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                 child: CircleAvatar(
                   radius: 32,
                   backgroundImage:
-                      NetworkImage(widget.creator.profilePicUrl ?? ''),
+                      CachedNetworkImageProvider(widget.creator.profilePicUrl ?? ''),
                   onBackgroundImageError: (error, stackTrace) {
                     print('Error loading profile image: $error');
                   },
@@ -191,7 +192,7 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                   onTap: _isLoading
                       ? null
                       : () {
-                          if (widget.creator.subscriptionId != null) {
+                          if (widget.creator.isSubscribed) {
                             _handleUnsubscribe(context);
                           } else {
                             _handleSubscribeClick(context);
@@ -200,7 +201,7 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: widget.creator.subscriptionId != null
+                      color: widget.creator.isSubscribed
                           ? colorScheme.primary
                           : colorScheme.secondary,
                       shape: BoxShape.circle,
@@ -216,7 +217,7 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                             ),
                           )
                         : Icon(
-                            widget.creator.subscriptionId != null
+                            widget.creator.isSubscribed
                                 ? Icons.check_circle
                                 : Icons.add_circle,
                             size: 18,

@@ -49,7 +49,18 @@ class _VideoEditorScreenState extends State<VideoEditorScreen> {
     super.initState();
     _controller.initialize(aspectRatio: 16 / 9).then((_) {
       if (mounted) {
-        // setState(() {});
+        // Set initial trim values for highlights
+        if (widget.isHighlight) {
+          final duration = _controller.videoDuration;
+          if (duration > const Duration(minutes: 3)) {
+            try {
+              _controller.updateTrim(0, const Duration(minutes: 3).inMilliseconds / duration.inMilliseconds);
+            } catch (e) {
+              print('Suppressing initial trim error: $e');
+            }
+          }
+        }
+        
         WidgetsBinding.instance.addPostFrameCallback((_) {
           setState(() {});
           Navigator.push(
@@ -61,10 +72,11 @@ class _VideoEditorScreenState extends State<VideoEditorScreen> {
         });
       }
     }).catchError((error) {
+      print('Suppressing video duration error: $error');
       if (mounted) {
         Navigator.pop(context);
       }
-    }, test: (e) => e is VideoMinDurationError);
+    });
   }
 
   @override
@@ -103,6 +115,36 @@ class _VideoEditorScreenState extends State<VideoEditorScreen> {
 
   Future<void> _exportVideo() async {
     _isExporting.value = true;
+
+    // Check trim duration for highlights
+    if (widget.isHighlight) {
+      try {
+        final trimDuration = _controller.endTrim - _controller.startTrim;
+        if (trimDuration < const Duration(seconds: 30)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Highlights must be at least 30 seconds long'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          _isExporting.value = false;
+          return;
+        }
+        if (trimDuration > const Duration(minutes: 3)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Highlights cannot be longer than 3 minutes'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          _isExporting.value = false;
+          return;
+        }
+      } catch (e) {
+        print('Suppressing trim duration check error: $e');
+      }
+    }
+
     final videoConfig = _controller.createVideoFFmpegConfig();
 
     String tempVideoPath;
@@ -143,10 +185,13 @@ class _VideoEditorScreenState extends State<VideoEditorScreen> {
           outputPath: tempVideoPath,
           outputFormat: VideoExportFormat.mp4,
         );
-        print('FFmpeg command: $ffmpegCommand');
+
+        // Modify FFmpeg command to use maximum quality settings and maintain resolution
+        final highQualityCommand = '$ffmpegCommand -c:v libx264 -preset slow -crf 18 -c:a aac -b:a 384k -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -vsync 2';
+        print('FFmpeg command: $highQualityCommand');
 
         // Export video
-        final videoSession = await FFmpegKit.execute(ffmpegCommand);
+        final videoSession = await FFmpegKit.execute(highQualityCommand);
         final returnCode = await videoSession.getReturnCode();
         final logs = await videoSession.getLogs();
         
@@ -445,7 +490,19 @@ class _VideoEditorScreenState extends State<VideoEditorScreen> {
             padding: const EdgeInsets.only(top: 10),
           ),
         ),
-      )
+      ),
+      if (widget.isHighlight)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            'Trim between 30 seconds and 3 minutes',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
     ];
   }
 

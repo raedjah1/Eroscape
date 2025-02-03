@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:provider/provider.dart';
+import 'dart:async';
 
 class EmailVerificationScreen extends StatefulWidget {
   final String email;
@@ -22,6 +23,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   final List<FocusNode> _focusNodes = List.generate(5, (_) => FocusNode());
   bool _isLoading = false;
   bool _isCodeComplete = false;
+  Timer? _resendTimer;
+  int _remainingSeconds = 0;
 
   @override
   void initState() {
@@ -33,6 +36,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     for (var controller in _controllers) {
       controller.removeListener(_checkCodeCompletion);
       controller.dispose();
@@ -49,6 +53,19 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     });
   }
 
+  void _startResendTimer() {
+    setState(() => _remainingSeconds = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        if (_remainingSeconds > 0) {
+          _remainingSeconds--;
+        } else {
+          _resendTimer?.cancel();
+        }
+      });
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -58,11 +75,12 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
         child: Padding(
           padding: const EdgeInsets.all(20.0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 40),
               Text(
                 'Please enter the code',
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -71,6 +89,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               const SizedBox(height: 4),
               Text(
                 'sent to your email',
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -79,6 +98,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               const SizedBox(height: 8),
               Text(
                 'Just a quick verification',
+                textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
               ),
               const SizedBox(height: 40),
@@ -88,45 +108,62 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               ),
               const SizedBox(height: 20),
               TextButton(
-                onPressed: _resendCode,
+                onPressed: _remainingSeconds > 0 ? null : _resendCode,
                 child: RichText(
+                  textAlign: TextAlign.center,
                   text: TextSpan(
-                    style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
-                    children: const [
-                      TextSpan(text: "Didn't receive the code? "),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: _remainingSeconds > 0 ? Colors.grey : Colors.white,
+                    ),
+                    children: [
+                      const TextSpan(text: "Didn't receive the code? "),
                       TextSpan(
-                        text: "Resend code",
-                        style: TextStyle(color: Colors.green),
+                        text: _remainingSeconds > 0 
+                            ? "Resend in ${_remainingSeconds}s"
+                            : "Resend code",
+                        style: TextStyle(
+                          color: _remainingSeconds > 0 ? Colors.grey : Colors.green,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
               const Spacer(),
-              TextButton(
-                onPressed: _cancelVerification,
-                child: const Text(
-                  'Cancel Verification',
-                  style: TextStyle(color: Colors.red),
-                ),
-              ),
-              const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isCodeComplete && !_isLoading ? _verifyCode : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    disabledBackgroundColor: Colors.grey,
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(color: Colors.white),
-                        )
-                      : const Text('Continue', style: TextStyle(fontSize: 18)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: _cancelVerification,
+                      child: const Text(
+                        'Cancel Verification',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: _isCodeComplete && !_isLoading ? _verifyCode : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          disabledBackgroundColor: Colors.grey,
+                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(color: Colors.white),
+                              )
+                            : const Text('Continue', style: TextStyle(fontSize: 18)),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -217,7 +254,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   }
 
   void _resendCode() async {
+    if (_remainingSeconds > 0) return;
+    
     _showLoadingDialog();
+    _startResendTimer();
 
     final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
     final result = await profileProvider.resendEmailVerificationCode(widget.email);

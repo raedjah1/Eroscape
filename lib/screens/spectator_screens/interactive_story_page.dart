@@ -731,6 +731,7 @@ class _InteractiveVisionStoryPageState
                 onVRPressed: () {
                   // Handle VR mode toggle
                 },
+                
               ),
             ),
 

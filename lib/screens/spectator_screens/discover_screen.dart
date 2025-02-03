@@ -34,9 +34,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   bool _isLoadingHashtags = true;
   bool _isLoadingInterests = true;
   bool _isLoadingMoreVisions = false;
+  bool _hasMoreVisions = true;
+  bool _isLoadingMoreCreators = false;
+  bool _hasMoreCreators = true;
   int _currentPage = 1;
+  int _creatorsPage = 1;
   String? _selectedInterest;
   late ScrollController _scrollController;
+  late ScrollController _creatorsScrollController;
   bool _showHashtags = true;
   late APIIntegrationService apiService;
 
@@ -44,7 +49,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _creatorsScrollController = ScrollController();
     _scrollController.addListener(_onScroll);
+    _creatorsScrollController.addListener(_onCreatorsScroll);
     apiService = Provider.of<APIIntegrationService>(context, listen: false);
     _initializeData();
   }
@@ -59,12 +66,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Future<void> _onRefresh() async {
     setState(() {
       _currentPage = 1;
+      _creatorsPage = 1;
       _trendingVisions = [];
       _popularCreators = [];
       _popularInterests = [];
       _isLoadingCreators = true;
       _isLoadingVisions = true;
       _isLoadingInterests = true;
+      _hasMoreVisions = true;
+      _hasMoreCreators = true;
+      _isLoadingMoreCreators = false;
     });
     await Future.wait([
       _fetchUserInterests(),
@@ -89,9 +100,19 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       }
     }
 
-    if (_scrollController.position.pixels ==
-        _scrollController.position.maxScrollExtent) {
+    // Check if we're near the end (within 2 vision cards)
+    if (!_isLoadingMoreVisions && _hasMoreVisions &&
+        _scrollController.position.maxScrollExtent - _scrollController.position.pixels <= 600) {
       _fetchTrendingVisions();
+    }
+  }
+
+  void _onCreatorsScroll() {
+    // Check if we're near the end (within 1.5 creator cards)
+    if (!_isLoadingMoreCreators && 
+        _hasMoreCreators &&
+        _creatorsScrollController.position.maxScrollExtent - _creatorsScrollController.position.pixels <= 450) {
+      _fetchPopularCreators();
     }
   }
 
@@ -142,29 +163,81 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   }
 
   Future<void> _fetchPopularCreators() async {
+    if (_isLoadingMoreCreators || !_hasMoreCreators) return;
+
+    setState(() {
+      _isLoadingMoreCreators = true;
+    });
+
     try {
-      final creators = await apiService.profileService.getPopularCreators();
+      final response = await apiService.profileService.getPopularCreators(
+        page: _creatorsPage,
+        interest: _selectedInterest,
+      );
+
+      final List<Creator> creators = List<Creator>.from(response['results']);
+      final hasNext = response['hasNext'] as bool;
+
+      if (creators.isEmpty) {
+        if (_creatorsPage == 1 && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: Theme.of(context).colorScheme.secondary,
+              content: Row(
+                children: [
+                  const Icon(Icons.person, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Text('No popular creators found'),
+                ],
+              ),
+            ),
+          );
+        }
+        setState(() {
+          _hasMoreCreators = false;
+          _isLoadingMoreCreators = false;
+        });
+        return;
+      }
+
       if (mounted) {
         setState(() {
-          _popularCreators = creators;
+          if (_creatorsPage == 1) {
+            _popularCreators = creators;
+          } else {
+            _popularCreators.addAll(creators);
+          }
+          _creatorsPage++;
           _isLoadingCreators = false;
+          _isLoadingMoreCreators = false;
+          _hasMoreCreators = hasNext;
         });
       }
-    } catch (e) {
-      print('Error fetching popular creators: $e');
+    } catch (error) {
+      print('Error fetching popular creators: $error');
       if (mounted) {
         setState(() {
           _isLoadingCreators = false;
+          _isLoadingMoreCreators = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load popular creators')),
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 8),
+                const Text('Failed to load creators'),
+              ],
+            ),
+          ),
         );
       }
     }
   }
 
   Future<void> _fetchTrendingVisions() async {
-    if (_isLoadingMoreVisions) return;
+    if (_isLoadingMoreVisions || !_hasMoreVisions) return;
 
     setState(() {
       _isLoadingMoreVisions = true;
@@ -181,21 +254,34 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       }
 
       final List<dynamic> results = response['results'];
+      final bool hasNextPage = response['next'] != null;
 
       if (results.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _isLoadingMoreVisions = false;
-          });
+        if (_currentPage == 1 && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: Theme.of(context).colorScheme.secondary,
+              content: Row(
+                children: [
+                  const Icon(Icons.remove_red_eye, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Text('No trending visions found'),
+                ],
+              ),
+            ),
+          );
         }
+        setState(() {
+          _hasMoreVisions = false;
+          _isLoadingMoreVisions = false;
+        });
         return;
       }
 
       if (mounted) {
         setState(() {
           if (_currentPage == 1) {
-            _trendingVisions =
-                results.map((data) => Vision.fromJson(data)).toList();
+            _trendingVisions = results.map((data) => Vision.fromJson(data)).toList();
           } else {
             _trendingVisions.addAll(
               results.map((data) => Vision.fromJson(data)).toList(),
@@ -204,6 +290,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           _currentPage++;
           _isLoadingVisions = false;
           _isLoadingMoreVisions = false;
+          _hasMoreVisions = hasNextPage;
         });
       }
     } catch (error) {
@@ -214,7 +301,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           _isLoadingMoreVisions = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load visions')),
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 8),
+                const Text('Failed to load visions'),
+              ],
+            ),
+          ),
         );
       }
     }
@@ -227,9 +323,21 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       } else {
         _selectedInterest = interest;
       }
+      // Reset creators
+      _creatorsPage = 1;
+      _popularCreators = [];
+      _hasMoreCreators = true;
+      _isLoadingCreators = true;
+      
+      // Reset visions
       _currentPage = 1;
       _trendingVisions = [];
+      _hasMoreVisions = true;
+      _isLoadingVisions = true;
     });
+    
+    // Fetch both creators and visions with the new interest
+    _fetchPopularCreators();
     _fetchTrendingVisions();
   }
 
@@ -259,17 +367,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         'Popular Hashtags',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          // TODO: Implement see more functionality
-                        },
-                        child: Text(
-                          'See more',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
                         ),
                       ),
                     ],
@@ -324,17 +421,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          // TODO: Implement see more functionality
-                        },
-                        child: Text(
-                          'See more',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -365,27 +451,15 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          // TODO: Implement see more functionality
-                        },
-                        child: Text(
-                          'See more',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
           ),
 
           if (_trendingVisions.isNotEmpty) ...[
-            // Visions List
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverList(
@@ -393,7 +467,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   (context, index) {
                     if (index == _trendingVisions.length) {
                       return _isLoadingMoreVisions
-                          ? ShimmerVisionCard()
+                          ? const ShimmerVisionCard()
                           : const SizedBox.shrink();
                     }
                     return Padding(
@@ -421,7 +495,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       ),
                     );
                   },
-                  childCount: _trendingVisions.length + 1,
+                  childCount: _trendingVisions.length + (_isLoadingMoreVisions && _hasMoreVisions ? 1 : 0),
                 ),
               ),
             ),
@@ -464,17 +538,21 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   Widget _buildPopularCreators() {
     return ListView.builder(
+      controller: _creatorsScrollController,
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: _popularCreators.length,
+      itemCount: _popularCreators.length + (_isLoadingMoreCreators && _hasMoreCreators ? 1 : 0),
       itemBuilder: (context, index) {
+        if (index == _popularCreators.length) {
+          return const Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ShimmerCreatorCard(),
+          );
+        }
         return Padding(
           padding: const EdgeInsets.only(right: 12),
           child: CreatorCard(
             creator: _popularCreators[index],
-            onSubscribe: () {
-              // Handle subscribe
-            },
           ),
         );
       },
@@ -484,6 +562,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   @override
   void dispose() {
     _scrollController.dispose();
+    _creatorsScrollController.dispose();
     super.dispose();
   }
 }

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class CreatorProfilePicture extends StatelessWidget {
@@ -35,7 +36,7 @@ class CreatorProfilePicture extends StatelessWidget {
               shape: BoxShape.circle,
               image: DecorationImage(
                 image: profileImageUrl != null && profileImageUrl!.isNotEmpty
-                    ? NetworkImage(profileImageUrl!)
+                    ? CachedNetworkImageProvider(profileImageUrl!)
                     : const AssetImage('assets/images/default_avatar.png')
                         as ImageProvider,
                 fit: BoxFit.cover,

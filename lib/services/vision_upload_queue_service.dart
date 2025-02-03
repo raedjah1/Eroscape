@@ -29,15 +29,17 @@ class VisionUploadTask {
   final List<String> hashtags;
   final bool isLive;
   final List<String>? interests;
-  final Map<String, dynamic>? googleDriveFileInfo;
   final bool isHighlight;
   final String aspectRatio;
   final String stereoMapping;
+  final String maxResolution;
   UploadTaskStatus status;
   double progress;
   int retryCount;
   String? visionId;
   final VisionRequest? visionRequest;
+  final String? googleDriveUrl;
+  final String? googleDriveAuthToken;
   
   // Fields for interactive story
   List<StoryNode>? storyNodes;
@@ -51,16 +53,18 @@ class VisionUploadTask {
     required this.hashtags,
     this.isLive = false,
     this.interests,
-    this.googleDriveFileInfo,
     this.isHighlight = false,
     this.aspectRatio = '16:9',
     this.stereoMapping = 'Normal',
+    this.maxResolution = '2160p',
     this.status = UploadTaskStatus.queued,
     this.progress = 0.0,
     this.retryCount = 0,
     this.storyNodes,
     this.visionId,
     this.visionRequest,
+    this.googleDriveUrl,
+    this.googleDriveAuthToken,
   });
 }
 
@@ -237,20 +241,25 @@ class VisionUploadQueueService extends ChangeNotifier {
 
   Future<Map<String, dynamic>> _uploadGoogleDriveVision(
       VisionUploadTask task) async {
-    if (task.googleDriveFileInfo != null) {
+    if (task.googleDriveUrl != null && task.googleDriveAuthToken != null) {
       return await _visionService.uploadVisionFromGoogleDrive(
         task.title,
         task.description,
         task.hashtags,
         task.thumbnailFile?.path ?? '',
-        task.googleDriveFileInfo!,
+        task.googleDriveUrl!,
+        task.googleDriveAuthToken!,
         task.isHighlight,
         (progress) => _updateProgress(task, progress),
+        (error) => _handleUploadError(task, error),
+        aspectRatio: task.aspectRatio,
+        stereoMapping: task.stereoMapping,
+        maxResolution: task.maxResolution,
         visionRequest: task.visionRequest,
       );
     }
 
-    return {'error': true, 'message': 'No Google Drive file info provided'};
+    return {'error': true, 'message': 'No Google Drive URL or auth token provided'};
   }
   
   Future<Map<String, dynamic>> _uploadInteractiveStory(VisionUploadTask task) async {
@@ -332,7 +341,6 @@ class VisionUploadQueueService extends ChangeNotifier {
     print('Task description: ${task.description}');
     print('Task hashtags: ${task.hashtags}');
     print('Task isHighlight: ${task.isHighlight}');
-    print('Task googleDriveFileInfo: ${task.googleDriveFileInfo}');
     print('Task storyNodes: ${task.storyNodes?.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'Option(text: ${opt.text}, videoUrl: ${opt.videoUrl}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     print('Task id: ${task.id}');
     
