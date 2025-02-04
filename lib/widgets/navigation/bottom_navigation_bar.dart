@@ -14,11 +14,12 @@ class BottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Container(
-      height: 110,
+      height: 80 + bottomPadding, // Base height + bottom padding
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withOpacity(0.5), // Synchronize with top nav bar
+        color: theme.colorScheme.surface.withOpacity(0.5),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0),
@@ -32,7 +33,7 @@ class BottomNavBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8.0),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _buildNavItem(
                 context,
@@ -40,24 +41,28 @@ class BottomNavBar extends StatelessWidget {
                 icon: Icons.home,
                 label: "Home",
               ),
+              const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 1,
                 icon: Icons.search,
                 label: "Discover",
               ),
+              const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 2,
                 svgIcon: 'assets/icons/nav_highlights.svg',
                 label: "Highlights",
               ),
+              const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 3,
                 icon: Icons.subscriptions,
                 label: "Subscriptions",
               ),
+              const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 4,
@@ -72,12 +77,12 @@ class BottomNavBar extends StatelessWidget {
   }
 
   Widget _buildNavItem(
-      BuildContext context, {
-        required int index,
-        IconData? icon,
-        String? svgIcon,
-        required String label,
-      }) {
+    BuildContext context, {
+    required int index,
+    IconData? icon,
+    String? svgIcon,
+    required String label,
+  }) {
     final theme = Theme.of(context);
     final isSelected = currentIndex == index;
 
@@ -89,7 +94,9 @@ class BottomNavBar extends StatelessWidget {
           if (icon != null)
             Icon(
               icon,
-              color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.6),
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withOpacity(0.6),
               size: isSelected ? 28 : 24,
             ),
           if (svgIcon != null)
@@ -98,7 +105,9 @@ class BottomNavBar extends StatelessWidget {
               height: isSelected ? 28 : 24,
               child: SvgPicture.asset(
                 svgIcon,
-                color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.6),
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurface.withOpacity(0.6),
                 fit: BoxFit.contain,
               ),
             ),
@@ -106,7 +115,9 @@ class BottomNavBar extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.6),
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withOpacity(0.6),
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               fontSize: isSelected ? 14 : 12,
             ),

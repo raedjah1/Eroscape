@@ -101,17 +101,22 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     }
 
     // Check if we're near the end (within 2 vision cards)
-    if (!_isLoadingMoreVisions && _hasMoreVisions &&
-        _scrollController.position.maxScrollExtent - _scrollController.position.pixels <= 600) {
+    if (!_isLoadingMoreVisions &&
+        _hasMoreVisions &&
+        _scrollController.position.maxScrollExtent -
+                _scrollController.position.pixels <=
+            600) {
       _fetchTrendingVisions();
     }
   }
 
   void _onCreatorsScroll() {
     // Check if we're near the end (within 1.5 creator cards)
-    if (!_isLoadingMoreCreators && 
+    if (!_isLoadingMoreCreators &&
         _hasMoreCreators &&
-        _creatorsScrollController.position.maxScrollExtent - _creatorsScrollController.position.pixels <= 450) {
+        _creatorsScrollController.position.maxScrollExtent -
+                _creatorsScrollController.position.pixels <=
+            450) {
       _fetchPopularCreators();
     }
   }
@@ -281,7 +286,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       if (mounted) {
         setState(() {
           if (_currentPage == 1) {
-            _trendingVisions = results.map((data) => Vision.fromJson(data)).toList();
+            _trendingVisions =
+                results.map((data) => Vision.fromJson(data)).toList();
           } else {
             _trendingVisions.addAll(
               results.map((data) => Vision.fromJson(data)).toList(),
@@ -328,14 +334,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _popularCreators = [];
       _hasMoreCreators = true;
       _isLoadingCreators = true;
-      
+
       // Reset visions
       _currentPage = 1;
       _trendingVisions = [];
       _hasMoreVisions = true;
       _isLoadingVisions = true;
     });
-    
+
     // Fetch both creators and visions with the new interest
     _fetchPopularCreators();
     _fetchTrendingVisions();
@@ -495,7 +501,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       ),
                     );
                   },
-                  childCount: _trendingVisions.length + (_isLoadingMoreVisions && _hasMoreVisions ? 1 : 0),
+                  childCount: _trendingVisions.length +
+                      (_isLoadingMoreVisions && _hasMoreVisions ? 1 : 0),
                 ),
               ),
             ),
@@ -538,21 +545,17 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   Widget _buildPopularCreators() {
     return ListView.builder(
-      controller: _creatorsScrollController,
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: _popularCreators.length + (_isLoadingMoreCreators && _hasMoreCreators ? 1 : 0),
+      itemCount: _popularCreators.length,
       itemBuilder: (context, index) {
-        if (index == _popularCreators.length) {
-          return const Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: ShimmerCreatorCard(),
-          );
-        }
         return Padding(
           padding: const EdgeInsets.only(right: 12),
           child: CreatorCard(
             creator: _popularCreators[index],
+            onSubscribe: () {
+              // Handle subscribe
+            },
           ),
         );
       },
@@ -562,7 +565,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   @override
   void dispose() {
     _scrollController.dispose();
-    _creatorsScrollController.dispose();
     super.dispose();
   }
 }

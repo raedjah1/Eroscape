@@ -85,7 +85,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _fetchPopularCreators() async {
-    final apiService = Provider.of<APIIntegrationService>(context, listen: false);
+    final apiService =
+        Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final response = await apiService.profileService.getPopularCreators();
       final creators = response['results'] as List<Creator>;
@@ -232,6 +233,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     }
                     return CreatorCard(
                       creator: _popularCreators[index],
+                      onSubscribe: () {
+                        // Handle subscribe action
+                      },
                     );
                   },
                   childCount:
@@ -274,7 +278,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                             child: CircleAvatar(
                               backgroundImage: creator.profilePicUrl != null &&
                                       creator.profilePicUrl!.isNotEmpty
-                                  ? CachedNetworkImageProvider(creator.profilePicUrl!)
+                                  ? CachedNetworkImageProvider(
+                                      creator.profilePicUrl!)
                                   : const AssetImage(
                                           'assets/images/default_profile.png')
                                       as ImageProvider,
@@ -508,8 +513,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     });
 
     try {
-      final apiService = Provider.of<APIIntegrationService>(context, listen: false);
-      final response = await apiService.profileService.getPopularCreators(page: _currentPage + 1);
+      final apiService =
+          Provider.of<APIIntegrationService>(context, listen: false);
+      final response = await apiService.profileService
+          .getPopularCreators(page: _currentPage + 1);
       final creators = response['results'] as List<Creator>;
       final hasNext = response['hasNext'] as bool;
 
