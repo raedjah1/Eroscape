@@ -44,7 +44,7 @@ dependencies:
   flutter_bounceable: ^1.1.0
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  video_player: ^2.9.1
+  video_player: ^2.9.2
   chewie: ^1.8.1
   page_transition: ^2.1.0
   readmore: ^3.0.0
@@ -81,7 +81,7 @@ dependencies:
   indexed: ^0.0.8
   quiver: ^3.2.1
   just_audio: ^0.9.40
-  # video_player_extra: ^2.2.11+4
+  #video_player_extra: ^2.2.11+4
   video_player_extra:
     git:
       url: https://github.com/mnm967/plugins

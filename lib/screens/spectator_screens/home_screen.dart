@@ -31,6 +31,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:async';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/screens/authentication_screens/login_screen.dart';
+import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -673,7 +674,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           MaterialPageRoute(
                             builder: (context) => WatchVisionScreen(
                               visions: _recommendedVisions,
-                              enableRecommendations: true,
+                              initialIndex: 0, // Start with the selected vision (now at index 0)
+                              enableChat: true,
+                              showControls: true,
+                              isActive: true,
                             ),
                           ),
                         );

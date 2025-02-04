@@ -9,6 +9,7 @@ class VisionControls extends StatelessWidget {
   final VoidCallback onClose;
   final bool isLive;
   final VoidCallback onPlayPause;
+  final bool showFullscreenButton;
 
   const VisionControls({
     super.key,
@@ -16,6 +17,7 @@ class VisionControls extends StatelessWidget {
     required this.onClose,
     required this.isLive,
     required this.onPlayPause,
+    this.showFullscreenButton = true,
   });
 
   bool get isPlaying {

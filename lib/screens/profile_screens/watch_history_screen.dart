@@ -240,8 +240,9 @@ class _WatchHistoryScreenState extends State<WatchHistoryScreen> {
                       context,
                       MaterialPageRoute(
                         builder: (context) => WatchVisionScreen(
-                          singleVision: vision,
+                          visions: [vision],
                           enableRecommendations: false,
+                          isTesting: false,
                         ),
                       ),
                     );

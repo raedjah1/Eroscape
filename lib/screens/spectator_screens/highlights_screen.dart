@@ -96,11 +96,10 @@ class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepA
 
     return WatchVisionScreen(
       visions: _highlights,
-      enableRecommendations: true,
       enableChat: false,
-      isActive: _isActive,
-      showCloseButton: false,
       showControls: false,
+      isActive: _isActive,
+      initialIndex: 0,
     );
   }
 }

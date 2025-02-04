@@ -24,6 +24,7 @@ class VRVideoPlayer extends StatefulWidget {
 
 class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderStateMixin {
   static const double GYRO_SENSITIVITY = 1.5;
+  static const double SWIPE_THRESHOLD = 20.0; // Minimum swipe distance to start VR rotation
 
   double _gyroYaw = 0.0;
   double _gyroPitch = 0.0;
@@ -31,6 +32,11 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
   bool _isGyroscopeEnabled = false;
   StreamSubscription<GyroscopeEvent>? _gyroscopeSubscription;
   
+  // Add these variables for swipe detection
+  bool _hasInitialSwipe = false;
+  Offset _initialSwipePosition = Offset.zero;
+  bool _isVerticalScroll = false;
+
   // Add animation controller
   late AnimationController _recenterController;
   late Animation<double> _yawAnimation;
@@ -212,18 +218,45 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
     });
   }
 
+  void _resetSwipeState() {
+    _hasInitialSwipe = false;
+    _isTouchRotationEnabled = false;
+    _initialSwipePosition = Offset.zero;
+    _isVerticalScroll = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      // Allow tap events to pass through to parent
       behavior: HitTestBehavior.translucent,
-      onPanStart: (_) => setState(() => _isTouchRotationEnabled = true),
+      onPanStart: (details) {
+        _initialSwipePosition = details.localPosition;
+        _hasInitialSwipe = false;
+        _isVerticalScroll = false;
+      },
       onPanUpdate: (details) {
-        if (_isTouchRotationEnabled) {
+        if (!_hasInitialSwipe) {
+          // Calculate the distance from initial touch
+          final dx = details.localPosition.dx - _initialSwipePosition.dx;
+          final dy = details.localPosition.dy - _initialSwipePosition.dy;
+          
+          // Determine if this is a horizontal or vertical swipe
+          if (dx.abs() > SWIPE_THRESHOLD || dy.abs() > SWIPE_THRESHOLD) {
+            _hasInitialSwipe = true;
+            _isVerticalScroll = dy.abs() > dx.abs();
+            
+            if (!_isVerticalScroll) {
+              // Horizontal swipe - enable VR rotation
+              setState(() => _isTouchRotationEnabled = true);
+            }
+          }
+        } else if (_isTouchRotationEnabled && !_isVerticalScroll) {
+          // Only update VR rotation if we're in rotation mode
           _updateRotation(details.delta.dx / 2, details.delta.dy / 2, isTouch: true);
         }
       },
-      onPanEnd: (_) => setState(() => _isTouchRotationEnabled = false),
+      onPanEnd: (_) => _resetSwipeState(),
+      onPanCancel: () => _resetSwipeState(),
       child: RepaintBoundary(
         child: widget.fullscreen
             ? (widget.controller.value.isInitialized

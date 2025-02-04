@@ -1,0 +1,1398 @@
+import 'dart:async';
+import 'dart:collection';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:keyboard_detection/keyboard_detection.dart';
+import 'package:pov/models/chat_message.dart';
+import 'package:pov/models/poll.dart';
+import 'package:pov/models/visions.dart';
+import 'package:pov/providers/CommentProvider.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
+import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
+import 'package:pov/utils/app_state.dart';
+import 'package:pov/utils/standard_video_player.dart';
+import 'package:pov/utils/vr_video_player.dart';
+import 'package:pov/widgets/bottomsheets/breakreminder_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/report_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/share_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
+import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:pov/widgets/chat/chat_modal.dart';
+import 'package:pov/widgets/chat/chat_overlay.dart';
+import 'package:pov/widgets/comments/CommentModal.dart';
+import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
+import 'package:pov/widgets/visions/vision_action_buttons.dart';
+import 'package:pov/widgets/visions/vision_controls.dart';
+import 'package:pov/widgets/visions/vision_description.dart';
+import 'package:pov/widgets/visions/vision_error_display.dart';
+import 'package:pov/widgets/visions/ShimmerHighlightScreen.dart';
+import 'package:pov/widgets/tips/tip_notification.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:video_player/video_player.dart' as standard_player;
+import 'package:video_player_extra/video_player_extra.dart' as vr_player;
+import 'package:pov/services/live_chat_service.dart';
+
+/// A page that plays a single Vision.
+/// 
+/// This screen supports VR playback, gyroscope toggling, chat overlay, tip
+/// notifications, highlight features, and all the vision controls.
+class WatchSingleVisionPage extends StatefulWidget {
+  final Vision vision;
+  final bool enableChat;
+  final bool showControls;
+  final bool isActive;
+  final bool isTesting;
+  final String? authToken;
+
+  const WatchSingleVisionPage({
+    Key? key,
+    required this.vision,
+    this.enableChat = true,
+    this.showControls = true,
+    this.isActive = true,
+    this.isTesting = false,
+    this.authToken,
+  }) : super(key: key);
+
+  @override
+  WatchSingleVisionPageState createState() => WatchSingleVisionPageState();
+}
+
+class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  // Video controllers (only one vision, so a single controller/keys are used)
+  standard_player.VideoPlayerController? _standardController;
+  vr_player.VideoPlayerController? _vrController;
+  GlobalKey? _standardPlayerKey;
+  GlobalKey<VRVideoPlayerState>? _vrPlayerKey;
+
+  // Visibility and keyboard state
+  bool _controlsVisible = true;
+  KeyboardState keyboardState = KeyboardState.hidden;
+
+  // Error tracking
+  bool _hasVideoError = false;
+  String? _errorMessage;
+
+  // View counting (for analytics)
+  bool _viewCounted = false;
+  Timer? _viewTimer;
+
+  // Timers for inactivity and watching
+  Timer? _inactivityTimer;
+  Timer? _watchTimer;
+  int _watchingHours = 0;
+
+  // Constants
+  static const Duration _viewCountThreshold = Duration(seconds: 30);
+  static const Duration _controlsFadeDuration = Duration(seconds: 3);
+  static const Duration _controlsVisibleDuration = Duration(seconds: 8);
+
+  // Fade animation for controls
+  late AnimationController _fadeController;
+  late Animation<double> _fadeAnimation;
+
+  // Init error state
+  String? _initError;
+
+  // Tip and chat notifications
+  ChatMessage? _currentTipMessage;
+  StreamSubscription<List<ChatMessage>>? _tipSubscription;
+  Timer? _tipDismissTimer;
+  LiveChatService? _chatService;
+  final Queue<ChatMessage> _tipQueue = Queue<ChatMessage>();
+  bool _isShowingTip = false;
+
+  // Viewer count state (for live visions)
+  int _viewerCount = 0;
+  StreamSubscription<int>? _viewerCountSubscription;
+
+  // Fullscreen / chat overlay state
+  bool _isFullscreen = false;
+  bool _isChatOverlayVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _standardPlayerKey = GlobalKey();
+    _vrPlayerKey = GlobalKey<VRVideoPlayerState>();
+
+    WidgetsBinding.instance.addObserver(this);
+    _initializeFadeAnimation();
+    _initializeBasics();
+    _initializeTipListener();
+  }
+
+  @override
+  void didUpdateWidget(WatchSingleVisionPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // Handle active state changes
+    if (oldWidget.isActive != widget.isActive) {
+      if (!widget.isActive) {
+        _pauseVideo();
+      } else {
+        _playVideo();
+      }
+    }
+  }
+
+  void _initializeBasics() {
+    try {
+      AppState.isHighlightsActive.addListener(_handleHighlightsActive);
+
+      // Initialize the video player for the single vision
+      _initializeVideoPlayer();
+
+      // If live, initialize the viewer count for the vision.
+      if (widget.vision.live) {
+        _initializeViewerCount(widget.vision);
+      }
+      _startInactivityTimer();
+      _startWatchTimer();
+    } catch (e) {
+      debugPrint('Error initializing screen: $e');
+      setState(() {
+        _initError = 'Failed to initialize the screen. Please try again.';
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_initError != null) {
+        _showErrorSnackBar(_initError!);
+        _initError = null;
+      }
+    });
+  }
+
+  Future<void> _initializeVideoPlayer() async {
+    // Skip video initialization for interactive visions.
+    if (widget.vision.isInteractive &&
+        widget.vision.storyNodes != null &&
+        widget.vision.storyNodes!.isNotEmpty) {
+      return;
+    }
+
+    // Avoid reinitializing if already set up.
+    if ((_standardController != null && _standardController!.value.isInitialized) ||
+        (_vrController != null && _vrController!.value.isInitialized)) {
+      return;
+    }
+
+    try {
+      final vision = widget.vision;
+      debugPrint('Initializing video: ${vision.url}');
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      // Determine video format
+      final int mediaFormat =
+          _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? '');
+      final bool isStandardVideo = mediaFormat == vr_player.MediaFormat.STANDARD;
+
+      // Handle Google Drive URLs (inject alt, key, quality, and auth token)
+      String videoUrl = vision.url;
+      Map<String, String> headers = {};
+      if (vision.url.contains('www.googleapis.com/drive') && widget.authToken != null) {
+        if (!videoUrl.contains('alt=media')) {
+          videoUrl = '${videoUrl}alt=media';
+        }
+        if (!videoUrl.contains('key=')) {
+          videoUrl = '$videoUrl&key=AIzaSyArcdNRJYUBwwL30WqdX1JmiK7oNOWF4pQ';
+        }
+        if (!videoUrl.contains('quality=')) {
+          videoUrl = '$videoUrl&quality=hd1080';
+        }
+        headers = {
+          'Authorization': 'Bearer ${widget.authToken}',
+        };
+      }
+
+      if (isStandardVideo) {
+        final controller = standard_player.VideoPlayerController.network(
+          videoUrl,
+          httpHeaders: headers,
+        );
+
+        controller.addListener(() {
+          if (controller.value.hasError) {
+            debugPrint('Video player error: ${controller.value.errorDescription}');
+            if (mounted) {
+              setState(() {
+                _hasVideoError = true;
+                _errorMessage = controller.value.errorDescription ?? 'Video playback error occurred';
+              });
+            }
+          }
+        });
+
+        try {
+          await controller.initialize().timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              if (mounted) {
+                setState(() {
+                  _hasVideoError = true;
+                  _errorMessage = 'Video initialization timed out';
+                });
+              }
+              throw TimeoutException('Video initialization timed out');
+            },
+          );
+          if (!mounted) {
+            await controller.dispose();
+            return;
+          }
+          setState(() {
+            _standardController = controller;
+            _hasVideoError = false;
+            _errorMessage = null;
+          });
+          // Only play if this page is active
+          if (widget.isActive) {
+            controller.play();
+            _handleViewCount();
+          }
+          _addVideoStateListeners();
+        } catch (e) {
+          debugPrint('Error initializing standard video: $e');
+          await controller.dispose();
+          if (mounted) {
+            setState(() {
+              _hasVideoError = true;
+              _errorMessage = 'Failed to load video: ${e.toString()}';
+            });
+          }
+          rethrow;
+        }
+      } else {
+        // VR video controller
+        if (_vrController != null) return;
+        final controller = vr_player.VideoPlayerController.network(
+          videoUrl,
+          httpHeaders: headers,
+          videoPlayerOptions: vr_player.VideoPlayerOptions(
+            mixWithOthers: true,
+            mediaFormat: mediaFormat,
+          ),
+        );
+
+        controller.addListener(() {
+          if (controller.value.hasError && mounted) {
+            setState(() {
+              _hasVideoError = true;
+              _errorMessage = controller.value.errorDescription ?? 'Video playback error occurred';
+            });
+          }
+        });
+
+        try {
+          await controller.initialize().timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              if (mounted) {
+                setState(() {
+                  _hasVideoError = true;
+                  _errorMessage = 'Video initialization timed out';
+                });
+              }
+              throw TimeoutException('Video initialization timed out');
+            },
+          );
+          if (!mounted) {
+            await controller.dispose();
+            return;
+          }
+          setState(() {
+            _vrController = controller;
+            _hasVideoError = false;
+            _errorMessage = null;
+          });
+          // Only play if this page is active
+          if (widget.isActive) {
+            controller.play();
+            _handleViewCount();
+          }
+          _addVideoStateListeners();
+        } catch (e) {
+          debugPrint('Error initializing VR video: $e');
+          await controller.dispose();
+          if (mounted) {
+            setState(() {
+              _hasVideoError = true;
+              _errorMessage = 'Failed to load video: ${e.toString()}';
+            });
+          }
+          rethrow;
+        }
+      }
+    } catch (e, stack) {
+      debugPrint('Error initializing video: $e\n$stack');
+      if (!mounted) return;
+      setState(() {
+        _hasVideoError = true;
+        _errorMessage = 'Unable to play this video. Please try again.';
+      });
+    }
+  }
+
+  Future<void> _cleanupController() async {
+    try {
+      if (_standardController != null) {
+        await _standardController!.pause();
+        _standardController!.removeListener(() {});
+        await _standardController!.dispose();
+        setState(() {
+          _standardController = null;
+        });
+      }
+      if (_vrController != null) {
+        await _vrController!.pause();
+        _vrController!.removeListener(() {});
+        await _vrController!.dispose();
+        setState(() {
+          _vrController = null;
+        });
+      }
+      setState(() {
+        _hasVideoError = false;
+        _errorMessage = null;
+        _viewCounted = false;
+      });
+    } catch (e) {
+      debugPrint('Error cleaning up controller: $e');
+    }
+  }
+
+  int _getMediaFormat(String aspectRatio, String stereoMapping) {
+    if (aspectRatio == 'VR180') {
+      return stereoMapping == 'sidebyside'
+          ? vr_player.MediaFormat.VR3D180_SBS
+          : stereoMapping == 'topbottom'
+              ? vr_player.MediaFormat.VR3D180_OU
+              : vr_player.MediaFormat.VR2D180;
+    } else if (aspectRatio == 'VR360') {
+      return stereoMapping == 'sidebyside'
+          ? vr_player.MediaFormat.VR3D360_SBS
+          : stereoMapping == 'topbottom'
+              ? vr_player.MediaFormat.VR3D360_OU
+              : vr_player.MediaFormat.VR2D360;
+    }
+    return vr_player.MediaFormat.STANDARD;
+  }
+
+  void _handleViewCount() {
+    if (_viewCounted) return;
+    Duration? duration;
+    bool isPlaying = false;
+
+    if (_standardController != null) {
+      duration = _standardController!.value.duration;
+      isPlaying = _standardController!.value.isPlaying;
+    } else if (_vrController != null) {
+      duration = _vrController!.value.duration;
+      isPlaying = _vrController!.value.isPlaying;
+    }
+
+    if (duration == null) return;
+    _viewTimer?.cancel();
+    final viewThreshold = duration < _viewCountThreshold
+        ? Duration(milliseconds: (duration.inMilliseconds * 0.8).round())
+        : _viewCountThreshold;
+
+    _viewTimer = Timer(viewThreshold, () async {
+      if (!mounted) return;
+      if (isPlaying && !_viewCounted) {
+        try {
+          final success = await Provider.of<VisionProvider>(context, listen: false)
+              .addView(widget.vision.pk);
+          if (success) {
+            setState(() => _viewCounted = true);
+            debugPrint('View counted for vision ${widget.vision.pk}');
+          }
+        } catch (e) {
+          debugPrint('Error counting view: $e');
+        }
+      }
+    });
+  }
+
+  void _addVideoStateListeners() {
+    if (_standardController != null) {
+      _standardController!.addListener(_handleStandardVideoState);
+    }
+
+    if (_vrController != null) {
+      _vrController!.addListener(_handleVRVideoState);
+    }
+  }
+
+  // Separate handler methods for video state
+  void _handleStandardVideoState() {
+    if (!mounted) return;
+    try {
+      final controller = _standardController;
+      if (controller == null) return;
+
+      // Check if video has ended
+      if (controller.value.position >= controller.value.duration &&
+          !widget.vision.isInteractive &&
+          !widget.vision.live) {
+        // Reset to beginning and play again
+        Future.microtask(() async {
+          if (mounted && widget.isActive) {
+            await controller.seekTo(Duration.zero);
+            if (mounted && widget.isActive) {
+              await controller.play();
+            }
+          }
+        });
+      }
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('Error handling standard video state: $e');
+    }
+  }
+
+  void _handleVRVideoState() {
+    if (!mounted) return;
+    try {
+      final controller = _vrController;
+      if (controller == null) return;
+
+      // Check if video has ended
+      if (controller.value.position >= controller.value.duration &&
+          !widget.vision.isInteractive &&
+          !widget.vision.live) {
+        // Reset to beginning and play again
+        Future.microtask(() async {
+          if (mounted && widget.isActive) {
+            await controller.seekTo(Duration.zero);
+            if (mounted && widget.isActive) {
+              await controller.play();
+            }
+          }
+        });
+      }
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('Error handling VR video state: $e');
+    }
+  }
+
+  void _initializeFadeAnimation() {
+    _fadeController = AnimationController(
+      duration: _controlsFadeDuration,
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.0,
+    ).animate(
+      CurvedAnimation(
+        parent: _fadeController,
+        curve: Curves.easeOut,
+      ),
+    );
+    _fadeController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        setState(() => _controlsVisible = false);
+      }
+    });
+  }
+
+  void _startInactivityTimer() {
+    _inactivityTimer?.cancel();
+    _fadeController.reset();
+    _fadeController.stop();
+    setState(() => _controlsVisible = true);
+    _inactivityTimer = Timer(_controlsVisibleDuration, () {
+      if (mounted) {
+        _fadeController.forward();
+      }
+    });
+  }
+
+  void _startWatchTimer() {
+    _watchTimer = Timer.periodic(const Duration(hours: 1), (timer) {
+      if (mounted) {
+        setState(() => _watchingHours++);
+        if (_watchingHours % 2 == 0) {
+          _showBreakReminder();
+        }
+      }
+    });
+  }
+
+  void _showBreakReminder() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => BreakReminderBottomSheet(
+        watchingHours: _watchingHours,
+        onDisableReminder: () {
+          // Implement disable reminder logic if needed
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _showErrorSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: 'Dismiss',
+          textColor: Colors.white,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _handleHighlightsActive() {
+    if (!AppState.isHighlightsActive.value) {
+      _pauseVideo();
+    } else {
+      _playVideo();
+    }
+  }
+
+  void _pauseVideo() {
+    if (_standardController != null && _standardController!.value.isPlaying) {
+      _standardController!.pause();
+    }
+    if (_vrController != null && _vrController!.value.isPlaying) {
+      _vrController!.pause();
+    }
+  }
+
+  void _playVideo() {
+    if (!widget.isActive) return; // Don't play if not active
+    
+    if (_standardController != null && !_standardController!.value.isPlaying) {
+      _standardController!.play();
+    }
+    if (_vrController != null && !_vrController!.value.isPlaying) {
+      _vrController!.play();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      _pauseVideo();
+    } else if (state == AppLifecycleState.resumed) {
+      _playVideo();
+    }
+  }
+
+  void _initializeTipListener() {
+    final vision = widget.vision;
+    if (!vision.live) return;
+    _chatService = LiveChatService();
+    _chatService?.initializeChat(vision);
+    _tipSubscription = _chatService?.getTipMessages().listen((messages) {
+      if (messages.isNotEmpty && mounted) {
+        setState(() {
+          _tipQueue.addAll(messages);
+        });
+        if (!_isShowingTip) {
+          _showNextTip();
+        }
+      }
+    });
+  }
+
+  void _showNextTip() {
+    if (_tipQueue.isEmpty || !mounted) {
+      _isShowingTip = false;
+      return;
+    }
+    _isShowingTip = true;
+    setState(() {
+      _currentTipMessage = _tipQueue.removeFirst();
+    });
+    _tipDismissTimer?.cancel();
+    _tipDismissTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) {
+        setState(() => _currentTipMessage = null);
+        Timer(const Duration(milliseconds: 500), _showNextTip);
+      }
+    });
+  }
+
+  void _dismissTipNotification() {
+    _tipDismissTimer?.cancel();
+    if (mounted) {
+      setState(() => _currentTipMessage = null);
+      Timer(const Duration(milliseconds: 500), _showNextTip);
+    }
+  }
+
+  Future<void> _handleSendTip(Vision vision, String message, double amount) async {
+    if (vision.creator == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Creator not found')),
+      );
+      return;
+    }
+    try {
+      await Provider.of<PaymentsProvider>(context, listen: false).sendTip(
+        amount: amount,
+        creatorId: vision.creator!.pk,
+        commentText: message,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getInt('user_id');
+      final username = prefs.getString('username');
+      final profilePicUrl = prefs.getString('profile_pic_url');
+      final isVerified = prefs.getBool('is_verified') ?? false;
+
+      if (userId != null && username != null) {
+        if (_chatService == null) {
+          _chatService = LiveChatService();
+          _chatService?.initializeChat(vision);
+        }
+        await _chatService?.sendTipMessage(
+          userId: userId,
+          username: username,
+          message: message,
+          profilePicUrl: profilePicUrl ?? '',
+          isVerified: isVerified,
+          amount: amount,
+        );
+        debugPrint('Tip message sent to chat: $message, amount: $amount');
+      }
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Watch Vision Tip sent successfully!')),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error sending tip: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
+        );
+      }
+    }
+  }
+
+  void _showTipBottomSheet(Vision vision) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => TipBottomSheet(
+        onSendTip: (message, amount) => _handleSendTip(vision, message, amount),
+      ),
+    );
+  }
+
+  void _recenterVRView() {
+    _vrPlayerKey?.currentState?.recenterView();
+  }
+
+  void _toggleGyroscope() {
+    final newState = _vrPlayerKey?.currentState?.toggleGyroscope();
+    setState(() {});
+  }
+
+  void _initializeViewerCount(Vision vision) {
+    _chatService = LiveChatService();
+    _chatService?.initializeChat(vision);
+    _viewerCountSubscription?.cancel();
+    _viewerCountSubscription = _chatService?.viewerCountStream.listen((count) {
+      if (mounted) {
+        setState(() => _viewerCount = count);
+      }
+    });
+  }
+
+  void _toggleChatOverlay() {
+    setState(() {
+      _isChatOverlayVisible = !_isChatOverlayVisible;
+    });
+  }
+
+  void _toggleFullscreen(bool fullscreen) {
+    bool wasChatVisible = _isChatOverlayVisible;
+    setState(() {
+      _isFullscreen = fullscreen;
+      if (fullscreen) {
+        _isChatOverlayVisible = false;
+      } else if (wasChatVisible) {
+        _isChatOverlayVisible = true;
+      }
+    });
+    if (fullscreen) {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    } else {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    }
+  }
+
+  @override
+  void dispose() {
+    // Cancel all timers first
+    _inactivityTimer?.cancel();
+    _watchTimer?.cancel();
+    _viewTimer?.cancel();
+    _tipDismissTimer?.cancel();
+    
+    // Cancel subscriptions
+    _tipSubscription?.cancel();
+    _viewerCountSubscription?.cancel();
+    
+    // Remove observers and listeners before cleanup
+    WidgetsBinding.instance.removeObserver(this);
+    AppState.isHighlightsActive.removeListener(_handleHighlightsActive);
+    
+    // Cleanup controllers without setState
+    _cleanupControllersSafely();
+    
+    // Dispose animation controller last
+    _fadeController.dispose();
+    
+    super.dispose();
+  }
+
+  Future<void> _cleanupControllersSafely() async {
+    try {
+      if (_standardController != null) {
+        final controller = _standardController;
+        _standardController = null; // Clear reference first
+        controller?.removeListener(_handleStandardVideoState); // Remove listener first
+        if (controller?.value.isPlaying ?? false) {
+          await controller?.pause();
+        }
+        await controller?.dispose();
+      }
+      
+      if (_vrController != null) {
+        final controller = _vrController;
+        _vrController = null; // Clear reference first
+        controller?.removeListener(_handleVRVideoState); // Remove listener first
+        if (controller?.value.isPlaying ?? false) {
+          await controller?.pause();
+        }
+        await controller?.dispose();
+      }
+
+      // Don't call setState here since we're cleaning up
+      _hasVideoError = false;
+      _errorMessage = null;
+      _viewCounted = false;
+    } catch (e) {
+      debugPrint('Error in safe controller cleanup: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // For interactive visions, display the interactive story page.
+    if (widget.vision.isInteractive &&
+        widget.vision.storyNodes != null &&
+        widget.vision.storyNodes!.isNotEmpty) {
+      return InteractiveVisionStoryPage(
+        storyNodes: widget.vision.storyNodes!,
+        aspectRatio: widget.vision.aspectRatio ?? '16:9',
+        stereoMapping: widget.vision.stereoMapping ?? 'Mono',
+        videoStyle: 'Fill',
+        isTesting: widget.isTesting,
+      );
+    }
+
+    return OrientationBuilder(
+      builder: (context, orientation) {
+        return KeyboardDetection(
+          controller: KeyboardDetectionController(
+            onChanged: (value) => setState(() => keyboardState = value),
+          ),
+          child: Scaffold(
+            body: Stack(
+              children: [
+                _buildVisionPage(),
+                if (_currentTipMessage != null)
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 16,
+                    left: 0,
+                    right: 0,
+                    child: TipNotification(
+                      tipMessage: _currentTipMessage!,
+                      onDismiss: _dismissTipNotification,
+                    ),
+                  ),
+                if (!widget.showControls) // Only show in highlights mode
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      height: 3,
+                      child: LinearProgressIndicator(
+                        value: _getVideoProgress(),
+                        backgroundColor: Colors.grey.withOpacity(0.3),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildVisionPage() {
+    final vision = widget.vision;
+    final mediaFormat =
+        _getMediaFormat(vision.aspectRatio ?? '', vision.stereoMapping ?? '');
+    final bool isStandardVideo = mediaFormat == vr_player.MediaFormat.STANDARD;
+
+    // Show error display
+    if (_hasVideoError) {
+      return VisionErrorDisplay(
+        errorMessage: _errorMessage,
+        onRetry: () {
+          setState(() {
+            _hasVideoError = false;
+            _errorMessage = null;
+          });
+          _initializeVideoPlayer();
+        },
+      );
+    }
+
+    // Show shimmer if video is not yet initialized.
+    if ((isStandardVideo && (_standardController == null || !_standardController!.value.isInitialized)) ||
+        (!isStandardVideo && (_vrController == null || !_vrController!.value.isInitialized))) {
+      return const ShimmerHighlightScreen();
+    }
+
+    // Get the appropriate video widget.
+    Widget videoWidget;
+    if (isStandardVideo && _standardController != null) {
+      videoWidget = StandardVideoPlayer(
+        key: _standardPlayerKey,
+        controller: _standardController!,
+        onError: (error) {
+          setState(() {
+            _hasVideoError = true;
+            _errorMessage = error.toString();
+          });
+        },
+      );
+    } else if (!isStandardVideo && _vrController != null) {
+      videoWidget = VRVideoPlayer(
+        key: _vrPlayerKey,
+        controller: _vrController!,
+        mediaFormat: mediaFormat,
+        onError: (error) {
+          setState(() {
+            _hasVideoError = true;
+            _errorMessage = error.toString();
+          });
+        },
+        fullscreen: _isFullscreen,
+      );
+    } else {
+      videoWidget = const SizedBox.shrink();
+    }
+
+    return GestureDetector(
+      onTap: () {
+        if (!widget.showControls) {
+          // For highlight mode without controls
+          if (_controlsVisible) {
+            if (!vision.live) {
+              if (isStandardVideo && _standardController != null) {
+                setState(() {
+                  if (_standardController!.value.isPlaying) {
+                    _standardController!.pause();
+                  } else {
+                    _standardController!.play();
+                  }
+                });
+              } else if (!isStandardVideo && _vrController != null) {
+                setState(() {
+                  if (_vrController!.value.isPlaying) {
+                    _vrController!.pause();
+                  } else {
+                    _vrController!.play();
+                  }
+                });
+              }
+            } else {
+              setState(() => _controlsVisible = false);
+              _fadeController.forward();
+            }
+          } else {
+            setState(() => _controlsVisible = true);
+            _startInactivityTimer();
+          }
+        } else if (widget.showControls) {
+          setState(() => _controlsVisible = true);
+          _startInactivityTimer();
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          videoWidget,
+          if (_isFullscreen)
+            _buildFullscreenOverlay(vision, isStandardVideo,
+                isStandardVideo ? _standardController : _vrController)
+          else if (_controlsVisible)
+            FadeTransition(
+              opacity: _fadeAnimation,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Top bar
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 16,
+                    left: 16,
+                    right: 16,
+                    child: _buildTopBar(vision),
+                  ),
+                  // Action buttons (info, share, poll, VR, etc.)
+                  Positioned(
+                    top: MediaQuery.of(context).size.height * 0.15,
+                    left: 0,
+                    right: 0,
+                    child: VisionActionButtons(
+                      vision: vision,
+                      isTesting: widget.isTesting,
+                      onInfoPressed: () {
+                        if (widget.isTesting) return;
+                        _showVisionDescriptionBottomSheet(vision);
+                      },
+                      onSharePressed: () {
+                        if (widget.isTesting) return;
+                        _showShareBottomSheet();
+                      },
+                      onPollPressed: () {
+                        if (widget.isTesting) return;
+                        _showPollResultsDialog();
+                      },
+                      onVRPressed: () {
+                        if (widget.isTesting) return;
+                        _showVRSupportedBottomSheet();
+                      },
+                      onRecenterPressed: (vision.aspectRatio == 'VR180' ||
+                              vision.aspectRatio == 'VR360')
+                          ? () => _recenterVRView()
+                          : null,
+                      onGyroscopeToggle: (vision.aspectRatio == 'VR180' ||
+                              vision.aspectRatio == 'VR360')
+                          ? () => _toggleGyroscope()
+                          : null,
+                      isGyroscopeEnabled: _vrPlayerKey?.currentState?.isGyroscopeEnabled,
+                      onChatToggle: () {
+                        _toggleChatOverlay();
+                      },
+                      isChatOverlayActive: _isChatOverlayVisible,
+                    ),
+                  ),
+                  // Video controls (play/pause, close button)
+                  if (((_standardController != null) || (_vrController != null)) &&
+                      !vision.live &&
+                      widget.showControls)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: MediaQuery.of(context).size.height * 0.15,
+                      child: VisionControls(
+                        controller: isStandardVideo ? _standardController : _vrController,
+                        onClose: () => Navigator.pop(context),
+                        isLive: vision.live,
+                        onPlayPause: () {
+                          if (isStandardVideo && _standardController != null) {
+                            setState(() {
+                              if (_standardController!.value.isPlaying) {
+                                _standardController!.pause();
+                              } else {
+                                _standardController!.play();
+                              }
+                            });
+                          } else if (!isStandardVideo && _vrController != null) {
+                            setState(() {
+                              if (_vrController!.value.isPlaying) {
+                                _vrController!.pause();
+                              } else {
+                                _vrController!.play();
+                              }
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                  // Description overlay
+                  if (!_isChatOverlayVisible)
+                    Positioned(
+                      left: 16,
+                      right: 48,
+                      bottom: 32,
+                      child: VisionDescription(
+                        vision: vision,
+                        onTap: () => _showVisionDescriptionBottomSheet(vision),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          // Show a pause icon for highlight mode when the video is paused.
+          if (!widget.showControls && !vision.live && _isCurrentVideoPaused())
+            Center(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.pause,
+                  color: Colors.white,
+                  size: 40,
+                ),
+              ),
+            ),
+          if (vision.live && _isChatOverlayVisible)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: ChatModal(
+                vision: vision,
+                isOverlay: true,
+                onTipPressed: () => _showTipBottomSheet(vision),
+              ),
+            )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBar(Vision vision) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundImage: vision.creator?.profilePicUrl != null
+                  ? CachedNetworkImageProvider(vision.creator!.profilePicUrl!)
+                  : null,
+              child: vision.creator?.profilePicUrl == null
+                  ? Text(
+                      vision.creator?.username?.substring(0, 1).toUpperCase() ?? '')
+                  : null,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '@${vision.creator?.username ?? 'unknown'}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (vision.live) ...[
+              Container(
+                margin: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Row(
+                  children: [
+                    const Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                    if (_viewerCount > 0) ...[
+                      const SizedBox(width: 4),
+                      Container(
+                        width: 1,
+                        height: 12,
+                        color: Colors.white.withOpacity(0.5),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$_viewerCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (widget.showControls)
+          Row(
+            children: [
+              if (!_isFullscreen)
+                IconButton(
+                  icon: const Icon(Icons.fullscreen_outlined, color: Colors.white),
+                  onPressed: () => _toggleFullscreen(true),
+                ),
+              IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFullscreenOverlay(
+      Vision vision, bool isStandardVideo, dynamic controller) {
+    final bool isVRVideo = vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360';
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        IgnorePointer(
+          ignoring: !_controlsVisible,
+          child: FadeTransition(
+            opacity: _fadeAnimation,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // VR controls at top left - only show for VR videos
+                if (isVRVideo) Positioned(
+                  top: MediaQuery.of(context).padding.top + 16,
+                  left: 16,
+                  child: Row(
+                    children: [
+                      SquareIconTextButton(
+                        icon: Icon(
+                          _vrPlayerKey?.currentState?.isGyroscopeEnabled == true 
+                              ? Icons.screen_rotation 
+                              : Icons.screen_rotation_outlined,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                        text: _vrPlayerKey?.currentState?.isGyroscopeEnabled == true 
+                              ? 'Gyro On' 
+                              : 'Gyro Off',
+                        onPressed: () => _toggleGyroscope(),
+                        size: 60,
+                        color: _vrPlayerKey?.currentState?.isGyroscopeEnabled == true 
+                              ? Theme.of(context).primaryColor.withOpacity(0.2)
+                              : null,
+                      ),
+                      const SizedBox(width: 16),
+                      SquareIconTextButton(
+                        icon: const Icon(Icons.center_focus_strong, color: Colors.white, size: 24),
+                        text: 'Recenter',
+                        onPressed: () => _recenterVRView(),
+                        size: 60,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Exit fullscreen button at top right - always show
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 16,
+                  right: 16,
+                  child: IconButton(
+                    icon: const Icon(Icons.fullscreen_exit, color: Colors.white, size: 30),
+                    onPressed: () => _toggleFullscreen(false),
+                  ),
+                ),
+
+                // For non-live content, show VisionControls at the bottom
+                if (!vision.live)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: VisionControls(
+                      controller: controller,
+                      onClose: () => _toggleFullscreen(false),
+                      isLive: vision.live,
+                      onPlayPause: () {
+                        if (controller != null) {
+                          setState(() {
+                            if (controller.value.isPlaying) {
+                              controller.pause();
+                            } else {
+                              controller.play();
+                            }
+                          });
+                        }
+                      },
+                      showFullscreenButton: isStandardVideo, // Only show enter fullscreen button for standard videos
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  bool _isCurrentVideoPaused() {
+    if (_standardController != null && _standardController!.value.isInitialized) {
+      return !_standardController!.value.isPlaying;
+    } else if (_vrController != null && _vrController!.value.isInitialized) {
+      return !_vrController!.value.isPlaying;
+    }
+    return false;
+  }
+
+  void _showVisionDescriptionBottomSheet(Vision vision) {
+    debugPrint('Opening vision description bottom sheet for vision ${vision.pk}');
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => VisionDescriptionBottomSheet(
+        description: vision.description,
+        host: vision.creator!,
+        guests: const [],
+        onReport: () {
+          Navigator.pop(context);
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (context) => ReportBottomSheet(
+              type: 'vision',
+              reportedUserId: vision.creator!.pk,
+              visionId: vision.pk,
+            ),
+          );
+        },
+        onTip: () {
+          Navigator.pop(context);
+          _showTipBottomSheet(vision);
+        },
+      ),
+    );
+  }
+
+  void _showShareBottomSheet() {
+    final vision = widget.vision;
+    final controller = _standardController ?? _vrController;
+    final playerKey = _standardController != null ? _standardPlayerKey : _vrPlayerKey;
+    if (playerKey == null) {
+      debugPrint('Warning: No player key found');
+      return;
+    }
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ShareBottomSheet(
+        videoUrl: vision.url,
+        parentContext: context,
+        playerController: controller,
+        playerKey: playerKey,
+        aspectRatio: vision.aspectRatio,
+        stereoMapping: vision.stereoMapping,
+        vision: vision,
+        onInstagramShare: () {
+          Navigator.pop(context);
+        },
+        onTikTokShare: () {
+          Navigator.pop(context);
+        },
+        onTwitterShare: () {
+          Navigator.pop(context);
+        },
+        onOtherShare: () {
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  void _showPollResultsDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => PollResultsDialog(
+        poll: Poll(
+          pk: 1,
+          question: "Sample Question",
+          totalVotes: 100,
+          items: [
+            PollItem(
+                text: "Option 1", percentage: 30, selected: false, votes: 30),
+            PollItem(
+                text: "Option 2", percentage: 70, selected: true, votes: 70),
+          ],
+        ),
+        timeRemaining: "1:30",
+        onClose: () => Navigator.pop(context),
+      ),
+    );
+  }
+
+  void _showVRSupportedBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => VRSupportedBottomSheet(
+        onConnectVR: () {
+          Navigator.pop(context);
+        },
+        onView180360: () {
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  double _getVideoProgress() {
+    if (_standardController != null && _standardController!.value.duration.inMilliseconds > 0) {
+      return _standardController!.value.position.inMilliseconds / 
+             _standardController!.value.duration.inMilliseconds;
+    } else if (_vrController != null && _vrController!.value.duration.inMilliseconds > 0) {
+      return _vrController!.value.position.inMilliseconds / 
+             _vrController!.value.duration.inMilliseconds;
+    }
+    return 0.0;
+  }
+} 

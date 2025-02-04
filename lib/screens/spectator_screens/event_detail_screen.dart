@@ -52,9 +52,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           context,
           MaterialPageRoute(
             builder: (context) => WatchVisionScreen(
-              singleVision: widget.event.vision!,
+              visions: [widget.event.vision!],
               enableChat: true,
+              showControls: true,
+              isActive: true,
+              authToken: null,
               enableRecommendations: false,
+              isTesting: false,
             ),
           ),
         );
