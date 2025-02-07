@@ -24,6 +24,7 @@ import '../../widgets/creator/shimmer_creator_cover_image.dart';
 import '../../widgets/creator/shimmer_creator_info_section.dart';
 import '../../widgets/creator/shimmer_creator_profile_picture.dart';
 import 'creator_profile_picture.dart';
+import '../../widgets/subscriptions/membership_icon.dart';
 
 class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
   final TabBar tabBar;
@@ -576,37 +577,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                IconButton(
-                                  onPressed: () {
-                                    showModalBottomSheet(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      backgroundColor:
-                                          theme.scaffoldBackgroundColor,
-                                      shape: const RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.vertical(
-                                          top: Radius.circular(20),
-                                        ),
-                                      ),
-                                      builder: (context) =>
-                                          VisionRequestBottomSheet(
-                                        creatorId: widget.creator.pk,
-                                        creatorUsername:
-                                            widget.creator.username ??
-                                                'Unknown Creator',
-                                      ),
-                                    );
-                                  },
-                                  icon: Icon(
-                                    Icons.video_call,
-                                    color: colorScheme.primary,
-                                    size: 28,
-                                  ),
-                                  tooltip: 'Request Private Vision',
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: colorScheme.surface,
-                                    padding: const EdgeInsets.all(12),
-                                  ),
+                                MembershipIcon(
+                                  creatorId: widget.creator.pk,
+                                  subscriptionPrice:
+                                      widget.creator.subscriptionPrice,
                                 ),
                               ],
                             ),

@@ -52,15 +52,19 @@ class _MembershipIconState extends State<MembershipIcon> {
   Future<void> _handleMembershipClick(BuildContext context) async {
     try {
       final subscriptionProvider = context.read<SubscriptionProvider>();
+      final subscriptionType =
+          subscriptionProvider.getSubscriptionType(widget.creatorId);
       final isSubscribed =
           subscriptionProvider.isSubscribedToCreator(widget.creatorId);
 
-      if (isSubscribed) {
+      // Only handle paid subscriptions
+      if (subscriptionType == SubscriptionType.paid && isSubscribed) {
         final shouldUnsubscribe = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Unsubscribe?'),
-            content: const Text('Are you sure you want to unsubscribe?'),
+            content: const Text(
+                'Are you sure you want to unsubscribe from the premium plan?'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
@@ -80,13 +84,14 @@ class _MembershipIconState extends State<MembershipIcon> {
           if (success && mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Successfully unsubscribed'),
+                content:
+                    const Text('Successfully unsubscribed from premium plan'),
                 backgroundColor: Theme.of(context).colorScheme.primary,
               ),
             );
           }
         }
-      } else {
+      } else if (!isSubscribed || subscriptionType == SubscriptionType.free) {
         final paymentResult = await showModalBottomSheet<bool>(
           context: context,
           isScrollControlled: true,
@@ -127,8 +132,9 @@ class _MembershipIconState extends State<MembershipIcon> {
   @override
   Widget build(BuildContext context) {
     final subscriptionProvider = context.watch<SubscriptionProvider>();
-    final isSubscribed =
-        subscriptionProvider.isSubscribedToCreator(widget.creatorId);
+    final subscriptionType =
+        subscriptionProvider.getSubscriptionType(widget.creatorId);
+    final isPaidMember = subscriptionType == SubscriptionType.paid;
     final colorScheme = Theme.of(context).colorScheme;
 
     if (_isCheckingSubscription) {
@@ -144,12 +150,13 @@ class _MembershipIconState extends State<MembershipIcon> {
 
     return IconButton(
       icon: Icon(
-        isSubscribed ? Icons.star : Icons.star_border,
+        isPaidMember ? Icons.star : Icons.star_border,
         size: 28,
-        color: isSubscribed ? colorScheme.primary : colorScheme.onSurface,
+        color: isPaidMember ? colorScheme.primary : colorScheme.onSurface,
       ),
       onPressed: () => _handleMembershipClick(context),
-      tooltip: isSubscribed ? 'Membership Active' : 'Become a Member',
+      tooltip:
+          isPaidMember ? 'Premium Membership Active' : 'Upgrade to Premium',
       style: IconButton.styleFrom(
         padding: const EdgeInsets.all(12),
         backgroundColor: colorScheme.surface,

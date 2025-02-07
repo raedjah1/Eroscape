@@ -32,6 +32,7 @@ class SubscriptionProvider with ChangeNotifier {
   List<Creator> _subscriptions = [];
   List<Creator> _subscribedCreators = [];
   final Map<int, bool> _subscriptionStatus = {};
+  final Map<int, SubscriptionType> _subscriptionTypes = {};
   Promotion? _currentPromotion;
   bool _isLoading = false;
   String? _error;
@@ -56,6 +57,10 @@ class SubscriptionProvider with ChangeNotifier {
     return _subscriptionStatus[creatorId] ?? false;
   }
 
+  SubscriptionType getSubscriptionType(int creatorId) {
+    return _subscriptionTypes[creatorId] ?? SubscriptionType.free;
+  }
+
   Future<bool> subscribe(int creatorId, SubscriptionType type) async {
     try {
       _setLoading(true);
@@ -67,6 +72,7 @@ class SubscriptionProvider with ChangeNotifier {
       }
 
       _subscriptionStatus[creatorId] = true;
+      _subscriptionTypes[creatorId] = type;
       await fetchSubscriptions();
       return true;
     } on SubscriptionError catch (e) {
