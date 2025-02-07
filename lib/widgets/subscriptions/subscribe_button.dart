@@ -18,6 +18,7 @@ class SubscribeButton extends StatefulWidget {
 
 class _SubscribeButtonState extends State<SubscribeButton> {
   bool _isCheckingSubscription = true;
+  bool _optimisticIsSubscribed = false;
 
   @override
   void initState() {
@@ -32,6 +33,12 @@ class _SubscribeButtonState extends State<SubscribeButton> {
     try {
       final subscriptionProvider = context.read<SubscriptionProvider>();
       await subscriptionProvider.checkSubscriptionStatus(widget.creatorId);
+      if (mounted) {
+        setState(() {
+          _optimisticIsSubscribed =
+              subscriptionProvider.isSubscribedToCreator(widget.creatorId);
+        });
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -49,41 +56,31 @@ class _SubscribeButtonState extends State<SubscribeButton> {
   }
 
   Future<void> _handleSubscribeClick(BuildContext context) async {
+    final subscriptionProvider = context.read<SubscriptionProvider>();
+    final isSubscribed =
+        subscriptionProvider.isSubscribedToCreator(widget.creatorId);
+
+    // Optimistically update UI
+    setState(() {
+      _optimisticIsSubscribed = !isSubscribed;
+    });
+
     try {
-      final subscriptionProvider = context.read<SubscriptionProvider>();
-      final isSubscribed =
-          subscriptionProvider.isSubscribedToCreator(widget.creatorId);
-
       if (isSubscribed) {
-        final shouldUnsubscribe = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Unsubscribe?'),
-            content: const Text('Are you sure you want to unsubscribe?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Unsubscribe'),
-              ),
-            ],
-          ),
-        );
-
-        if (shouldUnsubscribe ?? false) {
-          final success =
-              await subscriptionProvider.unsubscribe(widget.creatorId);
-          if (success && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text('Successfully unsubscribed'),
-                backgroundColor: Theme.of(context).colorScheme.primary,
-              ),
-            );
-          }
+        final success =
+            await subscriptionProvider.unsubscribe(widget.creatorId);
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Successfully unsubscribed'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
+            ),
+          );
+        } else if (!success && mounted) {
+          // Revert optimistic update on failure
+          setState(() {
+            _optimisticIsSubscribed = true;
+          });
         }
       } else {
         final success = await subscriptionProvider.subscribe(
@@ -96,9 +93,19 @@ class _SubscribeButtonState extends State<SubscribeButton> {
               backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
+        } else if (!success && mounted) {
+          // Revert optimistic update on failure
+          setState(() {
+            _optimisticIsSubscribed = false;
+          });
         }
       }
     } catch (error) {
+      // Revert optimistic update on error
+      setState(() {
+        _optimisticIsSubscribed = isSubscribed;
+      });
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -125,13 +132,16 @@ class _SubscribeButtonState extends State<SubscribeButton> {
       );
     }
 
+    // Use optimistic state instead of actual subscription state
+    final displayIsSubscribed = _optimisticIsSubscribed;
+
     return InkWell(
       onTap: () => _handleSubscribeClick(context),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
         decoration: BoxDecoration(
-          color: isSubscribed ? colorScheme.primary : Colors.transparent,
+          color: displayIsSubscribed ? colorScheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(8.0),
           border: Border.all(color: colorScheme.primary),
         ),
@@ -143,7 +153,7 @@ class _SubscribeButtonState extends State<SubscribeButton> {
           duration: const Duration(milliseconds: 200),
           transitionBuilder: (child, animation) =>
               FadeTransition(opacity: animation, child: child),
-          child: isSubscribed
+          child: displayIsSubscribed
               ? Row(
                   key: const ValueKey('subscribed'),
                   mainAxisSize: MainAxisSize.min,
