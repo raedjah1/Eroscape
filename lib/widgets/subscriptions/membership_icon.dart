@@ -148,18 +148,61 @@ class _MembershipIconState extends State<MembershipIcon> {
       );
     }
 
+    // Use a "premium" style icon if paid, otherwise an "outlined" version
+    final iconData = isPaidMember
+        ? Icons.workspace_premium
+        : Icons.workspace_premium_outlined;
+
     return IconButton(
-      icon: Icon(
-        isPaidMember ? Icons.star : Icons.star_border,
-        size: 28,
-        color: isPaidMember ? colorScheme.primary : colorScheme.onSurface,
-      ),
       onPressed: () => _handleMembershipClick(context),
       tooltip:
           isPaidMember ? 'Premium Membership Active' : 'Upgrade to Premium',
       style: IconButton.styleFrom(
-        padding: const EdgeInsets.all(12),
-        backgroundColor: colorScheme.surface,
+        // Minimal padding to let the gradient circle be the main shape
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(48, 48),
+        // If you prefer a default background behind everything, uncomment below:
+        // backgroundColor: colorScheme.surface,
+      ),
+      icon: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: isPaidMember
+              // Premium: a bold gradient from primary to secondary
+              ? LinearGradient(
+                  colors: [
+                    colorScheme.primary,
+                    colorScheme.secondary,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              // Free: a subtle gradient with primary color touches
+              : LinearGradient(
+                  colors: [
+                    colorScheme.primary.withOpacity(0.15),
+                    colorScheme.primary.withOpacity(0.05),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+          boxShadow: [
+            BoxShadow(
+              color: colorScheme.shadow.withOpacity(0.3),
+              blurRadius: 4.0,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Icon(
+          iconData,
+          size: 22,
+          // For premium: white icon stands out well on the bold gradient
+          // For free: use primary to keep the brand color visible
+          color: isPaidMember ? colorScheme.onPrimary : colorScheme.primary,
+        ),
       ),
     );
   }
