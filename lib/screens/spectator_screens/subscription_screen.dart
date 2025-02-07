@@ -232,11 +232,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                       return const ShimmerCreatorCard();
                     }
                     return CreatorCard(
-                      creator: _popularCreators[index],
-                      onSubscribe: () {
-                        // Handle subscribe action
-                      },
-                    );
+                        creator: _popularCreators[index],
+                        onSubscribe: () {
+                          // Handle subscribe action
+                        });
                   },
                   childCount:
                       _popularCreators.length + (_isLoadingMore ? 2 : 0),

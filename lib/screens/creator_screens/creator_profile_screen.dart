@@ -301,9 +301,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   Future<void> _checkSubscriptionStatus() async {
     if (!mounted) return;
 
-    setState(() {
-      _isCheckingSubscription = true;
-    });
+    // Set loading state before any async work
+    if (mounted) {
+      setState(() {
+        _isCheckingSubscription = true;
+      });
+    }
 
     try {
       final subscriptionProvider =
@@ -311,10 +314,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       final Map<String, dynamic> result =
           await subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
 
+      // Only update state if still mounted after async work
       if (mounted) {
         setState(() {
           _isSubscribed = result['is_subscribed'] ?? false;
           _isFreePlan = result['subscription_type'] == 'free';
+          _isCheckingSubscription = false;
         });
       }
     } catch (error) {
@@ -329,11 +334,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         setState(() {
           _isSubscribed = false;
           _isFreePlan = false;
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
           _isCheckingSubscription = false;
         });
       }
@@ -346,9 +346,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     final subscriptionProvider =
         Provider.of<SubscriptionProvider>(context, listen: false);
 
-    setState(() {
-      _isLoadingSubscription = true;
-    });
+    // Set loading state before any async work
+    if (mounted) {
+      setState(() {
+        _isLoadingSubscription = true;
+      });
+    }
 
     try {
       if (_isSubscribed) {
@@ -358,6 +361,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
           setState(() {
             _isSubscribed = false;
             _isFreePlan = false;
+            _isLoadingSubscription = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -379,6 +383,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
           setState(() {
             _isSubscribed = true;
             _isFreePlan = type == SubscriptionType.free;
+            _isLoadingSubscription = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -407,9 +412,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
             ),
           ),
         );
-      }
-    } finally {
-      if (mounted) {
         setState(() {
           _isLoadingSubscription = false;
         });
@@ -462,7 +464,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         ),
       );
     }
-
     return Stack(
       children: [
         Scaffold(
@@ -486,7 +487,26 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                             child: IconButton(
                               icon: Icon(Icons.shopping_bag, size: 28),
                               color: colorScheme.primary,
-                              onPressed: () {},
+                              onPressed: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor:
+                                      theme.scaffoldBackgroundColor,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(20),
+                                    ),
+                                  ),
+                                  builder: (context) =>
+                                      VisionRequestBottomSheet(
+                                    creatorId: widget.creator.pk,
+                                    creatorUsername: widget.creator.username ??
+                                        'Unknown Creator',
+                                  ),
+                                );
+                              },
+                              tooltip: 'Request Private Vision',
                               style: IconButton.styleFrom(
                                 backgroundColor: colorScheme.surface,
                                 padding: const EdgeInsets.all(12),
@@ -499,9 +519,31 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                             right: 16,
                             bottom: -65,
                             child: IconButton(
-                              icon: Icon(Icons.video_call, size: 28),
-                              color: colorScheme.primary,
-                              onPressed: () {},
+                              onPressed: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor:
+                                      theme.scaffoldBackgroundColor,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(20),
+                                    ),
+                                  ),
+                                  builder: (context) =>
+                                      VisionRequestBottomSheet(
+                                    creatorId: widget.creator.pk,
+                                    creatorUsername: widget.creator.username ??
+                                        'Unknown Creator',
+                                  ),
+                                );
+                              },
+                              icon: Icon(
+                                Icons.video_call,
+                                color: colorScheme.primary,
+                                size: 28,
+                              ),
+                              tooltip: 'Request Private Vision',
                               style: IconButton.styleFrom(
                                 backgroundColor: colorScheme.surface,
                                 padding: const EdgeInsets.all(12),
@@ -528,12 +570,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               children: [
                                 Expanded(
                                   child: SubscribeButton(
-                                    isSubscribed: _isSubscribed,
-                                    isFreePlan: _isFreePlan,
+                                    creatorId: widget.creator.pk,
                                     subscriptionPrice:
                                         widget.creator.subscriptionPrice,
-                                    onSubscribe: _handleSubscription,
-                                    isLoading: _isLoadingSubscription,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
