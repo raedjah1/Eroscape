@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:pov/screens/creator_screens/creator_watch_pov_screen.dart';
 import 'package:pov/screens/spectator_screens/search_screen.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/widgets/common/keep_alive_wrapper.dart';

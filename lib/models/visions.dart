@@ -21,7 +21,9 @@ class Vision {
   final List<StoryNode>? storyNodes;
   final List<String>? interests;
   final DateTime? watchedAt;
-  final int? commentsCount;
+  final int commentCount;
+  final String? cameraType;
+  final String? quality;
 
   Vision({
     required this.pk,
@@ -43,7 +45,9 @@ class Vision {
     this.storyNodes,
     this.interests,
     this.watchedAt,
-    this.commentsCount,
+    this.commentCount = 0,
+    this.cameraType,
+    this.quality,
   });
 
   factory Vision.fromJson(Map<String, dynamic> json) {
@@ -73,7 +77,9 @@ class Vision {
           ? List<String>.from(json['interests'])
           : null,
       watchedAt: json['watched_at'] != null ? DateTime.parse(json['watched_at']) : null,
-      commentsCount: json['comments_count'] ?? 0,
+      commentCount: json['comment_count'] ?? 0,
+      cameraType: json['camera_type'] ?? 'Phone',
+      quality: json['quality'],
     );
   }
 
@@ -98,7 +104,9 @@ class Vision {
       'story_nodes': storyNodes?.map((node) => node.toJson()).toList(),
       'interests': interests,
       'watched_at': watchedAt?.toIso8601String(),
-      'comments_count': commentsCount,
+      'comment_count': commentCount,
+      'camera_type': cameraType,
+      'quality': quality,
     };
   }
 }

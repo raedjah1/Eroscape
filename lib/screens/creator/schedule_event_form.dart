@@ -24,6 +24,10 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
   DateTime _eventDateTime = DateTime.now().add(const Duration(days: 1));
   File? _thumbnailFile;
   bool _isLoading = false;
+  String _selectedCameraType = 'phone';
+  String _selectedQuality = '4k';
+  String _selectedStereoMapping = 'normal';
+  String _selectedAspectRatio = '16:9';
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +104,8 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
               }
             ),
             const SizedBox(height: 16),
+            _buildStreamSettingsSection(),
+            const SizedBox(height: 16),
             _buildDateTimePicker(),
             const SizedBox(height: 28),
             SizedBox(
@@ -153,6 +159,10 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                       _eventDateTime,
                       _thumbnailFile!.path,
                       _invitedCreators,
+                      _selectedCameraType,
+                      _selectedQuality,
+                      _selectedStereoMapping,
+                      _selectedAspectRatio,
                     );
 
                     if (!mounted) return;
@@ -308,6 +318,194 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
         ),
       ],
     );
+  }
+
+  Widget _buildStreamSettingsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Stream Settings',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Camera Type',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontFamily: AppFonts.gilroyMedium,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: ['phone', 'external']
+              .map((type) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedCameraType = type;
+                            if (type == 'phone') {
+                              // Reset to default values for phone camera
+                              _selectedQuality = '4k';
+                              _selectedStereoMapping = 'normal';
+                              _selectedAspectRatio = '16:9';
+                            }
+                          });
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _selectedCameraType == type
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: BorderSide(
+                              color: _selectedCameraType == type
+                                  ? Colors.transparent
+                                  : Colors.white,
+                              width: 1,
+                            ),
+                          ),
+                          minimumSize: const Size(0, 64),
+                        ),
+                        child: Text(type[0].toUpperCase() + type.substring(1)),
+                      ),
+                    ),
+                  ))
+              .toList(),
+        ),
+        if (_selectedCameraType == 'external') ...[
+          const SizedBox(height: 16),
+          Text(
+            'Resolution',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: ['1080p', '4k', '8k']
+                .map((quality) => Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ElevatedButton(
+                          onPressed: () {
+                            setState(() => _selectedQuality = quality);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _selectedQuality == quality
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(
+                                color: _selectedQuality == quality
+                                    ? Colors.transparent
+                                    : Colors.white,
+                                width: 1,
+                              ),
+                            ),
+                            minimumSize: const Size(0, 64),
+                          ),
+                          child: Text(quality.toUpperCase()),
+                        ),
+                      ),
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Stereo Mapping',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: ['normal', 'sidebyside', 'topbottom']
+                .map((mapping) => Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ElevatedButton(
+                          onPressed: () {
+                            setState(() => _selectedStereoMapping = mapping);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _selectedStereoMapping == mapping
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(
+                                color: _selectedStereoMapping == mapping
+                                    ? Colors.transparent
+                                    : Colors.white,
+                                width: 1,
+                              ),
+                            ),
+                            minimumSize: const Size(0, 64),
+                          ),
+                          child: Text(_formatMappingText(mapping)),
+                        ),
+                      ),
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Aspect Ratio',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: ['16:9', '4:3', 'VR180', 'VR360']
+                .map((ratio) => Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ElevatedButton(
+                          onPressed: () {
+                            setState(() => _selectedAspectRatio = ratio);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _selectedAspectRatio == ratio
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(
+                                color: _selectedAspectRatio == ratio
+                                    ? Colors.transparent
+                                    : Colors.white,
+                                width: 1,
+                              ),
+                            ),
+                            minimumSize: const Size(0, 64),
+                          ),
+                          child: Text(ratio),
+                        ),
+                      ),
+                    ))
+                .toList(),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _formatMappingText(String mapping) {
+    switch (mapping) {
+      case 'sidebyside':
+        return 'Side By Side';
+      case 'topbottom':
+        return 'Top Bottom';
+      default:
+        return mapping[0].toUpperCase() + mapping.substring(1);
+    }
   }
 
   Widget _buildDateTimePicker() {

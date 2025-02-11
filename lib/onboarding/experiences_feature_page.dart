@@ -4,6 +4,7 @@ import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:video_player_extra/video_player_extra.dart';
+import 'package:lottie/lottie.dart';
 
 class ExperiencesFeaturePage extends StatefulWidget {
   const ExperiencesFeaturePage({super.key});
@@ -14,11 +15,18 @@ class ExperiencesFeaturePage extends StatefulWidget {
 
 class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
   late VideoPlayerController _controller;
+  bool _hasInteracted = false;
 
   @override
   void initState() {
     super.initState();
     _initializeVideo();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   void _initializeVideo() {
@@ -59,6 +67,13 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                 child: VRVideoPlayer(
                   controller: _controller,
                   mediaFormat: MediaFormat.VR2D360,
+                  onFirstInteraction: () {
+                    if (!_hasInteracted) {
+                      setState(() {
+                        _hasInteracted = true;
+                      });
+                    }
+                  },
                 ),
               ),
             ),
@@ -187,26 +202,43 @@ class _ExperiencesFeaturePageState extends State<ExperiencesFeaturePage> {
                       ],
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      CustomBounceableButton(
-                        text: 'Next',
-                        onTap: () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const EngageFeaturePage(),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 500),
+                    child: !_hasInteracted
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              height: 156,
+                              width: 156,
+                              child: Lottie.asset(
+                                'assets/animations/lookaround.json',
+                                fit: BoxFit.contain,
+                                repeat: true,
+                              ),
                             ),
-                          );
-                        },
-                        backgroundColor: colorScheme.surface,
-                        textColor: colorScheme.onSurface,
-                        fontSize: 24,
-                        fontFamily: 'GilroyRegular',
-                      ).animate(delay: 3200.ms)
-                        .fadeIn(duration: 500.ms),
-                    ],
+                          ],
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            CustomBounceableButton(
+                              text: 'Next',
+                              onTap: () {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const EngageFeaturePage(),
+                                  ),
+                                );
+                              },
+                              backgroundColor: colorScheme.primary,
+                              textColor: colorScheme.onPrimary,
+                              fontSize: 24,
+                              fontFamily: 'GilroyRegular',
+                            ),
+                          ],
+                        ),
                   ),
                 ],
               ),

@@ -22,7 +22,17 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> createEvent(String title, String description, List<String> interests, DateTime startTime, String thumbnailPath, List<String> invitedCreatorIds) async {
+  Future<Map<String, dynamic>> createEvent(
+    String title,
+    String description,
+    List<String> interests,
+    DateTime startTime,
+    String thumbnailPath,
+    List<String> invitedCreatorIds,
+    String cameraType,
+    String quality,
+    String stereoMapping,
+    String aspectRatio) async {
     try {
       // Validate thumbnail file exists
       final thumbnailFile = File(thumbnailPath);
@@ -45,6 +55,10 @@ class EventService {
       request.fields['interests'] = interests.join(',');
       request.fields['start_time'] = startTime.toIso8601String();
       request.fields['invited_creator_ids'] = invitedCreatorIds.join(',');
+      request.fields['camera_type'] = cameraType;
+      request.fields['quality'] = quality;
+      request.fields['stereo_mapping'] = stereoMapping;
+      request.fields['aspect_ratio'] = aspectRatio;
 
       // Add thumbnail file with error handling
       try {
@@ -298,6 +312,18 @@ class EventService {
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error fetching events by month: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getNextHourEvent() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/next-hour/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      return jsonDecode(response.body);
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching next hour event: $error'};
     }
   }
 }

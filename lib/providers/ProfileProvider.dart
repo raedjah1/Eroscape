@@ -70,6 +70,12 @@ class ProfileProvider with ChangeNotifier {
   List<Vision> get watchHistory => _watchHistory;
   bool get isCreatorMode => _creator != null;
 
+  // Add new state variable
+  final Map<int, bool> _creatorReminders = {};
+
+  // Add getter
+  bool hasReminderEnabled(int creatorId) => _creatorReminders[creatorId] ?? false;
+
   Future<void> toggleCreatorMode() async {
     try {
       if (isCreatorMode) {
@@ -157,6 +163,7 @@ class ProfileProvider with ChangeNotifier {
           _loadBlockedUsers(),
           _updateUserCountry(),
           _loadNotificationSettings(),
+          _loadCreatorReminders(),
         ]);
 
         notifyListeners();
@@ -938,5 +945,49 @@ class ProfileProvider with ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  Future<bool> toggleCreatorReminder(int creatorId) async {
+    try {
+      final result = await _profileService.toggleCreatorReminder(creatorId);
+      
+      if (!result.containsKey('error')) {
+        final isEnabled = result['is_enabled'] ?? false;
+        _creatorReminders[creatorId] = isEnabled;
+        notifyListeners();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('Error toggling creator reminder: $e');
+      return false;
+    }
+  }
+
+  Future<void> _loadCreatorReminders() async {
+    try {
+      final result = await _profileService.getCreatorReminders();
+      if (!result.containsKey('error') && result['reminders'] != null) {
+        final reminders = result['reminders'] as Map<String, dynamic>;
+        _creatorReminders.clear();
+        reminders.forEach((key, value) {
+          _creatorReminders[int.parse(key)] = value as bool;
+        });
+        notifyListeners();
+      }
+    } catch (e) {
+      print('Error loading creator reminders: $e');
+    }
+  }
+
+  // Add this method to update the UI immediately
+  void setCreatorReminderLocally(int creatorId, bool enabled) {
+    _creatorReminders[creatorId] = enabled;
+    notifyListeners();
+  }
+
+  void updateCreatorLocally(Creator updatedCreator) {
+    _creator = updatedCreator;
+    notifyListeners();
   }
 }

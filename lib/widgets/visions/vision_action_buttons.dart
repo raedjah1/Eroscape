@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/visions/like_button.dart';
@@ -62,7 +63,7 @@ class VisionActionButtons extends StatelessWidget {
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
         child: TipBottomSheet(
-          onSendTip: (message, amount) => _handleSendTip(context, message, amount),
+          onSendTip: (message, amount) => _handleSendTip(context, message, amount.toDouble()),
         ),
       ),
     );
@@ -113,7 +114,7 @@ class VisionActionButtons extends StatelessWidget {
 
       final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
       var tip = await paymentsProvider.sendTip(
-        amount: amount,
+        amount: amount.toInt(),
         creatorId: vision.creator!.pk,
         commentText: message,
       );
@@ -140,7 +141,7 @@ class VisionActionButtons extends StatelessWidget {
         message: message,
         profilePicUrl: profilePicUrl,
         isVerified: isVerified,
-        amount: amount,
+        amount: amount.toDouble(),
       );
 
       debugPrint('Tip message sent to chat: $message, amount: $amount');
@@ -159,6 +160,13 @@ class VisionActionButtons extends StatelessWidget {
         );
       }
     }
+  }
+
+  String _formatCount(int count) {
+    if (count < 1000) return count.toString();
+    if (count < 1000000) return '${(count / 1000).toStringAsFixed(1)}K';
+    if (count < 1000000000) return '${(count / 1000000).toStringAsFixed(1)}M';
+    return '${(count / 1000000000).toStringAsFixed(1)}B';
   }
 
   @override
@@ -198,7 +206,12 @@ class VisionActionButtons extends StatelessWidget {
                   Column(
                     children: [
                       SquareIconTextButton(
-                        icon: const Icon(Icons.vrpano, color: Colors.white, size: 24),
+                        icon: SvgPicture.asset(
+                          'assets/icons/vr_headset.svg',
+                          width: 24,
+                          height: 24,
+                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                        ),
                         text: 'VR',
                         onPressed: onVRPressed,
                         size: 60,
@@ -250,12 +263,13 @@ class VisionActionButtons extends StatelessWidget {
 
                   // Chat/Comments Button
                   SquareIconTextButton(
-                    icon: Icon(
-                      vision.live ? Icons.chat_bubble_outline : Icons.comment_outlined,
-                      color: Colors.white,
-                      size: 24
+                    icon: SvgPicture.asset(
+                      vision.live ? 'assets/icons/chat.svg' : 'assets/icons/comment.svg',
+                      width: 24,
+                      height: 24,
+                      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
                     ),
-                    text: vision.live ? 'Chat' : 'Comment',
+                    text: vision.live ? 'Chat' : _formatCount(vision.commentCount),
                     onPressed: () {
                       if (vision.live && onChatToggle != null) {
                         onChatToggle!();

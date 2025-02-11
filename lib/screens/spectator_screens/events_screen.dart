@@ -315,9 +315,7 @@ class _EventsScreenState extends State<EventsScreen> {
             floating: true,
             automaticallyImplyLeading: false,
             toolbarHeight: 55,
-            backgroundColor: Theme.of(context).brightness == Brightness.light
-                ? Colors.grey[100]
-                : Colors.black,
+            backgroundColor: Colors.transparent,
             flexibleSpace: SizedBox(
               height: 55,
               child: _hashtags.isEmpty
@@ -363,6 +361,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
                 NotificationListener<ScrollNotification>(
                   onNotification: (scrollInfo) {
                     // For horizontal events list, check if we're within 1.5 cards of the end

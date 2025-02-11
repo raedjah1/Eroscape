@@ -110,4 +110,35 @@ class Creator {
       'is_subscribed': isSubscribed,
     };
   }
+
+  // Add copyWith method to create a copy with optional parameter updates
+  Creator copyWith({
+    int? pk,
+    double? subscriptionPrice,
+    int? totalLikes,
+    int? totalViews,
+    int? subscribers,
+    String? profilePicUrl,
+    String? coverPicUrl,
+    String? username,
+    String? bio,
+    bool? isVerified,
+    List<String>? interests,
+    bool? isSubscribed,
+  }) {
+    return Creator(
+      pk: pk ?? this.pk,
+      subscriptionPrice: subscriptionPrice ?? this.subscriptionPrice,
+      totalLikes: totalLikes ?? this.totalLikes,
+      totalViews: totalViews ?? this.totalViews,
+      subscribers: subscribers ?? this.subscribers,
+      profilePicUrl: profilePicUrl ?? this.profilePicUrl,
+      coverPicUrl: coverPicUrl ?? this.coverPicUrl,
+      username: username ?? this.username,
+      bio: bio ?? this.bio,
+      isVerified: isVerified ?? this.isVerified,
+      interests: interests ?? this.interests,
+      isSubscribed: isSubscribed ?? this.isSubscribed,
+    );
+  }
 }

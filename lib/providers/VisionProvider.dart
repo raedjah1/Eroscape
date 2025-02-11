@@ -686,7 +686,7 @@ class VisionProvider with ChangeNotifier {
       );
       
       if (result.containsKey('error')) {
-        _setError(result['message'] ?? 'Failed to fetch vision requests');
+        _setError(result['message'] ?? 'Failed to fetch side quests');
         return [];
       }
       
@@ -694,7 +694,7 @@ class VisionProvider with ChangeNotifier {
           .map((v) => VisionRequest.fromJson(v))
           .toList();
     } catch (error) {
-      _setError('Failed to fetch vision requests: $error');
+      _setError('Failed to fetch side quests: $error');
       return [];
     } finally {
       _setLoading(false);

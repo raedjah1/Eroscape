@@ -399,6 +399,8 @@ class VisionService {
         Uri.parse('$baseUrl/like-dislike-vision/$visionPk/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
+
+      print('Like or dislike vision response: ${response.body}');
       
       if (response.statusCode == 200 || response.statusCode == 202) {
         final data = jsonDecode(response.body);
@@ -1092,12 +1094,12 @@ class VisionService {
       } else {
         return {
           'error': true,
-          'message': 'Failed to fetch vision requests. Status: ${response.statusCode}'
+          'message': 'Failed to fetch side quests. Status: ${response.statusCode}'
         };
       }
     } catch (error) {
-      print('Error fetching vision requests: $error');
-      return {'error': true, 'message': 'Error fetching vision requests: $error'};
+      print('Error fetching side quests: $error');
+      return {'error': true, 'message': 'Error fetching side quests: $error'};
     }
   }
 
@@ -1260,7 +1262,7 @@ class VisionService {
     }
   }
 
-  // Send chat notification for vision requests
+  // Send chat notification for side quests
   Future<Map<String, dynamic>> sendRequestChatNotification(int requestId, String message) async {
     try {
       final prefs = await SharedPreferences.getInstance();

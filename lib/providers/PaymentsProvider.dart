@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pov/models/payment_method.dart';
 import 'package:pov/models/tip.dart';
 import 'package:pov/services/api/payments_service.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 
 class PaymentsProvider with ChangeNotifier {
   final PaymentService _paymentService;
@@ -13,6 +14,9 @@ class PaymentsProvider with ChangeNotifier {
   double _pendingBalance = 0.0;
   String _monetizationStatus = 'inactive';
   bool _canAcceptPayments = false;
+  int _creditBalance = 0;
+  String? _currentSubscriptionTier;
+  CustomerInfo? _customerInfo;
 
   List<UserPaymentMethod> get paymentMethods => _paymentMethods;
   bool get isLoading => _isLoading;
@@ -20,14 +24,71 @@ class PaymentsProvider with ChangeNotifier {
   double get pendingBalance => _pendingBalance;
   String get monetizationStatus => _monetizationStatus;
   bool get canAcceptPayments => _canAcceptPayments;
+  int get creditBalance => _creditBalance;
+  String? get currentSubscriptionTier => _currentSubscriptionTier;
+  CustomerInfo? get customerInfo => _customerInfo;
 
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();
   }
 
+  Future<void> initializePurchases(String apiKey) async {
+    await Purchases.setLogLevel(LogLevel.debug);
+    await Purchases.configure(PurchasesConfiguration(apiKey));
+    await refreshPurchaserInfo();
+  }
+
+  Future<void> refreshPurchaserInfo() async {
+    try {
+      _customerInfo = await Purchases.getCustomerInfo();
+      await fetchCreditBalance(); // Fetch latest balance from backend
+      notifyListeners();
+    } catch (e) {
+      print('Error refreshing purchaser info: $e');
+    }
+  }
+
+  Future<void> fetchCreditBalance() async {
+    try {
+      final balance = await _paymentService.getCreditBalance();
+      _creditBalance = balance;
+      notifyListeners();
+    } catch (e) {
+      print('Error fetching credit balance: $e');
+    }
+  }
+
+  Future<bool> purchasePackage(Package package) async {
+    try {
+      _setLoading(true);
+      _customerInfo = await Purchases.purchasePackage(package);
+      await fetchCreditBalance(); // Refresh balance after purchase
+      return true;
+    } catch (e) {
+      print('Error purchasing package: $e');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> restorePurchases() async {
+    try {
+      _setLoading(true);
+      _customerInfo = await Purchases.restorePurchases();
+      await fetchCreditBalance();
+      return true;
+    } catch (e) {
+      print('Error restoring purchases: $e');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<Tip> sendTip({
-    required double amount,
+    required int amount,
     required int creatorId,
     String? commentText,
   }) async {
@@ -38,6 +99,7 @@ class PaymentsProvider with ChangeNotifier {
         creatorId: creatorId,
         commentText: commentText,
       );
+      await fetchCreditBalance(); // Refresh balance after sending tip
       notifyListeners();
       return tip;
     } catch (e) {
@@ -179,6 +241,21 @@ class PaymentsProvider with ChangeNotifier {
         print('Error checking monetization status: $e');
       }
       rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> cancelSubscription() async {
+    try {
+      _setLoading(true);
+      // Note: This will only mark for cancellation at end of term
+      await Purchases.beginRefundRequestForActiveEntitlement();
+      await refreshPurchaserInfo();
+      return true;
+    } catch (e) {
+      print('Error cancelling subscription: $e');
+      return false;
     } finally {
       _setLoading(false);
     }

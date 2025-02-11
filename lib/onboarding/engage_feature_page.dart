@@ -24,6 +24,8 @@ class _EngageFeaturePageState extends State<EngageFeaturePage> {
     _initializePlayer();
   }
 
+  @override
+
   Future<void> _initializePlayer() async {
     _chewieController = ChewieController(
       videoPlayerController: _videoPlayerController,

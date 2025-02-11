@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:provider/provider.dart';
@@ -119,14 +120,19 @@ class _LikeButtonState extends State<LikeButton> with SingleTickerProviderStateM
     return ScaleTransition(
       scale: _scaleAnimation,
       child: SquareIconTextButton(
-        icon: Icon(
-          _isLiked ? Icons.favorite : Icons.favorite_border,
-          color: Colors.white,
+        icon: SvgPicture.asset(
+          'assets/icons/heart.svg',
+          width: 24,
+          height: 24,
+          colorFilter: ColorFilter.mode(
+            _isLiked ? Theme.of(context).primaryColor : Colors.white,
+            BlendMode.srcIn,
+          ),
         ),
         size: 60,
         text: _formatLikeCount(_likeCount),
         onPressed: _handleLikePressed,
-        color: _isLiked ? Theme.of(context).primaryColor : null,
+        color: _isLiked ? Theme.of(context).primaryColor.withOpacity(0.2) : null,
       ),
     );
   }

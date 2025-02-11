@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
 
-// String apiBaseUrl = 'https://9bd4-129-59-122-31.ngrok-free.app/';
-
-String apiBaseUrl =
-    'http://povbackend-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/';
-
-// String apiBaseUrl = 'http://povbackend-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/';
-String streamingEnvBaseUrl =
-    'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com';
+String apiBaseUrl = 'https://api.pov-reality.com//';
+String streamingEnvBaseUrl = 'https://stream.pov-reality.com';
 
 // Default Images
 const String defaultThumbnailUrl =

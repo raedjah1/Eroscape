@@ -27,10 +27,17 @@ import 'package:haishin_kit/stream_view_texture.dart';
 import 'package:pov/widgets/chat/chat_modal.dart';
 import 'package:pov/services/live_chat_service.dart';
 import 'package:video_player/video_player.dart';
+import 'package:video_player/video_player.dart' as standard_player;
+import 'package:video_player_extra/video_player.dart' as vr_player;
 import 'package:pov/utils/vr_video_player.dart';
+import 'package:pov/utils/standard_video_player.dart';
+import 'package:pov/providers/EventProvider.dart';
 
 class CreatorPOVScreen extends StatefulWidget {
-  const CreatorPOVScreen({super.key});
+  final Vision? vision;
+  final int? eventId;
+  final bool isEvent;
+  const CreatorPOVScreen({super.key, this.vision, this.eventId, this.isEvent = false});
 
   @override
   _CreatorPOVScreenState createState() => _CreatorPOVScreenState();
@@ -38,7 +45,10 @@ class CreatorPOVScreen extends StatefulWidget {
 
 class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   late ApiVideoLiveStreamController _controller;
-  VideoPlayerController? _externalController;
+  standard_player.VideoPlayerController? _standardController;
+  vr_player.VideoPlayerController? _vrController;
+  GlobalKey? _standardPlayerKey;
+  GlobalKey<VRVideoPlayerState>? _vrPlayerKey;
   Timer? _streamCheckTimer;
   bool _isStreaming = false;
   bool _isLoading = false;
@@ -80,21 +90,32 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeControllers();
-
-    // Show the dialog when the screen is initialized
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final visionsProvider =
-          Provider.of<VisionProvider>(context, listen: false);
-      final profileProvider =
-          Provider.of<ProfileProvider>(context, listen: false);
-
-      _showStreamDetailsDialog(visionsProvider, profileProvider);
-    });
+    _standardPlayerKey = GlobalKey();
+    _vrPlayerKey = GlobalKey<VRVideoPlayerState>();
+    if (widget.isEvent) {
+      // In event mode, always skip the stream details dialog.
+      _currentVision = widget.vision;
+      _selectedCameraType = _currentVision?.cameraType ?? 'phone';
+      if (_selectedCameraType == 'phone') {
+        _initializeControllers(); // Only initialize phone controller if needed
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _activateEventLivestreamAndInit();
+      });
+    } else {
+      _initializeControllers();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final visionsProvider =
+            Provider.of<VisionProvider>(context, listen: false);
+        final profileProvider =
+            Provider.of<ProfileProvider>(context, listen: false);
+        _showStreamDetailsDialog(visionsProvider, profileProvider);
+      });
+    }
   }
 
   void _initializeControllers() {
-    if (_selectedCameraType == 'Phone') {
+    if (_selectedCameraType == 'phone') {
       _controller = ApiVideoLiveStreamController(
         initialAudioConfig: AudioConfig(bitrate: 128000),
         initialVideoConfig: VideoConfig(bitrate: 5000000),
@@ -141,60 +162,63 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   }
 
   void _initializeExternalPlayer(String hlsUrl) async {
-    int maxRetries = 10;  // Maximum number of retries
-    int currentRetry = 0;
-    Duration retryDelay = const Duration(seconds: 3);  // Delay between retries
-    Timer? retryTimer;
-
-    Future<bool> tryInitialize() async {
-      print('Attempt $currentRetry: Initializing external player');
-      try {
-        if (_externalController != null) {
-          await _externalController!.dispose();
+    try {
+      final mediaFormat = _getMediaFormat(
+        _currentVision?.aspectRatio ?? '',
+        _currentVision?.stereoMapping ?? ''
+      );
+      final bool isStandardVideo = mediaFormat == vr_player.MediaFormat.STANDARD;
+      
+      if (isStandardVideo) {
+        if (_standardController != null) {
+          await _standardController!.dispose();
         }
-
-        final controller = VideoPlayerController.network(hlsUrl);
+        final controller = standard_player.VideoPlayerController.network(hlsUrl);
         await controller.initialize();
         await controller.play();
-
         setState(() {
-          _externalController = controller;
+          _standardController = controller;
           _isExternalStreamActive = true;
         });
-
-        print('Successfully initialized external player');
-        return true;
-      } catch (e) {
-        print('Attempt $currentRetry: Error initializing external player: $e');
-        return false;
+      } else {
+        if (_vrController != null) {
+          await _vrController!.dispose();
+        }
+        final controller = vr_player.VideoPlayerController.network(
+          hlsUrl,
+          videoPlayerOptions: vr_player.VideoPlayerOptions(
+            mixWithOthers: true,
+            mediaFormat: mediaFormat,
+          ),
+        );
+        await controller.initialize();
+        await controller.play();
+        setState(() {
+          _vrController = controller;
+          _isExternalStreamActive = true;
+        });
       }
+    } catch (e) {
+      print('Error initializing external player: $e');
+      _showErrorDialog('External Camera Error', 'Failed to initialize external camera. Please check your stream settings and try again.');
     }
+  }
 
-    void startRetrying() {
-      retryTimer = Timer.periodic(retryDelay, (timer) async {
-        if (currentRetry >= maxRetries) {
-          timer.cancel();
-          _showErrorDialog(
-            'External Camera Error',
-            'Failed to initialize external camera after multiple attempts. Please check your stream settings and try again.',
-          );
-          return;
-        }
-
-        currentRetry++;
-        bool success = await tryInitialize();
-        
-        if (success) {
-          timer.cancel();
-        }
-      });
+  int _getMediaFormat(String aspectRatio, String stereoMapping) {
+    if (aspectRatio == 'VR180') {
+      return stereoMapping == 'sidebyside'
+          ? vr_player.MediaFormat.VR3D180_SBS
+          : stereoMapping == 'topbottom'
+              ? vr_player.MediaFormat.VR3D180_OU
+              : vr_player.MediaFormat.VR2D180;
+    } else if (aspectRatio == 'VR360') {
+      return stereoMapping == 'sidebyside'
+          ? vr_player.MediaFormat.VR3D360_SBS
+          : stereoMapping == 'topbottom'
+              ? vr_player.MediaFormat.VR3D360_OU
+              : vr_player.MediaFormat.VR2D360;
     }
-
-    // First attempt
-    bool success = await tryInitialize();
-    if (!success) {
-      startRetrying();
-    }
+    return vr_player.MediaFormat.STANDARD;
   }
 
   void startPoll(Poll poll) {
@@ -253,7 +277,12 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   @override
   void dispose() {
     _controller.dispose();
-    _externalController?.dispose();
+    if (_standardController != null) {
+      _standardController!.dispose();
+    }
+    if (_vrController != null) {
+      _vrController!.dispose();
+    }
     _streamCheckTimer?.cancel();
     _nameController.dispose();
     _descriptionController.dispose();
@@ -288,22 +317,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       ),
       body: Stack(
         children: [
-          _selectedCameraType == 'External'
-              ? _externalController != null && _isExternalStreamActive
-                  ? AspectRatio(
-                      aspectRatio: _externalController!.value.aspectRatio,
-                      child: VideoPlayer(_externalController!),
-                    )
-                  : Container(
-                      color: Colors.black,
-                      child: const Center(
-                        child: Text(
-                          'Waiting for external camera connection...',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    )
-              : _controller != null
+          _selectedCameraType == 'external'
+              ? _buildExternalVideoPlayer()
+              : (_selectedCameraType == 'phone' && _controller != null)
                   ? ApiVideoCameraPreview(
                       controller: _controller,
                       fit: BoxFit.cover,
@@ -311,7 +327,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   : Container(color: Colors.black),
           Column(
             children: [
-              _buildHeader(creator, () {
+              _buildHeader(() {
                 Navigator.pop(context);
               }),
               const Spacer(),
@@ -321,9 +337,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                   child: _buildSideButtons(),
                 ),
               const SizedBox(height: 20),
-              if (!_isStreaming) ...[
+              if (!_isStreaming)
                 _buildBottomButtons(),
-              ],
               const SizedBox(height: 72),
             ],
           ),
@@ -332,7 +347,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     );
   }
 
-  Widget _buildHeader(Creator creator, VoidCallback onClose) {
+  Widget _buildHeader(VoidCallback onClose) {
+    final profileProvider = Provider.of<ProfileProvider>(context);
+    final creator = profileProvider.creator;
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 16,
@@ -356,7 +373,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
         children: [
           Expanded(
             child: CreatorInfoItem(
-              creator: creator,
+              creator: creator!,
             ),
           ),
           Row(
@@ -658,7 +675,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   Future<void> _startStreaming() async {
     try {
       print(rtmpLink);
-      if (_selectedCameraType == 'Phone') {
+      if (_selectedCameraType == 'phone') {
         _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
       } else {
         // For external camera, start checking for HLS stream
@@ -696,8 +713,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
           isLocked: false,
           createdAt: DateTime.now(),
           interests: _interests,
-          aspectRatio: _selectedCameraType == 'External' ? _selectedAspectRatio : '16:9',
-          stereoMapping: _selectedCameraType == 'External' ? _selectedStereoMapping : 'Normal',
+          aspectRatio: _selectedCameraType == 'external' ? _selectedAspectRatio : '16:9',
+          stereoMapping: _selectedCameraType == 'external' ? _selectedStereoMapping : 'normal',
         );
         _isStreaming = true;
       });
@@ -725,14 +742,17 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
 
   Future<void> _stopStreaming() async {
     try {
-      if (_selectedCameraType == 'Phone') {
+      if (_selectedCameraType == 'phone') {
         await _controller.stopStreaming();
       } else {
         _streamCheckTimer?.cancel();
-        if (_externalController != null) {
-          await _externalController!.pause();
-          await _externalController!.dispose();
-          _externalController = null;
+        if (_standardController != null) {
+          await _standardController!.dispose();
+          _standardController = null;
+        }
+        if (_vrController != null) {
+          await _vrController!.dispose();
+          _vrController = null;
         }
         setState(() {
           _isExternalStreamActive = false;
@@ -751,7 +771,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
 
   List<Widget> _buildButtonList() {
     return [
-      if (_selectedCameraType == 'External')
+      if (_selectedCameraType == 'external')
         Expanded(
           child: SquareIconTextButton(
             icon: const Icon(Icons.camera_alt_outlined, color: Colors.white),
@@ -880,7 +900,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
             },
           ),
         ),
-      if (_selectedCameraType == 'External') const SizedBox(width: 12, height: 12),
+      if (_selectedCameraType == 'external') const SizedBox(width: 12, height: 12),
       Expanded(
         child: SquareIconTextButton(
           icon: const Icon(Icons.live_tv, color: Colors.white),
@@ -1282,5 +1302,113 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
         ],
       ),
     );
+  }
+
+  void _activateEventLivestreamAndInit() async {
+    print("Activating event livestream for eventId: ${widget.eventId}");
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final eventProvider = Provider.of<EventProvider>(context, listen: false);
+      // Add a timeout to help catch hanging API responses:
+      final result = await eventProvider
+          .activateEventLivestream(widget.eventId!)
+          .timeout(const Duration(seconds: 15));
+      print("Activation result: $result");
+      
+      if (result['error'] != null && result['error'] == true) {
+        // Navigator.pop(context); // Dismiss loading dialog
+        _showErrorDialog('Activation Error', result['message'] ?? 'Failed to activate event livestream');
+        return;
+      }
+
+      final ipResponse = await http
+          .get(Uri.parse('$streamingEnvBaseUrl/api/ip'))
+          .timeout(const Duration(seconds: 10));
+      final ipData = jsonDecode(ipResponse.body);
+      final publicIp = ipData['ip'];
+      String streamApp = 'stream';
+      if (_selectedQuality == '4K') {
+        streamApp = 'stream4k';
+      } else if (_selectedQuality == '8K') {
+        streamApp = 'stream8k';
+      }
+      setState(() {
+        rtmpLink = 'rtmp://$publicIp:1935/$streamApp/';
+        rtmpStreamKey = result['rtmp_stream_key'].toString();
+      });
+      print("RTMP settings: Link:$rtmpLink, Key:$rtmpStreamKey");
+      await _startEventStreaming();
+    } catch (e) {
+      print("Exception in activation: $e");
+      _showErrorDialog('Error', 'Failed to activate event livestream: $e');
+    } finally {
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context); // Dismiss loading dialog
+      }
+    }
+  }
+
+  Future<void> _startEventStreaming() async {
+    try {
+      if (_selectedCameraType == 'Phone') {
+        await _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
+      } else {
+        _initializeExternalStream();
+      }
+      setState(() {
+        _isStreaming = true;
+      });
+      _initializeViewerCount();
+    } catch (e) {
+      _showErrorDialog('Error', 'Failed to start event streaming: $e');
+    }
+  }
+
+  Widget _buildExternalVideoPlayer() {
+    if (!_isExternalStreamActive) {
+      return Container(
+        color: Colors.black,
+        child: const Center(
+          child: Text(
+            'Waiting for external camera connection...',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
+    }
+    
+    final mediaFormat = _getMediaFormat(
+      _currentVision?.aspectRatio ?? '',
+      _currentVision?.stereoMapping ?? ''
+    );
+    final bool isStandardVideo = mediaFormat == vr_player.MediaFormat.STANDARD;
+    
+    if (isStandardVideo && _standardController != null) {
+      return StandardVideoPlayer(
+        key: _standardPlayerKey,
+        controller: _standardController!,
+        onError: (error) {
+          _showErrorDialog('External Camera Error', error.toString());
+        },
+      );
+    } else if (!isStandardVideo && _vrController != null) {
+      return VRVideoPlayer(
+        key: _vrPlayerKey,
+        controller: _vrController!,
+        mediaFormat: mediaFormat,
+        onError: (error) {
+          _showErrorDialog('External Camera Error', error.toString());
+        },
+        fullscreen: false,
+      );
+    }
+    
+    return Container(color: Colors.black);
   }
 }

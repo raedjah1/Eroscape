@@ -13,6 +13,8 @@ import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/screens/creator/pov_screen.dart';
 import 'package:pov/widgets/analytics/shimmer_dashboard_card.dart';
 import 'package:pov/widgets/analytics/shimmer_creator_card.dart';
+import 'package:pov/providers/EventProvider.dart';
+import 'dart:async';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -27,11 +29,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<Map<String, dynamic>> _collabInvites = [];
   List<Map<String, dynamic>> _activePromotions = [];
   bool _isLoading = true;
+  Timer? _eventTimer;
+  Duration? _timeUntilEvent;
 
   @override
   void initState() {
     super.initState();
     _loadData();
+    _startEventTimer();
+  }
+
+  void _startEventTimer() {
+    _eventTimer?.cancel();
+    _eventTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final eventProvider = Provider.of<EventProvider>(context, listen: false);
+      final nextEvent = eventProvider.nextHourEvent;
+      
+      if (nextEvent != null) {
+        final now = DateTime.now();
+        if (now.isBefore(nextEvent.startTime)) {
+          setState(() {
+            _timeUntilEvent = nextEvent.startTime.difference(now);
+          });
+        } else {
+          setState(() {
+            _timeUntilEvent = null;
+          });
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _eventTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -41,11 +73,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final profileProvider =
         Provider.of<ProfileProvider>(context, listen: false);
+    final eventProvider =
+        Provider.of<EventProvider>(context, listen: false);
+        
     await Future.wait([
       _loadAnalytics(profileProvider),
       _loadCollabInvites(profileProvider),
       profileProvider.getActivePromotions(),
       _checkLatestLiveVision(profileProvider),
+      eventProvider.fetchNextHourEvent(),
     ]);
 
     setState(() {
@@ -99,6 +135,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 _buildCreatorCard(theme),
                 const SizedBox(height: 16),
                 _buildLatestLiveVisionCard(theme),
+                _buildUpcomingEventCard(theme),
+                const SizedBox(height: 16),
                 _buildLatestAnalytics(),
                 const SizedBox(height: 16),
                 _buildVisionRequestsCard(),
@@ -417,7 +455,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             value: '\$${_analytics['total_revenue']?.toString() ?? '0'}',
             isCurrency: true),
       ],
-      timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
+      timeRanges: const ['Last 30 days', 'Last 7 days', 'Today', 'Last Year'],
       selectedTimeRange: _selectedTimeRange,
       onTimeRangeChanged: (String newRange) async {
         setState(() {
@@ -434,6 +472,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             break;
           case 'Today':
             timeSpan = 1;
+            break;
+          case 'Last Year':
+            timeSpan = 365;
             break;
         }
 
@@ -484,14 +525,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Vision Requests',
+                    'Side Quests',
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontFamily: AppFonts.gilroyBold,
                     ),
                   ),
                   Text(
-                    'Manage your vision requests',
+                    'Manage your side quests',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.7),
                       fontFamily: AppFonts.gilroyRegular,
@@ -682,6 +723,191 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildUpcomingEventCard(ThemeData theme) {
+    final eventProvider = Provider.of<EventProvider>(context);
+    final nextEvent = eventProvider.nextHourEvent;
+
+    if (_isLoading) {
+      return const ShimmerDashboardCard();
+    }
+
+    if (nextEvent == null) {
+      return const SizedBox.shrink();
+    }
+
+    final bool isStarted = DateTime.now().isAfter(nextEvent.startTime);
+
+    return Card(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          if (nextEvent.thumbnail != null)
+            ShaderMask(
+              shaderCallback: (rect) {
+                return LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    theme.colorScheme.surface.withOpacity(0.8),
+                    theme.colorScheme.surface,
+                  ],
+                ).createShader(rect);
+              },
+              blendMode: BlendMode.dstIn,
+              child: Image.network(
+                nextEvent.thumbnail!,
+                height: 200,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 200,
+                    color: theme.colorScheme.surface,
+                  );
+                },
+              ),
+            ),
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isStarted ? Colors.red : theme.colorScheme.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          isStarted ? 'STARTED' : 'UPCOMING',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          nextEvent.title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontFamily: AppFonts.gilroyBold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (!isStarted && _timeUntilEvent != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface.withOpacity(0.8),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.timer_outlined,
+                            size: 16,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Starting in: ${_timeUntilEvent!.inHours}:${(_timeUntilEvent!.inMinutes % 60).toString().padLeft(2, '0')}:${(_timeUntilEvent!.inSeconds % 60).toString().padLeft(2, '0')}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontFamily: AppFonts.gilroyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface.withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today,
+                          size: 16,
+                          color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${nextEvent.startTime.hour.toString().padLeft(2, '0')}:${nextEvent.startTime.minute.toString().padLeft(2, '0')} - ${nextEvent.startTime.day}/${nextEvent.startTime.month}/${nextEvent.startTime.year}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                            fontFamily: AppFonts.gilroyRegular,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface.withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      nextEvent.description,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        fontFamily: AppFonts.gilroyRegular,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (isStarted)
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => CreatorPOVScreen(
+                              vision: nextEvent.vision,
+                              eventId: nextEvent.pk,
+                              isEvent: true,
+                            ),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                      child: const Text('Go Live'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

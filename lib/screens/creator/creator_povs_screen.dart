@@ -6,6 +6,7 @@ import 'package:pov/models/visions.dart';
 import 'package:pov/widgets/creator/creator_vision_card.dart';
 import 'package:pov/screens/creator/filter_sort_screen.dart';
 import 'package:pov/widgets/creator/drafts_bottom_sheet.dart';
+import 'package:shimmer/shimmer.dart';
 import 'dart:async';
 
 class CreatorMyPOVScreen extends StatefulWidget {
@@ -257,7 +258,26 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
     return Consumer<VisionProvider>(
       builder: (context, visionProvider, child) {
         if (_isLoading && _currentPage == 1) {
-          return const Center(child: CircularProgressIndicator());
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: 5, // Show 5 shimmer items
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Shimmer.fromColors(
+                  baseColor: colorScheme.surface,
+                  highlightColor: colorScheme.surfaceVariant,
+                  child: Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
         }
 
         List<Vision> visions = [];
@@ -283,7 +303,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
             interests: draft.hashtags,
           )).toList();
         } else {
-          // Get all visions for the current creator
           visions = visionProvider.getCreatorVisions(widget.creatorId);
         }
 
@@ -362,31 +381,41 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           );
         }
 
-        return ListView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.all(16),
-          itemCount: visions.length + (_isLoading ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == visions.length) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: CircularProgressIndicator(),
+        return RefreshIndicator(
+          onRefresh: () async {
+            await _loadVisions(refresh: true);
+          },
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: const EdgeInsets.all(16),
+            itemCount: visions.length + (_isLoading ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == visions.length) {
+                return Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Shimmer.fromColors(
+                    baseColor: colorScheme.surface,
+                    highlightColor: colorScheme.surfaceVariant,
+                    child: Container(
+                      height: 200,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              final vision = visions[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: CreatorVisionCard(
+                  vision: vision,
                 ),
               );
-            }
-
-            final vision = visions[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: CreatorVisionCard(
-                vision: vision,
-                onTap: () {
-                  // Handle vision tap
-                },
-              ),
-            );
-          },
+            },
+          ),
         );
       },
     );

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:video_player_extra/video_player.dart';
+import 'package:video_player/video_player.dart' as standard_player;
+import 'package:video_player_extra/video_player.dart' as vr_player;
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 
 class CreatorVisionControls extends StatelessWidget {
-  final VideoPlayerController controller;
+  final dynamic controller; // Can be either standard or VR controller
   final VoidCallback onClose;
   final VoidCallback onPlayPause;
   final Function(Duration start, Duration end)? onRangeSelected;
@@ -16,7 +17,11 @@ class CreatorVisionControls extends StatelessWidget {
     required this.onPlayPause,
     this.onRangeSelected,
     this.initialRange,
-  });
+  }) : assert(
+          controller is standard_player.VideoPlayerController ||
+              controller is vr_player.VideoPlayerController,
+          'Controller must be either standard or VR video controller',
+        );
 
   String _formatDuration(Duration duration) {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
@@ -25,18 +30,56 @@ class CreatorVisionControls extends StatelessWidget {
     return '$minutes:$seconds';
   }
 
+  Duration _getPosition(dynamic value) {
+    if (value is standard_player.VideoPlayerValue) {
+      return value.position;
+    } else if (value is vr_player.VideoPlayerValue) {
+      return value.position;
+    }
+    return Duration.zero;
+  }
+
+  Duration _getDuration(dynamic value) {
+    if (value is standard_player.VideoPlayerValue) {
+      return value.duration;
+    } else if (value is vr_player.VideoPlayerValue) {
+      return value.duration;
+    }
+    return Duration.zero;
+  }
+
+  bool _isPlaying(dynamic value) {
+    if (value is standard_player.VideoPlayerValue) {
+      return value.isPlaying;
+    } else if (value is vr_player.VideoPlayerValue) {
+      return value.isPlaying;
+    }
+    return false;
+  }
+
+  bool _isWithinRange(Duration position, RangeValues range) {
+    return position.inSeconds >= range.start.round() &&
+           position.inSeconds <= range.end.round();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
       valueListenable: controller,
-      builder: (context, VideoPlayerValue value, child) {
-        final position = value.position;
-        final duration = value.duration;
+      builder: (context, value, child) {
+        if (value == null) return const SizedBox.shrink();
+        
+        final position = _getPosition(value);
+        final duration = _getDuration(value);
+        final isPlaying = _isPlaying(value);
+        final range = initialRange ?? const RangeValues(15.0, 30.0);
 
         // Handle looping between selected times
-        if (value.isPlaying && 
-            position.inSeconds >= (initialRange?.end ?? 30).round()) {
-          controller.seekTo(Duration(seconds: (initialRange?.start ?? 15).round()));
+        if (isPlaying && !_isWithinRange(position, range)) {
+          // Only seek if we're outside the range and not already seeking
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            controller.seekTo(Duration(seconds: range.start.round()));
+          });
         }
 
         return Container(
@@ -53,7 +96,14 @@ class CreatorVisionControls extends StatelessWidget {
                   SquareIconTextButton(
                     icon: const Icon(Icons.replay_10_outlined, color: Colors.white, size: 32),
                     text: '10',
-                    onPressed: () => controller.seekTo(position - const Duration(seconds: 10)),
+                    onPressed: () {
+                      final newPosition = position - const Duration(seconds: 10);
+                      if (_isWithinRange(newPosition, range)) {
+                        controller.seekTo(newPosition);
+                      } else {
+                        controller.seekTo(Duration(seconds: range.start.round()));
+                      }
+                    },
                     size: 60,
                   ),
                   const SizedBox(width: 48),
@@ -61,11 +111,11 @@ class CreatorVisionControls extends StatelessWidget {
                   // Play/Pause button
                   SquareIconTextButton(
                     icon: Icon(
-                      value.isPlaying ? Icons.pause : Icons.play_arrow,
+                      isPlaying ? Icons.pause : Icons.play_arrow,
                       color: Colors.white,
                       size: 40,
                     ),
-                    text: value.isPlaying ? 'Pause' : 'Play',
+                    text: isPlaying ? 'Pause' : 'Play',
                     onPressed: onPlayPause,
                     size: 72,
                     color: const Color(0x33FFFFFF),
@@ -76,7 +126,14 @@ class CreatorVisionControls extends StatelessWidget {
                   SquareIconTextButton(
                     icon: const Icon(Icons.forward_10_outlined, color: Colors.white, size: 32),
                     text: '10',
-                    onPressed: () => controller.seekTo(position + const Duration(seconds: 10)),
+                    onPressed: () {
+                      final newPosition = position + const Duration(seconds: 10);
+                      if (_isWithinRange(newPosition, range)) {
+                        controller.seekTo(newPosition);
+                      } else {
+                        controller.seekTo(Duration(seconds: range.start.round()));
+                      }
+                    },
                     size: 60,
                   ),
                 ],
@@ -94,10 +151,10 @@ class CreatorVisionControls extends StatelessWidget {
                       max: duration.inSeconds.toDouble(),
                       divisions: duration.inSeconds,
                       labels: RangeLabels(
-                        _formatDuration(Duration(seconds: initialRange?.start.round() ?? 15)),
-                        _formatDuration(Duration(seconds: initialRange?.end.round() ?? 30))
+                        _formatDuration(Duration(seconds: range.start.round())),
+                        _formatDuration(Duration(seconds: range.end.round()))
                       ),
-                      values: initialRange ?? const RangeValues(15.0, 30.0),
+                      values: range,
                       activeColor: Theme.of(context).primaryColor,
                       inactiveColor: Theme.of(context).primaryColor.withOpacity(0.3),
                       onChanged: (RangeValues newValues) {
@@ -107,7 +164,10 @@ class CreatorVisionControls extends StatelessWidget {
                             Duration(seconds: newValues.start.round()),
                             Duration(seconds: newValues.end.round())
                           );
-                          controller.seekTo(Duration(seconds: newValues.start.round()));
+                          // Ensure playback position is within new range
+                          if (!_isWithinRange(position, newValues)) {
+                            controller.seekTo(Duration(seconds: newValues.start.round()));
+                          }
                         }
                       },
                     ),
@@ -122,11 +182,11 @@ class CreatorVisionControls extends StatelessWidget {
                         inactiveTrackColor: Colors.white.withOpacity(0.3),
                       ),
                       child: Slider(
-                        min: (initialRange?.start ?? 15).toDouble(),
-                        max: (initialRange?.end ?? 30).toDouble(),
+                        min: range.start,
+                        max: range.end,
                         value: position.inSeconds.toDouble().clamp(
-                          (initialRange?.start ?? 15).toDouble(),
-                          (initialRange?.end ?? 30).toDouble()
+                          range.start,
+                          range.end
                         ),
                         onChanged: (value) {
                           controller.seekTo(Duration(seconds: value.round()));
@@ -144,7 +204,7 @@ class CreatorVisionControls extends StatelessWidget {
                           style: const TextStyle(color: Colors.white, fontSize: 14),
                         ),
                         Text(
-                          _formatDuration(Duration(seconds: (initialRange?.end ?? 30).round())),
+                          _formatDuration(Duration(seconds: range.end.round())),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 14,

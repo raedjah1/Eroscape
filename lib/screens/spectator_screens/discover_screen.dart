@@ -366,6 +366,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -545,10 +546,17 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   Widget _buildPopularCreators() {
     return ListView.builder(
+      controller: _creatorsScrollController,
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: _popularCreators.length,
+      itemCount: _popularCreators.length + (_isLoadingMoreCreators && _hasMoreCreators ? 1 : 0),
       itemBuilder: (context, index) {
+        if (index == _popularCreators.length) {
+          return const Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ShimmerCreatorCard(),
+          );
+        }
         return Padding(
           padding: const EdgeInsets.only(right: 12),
           child: CreatorCard(

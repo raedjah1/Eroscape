@@ -511,7 +511,7 @@ class _VisionRequestListBottomSheetState extends State<VisionRequestListBottomSh
           ),
           const SizedBox(height: 16),
           Text(
-            'No Vision Requests',
+            'No Side Quests',
             style: TextStyle(
               color: Colors.white,
               fontSize: 20,
@@ -521,8 +521,8 @@ class _VisionRequestListBottomSheetState extends State<VisionRequestListBottomSh
           const SizedBox(height: 8),
           Text(
             widget.isCreator 
-              ? 'You haven\'t received any vision requests yet'
-              : 'You haven\'t made any vision requests yet',
+              ? 'You haven\'t received any side quests yet'
+              : 'You haven\'t made any side quests yet',
             style: TextStyle(
               color: Colors.white.withOpacity(0.7),
               fontSize: 16,
@@ -556,7 +556,7 @@ class _VisionRequestListBottomSheetState extends State<VisionRequestListBottomSh
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'Vision Requests',
+                  'Side Quests',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 20,

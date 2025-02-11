@@ -108,6 +108,8 @@ dependencies:
   video_editor_2: ^3.1.1
   share_plus: ^7.2.2
   cross_file: ^0.3.4+1
+  lottie: ^3.3.1
+  purchases_flutter: ^8.4.5
 
 dev_dependencies:
   flutter_test:
@@ -223,6 +225,9 @@ flutter:
     - assets/icons/watch_history_clock.svg
     - assets/icons/youtube.svg
     - assets/icons/live.svg
+    - assets/icons/pov_coin.svg
+    - assets/animations/lookaround.json
+    - assets/animations/swipeup.json
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

@@ -11,6 +11,7 @@ import 'package:pov/screens/profile_screens/settings_screen.dart';
 import 'package:pov/screens/profile_screens/terms_of_use_screen.dart';
 import 'package:pov/screens/profile_screens/watch_history_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
+import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +21,8 @@ import 'package:pov/screens/profile_screens/choose_interests.dart';
 import 'package:pov/screens/creator_screens/promotions_screen.dart';
 import 'package:pov/screens/creator_screens/manage_subscriptions_screen.dart';
 import 'package:pov/screens/creator_screens/withdraw_earnings_screen.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -84,12 +87,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        '1M Subscribers',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      if (!profileProvider.isCreatorMode)
+                        Consumer<PaymentsProvider>(
+                          builder: (context, paymentsProvider, _) => Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SvgPicture.asset(
+                                'assets/icons/pov_coin.svg',
+                                width: 20,
+                                height: 20,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                paymentsProvider.creditBalance.toString(),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const POVCreditsStoreScreen(),
+                                  ),
+                                ),
+                                child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 24),
                       Consumer<ProfileProvider>(
                         builder: (context, profileProvider, _) {

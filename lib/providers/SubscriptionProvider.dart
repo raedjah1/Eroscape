@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/promotion.dart';
+import 'package:pov/models/spectator.dart';
 import 'package:pov/services/api/subscriptions_service.dart';
 import 'package:pov/services/stripe_service.dart';
 
@@ -283,4 +284,40 @@ class SubscriptionProvider with ChangeNotifier {
       _setLoading(false);
     }
   }
+
+  Future<SubscriberResult> getSubscribers({
+    int page = 1,
+    String? searchQuery,
+  }) async {
+    try {
+      final result = await _subscriptionsService.getSubscribers(
+        page: page,
+        searchQuery: searchQuery,
+      );
+
+      if (result['error'] == true) {
+        throw Exception(result['message'] ?? 'Failed to load subscribers');
+      }
+
+      final List<Spectator> subscribers = (result['subscribers'] as List<Spectator>);
+      final bool hasMore = result['has_more'] as bool;
+
+      return SubscriberResult(
+        subscribers: subscribers,
+        hasMore: hasMore,
+      );
+    } catch (e) {
+      throw Exception('Failed to load subscribers: $e');
+    }
+  }
+}
+
+class SubscriberResult {
+  final List<Spectator> subscribers;
+  final bool hasMore;
+
+  SubscriberResult({
+    required this.subscribers,
+    required this.hasMore,
+  });
 }

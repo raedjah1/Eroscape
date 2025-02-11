@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/chat_message.dart';
 import 'package:pov/models/vision_request.dart';
 import 'package:pov/services/request_chat_service.dart';
@@ -194,13 +195,24 @@ class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSh
                     color: primaryColorLight.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(
-                    '\$${widget.request.budget!.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      color: primaryColorLight,
-                      fontSize: 12,
-                      fontFamily: 'GilroyMedium',
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/icons/pov_coin.svg',
+                        width: 16,
+                        height: 16,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${(widget.request.budget! * 100).toInt()}',
+                        style: const TextStyle(
+                          color: primaryColorLight,
+                          fontSize: 12,
+                          fontFamily: 'GilroyMedium',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

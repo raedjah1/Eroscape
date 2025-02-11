@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pov/models/visions.dart';
-import 'package:pov/screens/creator_screens/creator_watch_pov_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:pov/screens/spectator_screens/watch_single_vision_page.dart';
 
 class CreatorVisionCard extends StatelessWidget {
   final Vision vision;
-  final VoidCallback? onTap;
 
   const CreatorVisionCard({
     super.key,
-    required this.vision,
-    this.onTap,
+    required this.vision
   });
 
   @override
@@ -24,9 +22,9 @@ class CreatorVisionCard extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => CreatorWatchPovScreen(
-              singleVision: vision,
-              enableRecommendations: false,
+            builder: (context) => WatchSingleVisionPage(
+              vision: vision,
+              isCreator: true,
             ),
           ),
         );
@@ -134,7 +132,7 @@ class CreatorVisionCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${NumberFormat.compact().format(vision.commentsCount ?? 0)} comments',
+                          '${NumberFormat.compact().format(vision.commentCount)} comments',
                           style: textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurface,
                           ),

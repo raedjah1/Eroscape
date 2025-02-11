@@ -97,7 +97,7 @@ class _MembershipIconState extends State<MembershipIcon> {
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
           builder: (context) => SubscriptionBottomSheet(
-            subscriptionPrice: widget.subscriptionPrice,
+            creditCost: widget.subscriptionPrice.toInt(),
             creatorId: widget.creatorId,
           ),
         );

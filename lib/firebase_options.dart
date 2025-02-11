@@ -47,31 +47,30 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCiiGQp0Vt4V6q1ugwYjq0U45sUTb_Ohlw',
-    appId: '1:463338251017:web:28658aeba95bccf23f69d8',
-    messagingSenderId: '463338251017',
-    projectId: 'pov-test-a1da9',
-    authDomain: 'pov-test-a1da9.firebaseapp.com',
-    storageBucket: 'pov-test-a1da9.appspot.com',
-    measurementId: 'G-G7GGTS2QXD',
+    apiKey: 'AIzaSyDYG6sPmbnaPhf9kHVkWefulp5A0WSEhZk',
+    appId: '1:915941428696:web:e42d551fab8e3d161bb6ad',
+    messagingSenderId: '915941428696',
+    projectId: 'pov-reality',
+    authDomain: 'pov-reality.firebaseapp.com',
+    storageBucket: 'pov-reality.firebasestorage.app',
+    measurementId: 'G-R18DZ2VPJS',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyC_s_BfdZ8Ul6msJqI82P71pDso9Xx3RUk',
-    appId: '1:463338251017:android:9114886bdfb51e943f69d8',
-    messagingSenderId: '463338251017',
-    projectId: 'pov-test-a1da9',
-    storageBucket: 'pov-test-a1da9.appspot.com',
+    apiKey: 'AIzaSyBxcA6L3ribz8MB2SyiIbvCbDIdmGwQr5g',
+    appId: '1:915941428696:android:3182d025b2b5a74d1bb6ad',
+    messagingSenderId: '915941428696',
+    projectId: 'pov-reality',
+    storageBucket: 'pov-reality.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBdKCON_bgNu4Fl6l28yKC1K4iCElXhbPA',
-    appId: '1:463338251017:ios:2a9f2e50fec25b4f3f69d8',
-    messagingSenderId: '463338251017',
-    projectId: 'pov-test-a1da9',
-    storageBucket: 'pov-test-a1da9.appspot.com',
-    iosClientId: '463338251017-oa8iputvnojstuuga6e8rflnfivb18vk.apps.googleusercontent.com',
-    iosBundleId: 'com.example.newPagesProject',
+    apiKey: 'AIzaSyDOmRWGTvnet683QVidBQsKzRRHfz2toZM',
+    appId: '1:915941428696:ios:10def07c9075fdab1bb6ad',
+    messagingSenderId: '915941428696',
+    projectId: 'pov-reality',
+    storageBucket: 'pov-reality.firebasestorage.app',
+    iosBundleId: 'com.pov.povreality',
   );
 
 }

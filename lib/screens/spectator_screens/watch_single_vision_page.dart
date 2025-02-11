@@ -22,10 +22,12 @@ import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:pov/widgets/buttons/GenericButton.dart';
 import 'package:pov/widgets/chat/chat_modal.dart';
 import 'package:pov/widgets/chat/chat_overlay.dart';
 import 'package:pov/widgets/comments/CommentModal.dart';
 import 'package:pov/widgets/dialogs/poll_results_dialog.dart';
+import 'package:pov/widgets/visions/creator_vision_controls.dart';
 import 'package:pov/widgets/visions/vision_action_buttons.dart';
 import 'package:pov/widgets/visions/vision_controls.dart';
 import 'package:pov/widgets/visions/vision_description.dart';
@@ -35,7 +37,7 @@ import 'package:pov/widgets/tips/tip_notification.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart' as standard_player;
-import 'package:video_player_extra/video_player_extra.dart' as vr_player;
+import 'package:video_player_extra/video_player.dart' as vr_player;
 import 'package:pov/services/live_chat_service.dart';
 
 /// A page that plays a single Vision.
@@ -49,6 +51,11 @@ class WatchSingleVisionPage extends StatefulWidget {
   final bool isActive;
   final bool isTesting;
   final String? authToken;
+  final bool isCreator;
+
+  // NEW: fullscreen parameters to receive default and callback.
+  final bool isFullscreen;
+  final ValueChanged<bool>? onFullscreenChanged;
 
   const WatchSingleVisionPage({
     Key? key,
@@ -58,6 +65,9 @@ class WatchSingleVisionPage extends StatefulWidget {
     this.isActive = true,
     this.isTesting = false,
     this.authToken,
+    this.isCreator = false,
+    this.isFullscreen = false, // default value
+    this.onFullscreenChanged,  // callback when fullscreen toggles
   }) : super(key: key);
 
   @override
@@ -114,14 +124,24 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
   StreamSubscription<int>? _viewerCountSubscription;
 
   // Fullscreen / chat overlay state
-  bool _isFullscreen = false;
+  late bool _isFullscreen;
   bool _isChatOverlayVisible = false;
+
+  // Add these new variables for creator functionality
+  Duration _startTime = const Duration(seconds: 15);
+  Duration _endTime = const Duration(seconds: 30);
+  String _selectedAccess = 'Premium Only';
+  bool _isSelectingRange = false;
+  bool _isCreatingHighlight = false;
 
   @override
   void initState() {
     super.initState();
     _standardPlayerKey = GlobalKey();
     _vrPlayerKey = GlobalKey<VRVideoPlayerState>();
+
+    // NEW: Initialize fullscreen state from widget.
+    _isFullscreen = widget.isFullscreen;
 
     WidgetsBinding.instance.addObserver(this);
     _initializeFadeAnimation();
@@ -132,6 +152,13 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
   @override
   void didUpdateWidget(WatchSingleVisionPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    
+    // NEW: synchronize fullscreen state if parent changes it.
+    if (oldWidget.isFullscreen != widget.isFullscreen) {
+      setState(() {
+        _isFullscreen = widget.isFullscreen;
+      });
+    }
     
     // Handle active state changes
     if (oldWidget.isActive != widget.isActive) {
@@ -646,7 +673,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
     }
   }
 
-  Future<void> _handleSendTip(Vision vision, String message, double amount) async {
+  Future<void> _handleSendTip(Vision vision, String message, int amount) async {
     if (vision.creator == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Creator not found')),
@@ -676,7 +703,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
           message: message,
           profilePicUrl: profilePicUrl ?? '',
           isVerified: isVerified,
-          amount: amount,
+          amount: amount.toDouble(),
         );
         debugPrint('Tip message sent to chat: $message, amount: $amount');
       }
@@ -744,6 +771,12 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
         _isChatOverlayVisible = true;
       }
     });
+    
+    // NEW: Propagate the change to the parent via callback.
+    if (widget.onFullscreenChanged != null) {
+      widget.onFullscreenChanged!(fullscreen);
+    }
+
     if (fullscreen) {
       SystemChrome.setPreferredOrientations([
         DeviceOrientation.landscapeLeft,
@@ -1028,33 +1061,67 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                       left: 0,
                       right: 0,
                       bottom: MediaQuery.of(context).size.height * 0.15,
-                      child: VisionControls(
-                        controller: isStandardVideo ? _standardController : _vrController,
-                        onClose: () => Navigator.pop(context),
-                        isLive: vision.live,
-                        onPlayPause: () {
-                          if (isStandardVideo && _standardController != null) {
-                            setState(() {
-                              if (_standardController!.value.isPlaying) {
-                                _standardController!.pause();
-                              } else {
-                                _standardController!.play();
-                              }
-                            });
-                          } else if (!isStandardVideo && _vrController != null) {
-                            setState(() {
-                              if (_vrController!.value.isPlaying) {
-                                _vrController!.pause();
-                              } else {
-                                _vrController!.play();
-                              }
-                            });
-                          }
-                        },
-                      ),
+                      child: widget.isCreator && _isSelectingRange
+                          ? CreatorVisionControls(
+                              controller: isStandardVideo ? _standardController! : _vrController!,
+                              onClose: () => Navigator.pop(context),
+                              onPlayPause: () {
+                                if (isStandardVideo && _standardController != null) {
+                                  setState(() {
+                                    if (_standardController!.value.isPlaying) {
+                                      _standardController!.pause();
+                                    } else {
+                                      _standardController!.play();
+                                    }
+                                  });
+                                } else if (!isStandardVideo && _vrController != null) {
+                                  setState(() {
+                                    if (_vrController!.value.isPlaying) {
+                                      _vrController!.pause();
+                                    } else {
+                                      _vrController!.play();
+                                    }
+                                  });
+                                }
+                              },
+                              onRangeSelected: (start, end) {
+                                setState(() {
+                                  _startTime = start;
+                                  _endTime = end;
+                                });
+                              },
+                              initialRange: RangeValues(
+                                _startTime.inSeconds.toDouble(),
+                                _endTime.inSeconds.toDouble(),
+                              ),
+                            )
+                          : VisionControls(
+                              controller: isStandardVideo ? _standardController! : _vrController!,
+                              onClose: () => Navigator.pop(context),
+                              isLive: vision.live,
+                              onPlayPause: () {
+                                if (isStandardVideo && _standardController != null) {
+                                  setState(() {
+                                    if (_standardController!.value.isPlaying) {
+                                      _standardController!.pause();
+                                    } else {
+                                      _standardController!.play();
+                                    }
+                                  });
+                                } else if (!isStandardVideo && _vrController != null) {
+                                  setState(() {
+                                    if (_vrController!.value.isPlaying) {
+                                      _vrController!.pause();
+                                    } else {
+                                      _vrController!.play();
+                                    }
+                                  });
+                                }
+                              },
+                            ),
                     ),
                   // Description overlay
-                  if (!_isChatOverlayVisible)
+                  if (!_isChatOverlayVisible && !widget.isCreator)
                     Positioned(
                       left: 16,
                       right: 48,
@@ -1062,6 +1129,186 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                       child: VisionDescription(
                         vision: vision,
                         onTap: () => _showVisionDescriptionBottomSheet(vision),
+                      ),
+                    ),
+                  // Creator controls
+                  if (widget.isCreator)
+                    Positioned(
+                      left: 8,
+                      right: 8,
+                      bottom: 56,
+                      child: Row(
+                        children: [
+                          if (!_isSelectingRange) ...[
+                            // Normal mode buttons
+                            Expanded(
+                              child: GenericButton(
+                                height: 56,
+                                color: const Color(0xFF9DC45A),
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.movie, color: Colors.white, size: 16),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'Create Highlight',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                action: () {
+                                  setState(() {
+                                    _isSelectingRange = true;
+                                  });
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: GenericButton(
+                                height: 56,
+                                color: const Color(0xFF8BA2B9),
+                                action: () {
+                                  showMenu(
+                                    context: context,
+                                    position: RelativeRect.fromLTRB(
+                                      MediaQuery.of(context).size.width - 200,
+                                      MediaQuery.of(context).size.height - 200,
+                                      MediaQuery.of(context).size.width - 16,
+                                      MediaQuery.of(context).size.height - 32,
+                                    ),
+                                    items: <PopupMenuEntry<String>>[
+                                      const PopupMenuItem<String>(
+                                        value: 'Premium Only',
+                                        child: Text('Premium Only'),
+                                      ),
+                                      const PopupMenuItem<String>(
+                                        value: 'Free for All',
+                                        child: Text('Free for All'),
+                                      ),
+                                    ],
+                                  ).then((String? value) {
+                                    if (value != null) {
+                                      setState(() {
+                                        _selectedAccess = value;
+                                      });
+                                    }
+                                  });
+                                },
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      _selectedAccess,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const Icon(Icons.keyboard_arrow_down, color: Colors.white),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ] else ...[
+                            // Range selection mode buttons
+                            Expanded(
+                              child: GenericButton(
+                                height: 56,
+                                color: Colors.grey,
+                                child: const Text(
+                                  'Cancel',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                action: () {
+                                  setState(() {
+                                    _isSelectingRange = false;
+                                  });
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: GenericButton(
+                                height: 56,
+                                color: const Color(0xFF9DC45A),
+                                child: _isCreatingHighlight 
+                                  ? const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Upload',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                action: () async {
+                                  if (_isCreatingHighlight) return;
+                                  
+                                  setState(() {
+                                    _isCreatingHighlight = true;
+                                  });
+                                  
+                                  try {
+                                    final result = await Provider.of<VisionProvider>(context, listen: false)
+                                        .createHighlight(
+                                      vision.pk,
+                                      _startTime,
+                                      _endTime,
+                                      _selectedAccess.toLowerCase().replaceAll(' ', '_'),
+                                    );
+
+                                    if (result.containsKey('error')) {
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text(result['message'] ?? 'Failed to create highlight')),
+                                        );
+                                      }
+                                    } else {
+                                      if (mounted) {
+                                        setState(() {
+                                          _isSelectingRange = false;
+                                        });
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Highlight creation started. Check encoding status in your profile.')),
+                                        );
+                                        Navigator.pop(context);
+                                      }
+                                    }
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Error creating highlight: $e')),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() {
+                                        _isCreatingHighlight = false;
+                                      });
+                                    }
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                 ],
@@ -1167,7 +1414,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
         if (widget.showControls)
           Row(
             children: [
-              if (!_isFullscreen)
+              if (!_isFullscreen && !_isSelectingRange)
                 IconButton(
                   icon: const Icon(Icons.fullscreen_outlined, color: Colors.white),
                   onPressed: () => _toggleFullscreen(true),

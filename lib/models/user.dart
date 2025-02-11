@@ -25,17 +25,20 @@ class User {
 
   // Factory method for creating a User object from JSON with error handling
   factory User.fromJson(Map<String, dynamic> json) {
+    // Handle nested user data
+    final userData = json['id'] != null ? json : json['user'] ?? json;
+    
     return User(
-      pk: json['pk'] as int? ?? 0,
-      username: json['username'] as String? ?? 'Unknown User',
-      token: json['token'] as String? ?? '', // Default to empty token if missing
-      profilePicUrl: json['profile_pic_url'] as String? ?? 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
-      coverPictureUrl: json['cover_picture_url'] as String? ?? 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
-      isSpectator: json['is_spectator'] as bool? ?? false,
-      isCreator: json['is_creator'] as bool? ?? false,
-      bio: json['bio'] as String? ?? '',
-      signInMethod: json['sign_in_method'] as String? ?? 'email', // Default to 'email'
-      isVerified: json['creator'] != null ? (json['creator']['is_verified'] as bool? ?? false) : false,
+      pk: userData['id'] as int? ?? userData['pk'] as int? ?? 0,
+      username: userData['username'] as String? ?? 'Unknown User',
+      token: userData['token'] as String? ?? '', // Default to empty token if missing
+      profilePicUrl: userData['profile_picture_url'] ?? userData['profile_pic_url'] ?? 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
+      coverPictureUrl: userData['cover_picture_url'] as String? ?? 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
+      isSpectator: userData['is_spectator'] as bool? ?? false,
+      isCreator: userData['is_creator'] as bool? ?? false,
+      bio: userData['bio'] as String? ?? '',
+      signInMethod: userData['sign_in_method'] as String? ?? 'email', // Default to 'email'
+      isVerified: userData['is_verified'] as bool? ?? false,
     );
   }
 

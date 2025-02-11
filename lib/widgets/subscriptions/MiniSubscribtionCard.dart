@@ -51,7 +51,7 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (context) => SubscriptionBottomSheet(
-          subscriptionPrice: widget.creator.subscriptionPrice,
+          creditCost: widget.creator.subscriptionPrice.toInt(),
           creatorId: widget.creator.pk,
         ),
       );

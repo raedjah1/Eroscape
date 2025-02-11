@@ -10,6 +10,7 @@ class EventProvider with ChangeNotifier {
   List<Event> _events = [];
   List<Event> _recommendedEvents = [];
   List<Event> _upcomingEvents = [];
+  Event? _nextHourEvent;
   final Map<int, List<Event>> _creatorEvents = {};
   bool _isLoading = false;
   final Map<String, List<Event>> _dailyEvents = {};
@@ -18,6 +19,7 @@ class EventProvider with ChangeNotifier {
   List<Event> get events => _events;
   List<Event> get recommendedEvents => _recommendedEvents;
   List<Event> get upcomingEvents => _upcomingEvents;
+  Event? get nextHourEvent => _nextHourEvent;
   bool get isLoading => _isLoading;
 
   // Get days with events for a specific month
@@ -87,7 +89,11 @@ class EventProvider with ChangeNotifier {
       List<String> interests,
       DateTime startTime,
       String thumbnailPath,
-      List<String> invitedCreatorIds) async {
+      List<String> invitedCreatorIds,
+      String cameraType,
+      String quality,
+      String stereoMapping,
+      String aspectRatio) async {
     _setLoading(true);
     
     try {
@@ -102,7 +108,11 @@ class EventProvider with ChangeNotifier {
         interests,
         startTime,
         thumbnailPath,
-        invitedCreatorIds
+        invitedCreatorIds,
+        cameraType,
+        quality,
+        stereoMapping,
+        aspectRatio
       );
 
       if (result.containsKey('error') && result['error'] == true) {
@@ -252,6 +262,18 @@ class EventProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> fetchNextHourEvent() async {
+    _setLoading(true);
+    final result = await eventService.getNextHourEvent();
+    if (!result.containsKey('error') && result['data'] != null) {
+      _nextHourEvent = Event.fromJson(result['data']);
+      notifyListeners();
+    } else {
+      _nextHourEvent = null;
+    }
+    _setLoading(false);
+  }
+
   // Method to manually trigger a refresh of all data
   Future<void> refreshAllData() async {
     _setLoading(true);
@@ -259,6 +281,7 @@ class EventProvider with ChangeNotifier {
       fetchEvents(),
       fetchRecommendedEvents(),
       fetchUpcomingEvents(),
+      fetchNextHourEvent(),
     ]);
     _setLoading(false);
   }

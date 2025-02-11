@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:pov/models/spectator.dart';
 import 'package:pov/themes/constants.dart'; // Ensure this is correctly pointing to your constants
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_integration_service.dart';
@@ -53,15 +54,25 @@ class SubscriptionsService {
         Uri.parse('$baseUrl/update-creator-price/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
+          'Content-Type': 'application/json',
         },
         body: jsonEncode({'price': newPrice}),
       );
-      return jsonDecode(response.body);
-    } catch (error) {
-      return {'error': true, 'message': 'Error updating creator price: $error'};
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to update price');
+      }
+    } catch (e) {
+      print('Error updating creator price: $e');
+      return {
+        'error': true,
+        'message': 'Failed to update price',
+      };
     }
   }
+
   Future<List<Creator>> getSubscribedCreators({int page = 1, int perPage = 10}) async {
     try {
       // Retrieve the token from SharedPreferences
@@ -113,6 +124,7 @@ class SubscriptionsService {
       return [];
     }
   }
+
   Future<Map<String, dynamic>> checkSubscriptionStatus(int creatorId) async {
     try {
       final response = await http.get(
@@ -144,6 +156,32 @@ class SubscriptionsService {
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error unsubscribing: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> blockUser(int userId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/block-user/$userId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to block user: ${response.statusCode}',
+        };
+      }
+    } catch (error) {
+      return {
+        'error': true,
+        'message': 'Error blocking user: $error',
+      };
     }
   }
 
@@ -190,6 +228,126 @@ class SubscriptionsService {
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error subscribing: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getSubscribers({
+    int page = 1,
+    String? searchQuery,
+  }) async {
+    try {
+      final queryParams = {
+        'page': page.toString(),
+        if (searchQuery != null && searchQuery.isNotEmpty)
+          'search': searchQuery,
+      };
+
+      print('=== Fetching Subscribers ===');
+      print('Query parameters: $queryParams');
+      
+      final uri = Uri.parse('$baseUrl/subscribers/').replace(queryParameters: queryParams);
+      print('Request URL: $uri');
+      print('Using token: ${apiService.token}');
+
+      final response = await http.get(
+        uri,
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      print('Response status code: ${response.statusCode}');
+      print('Raw response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        print('Decoded response data: $data');
+        
+        // Handle the paginated response format
+        final int totalCount = data['count'] ?? 0;
+        final String? nextPage = data['next'];
+        final List<dynamic> results = data['results'] ?? [];
+        
+        print('Total count from response: $totalCount');
+        print('Next page URL: $nextPage');
+        print('Number of results: ${results.length}');
+
+        if (results.isEmpty) {
+          print('No results found in response');
+          return {
+            'subscribers': <Spectator>[],
+            'has_more': false,
+            'total_count': 0,
+          };
+        }
+
+        final subscribers = results.map((item) {
+          try {
+            print('Processing subscriber item: $item');
+            
+            // Ensure the item is a Map<String, dynamic>
+            if (item is! Map<String, dynamic>) {
+              print('Invalid item format: $item');
+              return null;
+            }
+
+            // Create the spectator data with proper structure
+            final Map<String, dynamic> spectatorData = {
+              'pk': item['pk'],
+              'user': item['user'] is Map ? item['user'] : {
+                'pk': item['pk'],
+                'username': item['user'],
+                'profile_picture_url': item['profile_picture_url'] ?? 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
+                'cover_picture_url': item['cover_picture_url'] ?? 'https://res.cloudinary.com/pov/image/upload/v1667553173/defaultPic_s89yno.png',
+                'is_spectator': true,
+                'is_creator': false,
+                'sign_in_method': 'unknown',
+                'bio': '',
+                'is_verified': false,
+              },
+              'is_premium': item['is_premium'] ?? false,
+              'subscriptions': item['subscriptions'] ?? [],
+              'interests': item['interests'] ?? [],
+              'liked_visions': item['liked_visions'] ?? [],
+              'watch_later': item['watch_later'] ?? [],
+              'liked_comments': item['liked_comments'] ?? [],
+              'watch_history': item['watch_history'] ?? [],
+              'stripe_customer_id': item['stripe_customer_id'],
+            };
+
+            print('Transformed spectator data: $spectatorData');
+            return Spectator.fromJson(spectatorData);
+          } catch (e, stackTrace) {
+            print('Error converting subscriber: $e');
+            print('Stack trace: $stackTrace');
+            print('Problematic data: $item');
+            return null;
+          }
+        }).where((s) => s != null).cast<Spectator>().toList();
+
+        print('Successfully converted ${subscribers.length} subscribers');
+        if (subscribers.isNotEmpty) {
+          print('First subscriber username: ${subscribers.first.user?.username}');
+        }
+
+        return {
+          'subscribers': subscribers,
+          'has_more': nextPage != null,
+          'total_count': totalCount,
+        };
+      } else {
+        print('Error response: ${response.body}');
+        throw Exception('Failed to load subscribers: ${response.statusCode}');
+      }
+    } catch (e, stackTrace) {
+      print('=== Error in getSubscribers ===');
+      print('Error: $e');
+      print('Stack trace: $stackTrace');
+      return {
+        'error': true,
+        'message': 'Failed to load subscribers: $e',
+        'subscribers': <Spectator>[],
+        'has_more': false,
+        'total_count': 0,
+      };
     }
   }
 }

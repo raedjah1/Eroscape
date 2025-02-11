@@ -30,6 +30,28 @@ class _EventCardState extends State<EventCard> {
     _isReminded = widget.event.isInRemindMeList;
   }
 
+  String _formatDateTime(DateTime dateTime) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final date = DateTime(dateTime.year, dateTime.month, dateTime.day);
+
+    String dateText;
+    if (date == today) {
+      dateText = 'Today';
+    } else if (date == tomorrow) {
+      dateText = 'Tomorrow';
+    } else {
+      dateText = '${dateTime.month}/${dateTime.day}/${dateTime.year}';
+    }
+
+    final hour = dateTime.hour > 12 ? dateTime.hour - 12 : dateTime.hour;
+    final minute = dateTime.minute.toString().padLeft(2, '0');
+    final period = dateTime.hour >= 12 ? 'PM' : 'AM';
+
+    return '$dateText · ${hour == 0 ? 12 : hour}:$minute $period';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -114,13 +136,24 @@ class _EventCardState extends State<EventCard> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2), // Reduced spacing
+                    SizedBox(
+                      height: (theme.textTheme.bodySmall?.fontSize ?? 12) * 1.5 * 2,
+                      child: Text(
+                        widget.event.description,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(),
+                          height: 1.5,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     Text(
-                      widget.event.description,
+                      _formatDateTime(widget.event.startTime),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(),
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4), // Reduced spacing
                     Row(

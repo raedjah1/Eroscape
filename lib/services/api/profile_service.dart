@@ -1255,4 +1255,45 @@ class ProfileService {
     }
   }
 
+  Future<Map<String, dynamic>> toggleCreatorReminder(int creatorId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/toggle-creator-reminder/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'creator_id': creatorId}),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to toggle creator reminder');
+      }
+    } catch (e) {
+      print('Error toggling creator reminder: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> getCreatorReminders() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/creator-reminders/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to fetch creator reminders');
+      }
+    } catch (e) {
+      print('Error fetching creator reminders: $e');
+      return {'error': true, 'message': e.toString()};
+    }
+  }
 }

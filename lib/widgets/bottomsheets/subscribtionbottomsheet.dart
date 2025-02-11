@@ -1,24 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
+import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 
 class SubscriptionBottomSheet extends StatelessWidget {
-  final double subscriptionPrice;
+  final int creditCost;
   final int creatorId;
 
   const SubscriptionBottomSheet({
     super.key,
-    required this.subscriptionPrice,
+    required this.creditCost,
     required this.creatorId,
   });
+
+  void _showInsufficientCreditsDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Insufficient Credits'),
+        content: const Text('You don\'t have enough credits to subscribe. Would you like to get more credits?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context); // Close dialog
+              Navigator.pop(context); // Close subscription sheet
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const POVCreditsStoreScreen(),
+                ),
+              );
+            },
+            child: const Text('Get Credits'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final subscriptionProvider = Provider.of<SubscriptionProvider>(context);
+    final paymentsProvider = Provider.of<PaymentsProvider>(context);
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.5, // Reduced height
+      height: MediaQuery.of(context).size.height * 0.6,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.only(
@@ -71,16 +104,63 @@ class SubscriptionBottomSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '\$${subscriptionPrice.toStringAsFixed(2)}/month',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/pov_coin.svg',
+                      width: 32,
+                      height: 32,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$creditCost/month',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Your Balance: ',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                      ),
+                    ),
+                    SvgPicture.asset(
+                      'assets/icons/pov_coin.svg',
+                      width: 20,
+                      height: 20,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      paymentsProvider.creditBalance.toString(),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const POVCreditsStoreScreen(),
+                        ),
+                      ),
+                      child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
-                _buildFeatureRow(
-                    theme, "Unlimited access to exclusive content"),
+                _buildFeatureRow(theme, "Unlimited access to exclusive content"),
                 _buildFeatureRow(theme, "Early access to new content"),
                 _buildFeatureRow(theme, "Direct messaging with creator"),
                 _buildFeatureRow(theme, "Priority support"),
@@ -90,6 +170,11 @@ class SubscriptionBottomSheet extends StatelessWidget {
                   onPressed: subscriptionProvider.isLoading
                       ? null
                       : () async {
+                          if (paymentsProvider.creditBalance < creditCost) {
+                            _showInsufficientCreditsDialog(context);
+                            return;
+                          }
+
                           try {
                             final success = await subscriptionProvider
                                 .subscribe(creatorId, SubscriptionType.paid);

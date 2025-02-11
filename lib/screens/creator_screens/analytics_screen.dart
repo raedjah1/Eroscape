@@ -44,10 +44,24 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   Future<void> _onRefresh() async {
     setState(() {
       _visionsCurrentPage = 1;
-      _analyticsData = {};
+      _analyticsData = {}; // Clear all data
       _isLoading = true;
     });
-    await Future.wait([_fetchAnalyticsData(), _loadVisions()]);
+    
+    try {
+      await Future.wait([
+        _fetchAnalyticsData(),
+        _loadVisions(),
+      ]);
+    } catch (e) {
+      print('Error during refresh: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   void _onScroll() {
@@ -75,6 +89,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
 
       int timeSpan = 30;
       switch (_selectedTimeRange) {
+        case 'Last year':
+          timeSpan = 365;
+          break;
         case 'Last 7 days':
           timeSpan = 7;
           break;
@@ -90,13 +107,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
       final audience =
           await profileProvider.getAnalyticsAudience(timeSpan: timeSpan);
 
+      print('Overview data: $overview');
+      print('Detailed data: $detailed');
+      print('Audience data: $audience');
+
       setState(() {
         _analyticsData = {
           ...overview,
-          'detailed_daily_points': detailed is List ? detailed : [detailed],
-          'audience_daily_points': audience is List ? audience : [audience],
+          'detailed_daily_points': detailed,
+          'audience_daily_points': audience,
         };
       });
+
+      print('Final analytics data: $_analyticsData');
+    } catch (e, stackTrace) {
+      print('Error fetching analytics data: $e');
+      print('Stack trace: $stackTrace');
     } finally {
       setState(() {
         _isLoading = false;
@@ -105,16 +131,50 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   }
 
   Future<List<Vision>?> _loadVisions() async {
-    final visionProvider = context.read<VisionProvider>();
-    final profileProvider = context.read<ProfileProvider>();
-    final creatorId = profileProvider.creator?.pk;
-    if (creatorId != null) {
-      final visions = await visionProvider.getVisionsByCreator(creatorId,
-          page: _visionsCurrentPage);
-      _visionsCurrentPage++;
-      return visions;
-    }
+    if (_isLoading && _visionsCurrentPage > 1) return null;
 
+    setState(() {
+      if (_visionsCurrentPage == 1) {
+        _isLoading = true;
+      }
+    });
+
+    try {
+      final visionProvider = context.read<VisionProvider>();
+      final profileProvider = context.read<ProfileProvider>();
+      final creatorId = profileProvider.creator?.pk;
+      
+      if (creatorId != null) {
+        final visions = await visionProvider.getVisionsByCreator(
+          creatorId,
+          page: _visionsCurrentPage,
+        );
+        
+        if (mounted) {
+          setState(() {
+            if (_visionsCurrentPage == 1) {
+              // Clear existing visions if this is the first page
+              _analyticsData['top_visions'] = visions;
+            } else {
+              // Append to existing visions
+              final existingVisions = _analyticsData['top_visions'] as List<Vision>? ?? [];
+              _analyticsData['top_visions'] = [...existingVisions, ...visions];
+            }
+          });
+        }
+        
+        _visionsCurrentPage++;
+        return visions;
+      }
+    } catch (e) {
+      print('Error loading visions: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
     return null;
   }
 
@@ -122,35 +182,32 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return RefreshIndicator(
-      onRefresh: _onRefresh,
-      child: Scaffold(
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(64),
-          child: TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(
-                text: 'Overview',
-                height: 64,
-              ),
-              Tab(
-                text: 'Audience',
-                height: 64,
-              ),
-            ],
-            indicatorColor: theme.colorScheme.primary,
-            labelColor: theme.colorScheme.primary,
-            unselectedLabelColor: theme.colorScheme.onSurface,
-          ),
-        ),
-        body: TabBarView(
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: TabBar(
           controller: _tabController,
-          children: [
-            _buildOverviewTab(),
-            _buildAudienceTab(),
+          tabs: const [
+            Tab(
+              text: 'Overview',
+              height: 64,
+            ),
+            Tab(
+              text: 'Audience',
+              height: 64,
+            ),
           ],
+          indicatorColor: theme.colorScheme.primary,
+          labelColor: theme.colorScheme.primary,
+          unselectedLabelColor: theme.colorScheme.onSurface,
         ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildOverviewTab(),
+          _buildAudienceTab(),
+        ],
       ),
     );
   }
@@ -158,104 +215,115 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   Widget _buildOverviewTab() {
     final theme = Theme.of(context);
 
-    return SingleChildScrollView(
-      controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Text(
-              'Summary',
-              style: theme.textTheme.titleLarge,
-            ),
-          ),
-          if (_analyticsData.isEmpty || _isLoading)
-            const SizedBox(
-              height: 356,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.0),
-                child: ShimmerAnalyticsCard(),
+    return RefreshIndicator(
+      onRefresh: _onRefresh,
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text(
+                'Summary',
+                style: theme.textTheme.titleLarge,
               ),
-            )
-          else if (_analyticsData['detailed_daily_points'] == null ||
-              (_analyticsData['detailed_daily_points'] is List &&
-                  _analyticsData['detailed_daily_points'].isEmpty))
-            SizedBox(
-              height: 356,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Card(
-                  color: theme.colorScheme.surface,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  child: Center(
-                    child: Text(
-                      'No data available',
-                      style: theme.textTheme.bodyLarge,
+            ),
+            if (_analyticsData.isEmpty || _isLoading)
+              const SizedBox(
+                height: 356,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.0),
+                  child: ShimmerAnalyticsCard(),
+                ),
+              )
+            else if (_analyticsData['detailed_daily_points'] == null ||
+                (_analyticsData['detailed_daily_points'] is List &&
+                    _analyticsData['detailed_daily_points'].isEmpty))
+              SizedBox(
+                height: 356,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Card(
+                    color: theme.colorScheme.surface,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
+                    child: Center(
+                      child: Text(
+                        'No data available',
+                        style: theme.textTheme.bodyLarge,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            )
-          else
-            SizedBox(
-              height: 356,
-              child: PageView.builder(
-                itemCount: 5,
-                onPageChanged: (int page) {
-                  setState(() {
-                    _currentPage = page;
-                  });
-                },
-                itemBuilder: (context, index) {
-                  List<String> titles = [
-                    'Total Subscribers',
-                    'Total Likes',
-                    'Total Comments',
-                    'Unique Engagers',
-                    'Likes Per Video'
-                  ];
-                  List<String> keys = [
-                    'total_subscribers',
-                    'total_likes',
-                    'total_comments',
-                    'unique_engagers',
-                    'likes_per_video'
-                  ];
+              )
+            else
+              SizedBox(
+                height: 356,
+                child: PageView.builder(
+                  itemCount: 8,
+                  onPageChanged: (int page) {
+                    setState(() {
+                      _currentPage = page;
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    List<String> titles = [
+                      'Total Views',
+                      'Total Subscribers',
+                      'New Subscribers',
+                      'Churned Subscribers',
+                      'Total Likes',
+                      'Total Comments',
+                      'Unique Engagers',
+                      'Likes Per Video',
+                    ];
+                    List<String> keys = [
+                      'total_views',
+                      'total_subscribers',
+                      'new_subscribers',
+                      'churned_subscribers',
+                      'total_likes',
+                      'total_comments',
+                      'unique_engagers',
+                      'likes_per_video',
+                    ];
 
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: AnalyticsChartCard(
-                      title: titles[index],
-                      spots: _generateSpots(keys[index]),
-                      timeRanges: const [
-                        'Last 30 days',
-                        'Last 7 days',
-                        'Today'
-                      ],
-                      selectedTimeRange: _selectedTimeRange,
-                      onTimeRangeChanged: (String newRange) {
-                        setState(() {
-                          _selectedTimeRange = newRange;
-                        });
-                        _fetchAnalyticsData();
-                      },
-                    ),
-                  );
-                },
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: AnalyticsChartCard(
+                        title: titles[index],
+                        spots: _generateSpots(keys[index]),
+                        timeRanges: const [
+                          'Last year',
+                          'Last 30 days',
+                          'Last 7 days',
+                          'Today'
+                        ],
+                        selectedTimeRange: _selectedTimeRange,
+                        onTimeRangeChanged: (String newRange) {
+                          setState(() {
+                            _selectedTimeRange = newRange;
+                            _analyticsData = {}; // Clear data when time range changes
+                          });
+                          _fetchAnalyticsData();
+                        },
+                      ),
+                    );
+                  },
+                ),
               ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: _buildPageIndicator(),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: _buildPageIndicator(),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: _buildTopPOVs(),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: _buildTopPOVs(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -266,7 +334,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(
-        5,
+        8,
         (index) => Container(
           width: 8,
           height: 8,
@@ -286,25 +354,31 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     final theme = Theme.of(context);
 
     if (_analyticsData.isEmpty || _isLoading) {
-      return SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Insights',
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              ...List.generate(
-                  3,
-                  (index) => const Padding(
-                        padding: EdgeInsets.only(bottom: 16.0),
-                        child: ShimmerAudienceCard(),
-                      )),
-            ],
+      return RefreshIndicator(
+        onRefresh: _onRefresh,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Insights',
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                ...List.generate(
+                    3,
+                    (index) => const Padding(
+                          padding: EdgeInsets.only(bottom: 16.0),
+                          child: ShimmerAudienceCard(),
+                        )),
+                // Add extra space to ensure pull refresh works
+                const SizedBox(height: 100),
+              ],
+            ),
           ),
         ),
       );
@@ -316,23 +390,29 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
         _analyticsData['gender_breakdown'] ?? {};
     final Map<String, dynamic> geoData = _analyticsData['top_countries'] ?? {};
 
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Insights',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            _buildInsightCard('Age Distribution', ageData),
-            const SizedBox(height: 16),
-            _buildInsightCard('Gender Distribution', genderData),
-            const SizedBox(height: 16),
-            _buildInsightCard('Geographic Distribution', geoData),
-          ],
+    return RefreshIndicator(
+      onRefresh: _onRefresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Insights',
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              _buildInsightCard('Age Distribution', ageData),
+              const SizedBox(height: 16),
+              _buildInsightCard('Gender Distribution', genderData),
+              const SizedBox(height: 16),
+              _buildInsightCard('Geographic Distribution', geoData),
+              // Add extra space to ensure pull refresh works
+              const SizedBox(height: 100),
+            ],
+          ),
         ),
       ),
     );
@@ -360,7 +440,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     return DashboardAnalyticsCard(
       title: title,
       items: items,
-      timeRanges: const ['Last 30 days', 'Last 7 days', 'Today'],
+      timeRanges: const ['Last year', 'Last 30 days', 'Last 7 days', 'Today'],
       selectedTimeRange: _selectedTimeRange,
       onTimeRangeChanged: (String newRange) {
         setState(() {
@@ -374,6 +454,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
 
   Widget _buildTopPOVs() {
     final theme = Theme.of(context);
+    final visions = _analyticsData['top_visions'] as List<Vision>? ?? [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,85 +466,59 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               'Top POVs',
               style: theme.textTheme.titleLarge,
             ),
-            TextButton(
-              onPressed: () {
-                // Handle See more
-              },
-              child: Text(
-                'See more',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 8),
-        FutureBuilder<List<Vision>?>(
-          future: _loadVisions(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Column(
-                children: List.generate(
-                    2,
-                    (index) => const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8.0),
-                          child: ShimmerAnalyticsCard(),
-                        )),
-              );
-            }
-            if (snapshot.hasError) {
-              return Center(child: Text('Error: ${snapshot.error}'));
-            }
-
-            final visions = snapshot.data ?? [];
-
-            if (visions.isEmpty) {
-              return Padding(
-                padding: const EdgeInsets.all(36.0),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.video_library_outlined,
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                        size: 48,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No POVs available',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Start creating POVs to see your top performing content',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.7),
-                        ),
-                      ),
-                    ],
+        if (_isLoading && _visionsCurrentPage == 1)
+          Column(
+            children: List.generate(
+              2,
+              (index) => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8.0),
+                child: ShimmerAnalyticsCard(),
+              ),
+            ),
+          )
+        else if (visions.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(36.0),
+            child: Center(
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.video_library_outlined,
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    size: 48,
                   ),
-                ),
-              );
-            }
-
-            return Column(
-              children: visions
-                  .take(5)
-                  .map((vision) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: CreatorVisionCard(
-                          vision: vision,
-                          onTap: () {
-                            // Navigate to vision details screen
-                          },
-                        ),
-                      ))
-                  .toList(),
-            );
-          },
-        ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No POVs available',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Start creating POVs to see your top performing content',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          Column(
+            children: visions
+                .take(5)
+                .map((vision) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      child: CreatorVisionCard(
+                        vision: vision,
+                      ),
+                    ))
+                .toList(),
+          ),
       ],
     );
   }
@@ -471,36 +526,57 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   List<FlSpot> _generateSpots(String key) {
     List<dynamic> dailyPoints = [];
 
-    // Safely get the daily points
-    var points = _analyticsData['detailed_daily_points'];
+    // Get the daily points from the correct source based on metric type
+    var points = _getDataSourceForMetric(key);
+    print('Raw points data for $key: $points');
+    
     if (points is List) {
       dailyPoints = points;
     } else if (points is Map) {
-      dailyPoints = [points];
+      // Handle nested data structure
+      if (points.containsKey('audience_daily_points')) {
+        dailyPoints = List.from(points['audience_daily_points']);
+      } else if (points.containsKey('detailed_daily_points')) {
+        dailyPoints = List.from(points['detailed_daily_points']);
+      } else {
+        dailyPoints = [points];
+      }
     }
 
     if (dailyPoints.isEmpty) {
+      print('No daily points found for $key');
       return [];
     }
 
-    return dailyPoints
+    print('Number of daily points before processing: ${dailyPoints.length}');
+    print('First daily point sample: ${dailyPoints.first}');
+
+    // Sort daily points by date first
+    dailyPoints.sort((a, b) {
+      final dateA = DateTime.parse(a['date'].toString());
+      final dateB = DateTime.parse(b['date'].toString());
+      return dateA.compareTo(dateB);
+    });
+
+    final spots = dailyPoints
         .map((point) {
-          if (point == null) return const FlSpot(0, 0);
+          if (point == null) {
+            print('Skipping null point');
+            return null;
+          }
 
           // Safely parse the date
           DateTime date;
           try {
-            // Handle both String and null cases
             final dateStr = point['date']?.toString();
             if (dateStr == null) {
-              // If no date, use current date as fallback
-              date = DateTime.now();
-            } else {
-              date = DateTime.parse(dateStr);
+              print('No date found in point: $point');
+              return null;
             }
+            date = DateTime.parse(dateStr);
           } catch (e) {
-            // If date parsing fails, use current date as fallback
-            date = DateTime.now();
+            print('Error parsing date: $e for point: $point');
+            return null;
           }
 
           // Convert to milliseconds since epoch for FlSpot x value
@@ -509,7 +585,33 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           // Safely convert value to double
           double value = 0.0;
           try {
-            final dynamic rawValue = point[key];
+            dynamic rawValue;
+            
+            // Handle different keys and their locations
+            switch (key) {
+              case 'total_views':
+                rawValue = point['views'] ?? 0;
+                break;
+              case 'total_subscribers':
+                rawValue = point['total_subscribers'] ?? 0;
+                break;
+              case 'total_likes':
+                rawValue = point['total_likes'] ?? 0;
+                break;
+              case 'total_comments':
+                rawValue = point['total_comments'] ?? 0;
+                break;
+              case 'unique_engagers':
+                rawValue = point['unique_engagers'] ?? 0;
+                print('Unique engagers value for ${point['date']}: $rawValue');
+                break;
+              case 'likes_per_video':
+                rawValue = point['likes_per_video'] ?? 0;
+                break;
+            }
+            
+            print('Raw value for $key: $rawValue');
+            
             if (rawValue != null) {
               if (rawValue is num) {
                 value = rawValue.toDouble();
@@ -517,14 +619,37 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                 value = double.tryParse(rawValue) ?? 0.0;
               }
             }
+
           } catch (e) {
-            value = 0.0;
+            print('Error parsing value for $key: $e for point: $point');
+            return null;
           }
 
+          print('Generated spot for $key: date=$date, value=$value');
           return FlSpot(xValue, value);
         })
-        .where((spot) => spot.x != 0) // Filter out invalid spots
-        .toList()
-      ..sort((a, b) => a.x.compareTo(b.x)); // Sort by date
+        .where((spot) => spot != null)
+        .cast<FlSpot>()
+        .toList();
+
+    print('Number of final spots for $key: ${spots.length}');
+    print('Final spots for $key: $spots');
+    return spots;
+  }
+
+  dynamic _getDataSourceForMetric(String key) {
+    // Determine which data source to use based on the metric
+    switch (key) {
+      case 'total_subscribers':
+      case 'total_likes':
+      case 'total_comments':
+      case 'unique_engagers':
+      case 'likes_per_video':
+        return _analyticsData['audience_daily_points'];
+      case 'total_views':
+        return _analyticsData['detailed_daily_points'];
+      default:
+        return _analyticsData['detailed_daily_points'];
+    }
   }
 }

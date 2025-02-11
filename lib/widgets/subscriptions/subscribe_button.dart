@@ -7,10 +7,10 @@ class SubscribeButton extends StatefulWidget {
   final double subscriptionPrice;
 
   const SubscribeButton({
-    Key? key,
+    super.key,
     required this.creatorId,
     required this.subscriptionPrice,
-  }) : super(key: key);
+  });
 
   @override
   State<SubscribeButton> createState() => _SubscribeButtonState();
@@ -122,12 +122,12 @@ class _SubscribeButtonState extends State<SubscribeButton> {
     final colorScheme = Theme.of(context).colorScheme;
 
     if (_isCheckingSubscription) {
-      return SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+      return const SizedBox(
+        height: 36,
+        child: Center(
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+          ),
         ),
       );
     }
@@ -135,55 +135,38 @@ class _SubscribeButtonState extends State<SubscribeButton> {
     // Use optimistic state instead of actual subscription state
     final displayIsSubscribed = _optimisticIsSubscribed;
 
-    return InkWell(
-      onTap: () => _handleSubscribeClick(context),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-        decoration: BoxDecoration(
-          color: displayIsSubscribed ? colorScheme.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(8.0),
-          border: Border.all(color: colorScheme.primary),
-        ),
+    return ElevatedButton(
+      onPressed: () => _handleSubscribeClick(context),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: displayIsSubscribed ? Colors.grey : colorScheme.primary,
         padding: const EdgeInsets.symmetric(
-          vertical: 6.0,
-          horizontal: 16.0,
+          horizontal: 12,
+          vertical: 6,
         ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          transitionBuilder: (child, animation) =>
-              FadeTransition(opacity: animation, child: child),
-          child: displayIsSubscribed
-              ? Row(
-                  key: const ValueKey('subscribed'),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.check,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Subscribed',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                )
-              : Text(
-                  'Subscribe',
-                  key: const ValueKey('subscribe'),
-                  style: TextStyle(
-                    color: colorScheme.primary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+        minimumSize: const Size(0, 36),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
         ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            displayIsSubscribed ? Icons.check : Icons.add,
+            size: 20,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            displayIsSubscribed ? 'Subscribed' : 'Subscribe',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -194,9 +177,6 @@ class _SubscribeButtonState extends State<SubscribeButton> {
     final isSubscribed =
         subscriptionProvider.isSubscribedToCreator(widget.creatorId);
 
-    return SizedBox(
-      height: 32,
-      child: _buildSubscribeButton(context, isSubscribed),
-    );
+    return _buildSubscribeButton(context, isSubscribed);
   }
 }

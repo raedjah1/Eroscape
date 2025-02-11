@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/screens/spectator_screens/watch_single_vision_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lottie/lottie.dart';
 import 'dart:async';
 
 class WatchVisionScreen extends StatefulWidget {
@@ -35,7 +37,12 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
   int _currentIndex = 0;
   bool _isChangingPage = false;
   Timer? _pageChangeTimer;
+  Timer? _swipeOverlayTimer;
+  bool _showSwipeOverlay = false;
   final Map<int, GlobalKey<WatchSingleVisionPageState>> _pageKeys = {};
+
+  // NEW: fullscreen state variable maintained in parent.
+  bool _isFullscreen = false;
 
   @override
   void initState() {
@@ -47,6 +54,35 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
     
     // Initialize keys for initial and adjacent pages
     _initializeKeysAroundIndex(widget.initialIndex);
+    
+    // Check if it's first time and show overlay
+    _checkFirstTimeUser();
+  }
+
+  Future<void> _checkFirstTimeUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenSwipeOverlay = prefs.getBool('has_seen_vision_swipe') ?? false;
+    
+    if (!hasSeenSwipeOverlay && mounted) {
+      _swipeOverlayTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) {
+          setState(() {
+            _showSwipeOverlay = true;
+          });
+          
+          // Hide overlay after 4 seconds
+          Timer(const Duration(seconds: 4), () {
+            if (mounted) {
+              setState(() {
+                _showSwipeOverlay = false;
+              });
+              // Save that user has seen the overlay
+              prefs.setBool('has_seen_vision_swipe', true);
+            }
+          });
+        }
+      });
+    }
   }
 
   void _initializeKeysAroundIndex(int index) {
@@ -81,6 +117,7 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
   @override
   void dispose() {
     _pageChangeTimer?.cancel();
+    _swipeOverlayTimer?.cancel();
     _pageController.dispose();
     _pageKeys.clear();
     super.dispose();
@@ -115,32 +152,60 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: PreloadPageView.builder(
-        scrollDirection: Axis.vertical,
-        controller: _pageController,
-        preloadPagesCount: 2,
-        itemCount: widget.visions.length,
-        onPageChanged: _handlePageChange,
-        itemBuilder: (context, index) {
-          final isActive = widget.isActive && 
-                          index == _currentIndex && 
-                          !_isChangingPage;
-          
-          // Create key if it doesn't exist
-          if (!_pageKeys.containsKey(index)) {
-            _pageKeys[index] = GlobalKey<WatchSingleVisionPageState>();
-          }
+      body: Stack(
+        children: [
+          PreloadPageView.builder(
+            scrollDirection: Axis.vertical,
+            controller: _pageController,
+            preloadPagesCount: 2,
+            itemCount: widget.visions.length,
+            onPageChanged: _handlePageChange,
+            itemBuilder: (context, index) {
+              final isActive = widget.isActive && 
+                              index == _currentIndex && 
+                              !_isChangingPage;
+              
+              // Create key if it doesn't exist
+              if (!_pageKeys.containsKey(index)) {
+                _pageKeys[index] = GlobalKey<WatchSingleVisionPageState>();
+              }
 
-          return WatchSingleVisionPage(
-            key: _pageKeys[index],
-            vision: widget.visions[index],
-            enableChat: widget.enableChat,
-            showControls: widget.showControls,
-            isActive: isActive,
-            authToken: widget.authToken,
-          );
-        },
-        physics: const BouncingScrollPhysics(),
+              return WatchSingleVisionPage(
+                key: _pageKeys[index],
+                vision: widget.visions[index],
+                enableChat: widget.enableChat,
+                showControls: widget.showControls,
+                isActive: isActive,
+                authToken: widget.authToken,
+                // NEW: pass fullscreen state and a callback to update it.
+                isFullscreen: _isFullscreen,
+                onFullscreenChanged: (bool newVal) {
+                  setState(() {
+                    _isFullscreen = newVal;
+                  });
+                },
+              );
+            },
+            physics: const BouncingScrollPhysics(),
+          ),
+          if (_showSwipeOverlay)
+            IgnorePointer(
+              child: Container(
+                color: Colors.black.withOpacity(0.5),
+                child: Center(
+                  child: SizedBox(
+                    height: 200,
+                    width: 200,
+                    child: Lottie.asset(
+                      'assets/animations/swipeup.json',
+                      fit: BoxFit.contain,
+                      repeat: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class VisionRequestBottomSheet extends StatefulWidget {
   final int creatorId;
@@ -198,6 +199,13 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
+        ),
+      ),
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -269,7 +277,7 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
                         ),
                         child: Text(
                           _titleError!,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Colors.red,
                             fontSize: 12,
                             fontFamily: 'GilroyMedium',
@@ -327,7 +335,7 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
                         ),
                         child: Text(
                           _descriptionError!,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Colors.red,
                             fontSize: 12,
                             fontFamily: 'GilroyMedium',
@@ -368,7 +376,14 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
                         ),
                         border: InputBorder.none,
                         hintText: 'Enter your budget',
-                        prefixText: '\$ ',
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 12.0),
+                          child: SvgPicture.asset(
+                            'assets/icons/pov_coin.svg',
+                            width: 24,
+                            height: 24,
+                          ),
+                        ),
                         hintStyle: TextStyle(
                           fontFamily: 'GilroyMedium',
                           fontSize: 16,
@@ -386,7 +401,7 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
                         ),
                         child: Text(
                           _budgetError!,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Colors.red,
                             fontSize: 12,
                             fontFamily: 'GilroyMedium',

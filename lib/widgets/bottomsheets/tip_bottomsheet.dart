@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
+import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 
 class TipBottomSheet extends StatefulWidget {
-  final Function(String message, double amount) onSendTip;
+  final Function(String message, int amount) onSendTip;
 
   const TipBottomSheet({super.key, required this.onSendTip});
 
@@ -30,9 +33,40 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
     });
   }
 
+  void _showInsufficientCreditsDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Insufficient Credits'),
+        content: const Text('You don\'t have enough credits to send this tip. Would you like to get more credits?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context); // Close dialog
+              Navigator.pop(context); // Close tip sheet
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const POVCreditsStoreScreen(),
+                ),
+              );
+            },
+            child: const Text('Get Credits'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final paymentsProvider = context.watch<PaymentsProvider>();
+    
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -45,20 +79,51 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
         children: [
           _buildHeader(context, theme),
           const SizedBox(height: 8),
-          Text(
-            'Your message will be highlighted for both the creator and viewers.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withOpacity(0.6),
-              fontFamily: 'GilroyRegular',
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Your Balance: ',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                ),
+              ),
+              SvgPicture.asset(
+                'assets/icons/pov_coin.svg',
+                width: 16,
+                height: 16,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                paymentsProvider.creditBalance.toString(),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const POVCreditsStoreScreen(),
+                    ),
+                  );
+                },
+                child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           _buildMessageInput(theme),
           const SizedBox(height: 16),
           _buildAmountInput(theme),
           const SizedBox(height: 8),
-          _buildSendButton(theme),
+          _buildSendButton(theme, paymentsProvider),
           const SizedBox(height: 16),
         ],
       ),
@@ -71,8 +136,9 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
       children: [
         Text(
           'Show your Support!',
-          style: theme.textTheme.titleLarge
-              ?.copyWith(color: theme.colorScheme.onSurface),
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: theme.colorScheme.onSurface,
+          ),
         ),
         Align(
           alignment: Alignment.centerRight,
@@ -98,20 +164,23 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
         children: [
           TextField(
             controller: _messageController,
-            style: theme.textTheme.bodyLarge
-                ?.copyWith(color: theme.colorScheme.onSurface),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurface,
+            ),
             maxLines: 3,
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: 'Enter your message here...',
               hintStyle: TextStyle(
-                  color: theme.colorScheme.onSurface.withOpacity(0.5)),
+                color: theme.colorScheme.onSurface.withOpacity(0.5),
+              ),
             ),
           ),
           Text(
             '$_charCount/$_maxChars',
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.5)),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withOpacity(0.5),
+            ),
           ),
         ],
       ),
@@ -129,8 +198,7 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
       child: Row(
         children: [
           SvgPicture.asset(
-            'assets/icons/tip_outlined_green.svg',
-            color: theme.colorScheme.primary,
+            'assets/icons/pov_coin.svg',
             width: 32,
             height: 32,
           ),
@@ -138,18 +206,19 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
           Expanded(
             child: TextField(
               controller: _amountController,
-              style: theme.textTheme.bodyLarge
-                  ?.copyWith(color: theme.colorScheme.onSurface),
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+              keyboardType: TextInputType.number,
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                FilteringTextInputFormatter.digitsOnly,
               ],
               decoration: InputDecoration(
                 border: InputBorder.none,
-                hintText: '0.00 USD',
+                hintText: 'Enter amount',
                 hintStyle: TextStyle(
-                    color: theme.colorScheme.onSurface.withOpacity(0.5)),
+                  color: theme.colorScheme.onSurface.withOpacity(0.5),
+                ),
               ),
             ),
           ),
@@ -158,18 +227,23 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
     );
   }
 
-  Widget _buildSendButton(ThemeData theme) {
+  Widget _buildSendButton(ThemeData theme, PaymentsProvider paymentsProvider) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 8.0),
       child: InkWell(
         onTap: _isLoading ? null : () async {
           final message = _messageController.text;
-          final amount = double.tryParse(_amountController.text) ?? 0.0;
+          final amount = int.tryParse(_amountController.text) ?? 0;
           
           if (amount <= 0) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Please enter a valid amount')),
             );
+            return;
+          }
+
+          if (amount > paymentsProvider.creditBalance) {
+            _showInsufficientCreditsDialog();
             return;
           }
 
@@ -181,7 +255,6 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
           } catch (e) {
             String errorMessage = 'Failed to send tip';
             
-            // Handle specific error cases
             if (e.toString().contains('Comment.user')) {
               errorMessage = 'Unable to process tip: User authentication error';
             }
@@ -211,7 +284,7 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 16.0),
           decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFF9ccc65).withOpacity(0.2)),
+            border: Border.all(color: theme.colorScheme.primary.withOpacity(0.2)),
             borderRadius: BorderRadius.circular(8),
             color: _isLoading ? theme.colorScheme.primary.withOpacity(0.5) : theme.colorScheme.primary,
           ),

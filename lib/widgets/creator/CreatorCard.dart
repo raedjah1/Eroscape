@@ -106,105 +106,106 @@ class _CreatorCardState extends State<CreatorCard> {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12.0),
-            child: Stack(
+            child: Column(
               children: [
-                Image.network(
-                  widget.creator.profilePicUrl ?? 'assets/images/Creator.png',
-                  height: 120.0,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Image.asset(
-                      'assets/images/Creator.png',
-                      height: 120.0,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    );
-                  },
-                ),
-                if (widget.creator.coverPicUrl != null)
-                  Positioned(
-                    top: 4.0,
-                    right: 4.0,
-                    child: Container(
-                      padding: const EdgeInsets.all(4.0),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SvgPicture.asset(
-                        'assets/icons/vr_headset.svg',
-                        width: 16.0,
-                        height: 16.0,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                widget.creator.username ?? 'Unknown Creator',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isDarkMode
-                                      ? Colors.white
-                                      : colorScheme.onSurface,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (widget.creator.isVerified)
-                              Icon(
-                                Icons.check_circle,
-                                color: isDarkMode
-                                    ? Colors.blueAccent
-                                    : colorScheme.primary,
-                                size: 14.0,
-                              ),
-                          ],
+                Flexible(
+                  child: Stack(
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        height: double.infinity,
+                        child: Image.network(
+                          widget.creator.profilePicUrl ?? 'assets/images/Creator.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Image.asset(
+                              'assets/images/Creator.png',
+                              fit: BoxFit.cover,
+                            );
+                          },
                         ),
-                        const SizedBox(height: 2.0),
-                        Row(
-                          children: [
+                      ),
+                      if (widget.creator.coverPicUrl != null)
+                        Positioned(
+                          top: 4.0,
+                          right: 4.0,
+                          child: Container(
+                            padding: const EdgeInsets.all(4.0),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: SvgPicture.asset(
+                              'assets/icons/vr_headset.svg',
+                              width: 16.0,
+                              height: 16.0,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.creator.username ?? 'Unknown Creator',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: isDarkMode
+                                    ? Colors.white
+                                    : colorScheme.onSurface,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (widget.creator.isVerified)
                             Icon(
-                              Icons.person,
-                              size: 12.0,
+                              Icons.check_circle,
+                              color: isDarkMode
+                                  ? Colors.blueAccent
+                                  : colorScheme.primary,
+                              size: 14.0,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4.0),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.person,
+                            size: 16.0,
+                            color: isDarkMode
+                                ? Colors.white70
+                                : colorScheme.onSurface.withOpacity(0.7),
+                          ),
+                          const SizedBox(width: 4.0),
+                          Text(
+                            '${formatSubscribers(widget.creator.subscribers)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
                               color: isDarkMode
                                   ? Colors.white70
                                   : colorScheme.onSurface.withOpacity(0.7),
                             ),
-                            const SizedBox(width: 2.0),
-                            Text(
-                              '${formatSubscribers(widget.creator.subscribers)}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontSize: 10,
-                                color: isDarkMode
-                                    ? Colors.white70
-                                    : colorScheme.onSurface.withOpacity(0.7),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4.0),
-                        // View Visions Button
-                        SizedBox(
-                          width: double.infinity,
-                          child: _buildViewVisionsButton(context),
-                        ),
-                      ],
-                    ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8.0),
+                      SizedBox(
+                        width: double.infinity,
+                        child: _buildViewVisionsButton(context),
+                      ),
+                    ],
                   ),
                 ),
               ],

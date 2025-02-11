@@ -31,10 +31,27 @@ import 'package:pov/models/draft_vision.dart';
 import 'package:pov/models/story_node.dart';
 import 'package:pov/models/story_option.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'dart:io' show Platform;
+import 'package:purchases_flutter/purchases_flutter.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
   print("Handling a background message: ${message.messageId}");
+}
+
+Future<void> initPlatformState() async {
+  await Purchases.setDebugLogsEnabled(true);
+  
+  PurchasesConfiguration? configuration;
+  if (Platform.isAndroid) {
+    configuration = PurchasesConfiguration("goog_YourAndroidKeyHere");
+  } else if (Platform.isIOS) {
+    configuration = PurchasesConfiguration("appl_MdmfGLIlLFcCpADTYoUdseZMhao");
+  }
+  
+  if (configuration != null) {
+    await Purchases.configure(configuration);
+  }
 }
 
 void main() async {
@@ -51,6 +68,10 @@ void main() async {
       await Firebase.initializeApp();
       FirebaseMessaging.onBackgroundMessage(
           _firebaseMessagingBackgroundHandler);
+      
+      // Initialize RevenueCat
+      await initPlatformState();
+      
       await Hive.initFlutter();
       Hive.registerAdapter(DraftVisionAdapter());
       Hive.registerAdapter(StoryNodeAdapter());

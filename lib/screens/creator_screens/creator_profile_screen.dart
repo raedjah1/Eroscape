@@ -3,10 +3,12 @@ import 'package:pov/models/creator.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/models/event.dart';
 import 'package:pov/services/api/vision_service.dart';
+import 'package:pov/widgets/bottomsheets/subscribtionbottomsheet.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/providers/EventProvider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/creator/creator_app_bar.dart';
 import 'package:pov/widgets/creator/creator_tab_bar.dart';
 import 'package:pov/widgets/subscriptions/subscribe_button.dart';
@@ -24,7 +26,7 @@ import '../../widgets/creator/shimmer_creator_cover_image.dart';
 import '../../widgets/creator/shimmer_creator_info_section.dart';
 import '../../widgets/creator/shimmer_creator_profile_picture.dart';
 import 'creator_profile_picture.dart';
-import '../../widgets/subscriptions/membership_icon.dart';
+
 
 class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
   final TabBar tabBar;
@@ -420,6 +422,41 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     }
   }
 
+  Widget _buildNotificationBell() {
+    return Consumer<ProfileProvider>(
+      builder: (context, profileProvider, _) {
+        final hasReminder = profileProvider.hasReminderEnabled(widget.creator.pk);
+        
+        return IconButton(
+          icon: Icon(
+            hasReminder ? Icons.notifications : Icons.notifications_outlined,
+            color: hasReminder ? Theme.of(context).colorScheme.primary : null,
+          ),
+          onPressed: () async {
+            // Immediately update the UI through the provider
+            profileProvider.setCreatorReminderLocally(widget.creator.pk, !hasReminder);
+            
+            // Send request to backend
+            final success = await profileProvider.toggleCreatorReminder(widget.creator.pk);
+            
+            if (!success && mounted) {
+              // Revert the UI if the backend request failed
+              profileProvider.setCreatorReminderLocally(widget.creator.pk, hasReminder);
+              
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Failed to update notification settings'),
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                ),
+              );
+            }
+          },
+          tooltip: hasReminder ? 'Disable notifications' : 'Enable notifications',
+        );
+      },
+    );
+  }
+
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
@@ -468,7 +505,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
     return Stack(
       children: [
         Scaffold(
-          appBar: const CreatorAppBar(),
+          appBar: CreatorAppBar(
+            notificationIcon: _buildNotificationBell(),
+          ),
           body: NestedScrollView(
             physics: const ClampingScrollPhysics(),
             headerSliverBuilder: (context, innerBoxIsScrolled) {
@@ -482,10 +521,18 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         children: [
                           CreatorCoverImage(
                               coverImageUrl: widget.creator.coverPicUrl),
-                          Positioned(
-                            left: 16,
-                            bottom: -65,
-                            child: IconButton(
+                          CreatorProfilePicture(
+                              profileImageUrl: widget.creator.profilePicUrl),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Action buttons row
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            IconButton(
                               icon: Icon(Icons.shopping_bag, size: 28),
                               color: colorScheme.primary,
                               onPressed: () {
@@ -513,13 +560,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 padding: const EdgeInsets.all(12),
                               ),
                             ),
-                          ),
-                          CreatorProfilePicture(
-                              profileImageUrl: widget.creator.profilePicUrl),
-                          Positioned(
-                            right: 16,
-                            bottom: -65,
-                            child: IconButton(
+                            IconButton(
                               onPressed: () {
                                 showModalBottomSheet(
                                   context: context,
@@ -550,10 +591,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 padding: const EdgeInsets.all(12),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 64),
+                      const SizedBox(height: 16),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: Column(
@@ -570,6 +611,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Expanded(
+                                  flex: 1,
                                   child: SubscribeButton(
                                     creatorId: widget.creator.pk,
                                     subscriptionPrice:
@@ -577,10 +619,109 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                MembershipIcon(
-                                  creatorId: widget.creator.pk,
-                                  subscriptionPrice:
-                                      widget.creator.subscriptionPrice,
+                                Expanded(
+                                  flex: 1,
+                                  child: Consumer<SubscriptionProvider>(
+                                    builder: (context, subscriptionProvider, _) {
+                                      final isPremium = subscriptionProvider.getSubscriptionType(widget.creator.pk) == SubscriptionType.paid;
+                                      
+                                      return ElevatedButton(
+                                        onPressed: () async {
+                                          if (isPremium) {
+                                            // Show confirmation dialog before unsubscribing
+                                            final shouldUnsubscribe = await showDialog<bool>(
+                                              context: context,
+                                              builder: (context) => AlertDialog(
+                                                title: const Text('Unsubscribe?'),
+                                                content: const Text('Are you sure you want to unsubscribe from the premium plan?'),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () => Navigator.pop(context, false),
+                                                    child: const Text('Cancel'),
+                                                  ),
+                                                  TextButton(
+                                                    onPressed: () => Navigator.pop(context, true),
+                                                    child: const Text('Unsubscribe'),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+
+                                            if (shouldUnsubscribe == true) {
+                                              final success = await subscriptionProvider.unsubscribe(widget.creator.pk);
+                                              if (success && mounted) {
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(
+                                                    content: const Text('Successfully unsubscribed from premium plan'),
+                                                    backgroundColor: Theme.of(context).colorScheme.primary,
+                                                  ),
+                                                );
+                                              }
+                                            }
+                                          } else {
+                                            // Show subscription bottom sheet for premium subscription
+                                            final paymentResult = await showModalBottomSheet<bool>(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              backgroundColor: Colors.transparent,
+                                              builder: (context) => SubscriptionBottomSheet(
+                                                creditCost: widget.creator.subscriptionPrice.toInt(),
+                                                creatorId: widget.creator.pk,
+                                              ),
+                                            );
+
+                                            if (paymentResult == true && mounted) {
+                                              final success = await subscriptionProvider.subscribe(
+                                                widget.creator.pk,
+                                                SubscriptionType.paid,
+                                              );
+
+                                              if (success && mounted) {
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(
+                                                    content: const Text('Successfully subscribed to premium plan'),
+                                                    backgroundColor: Theme.of(context).colorScheme.primary,
+                                                  ),
+                                                );
+                                              }
+                                            }
+                                          }
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: isPremium ? Colors.red : Colors.amber[700],
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 6,
+                                          ),
+                                          minimumSize: const Size(0, 36),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.max,
+                                          crossAxisAlignment: CrossAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              isPremium ? Icons.close : Icons.workspace_premium,
+                                              size: 20,
+                                              color: Colors.white,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              isPremium ? 'Unsubscribe' : 'Premium',
+                                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ],
                             ),

@@ -29,7 +29,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.463338251017-oa8iputvnojstuuga6e8rflnfivb18vk</string>
+				<string>com.googleusercontent.apps.915941428696-k5nhok8jl8mvfbmo275jpp3eea8j5ula</string>
 				<string>fb1666588137491907</string>
 			</array>
 		</dict>
@@ -37,13 +37,13 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FacebookAppID</key>
-	<string>1666588137491907</string>
+	<string>2000161397160776</string>
 	<key>FacebookClientToken</key>
-	<string>33f35a21bce1e929bf772456986989e2</string>
+	<string>c6f17d9f489b13073a530fae97b0fa4d</string>
 	<key>FacebookDisplayName</key>
-	<string>pov-test</string>
+	<string>POV Reality</string>
 	<key>GIDClientID</key>
-	<string>463338251017-oa8iputvnojstuuga6e8rflnfivb18vk.apps.googleusercontent.com</string>
+	<string>915941428696-k5nhok8jl8mvfbmo275jpp3eea8j5ula.apps.googleusercontent.com</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>fbapi</string>

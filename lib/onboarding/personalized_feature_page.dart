@@ -22,6 +22,12 @@ class _PersonalizedFeaturePageState extends State<PersonalizedFeaturePage> {
     _initializeVideo();
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   void _initializeVideo() {
     try {
       _controller = VideoPlayerController.asset(

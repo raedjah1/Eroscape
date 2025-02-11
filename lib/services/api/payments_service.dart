@@ -10,8 +10,27 @@ class PaymentService {
   PaymentService(this.apiService);
   final String baseUrl = '${apiBaseUrl}payments';
 
+  Future<int> getCreditBalance() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/credit-balance/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+      final data = jsonDecode(response.body);
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      return data['balance'] ?? 0;
+    } catch (error) {
+      print('Error getting credit balance: $error');
+      rethrow;
+    }
+  }
+
   Future<Tip> sendTip({
-    required double amount,
+    required int amount,
     required int creatorId,
     String? commentText,
   }) async {
@@ -196,6 +215,33 @@ class PaymentService {
       return data;
     } catch (error) {
       print('Error checking monetization status: $error');
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> validateReceipt({
+    required String productId,
+    required String receipt,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/validate-receipt/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({
+          'product_id': productId,
+          'receipt': receipt,
+        }),
+      );
+      final data = jsonDecode(response.body);
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      return data;
+    } catch (error) {
+      print('Error validating receipt: $error');
       rethrow;
     }
   }

@@ -1,36 +1,25 @@
 import 'package:flutter/material.dart';
 
 class CreatorAppBar extends StatelessWidget implements PreferredSizeWidget {
-  @override
-  final Size preferredSize;
+  final Widget? notificationIcon;
 
-  const CreatorAppBar({super.key})
-      : preferredSize = const Size.fromHeight(56.0);
+  const CreatorAppBar({
+    super.key,
+    this.notificationIcon,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return AppBar(
-      backgroundColor: Colors.transparent, // Minimalist transparent background
-      elevation: 0, // No shadow to keep it clean
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        color: colorScheme.onSurface,
-        onPressed: () {
-          Navigator.of(context).pop();
-        },
-      ),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      elevation: 0,
       actions: [
-        IconButton(
-          icon: const Icon(Icons.notifications),
-          color: colorScheme.onSurface,
-          onPressed: () {
-            // Handle notifications
-          },
-        ),
+        if (notificationIcon != null) notificationIcon!,
+        const SizedBox(width: 8),
       ],
     );
   }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }

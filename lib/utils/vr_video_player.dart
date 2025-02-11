@@ -9,6 +9,7 @@ class VRVideoPlayer extends StatefulWidget {
   final int mediaFormat;
   final Function(dynamic)? onError;
   final bool fullscreen;
+  final VoidCallback? onFirstInteraction;
 
   const VRVideoPlayer({
     super.key,
@@ -16,6 +17,7 @@ class VRVideoPlayer extends StatefulWidget {
     required this.mediaFormat,
     this.onError,
     this.fullscreen = false,
+    this.onFirstInteraction,
   });
 
   @override
@@ -248,6 +250,7 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
             if (!_isVerticalScroll) {
               // Horizontal swipe - enable VR rotation
               setState(() => _isTouchRotationEnabled = true);
+              widget.onFirstInteraction?.call();
             }
           }
         } else if (_isTouchRotationEnabled && !_isVerticalScroll) {
