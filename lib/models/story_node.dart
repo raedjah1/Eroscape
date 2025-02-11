@@ -21,12 +21,16 @@ class StoryNode {
   @HiveField(4)
   final int? pk;
 
+  @HiveField(5)
+  final String? videoUrl;
+
   StoryNode({
     required this.id,
     this.options = const [],
     this.isLocalVideo = true,
     this.question = '',
     this.pk,
+    this.videoUrl,
   });
 
   // From JSON factory constructor
@@ -39,6 +43,7 @@ class StoryNode {
       isLocalVideo: json['is_local_video'] as bool? ?? true,
       question: json['question'] as String? ?? '',
       pk: json['pk'] as int?,
+      videoUrl: json['video_url'] as String?,
     );
   }
 
@@ -49,5 +54,6 @@ class StoryNode {
     'is_local_video': isLocalVideo,
     'question': question,
     'pk': pk,
+    'video_url': videoUrl,
   };
 }

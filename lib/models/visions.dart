@@ -24,6 +24,8 @@ class Vision {
   final int commentCount;
   final String? cameraType;
   final String? quality;
+  final String accessType;
+  final double? priceCredits;
 
   Vision({
     required this.pk,
@@ -48,6 +50,8 @@ class Vision {
     this.commentCount = 0,
     this.cameraType,
     this.quality,
+    this.accessType = 'free',
+    this.priceCredits,
   });
 
   factory Vision.fromJson(Map<String, dynamic> json) {
@@ -80,6 +84,8 @@ class Vision {
       commentCount: json['comment_count'] ?? 0,
       cameraType: json['camera_type'] ?? 'Phone',
       quality: json['quality'],
+      accessType: json['access_type'] ?? 'free',
+      priceCredits: json['price_credits'] != null ? double.parse(json['price_credits'].toString()) : null,
     );
   }
 
@@ -107,6 +113,8 @@ class Vision {
       'comment_count': commentCount,
       'camera_type': cameraType,
       'quality': quality,
+      'access_type': accessType,
+      'price_credits': priceCredits,
     };
   }
 }

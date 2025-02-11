@@ -207,6 +207,7 @@ class _InteractiveVisionStoryPageState
   VideoPlayerController? _nextController;
 
   final AudioPlayer _audioPlayer = AudioPlayer();
+  bool _isAudioBuffering = false;
 
   // Basic state/cues
   int _currentNodeIndex = 0;
@@ -241,15 +242,12 @@ class _InteractiveVisionStoryPageState
     }
 
     // Start with first node's audio
-    if (widget.storyNodes.isNotEmpty && widget.storyNodes[0].options.isNotEmpty) {
-      final firstOption = widget.storyNodes[0].options[0];
-      if (firstOption.videoUrl.isNotEmpty) {
-        final audioSource = firstOption.isLocalVideo
-            ? AudioSource.file(firstOption.videoUrl)
-            : AudioSource.uri(Uri.parse(firstOption.videoUrl));
-        _audioPlayer.setAudioSource(audioSource);
-        _audioPlayer.play();
-      }
+    if (_internalNodes.isNotEmpty && _internalNodes[0].videoUrl.isNotEmpty) {
+      final audioSource = _internalNodes[0].isLocalVideo
+          ? AudioSource.file(_internalNodes[0].videoUrl)
+          : AudioSource.uri(Uri.parse(_internalNodes[0].videoUrl));
+      _audioPlayer.setAudioSource(audioSource);
+      _audioPlayer.play();
     }
 
     _initCurrentVideo();
@@ -261,10 +259,9 @@ class _InteractiveVisionStoryPageState
     for (var i = 0; i < externalNodes.length; i++) {
       final node = externalNodes[i];
       
-      // Get the first option's video URL for initial setup
-      final firstOption = node.options.isNotEmpty ? node.options.first : null;
-      final videoUrl = firstOption?.videoUrl ?? '';
-      final isLocalVideo = firstOption?.isLocalVideo ?? true;
+      // Get the node's video URL
+      final videoUrl = node.videoUrl ?? '';
+      final isLocalVideo = node.isLocalVideo;
       
       result.add(_InternalStoryNode(
         id: node.id,
@@ -297,12 +294,7 @@ class _InteractiveVisionStoryPageState
       );
       _currentController?.addListener(_videoListener);
       _currentController?.play();
-      // --------------------------------------------------------
-      // Removed:
-      // _currentController?.setVolume(0);
-      // _audioPlayer.seek(Duration.zero, index: 0).then((_) => _audioPlayer.play());
-      // Instead, we let the existing playlist continue playing
-      // --------------------------------------------------------
+      _currentController?.setVolume(0); // Ensure video is muted since we use audio player
 
       // Preload second node
       if (_internalNodes.length > 1) {
@@ -534,17 +526,14 @@ class _InteractiveVisionStoryPageState
 
     _storyPath.add(_internalNodes[nextNodeIndex]);
 
-    // Set audio for the next node's first option
-    final nextNode = widget.storyNodes[nextNodeIndex];
-    if (nextNode.options.isNotEmpty) {
-      final nextOption = nextNode.options[0];
-      if (nextOption.videoUrl.isNotEmpty) {
-        final audioSource = nextOption.isLocalVideo
-            ? AudioSource.file(nextOption.videoUrl)
-            : AudioSource.uri(Uri.parse(nextOption.videoUrl));
-        await _audioPlayer.setAudioSource(audioSource);
-        _audioPlayer.play();
-      }
+    // Set audio for the next node
+    final nextNode = _internalNodes[nextNodeIndex];
+    if (nextNode.videoUrl.isNotEmpty) {
+      final audioSource = nextNode.isLocalVideo
+          ? AudioSource.file(nextNode.videoUrl)
+          : AudioSource.uri(Uri.parse(nextNode.videoUrl));
+      await _audioPlayer.setAudioSource(audioSource);
+      _audioPlayer.play();
     }
 
     // Rest of transition code...
@@ -659,6 +648,31 @@ class _InteractiveVisionStoryPageState
     );
   }
 
+  /// Handles seeking for both video and audio with proper buffering
+  Future<void> _handleSeek(Duration position) async {
+    if (_currentController == null) return;
+
+    setState(() => _isAudioBuffering = true);
+
+    try {
+      // Seek video first (should already be at position from slider)
+      await _currentController!.seekTo(position);
+
+      // Set audio source with initial position
+      final currentNode = _internalNodes[_currentNodeIndex];
+      final audioSource = currentNode.isLocalVideo
+          ? AudioSource.file(currentNode.videoUrl)
+          : AudioSource.uri(Uri.parse(currentNode.videoUrl));
+      
+      await _audioPlayer.setAudioSource(audioSource, initialPosition: position);
+      await _audioPlayer.play();
+    } finally {
+      if (mounted) {
+        setState(() => _isAudioBuffering = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // If no more content and no end dialog shown, show fallback
@@ -703,6 +717,9 @@ class _InteractiveVisionStoryPageState
                   onClose: () => Navigator.of(context).pop(),
                   onPlayPause: _togglePlayPause,
                   isLive: false,
+                  audioPlayer: _audioPlayer,
+                  onSeek: _handleSeek,
+                  isAudioBuffering: _isAudioBuffering,
                 ),
               ),
 

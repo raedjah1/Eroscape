@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:pov/models/visions.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
@@ -6,6 +7,10 @@ import 'package:pov/themes/constants.dart';
 import 'package:video_player/video_player.dart';
 import 'dart:async';
 import 'package:visibility_detector/visibility_detector.dart';
+import 'package:pov/widgets/bottomsheets/subscribtionbottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/purchase_payperview_bottomsheet.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/VisionProvider.dart';
 
 class VisionCard extends StatefulWidget {
   final Vision vision;
@@ -30,6 +35,7 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
   bool _isVisible = false;
+  Vision? _currentVision;
 
   // int _getMediaFormat(String aspectRatio, String stereoMapping) {
   //   if (aspectRatio == 'VR180') {
@@ -52,6 +58,20 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _initializeFadeAnimation();
+    _currentVision = widget.vision;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Watch for vision updates in the provider
+    final visionProvider = Provider.of<VisionProvider>(context, listen: true);
+    final updatedVision = visionProvider.getVisionFromAllLists(_currentVision?.pk ?? widget.vision.pk);
+    if (updatedVision != null && updatedVision != _currentVision) {
+      setState(() {
+        _currentVision = updatedVision;
+      });
+    }
   }
 
   void _initializeFadeAnimation() {
@@ -153,13 +173,14 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final vision = _currentVision ?? widget.vision;
     
-    final thumbnailUrl = widget.vision.thumbnail.isNotEmpty == true 
-        ? widget.vision.thumbnail
+    final thumbnailUrl = vision.thumbnail.isNotEmpty == true 
+        ? vision.thumbnail
         : defaultThumbnailUrl;
 
     return VisibilityDetector(
-      key: Key('vision-card-${widget.vision.pk}'),
+      key: Key('vision-card-${vision.pk}'),
       onVisibilityChanged: _onVisibilityChanged,
       child: Card(
         elevation: 0,
@@ -169,7 +190,61 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
           borderRadius: BorderRadius.circular(12),
         ),
         child: InkWell(
-          onTap: widget.onPressed,
+          onTap: () async {
+            if (vision.isLocked && vision.creator != null) {
+              if (vision.accessType == 'pay_per_view') {
+                final result = await showModalBottomSheet<bool>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => PurchasePayPerViewBottomSheet(
+                    vision: vision,
+                  ),
+                );
+                
+                // If purchase was successful, refresh the vision data
+                if (result == true && mounted) {
+                  final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+                  try {
+                    final visionInfo = await visionProvider.getVisionInfo(vision.pk);
+                    if (!visionInfo.containsKey('error')) {
+                      widget.onPressed(); // Open the vision if purchase was successful
+                    } else {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(visionInfo['message'] ?? 'Failed to refresh vision data'),
+                            backgroundColor: Theme.of(context).colorScheme.error,
+                          ),
+                        );
+                      }
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Error refreshing vision data: $e'),
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                      );
+                    }
+                  }
+                }
+              } else {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => SubscriptionBottomSheet(
+                    creditCost: vision.priceCredits?.toInt() ?? 0,
+                    creatorId: vision.creator!.pk,
+                  ),
+                );
+              }
+            } else {
+              widget.onPressed();
+            }
+          },
           borderRadius: BorderRadius.circular(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +300,7 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                       ),
                     ),
                   ),
-                  if (widget.vision.live)
+                  if (vision.live)
                     Positioned(
                       top: 8,
                       right: 8,
@@ -245,10 +320,49 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                         ),
                       ),
                     ),
-                  if (widget.vision.aspectRatio == 'VR180' || widget.vision.aspectRatio == 'VR360')
+                  if (vision.isLocked)
                     Positioned(
                       top: 8,
-                      right: widget.vision.live ? 64 : 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.lock,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            if (vision.priceCredits != null && vision.priceCredits! > 0) ...[
+                              const SizedBox(width: 4),
+                              Text(
+                                '${vision.priceCredits?.toInt() ?? 0}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              SvgPicture.asset(
+                                'assets/icons/pov_coin.svg',
+                                width: 18,
+                                height: 18,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
+                    Positioned(
+                      top: 8,
+                      right: vision.isLocked ? 80 : 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
@@ -280,7 +394,7 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                               size: 14, color: Colors.white),
                           const SizedBox(width: 4),
                           Text(
-                            _formatViews(widget.vision.views),
+                            _formatViews(vision.views),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -298,24 +412,24 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.vision.title.isNotEmpty ? widget.vision.title : 'Untitled Vision',
+                      vision.title.isNotEmpty ? vision.title : 'Untitled Vision',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (widget.showFullDetails && widget.vision.creator != null) ...[
+                    if (widget.showFullDetails && vision.creator != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                        '${_formatViews(widget.vision.views)} views • ${_getTimeAgo(widget.vision.createdAt)}',
+                        '${_formatViews(vision.views)} views • ${_getTimeAgo(vision.createdAt)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurface.withOpacity(0.7),
                         ),
                       ),
                       const SizedBox(height: 8),
                       CreatorInfoItem(
-                        creator: widget.vision.creator!,
+                        creator: vision.creator!,
                         isHost: false,
                       ),
                     ],

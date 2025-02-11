@@ -31,6 +31,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoading = true;
   Timer? _eventTimer;
   Duration? _timeUntilEvent;
+  bool _isLoadingCancel = false;
 
   @override
   void initState() {
@@ -366,7 +367,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   Text(
-                    'Limit ${promotion['redemption_limit']} · Until ${DateTime.parse(promotion['end_date']).toLocal().toString().split(' ')[0]}',
+                    'Limit: ${promotion['redemption_limit'] == null ? 'Unlimited' : promotion['redemption_limit']} (${promotion['redemption_count']} used) · Until ${DateTime.parse(promotion['end_date']).toLocal().toString().split(' ')[0]}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.7),
                       fontFamily: AppFonts.gilroyRegular,
@@ -410,10 +411,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
 
                   if (confirm == true) {
-                    final profileProvider =
-                        Provider.of<ProfileProvider>(context, listen: false);
-                    await profileProvider.cancelPromotion(promotion['pk']);
-                    await profileProvider.getActivePromotions();
+                    try {
+                      setState(() {
+                        _isLoadingCancel = true;
+                      });
+                      
+                      final profileProvider =
+                          Provider.of<ProfileProvider>(context, listen: false);
+                      await profileProvider.cancelPromotion(promotion['pk']);
+                      await profileProvider.getActivePromotions();
+
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Text('Promotion cancelled successfully'),
+                            backgroundColor: theme.colorScheme.primary,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Text('Failed to cancel promotion'),
+                            backgroundColor: theme.colorScheme.error,
+                          ),
+                        );
+                      }
+                    } finally {
+                      if (mounted) {
+                        setState(() {
+                          _isLoadingCancel = false;
+                        });
+                      }
+                    }
                   }
                 },
                 style: ElevatedButton.styleFrom(
@@ -422,13 +453,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20)),
                 ),
-                child: Text(
-                  'Cancel',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontFamily: AppFonts.gilroySemiBold,
-                    fontSize: 16,
-                  ),
-                ),
+                child: _isLoadingCancel
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            theme.colorScheme.onError,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        'Cancel',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontFamily: AppFonts.gilroySemiBold,
+                          fontSize: 16,
+                        ),
+                      ),
               ),
             ),
           ],

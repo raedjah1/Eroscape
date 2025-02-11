@@ -6,7 +6,6 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 class PaymentsProvider with ChangeNotifier {
   final PaymentService _paymentService;
-  PaymentsProvider(this._paymentService);
 
   List<UserPaymentMethod> _paymentMethods = [];
   bool _isLoading = false;
@@ -28,14 +27,17 @@ class PaymentsProvider with ChangeNotifier {
   String? get currentSubscriptionTier => _currentSubscriptionTier;
   CustomerInfo? get customerInfo => _customerInfo;
 
+  PaymentsProvider(this._paymentService) {
+    initializePurchases();
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();
   }
 
-  Future<void> initializePurchases(String apiKey) async {
+  Future<void> initializePurchases() async {
     await Purchases.setLogLevel(LogLevel.debug);
-    await Purchases.configure(PurchasesConfiguration(apiKey));
     await refreshPurchaserInfo();
   }
 
@@ -52,11 +54,16 @@ class PaymentsProvider with ChangeNotifier {
   Future<void> fetchCreditBalance() async {
     try {
       final balance = await _paymentService.getCreditBalance();
+      print('Credit balance: $balance');
       _creditBalance = balance;
       notifyListeners();
     } catch (e) {
       print('Error fetching credit balance: $e');
     }
+  }
+
+  Future<void> refreshCreditBalance() async {
+    await fetchCreditBalance();
   }
 
   Future<bool> purchasePackage(Package package) async {

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/models/story_node.dart';
 import 'package:pov/models/vision_request.dart';
 import 'package:pov/models/visions.dart';
@@ -62,11 +63,13 @@ class VisionUploadForm extends StatefulWidget {
 class _VisionUploadFormState extends State<VisionUploadForm> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _priceController = TextEditingController();
   final List<String> _hashtags = [];
 
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
   String _selectedResolution = '2160p';
+  String _selectedAccessType = 'free';
   File? _thumbnail;
   String? _thumbnailUrl;
   DateTime _eventDateTime = DateTime.now();
@@ -155,6 +158,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           _selectedAspectRatio = draft.aspectRatio;
           _selectedStereoMapping = draft.stereoMapping;
           _selectedResolution = draft.maxResolution;
+          _selectedAccessType = draft.accessType;
           if (draft.thumbnailPath.isNotEmpty) {
             _thumbnail = File(draft.thumbnailPath);
           }
@@ -303,6 +307,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
+    _priceController.dispose();
     
     // Cancel any ongoing FFmpeg session and clean up
     if (_currentSession != null) {
@@ -410,6 +415,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         aspectRatio: _selectedAspectRatio,
         stereoMapping: _selectedStereoMapping,
         maxResolution: _selectedResolution,
+        accessType: _selectedAccessType,
+        priceCredits: _selectedAccessType == 'pay-per-view' && _priceController.text.isNotEmpty 
+            ? double.tryParse(_priceController.text) 
+            : null,
         storyNodes: widget.storyNodes,
         visionRequest: widget.visionRequest,
         googleDriveUrl: widget.isGoogleDrive ? widget.videoPath : null,
@@ -462,6 +471,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         aspectRatio: _selectedAspectRatio,
         stereoMapping: _selectedStereoMapping,
         maxResolution: _selectedResolution,
+        accessType: _selectedAccessType,
         createdAt: DateTime.now(),
         isGoogleDrive: widget.isGoogleDrive,
         googleDriveFileId: widget.googleDriveFileId,
@@ -563,6 +573,16 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             _buildStereoMappingSelector(),
             const SizedBox(height: 16),
             _buildVideoStyleSelector(),
+            const SizedBox(height: 16),
+            _buildAccessTypeSelector(),
+            const SizedBox(height: 16),
+            Text(
+              'Preview',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyMedium,
+              ),
+            ),
             const SizedBox(height: 16),
             if (widget.videoPath != null) _buildVideoPreview(),
             if (widget.storyNodes != null) Column(
@@ -1364,6 +1384,132 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     );
   }
 
+  Widget _buildAccessTypeSelector() {
+    bool isPayPerView = _selectedAccessType == 'pay-per-view';
+    String baseAccessType = isPayPerView ? 'premium' : _selectedAccessType;
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Access Type',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyMedium,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: ['free', 'premium']
+              .map((type) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ElevatedButton(
+                        onPressed: () => setState(() {
+                          _selectedAccessType = type;
+                          if (type == 'free') {
+                            _priceController.clear();
+                          }
+                        }),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: baseAccessType == type
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: BorderSide(
+                              color: baseAccessType == type
+                                  ? Colors.transparent
+                                  : Colors.white,
+                              width: 1,
+                            ),
+                          ),
+                          minimumSize: const Size(0, 64),
+                        ),
+                        child: Text(
+                          type.toUpperCase(),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontFamily: AppFonts.gilroyBold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ))
+              .toList(),
+        ),
+        if (baseAccessType == 'premium') ...[
+          const SizedBox(height: 16),
+          CheckboxListTile(
+            value: isPayPerView,
+            onChanged: (bool? value) {
+              setState(() {
+                _selectedAccessType = value == true ? 'pay-per-view' : 'premium';
+                if (!value!) {
+                  _priceController.clear();
+                }
+              });
+            },
+            title: Text(
+              'Enable Pay-per-view',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyMedium,
+                fontSize: 14,
+              ),
+            ),
+            activeColor: Theme.of(context).colorScheme.primary,
+            checkColor: Colors.white,
+          ),
+          if (isPayPerView) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Price (Credits)',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyMedium,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF343434),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: TextField(
+                controller: _priceController,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 20,
+                  ),
+                  border: InputBorder.none,
+                  hintText: 'Enter price in credits',
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: SvgPicture.asset(
+                      'assets/icons/pov_coin.svg',
+                      width: 24,
+                      height: 24,
+                    ),
+                  ),
+                  hintStyle: TextStyle(
+                    fontFamily: AppFonts.gilroyMedium,
+                    fontSize: 16,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.45),
+                  ),
+                ),
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
   Future<void> _selectDateTime() async {
     final DateTime? pickedDate = await showDatePicker(
       context: context,
@@ -1375,9 +1521,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     if (pickedDate != null) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
-        initialTime: _eventDateTime != null
-            ? TimeOfDay.fromDateTime(_eventDateTime)
-            : TimeOfDay.now(),
+        initialTime: TimeOfDay.fromDateTime(_eventDateTime),
       );
 
       if (pickedTime != null) {

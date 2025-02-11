@@ -663,7 +663,7 @@ class ProfileService {
   Future<Map<String, dynamic>> cancelPromotion(int promotionId) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/users/cancel-promotion/$promotionId/'),
+        Uri.parse('$baseUrl/subscriptions/delete-promotion/$promotionId/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
         },

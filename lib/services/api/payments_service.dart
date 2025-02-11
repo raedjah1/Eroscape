@@ -13,7 +13,7 @@ class PaymentService {
   Future<int> getCreditBalance() async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/credit-balance/'),
+        Uri.parse('$baseUrl/credits/balance/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
         },

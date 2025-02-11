@@ -62,12 +62,18 @@ class SubscriptionProvider with ChangeNotifier {
     return _subscriptionTypes[creatorId] ?? SubscriptionType.free;
   }
 
+  void updateSubscriptionType(int creatorId, SubscriptionType type) {
+    _subscriptionTypes[creatorId] = type;
+    notifyListeners();
+  }
+
   Future<bool> subscribe(int creatorId, SubscriptionType type) async {
     try {
       _setLoading(true);
       _setError(null);
 
       final result = await _subscriptionsService.subscribe(creatorId, type);
+      print('Subscription result: $result');
       if (result.containsKey('error')) {
         throw SubscriptionError(result['message'] ?? 'Subscription failed');
       }
@@ -308,6 +314,15 @@ class SubscriptionProvider with ChangeNotifier {
       );
     } catch (e) {
       throw Exception('Failed to load subscribers: $e');
+    }
+  }
+
+  Future<List<Promotion>> getCreatorPromotions(int creatorId) async {
+    try {
+      return await _subscriptionsService.getCreatorPromotions(creatorId);
+    } catch (e) {
+      print('Error fetching creator promotions: $e');
+      return [];
     }
   }
 }

@@ -33,6 +33,8 @@ class VisionUploadTask {
   final String aspectRatio;
   final String stereoMapping;
   final String maxResolution;
+  final String accessType;
+  final double? priceCredits;
   UploadTaskStatus status;
   double progress;
   int retryCount;
@@ -57,6 +59,8 @@ class VisionUploadTask {
     this.aspectRatio = '16:9',
     this.stereoMapping = 'Normal',
     this.maxResolution = '2160p',
+    this.accessType = 'free',
+    this.priceCredits,
     this.status = UploadTaskStatus.queued,
     this.progress = 0.0,
     this.retryCount = 0,
@@ -231,6 +235,8 @@ class VisionUploadQueueService extends ChangeNotifier {
         stereoMapping: task.stereoMapping ?? 'Normal',
         isInteractive: task.storyNodes != null && task.storyNodes!.isNotEmpty,
         visionRequest: task.visionRequest,
+        accessType: task.accessType,
+        priceCredits: task.priceCredits,
       );
       return result;
     } catch (e) {
@@ -255,6 +261,8 @@ class VisionUploadQueueService extends ChangeNotifier {
         aspectRatio: task.aspectRatio,
         stereoMapping: task.stereoMapping,
         maxResolution: task.maxResolution,
+        accessType: task.accessType,
+        priceCredits: task.priceCredits,
         visionRequest: task.visionRequest,
       );
     }
@@ -278,6 +286,8 @@ class VisionUploadQueueService extends ChangeNotifier {
         task.description,
         task.hashtags,
         task.storyNodes!,
+        accessType: task.accessType,
+        priceCredits: task.priceCredits,
         visionRequest: task.visionRequest,
       );
 

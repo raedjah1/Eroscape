@@ -30,13 +30,15 @@ class DraftVisionAdapter extends TypeAdapter<DraftVision> {
       isGoogleDrive: fields[10] as bool,
       googleDriveFileId: fields[11] as String?,
       storyNodes: (fields[12] as List?)?.cast<StoryNode>(),
+      accessType: fields[13] as String,
+      priceCredits: fields[14] as double?,
     );
   }
 
   @override
   void write(BinaryWriter writer, DraftVision obj) {
     writer
-      ..writeByte(13)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.title)
       ..writeByte(1)
@@ -62,7 +64,11 @@ class DraftVisionAdapter extends TypeAdapter<DraftVision> {
       ..writeByte(11)
       ..write(obj.googleDriveFileId)
       ..writeByte(12)
-      ..write(obj.storyNodes);
+      ..write(obj.storyNodes)
+      ..writeByte(13)
+      ..write(obj.accessType)
+      ..writeByte(14)
+      ..write(obj.priceCredits);
   }
 
   @override

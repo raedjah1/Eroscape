@@ -132,6 +132,7 @@ class SubscriptionsService {
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
       final data = jsonDecode(response.body);
+      print('Subscription status data: $data');
       return {
         'is_subscribed': data['is_subscribed'] ?? false,
         'subscription_type': data['subscription_type'] ?? 'none',
@@ -348,6 +349,27 @@ class SubscriptionsService {
         'has_more': false,
         'total_count': 0,
       };
+    }
+  }
+
+  Future<List<Promotion>> getCreatorPromotions(int creatorId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/creator/$creatorId/promotions/'),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final promotionsData = data['data'] as List;
+        return promotionsData.map((promo) => Promotion.fromJson(promo)).toList();
+      } else {
+        print('Failed to fetch promotions. Status code: ${response.statusCode}');
+        return [];
+      }
+    } catch (error) {
+      print('Error getting creator promotions: $error');
+      return [];
     }
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player_extra/video_player_extra.dart' as vr_player;
 import 'package:video_player/video_player.dart' as standard_player;
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:just_audio/just_audio.dart';
 
 /// A widget that displays video playback controls including play/pause, seek, and progress bar
 class VisionControls extends StatelessWidget {
@@ -10,6 +11,9 @@ class VisionControls extends StatelessWidget {
   final bool isLive;
   final VoidCallback onPlayPause;
   final bool showFullscreenButton;
+  final AudioPlayer? audioPlayer;
+  final Function(Duration)? onSeek;
+  final bool isAudioBuffering;
 
   const VisionControls({
     super.key,
@@ -18,6 +22,9 @@ class VisionControls extends StatelessWidget {
     required this.isLive,
     required this.onPlayPause,
     this.showFullscreenButton = true,
+    this.audioPlayer,
+    this.onSeek,
+    this.isAudioBuffering = false,
   });
 
   bool get isPlaying {
@@ -35,6 +42,10 @@ class VisionControls extends StatelessWidget {
     final minutes = twoDigits(duration.inMinutes.remainder(60));
     final seconds = twoDigits(duration.inSeconds.remainder(60));
     return [if (duration.inHours > 0) hours, minutes, seconds].join(':');
+  }
+
+  void _seekTo(Duration position) {
+    onSeek?.call(position);
   }
 
   @override
@@ -62,10 +73,8 @@ class VisionControls extends StatelessWidget {
                     icon: const Icon(Icons.replay_10_outlined, color: Colors.white, size: 32),
                     text: '10',
                     onPressed: () {
-                      if (controller is standard_player.VideoPlayerController) {
-                        (controller as standard_player.VideoPlayerController).seekTo(position - const Duration(seconds: 10));
-                      } else if (controller is vr_player.VideoPlayerController) {
-                        (controller as vr_player.VideoPlayerController).seekTo(position - const Duration(seconds: 10));
+                      if (!isAudioBuffering) {
+                        _seekTo(position - const Duration(seconds: 10));
                       }
                     },
                     size: 60,
@@ -75,12 +84,18 @@ class VisionControls extends StatelessWidget {
                   // Play/Pause button
                   SquareIconTextButton(
                     icon: Icon(
+                      isAudioBuffering ? Icons.hourglass_empty : 
                       value.isPlaying ? Icons.pause : Icons.play_arrow,
                       color: Colors.white,
                       size: 40,
                     ),
-                    text: value.isPlaying ? 'Pause' : 'Play',
-                    onPressed: onPlayPause,
+                    text: isAudioBuffering ? 'Buffering' : 
+                          value.isPlaying ? 'Pause' : 'Play',
+                    onPressed: () {
+                      if (!isAudioBuffering) {
+                        onPlayPause();
+                      }
+                    },
                     size: 72,
                     color: const Color(0x33FFFFFF),
                   ),
@@ -90,7 +105,11 @@ class VisionControls extends StatelessWidget {
                   SquareIconTextButton(
                     icon: const Icon(Icons.forward_10_outlined, color: Colors.white, size: 32),
                     text: '10',
-                    onPressed: () => controller.seekTo(position + const Duration(seconds: 10)),
+                    onPressed: () {
+                      if (!isAudioBuffering) {
+                        _seekTo(position + const Duration(seconds: 10));
+                      }
+                    },
                     size: 60,
                   ),
                 ],
@@ -117,12 +136,18 @@ class VisionControls extends StatelessWidget {
                         min: 0.0,
                         max: 1.0,
                         onChanged: (value) {
-                          final newPosition = value * duration.inMilliseconds;
+                          // Just update UI during drag, don't seek
                           if (controller is standard_player.VideoPlayerController) {
-                            (controller as standard_player.VideoPlayerController).seekTo(Duration(milliseconds: newPosition.round()));
+                            (controller as standard_player.VideoPlayerController)
+                                .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
                           } else if (controller is vr_player.VideoPlayerController) {
-                            (controller as vr_player.VideoPlayerController).seekTo(Duration(milliseconds: newPosition.round()));
+                            (controller as vr_player.VideoPlayerController)
+                                .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
                           }
+                        },
+                        onChangeEnd: isAudioBuffering ? null : (value) {
+                          final newPosition = value * duration.inMilliseconds;
+                          _seekTo(Duration(milliseconds: newPosition.round()));
                         },
                       ),
                     ),

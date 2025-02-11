@@ -62,6 +62,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
   String _selectedQuality = '4K';
+  String _selectedAccessType = 'free';
 
   String _streamName = '';
   String rtmpLink = '';
@@ -916,6 +917,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
 
   void _showStreamDetailsDialog(VisionProvider visionsProvider, ProfileProvider profileProvider) {
     String tempCameraType = 'Phone';
+    String tempAccessType = 'free';
+    final TextEditingController priceController = TextEditingController();
 
     showDialog(
       context: context,
@@ -923,6 +926,9 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (context, setState) {
+            bool isPayPerView = tempAccessType == 'pay-per-view';
+            String baseAccessType = isPayPerView ? 'premium' : tempAccessType;
+
             return Dialog(
               insetPadding: const EdgeInsets.all(24),
               child: SizedBox(
@@ -1158,6 +1164,123 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                       ],
                       const SizedBox(height: 16),
                       Text(
+                        'Access Type',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontFamily: AppFonts.gilroyMedium,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: ['free', 'premium']
+                            .map((type) => Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    child: ElevatedButton(
+                                      onPressed: () {
+                                        setState(() {
+                                          tempAccessType = type;
+                                          if (type == 'free') {
+                                            priceController.clear();
+                                          }
+                                        });
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: baseAccessType == type
+                                            ? Theme.of(context).colorScheme.primary
+                                            : Theme.of(context).colorScheme.surface,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                          side: BorderSide(
+                                            color: baseAccessType == type
+                                                ? Colors.transparent
+                                                : Colors.white,
+                                            width: 1,
+                                          ),
+                                        ),
+                                        minimumSize: const Size(0, 64),
+                                      ),
+                                      child: Text(
+                                        type.toUpperCase(),
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontFamily: AppFonts.gilroyBold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                      if (baseAccessType == 'premium') ...[
+                        const SizedBox(height: 16),
+                        CheckboxListTile(
+                          value: isPayPerView,
+                          onChanged: (bool? value) {
+                            setState(() {
+                              tempAccessType = value == true ? 'pay-per-view' : 'premium';
+                              if (!value!) {
+                                priceController.clear();
+                              }
+                            });
+                          },
+                          title: Text(
+                            'Enable Pay-per-view',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontFamily: AppFonts.gilroyMedium,
+                              fontSize: 14,
+                            ),
+                          ),
+                          activeColor: Theme.of(context).colorScheme.primary,
+                          checkColor: Colors.white,
+                        ),
+                        if (isPayPerView) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            'Price (Credits)',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontFamily: AppFonts.gilroyMedium,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF343434),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: TextField(
+                              controller: priceController,
+                              keyboardType: TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 20,
+                                ),
+                                border: InputBorder.none,
+                                hintText: 'Enter price in credits',
+                                prefixIcon: Padding(
+                                  padding: const EdgeInsets.all(12.0),
+                                  child: SvgPicture.asset(
+                                    'assets/icons/pov_coin.svg',
+                                    width: 24,
+                                    height: 24,
+                                  ),
+                                ),
+                                hintStyle: TextStyle(
+                                  fontFamily: AppFonts.gilroyMedium,
+                                  fontSize: 16,
+                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.45),
+                                ),
+                              ),
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ],
+                      const SizedBox(height: 16),
+                      Text(
                         'Select Interests',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontFamily: AppFonts.gilroyMedium,
@@ -1229,6 +1352,10 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                                     _description,
                                     _interests,
                                     _thumbnail!.path,
+                                    accessType: tempAccessType,
+                                    priceCredits: tempAccessType == 'pay-per-view' && priceController.text.isNotEmpty 
+                                        ? double.tryParse(priceController.text) 
+                                        : null,
                                   );
 
                                   print(response);
@@ -1256,6 +1383,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                                   // Only now set the final camera type and initialize appropriate controller
                                   this.setState(() {
                                     _selectedCameraType = tempCameraType;
+                                    _selectedAccessType = tempAccessType;
                                   });
 
                                   if (tempCameraType == 'Phone') {

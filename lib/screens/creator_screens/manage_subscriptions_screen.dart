@@ -315,6 +315,7 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manage Subscriptions'),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
       ),
       body: Column(

@@ -28,6 +28,7 @@ class VisionProvider with ChangeNotifier {
   final Map<int, Poll> _polls = {};
   List<Vision> _encodingVisions = [];
   List<DraftVision> _draftVisions = [];
+  final Map<int, List<Vision>> _ppvVisions = {};
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -45,6 +46,8 @@ class VisionProvider with ChangeNotifier {
   Map<String, dynamic>? get banDetails => _banDetails;
   List<Vision> get encodingVisions => List.unmodifiable(_encodingVisions);
   List<DraftVision> get draftVisions => List.unmodifiable(_draftVisions);
+
+  List<Vision> getPPVVisionsByPage(int page) => _ppvVisions[page] ?? [];
 
   List<Vision> getCreatorVisions(int creatorId) {
     final creatorVisionMap = _creatorVisions[creatorId] ?? {};
@@ -98,11 +101,23 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  Future<Map<String, dynamic>> createLiveVision(String title,
-      String description, List<String> interests, String thumbnailPath) async {
+  Future<Map<String, dynamic>> createLiveVision(
+    String title,
+    String description,
+    List<String> interests,
+    String thumbnailPath,
+    {String accessType = 'free',
+    double? priceCredits}
+  ) async {
     _setLoading(true);
     final result = await _visionService.createLiveVision(
-        title, description, interests, thumbnailPath);
+      title,
+      description,
+      interests,
+      thumbnailPath,
+      accessType: accessType,
+      priceCredits: priceCredits,
+    );
     _setLoading(false);
     return result;
   }
@@ -365,6 +380,27 @@ class VisionProvider with ChangeNotifier {
     _interestVisions.values.forEach(updateInMap);
 
     notifyListeners();
+  }
+
+  Vision? getVisionFromAllLists(int visionPk) {
+    // Helper function to search in a map of lists
+    Vision? findInMap(Map<int, List<Vision>> map) {
+      for (var list in map.values) {
+        final found = list.where((v) => v.pk == visionPk).toList();
+        if (found.isNotEmpty) return found.first;
+      }
+      return null;
+    }
+
+    // Search in all lists
+    return findInMap(_recommendedVisions) ??
+           findInMap(_trendingVisions) ??
+           findInMap(_subscriptionVisions) ??
+           _creatorVisions.values
+               .expand((map) => map.values)
+               .expand((list) => list)
+               .where((v) => v.pk == visionPk)
+               .firstOrNull;
   }
 
   void _updateCommentInLists(
@@ -804,6 +840,35 @@ class VisionProvider with ChangeNotifier {
     }
   }
 
+  Future<List<Vision>> fetchPPVVisions({int page = 1}) async {
+    _setLoading(true);
+    _setError(null);
+
+    print('Fetching PPV visions: $page');
+
+    try {
+      final result = await _visionService.getPPVVisions(page: page);
+
+      print('PPV visions: $result');
+
+      if (result.containsKey('error')) {
+        final errorMessage = result['message'] ?? 'Failed to fetch PPV visions';
+        _setError(errorMessage);
+        throw Exception(errorMessage);
+      }
+
+      _ppvVisions[page] = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      notifyListeners();
+      return _ppvVisions[page] ?? [];
+    } catch (error) {
+      final errorMessage = error is Exception ? error.toString() : 'Failed to fetch PPV visions: $error';
+      _setError(errorMessage);
+      throw Exception(errorMessage);
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<bool> checkBanStatus() async {
     try {
       final result = await _visionService.checkBanStatus();
@@ -841,6 +906,66 @@ class VisionProvider with ChangeNotifier {
       print('Error fetching latest live vision: $error');
       _setError('Failed to fetch latest live vision: $error');
       return null;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<Map<String, dynamic>> purchasePayPerView(int visionPk) async {
+    _setLoading(true);
+    _setError(null);
+    
+    try {
+      final result = await _visionService.purchasePayPerView(visionPk);
+      
+      if (result.containsKey('error')) {
+        _setError(result['message'] ?? 'Failed to purchase vision');
+        return {
+          'success': false,
+          'message': result['message'] ?? 'Failed to purchase vision'
+        };
+      }
+      
+      // Update vision in all lists to reflect purchase
+      _updateVisionInLists(visionPk, (vision) {
+        return Vision(
+          pk: vision.pk,
+          title: vision.title,
+          thumbnail: vision.thumbnail,
+          creator: vision.creator,
+          views: vision.views,
+          url: vision.url,
+          likes: vision.likes,
+          live: vision.live,
+          aspectRatio: vision.aspectRatio,
+          stereoMapping: vision.stereoMapping,
+          description: vision.description,
+          status: vision.status,
+          isLocked: false, // Vision is now unlocked
+          isLiked: vision.isLiked,
+          createdAt: vision.createdAt,
+          isInteractive: vision.isInteractive,
+          storyNodes: vision.storyNodes,
+          interests: vision.interests,
+          watchedAt: vision.watchedAt,
+          commentCount: vision.commentCount,
+          cameraType: vision.cameraType,
+          quality: vision.quality,
+          accessType: 'purchased',
+          priceCredits: vision.priceCredits,
+        );
+      });
+      
+      return {
+        'success': true,
+        'message': 'Vision purchased successfully'
+      };
+    } catch (error) {
+      _setError('Failed to purchase vision: $error');
+      return {
+        'success': false,
+        'message': 'Failed to purchase vision: $error'
+      };
     } finally {
       _setLoading(false);
     }

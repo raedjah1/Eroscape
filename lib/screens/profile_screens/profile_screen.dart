@@ -5,6 +5,7 @@ import 'package:pov/screens/authentication_screens/login_screen.dart';
 import 'package:pov/screens/creator/main_screen.dart';
 import 'package:pov/screens/creator_screens/analytics_screen.dart';
 import 'package:pov/screens/profile_screens/get_support_screen.dart';
+import 'package:pov/screens/profile_screens/ppv_collection_screen.dart';
 import 'package:pov/screens/profile_screens/privacy_policy_screen.dart';
 import 'package:pov/screens/profile_screens/purchase_subscription_screen.dart';
 import 'package:pov/screens/profile_screens/settings_screen.dart';
@@ -247,6 +248,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   MaterialPageRoute(
                                     builder: (context) =>
                                         const PurchasesAndSubscriptionsScreen(),
+                                  ),
+                                ),
+                              ),
+                              _buildProfileOption(
+                                theme,
+                                Icons.video_library_rounded,
+                                'PPV Collection',
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const PPVCollectionScreen(),
                                   ),
                                 ),
                               ),

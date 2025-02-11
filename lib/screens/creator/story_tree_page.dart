@@ -210,17 +210,16 @@ class _StoryTreePageState extends State<StoryTreePage> {
             if (i < childNodes.length) {
               int childNodeKey = childNodes[i].key!.value;
               String nextNodeId = isVideoNode[childNodeKey] == true ? childNodeKey.toString() : '';
-              String optionVideoPath = videoPaths[childNodeKey] ?? mainVideoPath;
               options.add(StoryOption(
                 text: optionText,
-                videoUrl: optionVideoPath,
+                videoUrl: '',  // We don't need video URLs in options anymore
                 isLocalVideo: true,
                 nextNodeId: nextNodeId,
               ));
             }
           }
         } else if (mainVideoPath.isNotEmpty) {
-          // If no branching options, add the main video as a single option
+          // If no branching options, add a single "Continue" option
           String nextNodeId = '';
           if (childNodes.isNotEmpty) {
             int childNodeKey = childNodes.first.key!.value;
@@ -230,7 +229,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
           }
           options.add(StoryOption(
             text: "Continue",
-            videoUrl: mainVideoPath,
+            videoUrl: '',  // We don't need video URLs in options anymore
             isLocalVideo: true,
             nextNodeId: nextNodeId,
           ));
@@ -243,7 +242,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
         print('- Child nodes: ${childNodes.map((n) => n.key!.value).join(', ')}');
         print('- Options: ${options.length}');
         for (var opt in options) {
-          print('  * ${opt.text} -> ${opt.nextNodeId} (${opt.videoUrl})');
+          print('  * ${opt.text} -> ${opt.nextNodeId}');
         }
 
         nodes.add(StoryNode(
@@ -251,6 +250,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
           options: options,
           isLocalVideo: true,
           question: question,
+          videoUrl: mainVideoPath,
         ));
 
         // Process child nodes
@@ -269,9 +269,10 @@ class _StoryTreePageState extends State<StoryTreePage> {
     for (var node in storyNodes) {
       print('Node ${node.id}:');
       print('- Question: ${node.question}');
+      print('- Video URL: ${node.videoUrl}');
       print('- Options: ${node.options.length}');
       for (var opt in node.options) {
-        print('  * ${opt.text} -> ${opt.nextNodeId} (${opt.videoUrl})');
+        print('  * ${opt.text} -> ${opt.nextNodeId}');
       }
     }
     
@@ -464,7 +465,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
   void _playInteractiveStory() {
     List<StoryNode> storyNodes = _convertGraphToStoryNodes();
     if (storyNodes.isNotEmpty) {
-      storyNodes = storyNodes.where((node) => node.options.isNotEmpty && node.options.first.videoUrl.isNotEmpty).toList();
+      storyNodes = storyNodes.where((node) => node.videoUrl != null && node.videoUrl!.isNotEmpty).toList();
       showDialog(
         context: context,
         builder: (BuildContext context) {
@@ -525,7 +526,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                     pk: 1,
                     title: 'Interactive Story Preview',
                     thumbnail: 'assets/images/placeholder.png',
-                    url: storyNodes.first.options.first.videoUrl,
+                    url: storyNodes.first.videoUrl ?? '',
                     description: 'Interactive Story Preview',
                     views: 0,
                     createdAt: DateTime.now(),
@@ -1159,40 +1160,30 @@ class _StoryTreePageState extends State<StoryTreePage> {
     final XFile? video = await _picker.pickVideo(source: source);
     if (video != null) {
       try {
-        // Open video editor screen
-        if (mounted) {
-          final result = await Navigator.push<Map<String, String>>(
-            context,
-            MaterialPageRoute(
-              builder: (context) => VideoEditorScreen(
-                file: video,
-                visionRequest: widget.visionRequest,
-              ),
-            ),
-          );
+        final thumbnailPath = await VideoThumbnail.thumbnailFile(
+          video: video.path,
+          thumbnailPath: (await getTemporaryDirectory()).path,
+          imageFormat: ImageFormat.PNG,
+          quality: 75,
+        );
 
-          // If video was edited and saved
-          if (result != null && result['videoPath'] != null && result['thumbnailPath'] != null) {
-            setState(() {
-              videoThumbnails[node.key!.value] = result['thumbnailPath']!;
-              videoPaths[node.key!.value] = result['videoPath']!;
-              print('Added video path for node ${node.key!.value}: ${result['videoPath']}'); // Debug
-              isVideoNode[node.key!.value] = true;
+        if (thumbnailPath != null) {
+          setState(() {
+            videoThumbnails[node.key!.value] = thumbnailPath;
+            videoPaths[node.key!.value] = video.path;
+            isVideoNode[node.key!.value] = true;
 
-              // Remove any existing poll options for this node
-              pollOptions.remove(node.key!.value);
-              pollQuestions.remove(node.key!.value);
+            pollOptions.remove(node.key!.value);
+            pollQuestions.remove(node.key!.value);
 
-              final newPlusNodeId = graph.nodeCount();
-              final newPlusNode = Node.Id(newPlusNodeId);
-              graph.addEdge(node, newPlusNode);
-              isVideoNode[newPlusNodeId] = false;
-            });
-          }
+            final newPlusNodeId = graph.nodeCount();
+            final newPlusNode = Node.Id(newPlusNodeId);
+            graph.addEdge(node, newPlusNode);
+            isVideoNode[newPlusNodeId] = false;
+          });
         }
       } catch (e) {
         print("Error adding video: $e");
-        // Optionally show an error message to the user
       }
     } else {
       print("No video selected");

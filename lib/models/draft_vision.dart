@@ -44,6 +44,12 @@ class DraftVision extends HiveObject {
   @HiveField(12)
   final List<StoryNode>? storyNodes;
 
+  @HiveField(13)
+  final String accessType;
+
+  @HiveField(14)
+  final double? priceCredits;
+
   DraftVision({
     required this.title,
     required this.description,
@@ -58,6 +64,8 @@ class DraftVision extends HiveObject {
     this.isGoogleDrive = false,
     this.googleDriveFileId,
     this.storyNodes,
+    this.accessType = 'free',
+    this.priceCredits,
   });
 
   Map<String, dynamic> toJson() {
@@ -75,6 +83,8 @@ class DraftVision extends HiveObject {
       'isGoogleDrive': isGoogleDrive,
       'googleDriveFileId': googleDriveFileId,
       'storyNodes': storyNodes?.map((node) => node.toJson()).toList(),
+      'accessType': accessType,
+      'priceCredits': priceCredits,
     };
   }
 
@@ -95,6 +105,8 @@ class DraftVision extends HiveObject {
       storyNodes: json['storyNodes'] != null
           ? (json['storyNodes'] as List).map((node) => StoryNode.fromJson(node)).toList()
           : null,
+      accessType: json['accessType'] ?? 'free',
+      priceCredits: json['priceCredits'],
     );
   }
 } 

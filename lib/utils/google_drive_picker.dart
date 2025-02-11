@@ -133,7 +133,7 @@ class GoogleDrivePicker {
         'size': fileMetadata.size?.toString() ?? '0',
         'mimeType': fileMetadata.mimeType ?? 'application/octet-stream',
         'thumbnailUrl': thumbnailUrl ?? '',
-        'downloadUrl': '$baseUrl?key=AIzaSyArcdNRJYUBwwL30WqdX1JmiK7oNOWF4pQ',
+        'downloadUrl': '$baseUrl?key=AIzaSyB3loMzJnzOtB_0MT3QiR6hmoK8tEOCYi0',
         'width': width,
         'height': height,
         'durationMillis': durationMillis,

@@ -31,8 +31,10 @@ class VisionService {
     Function(String) onError,
     {String aspectRatio = '16:9',
     String stereoMapping = 'Normal',
-    String maxResolution = '2160p',  // Added maxResolution parameter
+    String maxResolution = '2160p',
     bool isInteractive = false,
+    String accessType = 'free',
+    double? priceCredits,
     VisionRequest? visionRequest}
   ) async {
     try {
@@ -47,6 +49,8 @@ class VisionService {
         'aspect_ratio': aspectRatio,
         'stereo_mapping': stereoMapping,
         'is_interactive': isInteractive,
+        'access_type': accessType,
+        if (priceCredits != null) 'price_credits': priceCredits,
         if (visionRequest != null) 'vision_request_id': visionRequest.id,
       };
 
@@ -168,7 +172,7 @@ class VisionService {
     String description,
     List<String> hashtags,
     List<StoryNode> storyNodes,
-    {VisionRequest? visionRequest}
+    {String accessType = 'free', double? priceCredits, VisionRequest? visionRequest}
   ) async {
     print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, videoUrl: ${opt.videoUrl}, isLocalVideo: ${opt.isLocalVideo}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     try {
@@ -177,6 +181,8 @@ class VisionService {
         'description': description,
         'hashtags': hashtags.join(','),
         'nodes': storyNodes.map((node) => node.toJson()).toList(),
+        'access_type': accessType,
+        if (priceCredits != null) 'price_credits': priceCredits,
         if (visionRequest != null) 'vision_request_id': visionRequest.id,
       };
 
@@ -213,8 +219,14 @@ class VisionService {
   }
 
   // URL: /create-live-vision/
-  Future<Map<String, dynamic>> createLiveVision(String title,
-      String description, List<String> interests, String thumbnailPath) async {
+  Future<Map<String, dynamic>> createLiveVision(
+    String title,
+    String description,
+    List<String> interests,
+    String thumbnailPath,
+    {String accessType = 'free',
+    double? priceCredits}
+  ) async {
     try {
       final request = http.MultipartRequest(
           "POST", Uri.parse('$baseUrl/create-live-vision/'));
@@ -224,6 +236,8 @@ class VisionService {
         'title': title,
         'description': description,
         'interests': interests.join(','),
+        'access_type': accessType,
+        if (priceCredits != null) 'price_credits': priceCredits.toString(),
       };
 
       // Add all fields to the request at once
@@ -672,7 +686,9 @@ class VisionService {
       Function(String) onError,
       {String aspectRatio = '16:9',
       String stereoMapping = 'Normal',
-      String maxResolution = '2160p',  // Added maxResolution parameter
+      String maxResolution = '2160p',
+      String accessType = 'free',
+      double? priceCredits,
       VisionRequest? visionRequest}) async {
     try {
       // 1. Create vision metadata on your backend
@@ -685,6 +701,8 @@ class VisionService {
         'is_highlight': isHighlight,
         'aspect_ratio': aspectRatio,
         'stereo_mapping': stereoMapping,
+        'access_type': accessType,
+        if (priceCredits != null) 'price_credits': priceCredits,
         if (visionRequest != null) 'vision_request_id': visionRequest.id,
       };
 
@@ -1332,6 +1350,59 @@ class VisionService {
     } catch (error) {
       print('Error fetching latest live vision: $error');
       return {'error': true, 'message': 'Error fetching latest live vision: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> purchasePayPerView(int visionPk) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/purchase-pay-per-view/$visionPk/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'error': true,
+          'message': errorData['error'] ?? 'Failed to purchase vision. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error purchasing pay-per-view vision: $error');
+      return {
+        'error': true,
+        'message': 'Error purchasing pay-per-view vision: $error'
+      };
+    }
+  }
+
+  // URL: /ppv-visions/
+  Future<Map<String, dynamic>> getPPVVisions({int page = 1}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/ppv-visions/?page=$page'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {
+          'error': true,
+          'message': 'Failed to fetch PPV visions. Status: ${response.statusCode}'
+        };
+      }
+    } catch (error) {
+      print('Error fetching PPV visions: $error');
+      return {'error': true, 'message': 'Error fetching PPV visions: $error'};
     }
   }
 }
