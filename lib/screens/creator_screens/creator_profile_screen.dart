@@ -29,7 +29,6 @@ import '../../widgets/creator/shimmer_creator_profile_picture.dart';
 import 'creator_profile_picture.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:pov/widgets/promotions/promotion_card.dart';
-import 'package:pov/providers/PaymentsProvider.dart';
 
 
 class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
@@ -391,18 +390,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
               backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
-          
-          // Update subscription status
-          setState(() {
-            _isSubscribed = false;
-            _isFreePlan = false;
-          });
-          
-          // Update subscription type in provider
-          subscriptionProvider.updateSubscriptionType(widget.creator.pk, SubscriptionType.free);
-          
-          // Refresh subscription status
-          await _checkSubscriptionStatus();
         } else {
           throw Exception('Failed to unsubscribe');
         }
@@ -414,8 +401,11 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         final success =
             await subscriptionProvider.subscribe(widget.creator.pk, type);
         if (success && mounted) {
-          final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
-          await paymentsProvider.refreshCreditBalance();
+          setState(() {
+            _isSubscribed = true;
+            _isFreePlan = type == SubscriptionType.free;
+            _isLoadingSubscription = false;
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(type == SubscriptionType.free
@@ -601,6 +591,73 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                       // Action buttons row
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            IconButton(
+                              icon: Icon(Icons.shopping_bag, size: 28),
+                              color: colorScheme.primary,
+                              onPressed: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor:
+                                      theme.scaffoldBackgroundColor,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(20),
+                                    ),
+                                  ),
+                                  builder: (context) =>
+                                      VisionRequestBottomSheet(
+                                    creatorId: widget.creator.pk,
+                                    creatorUsername: widget.creator.username ??
+                                        'Unknown Creator',
+                                  ),
+                                );
+                              },
+                              tooltip: 'Request Private Vision',
+                              style: IconButton.styleFrom(
+                                backgroundColor: colorScheme.surface,
+                                padding: const EdgeInsets.all(12),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor:
+                                      theme.scaffoldBackgroundColor,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(20),
+                                    ),
+                                  ),
+                                  builder: (context) =>
+                                      VisionRequestBottomSheet(
+                                    creatorId: widget.creator.pk,
+                                    creatorUsername: widget.creator.username ??
+                                        'Unknown Creator',
+                                  ),
+                                );
+                              },
+                              icon: Icon(
+                                Icons.video_call,
+                                color: colorScheme.primary,
+                                size: 28,
+                              ),
+                              tooltip: 'Request Private Vision',
+                              style: IconButton.styleFrom(
+                                backgroundColor: colorScheme.surface,
+                                padding: const EdgeInsets.all(12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: Column(
                           children: [
                             CreatorInfoSection(
@@ -609,6 +666,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               bio: widget.creator.bio ?? 'No bio available',
                               isVerified: widget.creator.isVerified,
                             ),
+                            const SizedBox(height: 4,),
                             _buildPromotionBanner(context),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -653,26 +711,12 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                                 if (!mounted) return;
 
                                                 if (success) {
-                                                  final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
-                                                  await paymentsProvider.refreshCreditBalance();
                                                   ScaffoldMessenger.of(context).showSnackBar(
                                                     SnackBar(
                                                       content: const Text('Successfully unsubscribed from premium plan'),
                                                       backgroundColor: Theme.of(context).colorScheme.primary,
                                                     ),
                                                   );
-                                                  
-                                                  // Update subscription status
-                                                  setState(() {
-                                                    _isSubscribed = false;
-                                                    _isFreePlan = false;
-                                                  });
-                                                  
-                                                  // Update subscription type in provider
-                                                  subscriptionProvider.updateSubscriptionType(widget.creator.pk, SubscriptionType.free);
-                                                  
-                                                  // Refresh subscription status
-                                                  await _checkSubscriptionStatus();
                                                 } else {
                                                   throw Exception('Failed to unsubscribe');
                                                 }
@@ -770,8 +814,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                                   );
 
                                                   if (success && mounted) {
-                                                    final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
-                                                    await paymentsProvider.refreshCreditBalance();
                                                     ScaffoldMessenger.of(context).showSnackBar(
                                                       SnackBar(
                                                         content: const Text('Successfully subscribed to premium plan'),
@@ -1297,6 +1339,28 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
             ),
           ),
         ),
+        if (_isLoadingSubscription)
+          Container(
+            color: Colors.black.withOpacity(0.5),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(colorScheme.primary),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isSubscribed ? 'Unsubscribing...' : 'Subscribing...',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

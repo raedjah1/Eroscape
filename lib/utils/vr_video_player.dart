@@ -63,6 +63,8 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
   void initState() {
     super.initState();
     _initializeGyroscope();
+
+    print('initState VRVideoPlayer');
     
     // Initialize animation controller
     _recenterController = AnimationController(

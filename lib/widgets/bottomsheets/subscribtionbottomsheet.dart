@@ -444,13 +444,6 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
 
                                 if (success) {
                                   await subscriptionProvider.fetchSubscriptions();
-                                  await paymentsProvider.refreshCreditBalance();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text('Successfully subscribed to premium plan'),
-                                      backgroundColor: Theme.of(context).colorScheme.primary,
-                                    ),
-                                  );
                                   Navigator.pop(context, true);
                                 } else {
                                   ScaffoldMessenger.of(context)

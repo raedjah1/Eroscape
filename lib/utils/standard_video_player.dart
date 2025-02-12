@@ -6,7 +6,7 @@ class StandardVideoPlayer extends StatefulWidget {
   final VideoPlayerController controller;
   final Function(dynamic)? onError;
 
-  const StandardVideoPlayer({
+  const  StandardVideoPlayer({
     super.key,
     required this.controller,
     this.onError,
@@ -17,6 +17,11 @@ class StandardVideoPlayer extends StatefulWidget {
 }
 
 class _StandardVideoPlayerState extends State<StandardVideoPlayer> {
+  @override
+  void initState() {
+    super.initState();
+    print('initState StandardVideoPlayer');
+  }
   @override
   Widget build(BuildContext context) {
     if (!widget.controller.value.isInitialized) {

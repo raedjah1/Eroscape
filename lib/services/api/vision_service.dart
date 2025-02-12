@@ -934,6 +934,8 @@ class VisionService {
         ),
       );
 
+      print('s3Response: ${s3Response.data}');
+
       if (s3Response.statusCode != 200) {
         onError('Failed to get upload URL for option video: ${s3Response.data}');
         return {'error': true, 'message': 'Failed to get upload URL for option'};
@@ -963,7 +965,12 @@ class VisionService {
           final progress = sent / total;
           onProgress(progress);
         },
-      );
+      ).catchError((error) {
+        print('Error uploading option: $error');
+        print('Error uploading option data: ${error.response?.data.toString()}');
+        onError('Failed to upload option video to S3: ${error.toString()}');
+        return {'error': true, 'message': 'Failed to upload option video to S3'};
+      });
 
       if (uploadResponse.statusCode! >= 300) {
         onError('Failed to upload option video to S3: ${uploadResponse.statusMessage}');
@@ -971,10 +978,18 @@ class VisionService {
       }
 
       print('node pk: ${node.id}');
+      print(jsonEncode({
+          'vision_key': visionId,
+          'node_pk': node.id,
+          'option_pk': option.pk,
+          'url': s3Response.data['get_url'],
+          'max_resolution': '2160p',
+          'is_interactive_option': true,
+        }));
 
       // Now encode
       final encodingResponse = await dio.post(
-        'http://povstream-test.eba-ibzp3mwx.us-east-2.elasticbeanstalk.com/api/upload',
+        '$streamingEnvBaseUrl/api/upload',
         data: jsonEncode({
           'vision_key': visionId,
           'node_pk': node.id,

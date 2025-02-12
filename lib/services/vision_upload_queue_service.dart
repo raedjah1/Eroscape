@@ -342,17 +342,17 @@ class VisionUploadQueueService extends ChangeNotifier {
   }
 
   void _updateProgress(VisionUploadTask task, double progress) {
-    print('Updating progress: $progress');
-    print('Task progress: ${task.progress}');
-    print('Task status: ${task.status}');
-    print('Task videoFile: ${task.videoFile}');
-    print('Task thumbnailFile: ${task.thumbnailFile}');
-    print('Task title: ${task.title}');
-    print('Task description: ${task.description}');
-    print('Task hashtags: ${task.hashtags}');
-    print('Task isHighlight: ${task.isHighlight}');
-    print('Task storyNodes: ${task.storyNodes?.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'Option(text: ${opt.text}, videoUrl: ${opt.videoUrl}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
-    print('Task id: ${task.id}');
+    // print('Updating progress: $progress');
+    // print('Task progress: ${task.progress}');
+    // print('Task status: ${task.status}');
+    // print('Task videoFile: ${task.videoFile}');
+    // print('Task thumbnailFile: ${task.thumbnailFile}');
+    // print('Task title: ${task.title}');
+    // print('Task description: ${task.description}');
+    // print('Task hashtags: ${task.hashtags}');
+    // print('Task isHighlight: ${task.isHighlight}');
+    // print('Task storyNodes: ${task.storyNodes?.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'Option(text: ${opt.text}, videoUrl: ${opt.videoUrl}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
+    // print('Task id: ${task.id}');
     
     task.progress = progress;
     notifyListeners();

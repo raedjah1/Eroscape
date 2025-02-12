@@ -442,7 +442,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                 child: const Text('OK'),
                 onPressed: () {
                   Navigator.of(context).pop(); // Close the dialog
-                  Navigator.of(context).pop(); // Go back to previous screen
+                  // Navigator.of(context).pop(); // Go back to previous screen
                 },
               ),
             ],

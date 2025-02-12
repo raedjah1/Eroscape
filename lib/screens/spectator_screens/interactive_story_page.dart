@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:pov/models/poll.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:pov/utils/standard_video_player.dart';
 import 'package:pov/utils/vr_video_player.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
-import 'package:video_player_extra/video_player.dart';
+import 'package:video_player/video_player.dart' as standard_player;
+import 'package:video_player_extra/video_player.dart' as vr_player;
 import 'package:pov/models/story_node.dart';
 import 'package:pov/models/story_option.dart';
 import 'package:pov/widgets/visions/vision_controls.dart';
@@ -202,9 +204,9 @@ class _InteractiveVisionStoryPageState
   late final List<_InternalStoryNode> _internalNodes;
   final List<_InternalStoryNode> _storyPath = [];
 
-  VideoPlayerController? _oldController;
-  VideoPlayerController? _currentController;
-  VideoPlayerController? _nextController;
+  dynamic _oldController;
+  dynamic _currentController;
+  dynamic _nextController;
 
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isAudioBuffering = false;
@@ -236,6 +238,10 @@ class _InteractiveVisionStoryPageState
   void initState() {
     super.initState();
     _internalNodes = _convertToInternalModel(widget.storyNodes);
+
+    print('aspect ratio: ${widget.aspectRatio}');
+    print('stereo mapping: ${widget.stereoMapping}');
+    print('format: ${_vrMediaFormat()}');
 
     if (_internalNodes.isNotEmpty) {
       _storyPath.add(_internalNodes.first);
@@ -294,7 +300,7 @@ class _InteractiveVisionStoryPageState
       );
       _currentController?.addListener(_videoListener);
       _currentController?.play();
-      _currentController?.setVolume(0); // Ensure video is muted since we use audio player
+      _currentController?.setVolume(0.0); // Ensure video is muted since we use audio player
 
       // Preload second node
       if (_internalNodes.length > 1) {
@@ -307,32 +313,30 @@ class _InteractiveVisionStoryPageState
   }
 
   /// Utility to build & initialize a video controller
-  Future<VideoPlayerController> _createController(
+  Future<dynamic> _createController(
       String url, bool isLocal) async {
     if (url.isEmpty) {
       throw Exception("Empty URL for video");
     }
-    final controller = isLocal
-        ? VideoPlayerController.file(
-            File(url),
-            videoPlayerOptions: VideoPlayerOptions(
-              mixWithOthers: true,
-              mediaFormat: _vrMediaFormat(),
-            ),
-          )
-        : VideoPlayerController.network(
-            url,
-            videoPlayerOptions: VideoPlayerOptions(
-              mixWithOthers: true,
-              mediaFormat: _vrMediaFormat(),
-            ),
-          );
+
+    dynamic controller;
+
+    if(isLocal){
+        controller = _vrMediaFormat() == vr_player.MediaFormat.STANDARD 
+          ? standard_player.VideoPlayerController.file(File(url)) 
+          : vr_player.VideoPlayerController.file(File(url), videoPlayerOptions: vr_player.VideoPlayerOptions(mediaFormat: _vrMediaFormat()));
+    }
+    else{
+      controller = _vrMediaFormat() == vr_player.MediaFormat.STANDARD 
+          ? standard_player.VideoPlayerController.network(url) 
+          : vr_player.VideoPlayerController.network(url, videoPlayerOptions: vr_player.VideoPlayerOptions(mediaFormat: _vrMediaFormat()));
+    }
 
     await controller.initialize();
     if (!controller.value.isInitialized) {
       throw Exception("Controller not initialized");
     }
-    controller.setVolume(0);
+    controller.setVolume(0.0);
     return controller;
   }
 
@@ -350,7 +354,7 @@ class _InteractiveVisionStoryPageState
         nextNode.videoUrl,
         nextNode.isLocalVideo,
       );
-      _nextController?.setVolume(0);
+      _nextController?.setVolume(0.0);
     } catch (e) {
       debugPrint("Error setting up next controller: $e");
     }
@@ -570,20 +574,20 @@ class _InteractiveVisionStoryPageState
     final stereo = widget.stereoMapping;
     if (ratio == 'VR180') {
       if (stereo == 'Side By Side') {
-        return MediaFormat.VR3D180_SBS;
+        return vr_player.MediaFormat.VR3D180_SBS;
       } else if (stereo == 'Top Bottom') {
-        return MediaFormat.VR3D180_OU;
+        return vr_player.MediaFormat.VR3D180_OU;
       }
-      return MediaFormat.VR2D180;
+      return vr_player.MediaFormat.VR2D180;
     } else if (ratio == 'VR360') {
       if (stereo == 'Side By Side') {
-        return MediaFormat.VR3D360_SBS;
+        return vr_player.MediaFormat.VR3D360_SBS;
       } else if (stereo == 'Top Bottom') {
-        return MediaFormat.VR3D360_OU;
+        return vr_player.MediaFormat.VR3D360_OU;
       }
-      return MediaFormat.VR2D360;
+      return vr_player.MediaFormat.VR2D360;
     }
-    return MediaFormat.STANDARD;
+    return vr_player.MediaFormat.STANDARD;
   }
 
   /// Show final "end-of-story" dialog
@@ -796,24 +800,27 @@ class _InteractiveVisionStoryPageState
     );
   }
 
-  Widget _buildVideoPlayer(VideoPlayerController? controller) {
+  Widget _buildVideoPlayer(dynamic controller) {
     if (controller == null || !controller.value.isInitialized) {
       return const SizedBox.expand();
     }
 
     return SizedBox.expand(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: controller.value.size.width,
-          height: controller.value.size.height,
-          child: VRVideoPlayer(
+      child: _vrMediaFormat() == vr_player.MediaFormat.STANDARD
+        ? StandardVideoPlayer(
+            controller: controller,
+            onError: (error) {
+              debugPrint('Standard video player error: $error');
+            },
+          )
+        : VRVideoPlayer(
             controller: controller,
             mediaFormat: _vrMediaFormat(),
+            onError: (error) {
+              debugPrint('VR video player error: $error');
+            },
           ),
-        ),
-      ),
-    );
+        );
   }
 
   @override

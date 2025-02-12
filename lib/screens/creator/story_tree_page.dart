@@ -45,7 +45,6 @@ class _StoryTreePageState extends State<StoryTreePage> {
   Map<int, List<String>> pollOptions = {};
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Mono';
-  String _selectedVideoStyle = 'Fill';
 
   @override
   void initState() {
@@ -194,12 +193,16 @@ class _StoryTreePageState extends State<StoryTreePage> {
         processedNodeIds.add(node.key!.value.toString());
         
         List<StoryOption> options = [];
+        // Only consider child nodes that are actual video nodes (filtering out plus nodes)
         List<Node> childNodes = graph.edges
-            .where((edge) => edge.source == node)
+            .where((edge) =>
+                edge.source == node &&
+                (isVideoNode[edge.destination.key!.value] ?? false))
             .map((e) => e.destination)
             .toList();
 
         String question = pollQuestions[node.key!.value] ?? "What happens next?";
+        // Use the video path directly, without adding a 'file://' prefix
         String mainVideoPath = videoPaths[node.key!.value] ?? '';
 
         // Add the branching options if they exist
@@ -209,27 +212,34 @@ class _StoryTreePageState extends State<StoryTreePage> {
             String optionText = pollOptionTexts[i];
             if (i < childNodes.length) {
               int childNodeKey = childNodes[i].key!.value;
-              String nextNodeId = isVideoNode[childNodeKey] == true ? childNodeKey.toString() : '';
+              String nextNodeId = isVideoNode[childNodeKey] == true
+                  ? childNodeKey.toString()
+                  : '';
+              // Retrieve videoUrl from the corresponding child node.
+              String optionVideoUrl = videoPaths[childNodeKey] ?? '';
               options.add(StoryOption(
                 text: optionText,
-                videoUrl: '',  // We don't need video URLs in options anymore
+                videoUrl: optionVideoUrl,
                 isLocalVideo: true,
                 nextNodeId: nextNodeId,
               ));
             }
           }
         } else if (mainVideoPath.isNotEmpty) {
-          // If no branching options, add a single "Continue" option
+          // If no branching options, add a single "Continue" option.
           String nextNodeId = '';
+          // Use the parent's main video path as default.
+          String optionVideoUrl = mainVideoPath;
           if (childNodes.isNotEmpty) {
             int childNodeKey = childNodes.first.key!.value;
             if (isVideoNode[childNodeKey] == true) {
               nextNodeId = childNodeKey.toString();
+              optionVideoUrl = videoPaths[childNodeKey] ?? mainVideoPath;
             }
           }
           options.add(StoryOption(
             text: "Continue",
-            videoUrl: '',  // We don't need video URLs in options anymore
+            videoUrl: optionVideoUrl,
             isLocalVideo: true,
             nextNodeId: nextNodeId,
           ));
@@ -298,35 +308,30 @@ class _StoryTreePageState extends State<StoryTreePage> {
               .map((ratio) => Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: _selectedAspectRatio == ratio
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedAspectRatio = ratio),
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(
                             color: _selectedAspectRatio == ratio
-                                ? Colors.transparent
-                                : theme.colorScheme.onSurface.withOpacity(0.1),
-                          ),
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(12),
-                            onTap: () =>
-                                setState(() => _selectedAspectRatio = ratio),
-                            child: Center(
-                              child: Text(
-                                ratio,
-                                style: TextStyle(
-                                  color: _selectedAspectRatio == ratio
-                                      ? theme.colorScheme.onPrimary
-                                      : theme.colorScheme.onSurface,
-                                  fontFamily: AppFonts.gilroyMedium,
-                                  fontSize: 14,
-                                ),
+                            border: Border.all(
+                              color: _selectedAspectRatio == ratio
+                                  ? Colors.transparent
+                                  : theme.colorScheme.onSurface.withOpacity(0.1),
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              ratio,
+                              style: TextStyle(
+                                color: _selectedAspectRatio == ratio
+                                    ? theme.colorScheme.onPrimary
+                                    : theme.colorScheme.onSurface,
+                                fontFamily: AppFonts.gilroyMedium,
+                                fontSize: 14,
                               ),
                             ),
                           ),
@@ -355,100 +360,34 @@ class _StoryTreePageState extends State<StoryTreePage> {
         ),
         const SizedBox(height: 12),
         Row(
-          children: ['Normal', 'Side By Side', 'Top Bottom']
+          children: ['Mono', 'Side By Side', 'Top Bottom']
               .map((mapping) => Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: _selectedStereoMapping == mapping
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedStereoMapping = mapping),
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(
                             color: _selectedStereoMapping == mapping
-                                ? Colors.transparent
-                                : theme.colorScheme.onSurface.withOpacity(0.1),
-                          ),
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(12),
-                            onTap: () => setState(
-                                () => _selectedStereoMapping = mapping),
-                            child: Center(
-                              child: Text(
-                                mapping,
-                                style: TextStyle(
-                                  color: _selectedStereoMapping == mapping
-                                      ? theme.colorScheme.onPrimary
-                                      : theme.colorScheme.onSurface,
-                                  fontFamily: AppFonts.gilroyMedium,
-                                  fontSize: 14,
-                                ),
-                              ),
+                            border: Border.all(
+                              color: _selectedStereoMapping == mapping
+                                  ? Colors.transparent
+                                  : theme.colorScheme.onSurface.withOpacity(0.1),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ))
-              .toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVideoStyleSelector() {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Preferred Video Style',
-          style: TextStyle(
-            color: theme.colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyMedium,
-            fontSize: 16,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: ['Fill', 'Fit']
-              .map((style) => Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: _selectedVideoStyle == style
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _selectedVideoStyle == style
-                                ? Colors.transparent
-                                : theme.colorScheme.onSurface.withOpacity(0.1),
-                          ),
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () =>
-                                setState(() => _selectedVideoStyle = style),
-                            child: Center(
-                              child: Text(
-                                style,
-                                style: TextStyle(
-                                  color: _selectedVideoStyle == style
-                                      ? theme.colorScheme.onPrimary
-                                      : theme.colorScheme.onSurface,
-                                  fontFamily: AppFonts.gilroyMedium,
-                                  fontSize: 14,
-                                ),
+                          child: Center(
+                            child: Text(
+                              mapping,
+                              style: TextStyle(
+                                color: _selectedStereoMapping == mapping
+                                    ? theme.colorScheme.onPrimary
+                                    : theme.colorScheme.onSurface,
+                                fontFamily: AppFonts.gilroyMedium,
+                                fontSize: 14,
                               ),
                             ),
                           ),
@@ -470,93 +409,203 @@ class _StoryTreePageState extends State<StoryTreePage> {
         context: context,
         builder: (BuildContext context) {
           final theme = Theme.of(context);
-          return AlertDialog(
-            backgroundColor: theme.colorScheme.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            title: Text(
-              'Playback Options',
-              style: TextStyle(
-                color: theme.colorScheme.onSurface,
-                fontFamily: AppFonts.gilroyBold,
-                fontSize: 20,
-              ),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildAspectRatioSelector(),
-                const SizedBox(height: 16),
-                _buildStereoMappingSelector(),
-                const SizedBox(height: 16),
-                _buildVideoStyleSelector(),
-              ],
-            ),
-            actions: <Widget>[
-              TextButton(
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(
-                    color: theme.colorScheme.primary,
-                    fontFamily: AppFonts.gilroyMedium,
-                  ),
-                ),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.colorScheme.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Text(
-                  'Play',
-                  style: TextStyle(
-                    color: theme.colorScheme.onPrimary,
-                    fontFamily: AppFonts.gilroyMedium,
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  
-                  // Create a dummy vision with the story nodes
-                  final dummyVision = Vision(
-                    pk: 1,
-                    title: 'Interactive Story Preview',
-                    thumbnail: 'assets/images/placeholder.png',
-                    url: storyNodes.first.videoUrl ?? '',
-                    description: 'Interactive Story Preview',
-                    views: 0,
-                    createdAt: DateTime.now(),
-                    aspectRatio: _selectedAspectRatio,
-                    stereoMapping: _selectedStereoMapping,
-                    likes: 0,
-                    live: false,
-                    isInteractive: true,
-                    status: '',
-                    isLocked: false,
-                    isLiked: false,
-                    storyNodes: storyNodes,
-                  );
+          String tempAspectRatio = _selectedAspectRatio;
+          String tempStereoMapping = _selectedStereoMapping;
 
-                  // Create a list with the dummy vision
-                  final visionsList = [dummyVision];
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => WatchVisionScreen(
-                        visions: visionsList,
-                        enableRecommendations: false,
-                        isTesting: true,
+          return StatefulBuilder(
+            builder: (context, setState) {
+              return AlertDialog(
+                backgroundColor: theme.colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                title: Text(
+                  'Playback Options',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: AppFonts.gilroyBold,
+                    fontSize: 20,
+                  ),
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Aspect Ratio',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontFamily: AppFonts.gilroyMedium,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: ['16:9', 'VR180', 'VR360']
+                              .map((ratio) => Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: GestureDetector(
+                                        onTap: () => setState(() => tempAspectRatio = ratio),
+                                        child: Container(
+                                          height: 48,
+                                          decoration: BoxDecoration(
+                                            color: tempAspectRatio == ratio
+                                                ? theme.colorScheme.primary
+                                                : theme.colorScheme.surface,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: tempAspectRatio == ratio
+                                                  ? Colors.transparent
+                                                  : theme.colorScheme.onSurface.withOpacity(0.1),
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              ratio,
+                                              style: TextStyle(
+                                                color: tempAspectRatio == ratio
+                                                    ? theme.colorScheme.onPrimary
+                                                    : theme.colorScheme.onSurface,
+                                                fontFamily: AppFonts.gilroyMedium,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Stereo Mapping',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontFamily: AppFonts.gilroyMedium,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: ['Mono', 'Side By Side', 'Top Bottom']
+                              .map((mapping) => Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: GestureDetector(
+                                        onTap: () => setState(() => tempStereoMapping = mapping),
+                                        child: Container(
+                                          height: 48,
+                                          decoration: BoxDecoration(
+                                            color: tempStereoMapping == mapping
+                                                ? theme.colorScheme.primary
+                                                : theme.colorScheme.surface,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: tempStereoMapping == mapping
+                                                  ? Colors.transparent
+                                                  : theme.colorScheme.onSurface.withOpacity(0.1),
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              mapping,
+                                              style: TextStyle(
+                                                color: tempStereoMapping == mapping
+                                                    ? theme.colorScheme.onPrimary
+                                                    : theme.colorScheme.onSurface,
+                                                fontFamily: AppFonts.gilroyMedium,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                actions: <Widget>[
+                  TextButton(
+                    child: Text(
+                      'Cancel',
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontFamily: AppFonts.gilroyMedium,
                       ),
                     ),
-                  );
-                },
-              ),
-            ],
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text(
+                      'Play',
+                      style: TextStyle(
+                        color: theme.colorScheme.onPrimary,
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      
+                      // Create a dummy vision with the story nodes
+                      final dummyVision = Vision(
+                        pk: 1,
+                        title: 'Interactive Story Preview',
+                        thumbnail: 'assets/images/placeholder.png',
+                        url: storyNodes.first.videoUrl ?? '',
+                        description: 'Interactive Story Preview',
+                        views: 0,
+                        createdAt: DateTime.now(),
+                        aspectRatio: tempAspectRatio,
+                        stereoMapping: tempStereoMapping,
+                        likes: 0,
+                        live: false,
+                        isInteractive: true,
+                        status: '',
+                        isLocked: false,
+                        isLiked: false,
+                        storyNodes: storyNodes,
+                      );
+
+                      print('Dummy Vision: ${dummyVision.aspectRatio}');
+                      print('Dummy Vision: ${dummyVision.stereoMapping}');
+
+                      // Create a list with the dummy vision
+                      final visionsList = [dummyVision];
+
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => WatchVisionScreen(
+                            visions: visionsList,
+                            enableRecommendations: false,
+                            isTesting: true,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
           );
         },
       );
