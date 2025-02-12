@@ -6,13 +6,15 @@ import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/models/spectator.dart';
 import 'package:pov/widgets/bottomsheets/creator_price_bottomsheet.dart';
 import 'package:pov/widgets/subscribers/ShimmerSubscriberTile.dart';
+import 'package:pov/themes/app_fonts.dart';
 import 'dart:async';
 
 class ManageSubscriptionsScreen extends StatefulWidget {
   const ManageSubscriptionsScreen({super.key});
 
   @override
-  State<ManageSubscriptionsScreen> createState() => _ManageSubscriptionsScreenState();
+  State<ManageSubscriptionsScreen> createState() =>
+      _ManageSubscriptionsScreenState();
 }
 
 class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
@@ -30,7 +32,6 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
   @override
   void initState() {
     super.initState();
-    // Use addPostFrameCallback to load data after the build is complete
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadSubscribers();
     });
@@ -46,7 +47,8 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels == _scrollController.position.maxScrollExtent) {
+    if (_scrollController.position.pixels ==
+        _scrollController.position.maxScrollExtent) {
       if (!_isLoading && _hasMore) {
         _loadSubscribers(page: _currentPage + 1);
       }
@@ -56,8 +58,6 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
   Future<void> _loadSubscribers({int page = 1}) async {
     if (_isLoading) return;
 
-    print('Starting to load subscribers - Page: $page, Query: $_searchQuery');
-    
     setState(() {
       _isLoading = true;
       _error = null;
@@ -68,16 +68,12 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
     });
 
     try {
-      print('Fetching subscribers from provider...');
-      final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+      final subscriptionProvider =
+          Provider.of<SubscriptionProvider>(context, listen: false);
       final result = await subscriptionProvider.getSubscribers(
         page: page,
         searchQuery: _searchQuery,
       );
-
-      print('Received subscriber result:');
-      print('Number of subscribers: ${result.subscribers.length}');
-      print('Has more: ${result.hasMore}');
 
       if (mounted) {
         setState(() {
@@ -90,11 +86,8 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
           _currentPage = page;
           _error = null;
         });
-        print('Updated state - Total subscribers: ${_subscribers.length}');
       }
-    } catch (e, stackTrace) {
-      print('Error loading subscribers: $e');
-      print('Stack trace: $stackTrace');
+    } catch (e) {
       if (mounted) {
         setState(() {
           _error = e.toString();
@@ -111,14 +104,13 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
 
   void _onSearchChanged(String query) {
     if (_searchController.text != query) return;
-    
+
     setState(() {
       _searchQuery = query;
       _currentPage = 1;
       _hasMore = true;
     });
-    
-    // Cancel previous debounce timer
+
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 500), () {
       if (mounted) {
@@ -134,8 +126,8 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => CreatorPriceBottomSheet(
         onPriceUpdated: (newPrice) {
-          // Update the creator's subscription price locally
-          final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+          final profileProvider =
+              Provider.of<ProfileProvider>(context, listen: false);
           final updatedCreator = profileProvider.creator?.copyWith(
             subscriptionPrice: newPrice,
           );
@@ -148,104 +140,193 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
   }
 
   Widget _buildSubscriberTile(Spectator subscriber) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundImage: NetworkImage(subscriber.user?.profilePicUrl ?? ''),
-        radius: 25,
-      ),
-      title: Text(
-        subscriber.user?.username ?? 'Unknown User',
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 16,
-        ),
-      ),
-      subtitle: Text(
-        subscriber.isPremium ? 'Premium' : 'Free',
-        style: TextStyle(
-          color: subscriber.isPremium ? Colors.green : Colors.grey,
-        ),
-      ),
-      trailing: TextButton(
-        onPressed: () async {
-          final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Block Subscriber'),
-              content: Text('Are you sure you want to block ${subscriber.user?.username}? This will also unsubscribe them from your content.'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.red,
-                  ),
-                  child: const Text('Block'),
-                ),
-              ],
-            ),
-          );
+    final theme = Theme.of(context);
 
-          if (confirmed == true && mounted) {
-            final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
-            final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-            
-            // First unsubscribe them
-            await subscriptionProvider.unsubscribe(subscriber.pk);
-            
-            // Then block them
-            final success = await profileProvider.blockUser(subscriber.pk);
-            
-            if (mounted) {
-              if (success) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('User has been blocked'),
-                    backgroundColor: Colors.green,
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outline),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.onSurface.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(12),
+        leading: CircleAvatar(
+          backgroundImage: NetworkImage(subscriber.user?.profilePicUrl ?? ''),
+          backgroundColor: theme.colorScheme.surfaceVariant,
+          radius: 25,
+        ),
+        title: Text(
+          subscriber.user?.username ?? 'Unknown User',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            fontFamily: AppFonts.gilroyBold,
+          ),
+        ),
+        subtitle: Text(
+          subscriber.isPremium ? 'Premium' : 'Free',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: subscriber.isPremium
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurface.withOpacity(0.7),
+            fontFamily: AppFonts.gilroyMedium,
+          ),
+        ),
+        trailing: TextButton(
+          onPressed: () async {
+            final confirmed = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                backgroundColor: theme.colorScheme.surface,
+                title: Text(
+                  'Block Subscriber',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: AppFonts.gilroyBold,
                   ),
-                );
-                // Refresh the subscribers list
-                _loadSubscribers(page: 1);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Failed to block user'),
-                    backgroundColor: Colors.red,
+                ),
+                content: Text(
+                  'Are you sure you want to block ${subscriber.user?.username}? This will also unsubscribe them from your content.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: AppFonts.gilroyRegular,
                   ),
-                );
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(
+                      'Cancel',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.error,
+                    ),
+                    child: Text(
+                      'Block',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.error,
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+            if (confirmed == true && mounted) {
+              final subscriptionProvider =
+                  Provider.of<SubscriptionProvider>(context, listen: false);
+              final profileProvider =
+                  Provider.of<ProfileProvider>(context, listen: false);
+
+              await subscriptionProvider.unsubscribe(subscriber.pk);
+              final success = await profileProvider.blockUser(subscriber.pk);
+
+              if (mounted) {
+                if (success) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text('User has been blocked'),
+                      backgroundColor: theme.colorScheme.primary,
+                    ),
+                  );
+                  _loadSubscribers(page: 1);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text('Failed to block user'),
+                      backgroundColor: theme.colorScheme.error,
+                    ),
+                  );
+                }
               }
             }
-          }
-        },
-        child: const Text(
-          'Block',
-          style: TextStyle(color: Colors.red),
+          },
+          style: TextButton.styleFrom(
+            foregroundColor: theme.colorScheme.error,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          child: Text(
+            'Block',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.error,
+              fontWeight: FontWeight.bold,
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildContent() {
-    print('Building content - Loading: $_isLoading, Error: $_error, Subscribers count: ${_subscribers.length}');
-    
+    final theme = Theme.of(context);
+
     if (_error != null) {
-      print('Showing error state: $_error');
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: 16),
             Text(
-              'Error loading subscribers: $_error',
-              style: TextStyle(color: Colors.red),
-              textAlign: TextAlign.center,
+              'Error loading subscribers',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyBold,
+              ),
             ),
             const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withOpacity(0.7),
+                fontFamily: AppFonts.gilroyRegular,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () => _loadSubscribers(page: 1),
-              child: const Text('Retry'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 0,
+              ),
+              child: Text(
+                'Retry',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: AppFonts.gilroyBold,
+                ),
+              ),
             ),
           ],
         ),
@@ -253,7 +334,6 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
     }
 
     if (_isLoading && _subscribers.isEmpty) {
-      print('Showing loading state');
       return ListView.builder(
         itemCount: 5,
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -262,34 +342,46 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
     }
 
     if (_subscribers.isEmpty && !_isLoading) {
-      print('Showing empty state');
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.people_outline,
-              size: 48,
-              color: Colors.grey[400],
+              size: 64,
+              color: theme.colorScheme.onSurface.withOpacity(0.5),
             ),
             const SizedBox(height: 16),
             Text(
               _searchQuery.isEmpty
                   ? 'No subscribers yet'
                   : 'No subscribers found for "$_searchQuery"',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Colors.grey,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyBold,
               ),
               textAlign: TextAlign.center,
             ),
+            if (_searchQuery.isEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Share your content to get more subscribers',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  fontFamily: AppFonts.gilroyRegular,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ],
         ),
       );
     }
 
-    print('Building subscriber list with ${_subscribers.length} items');
     return RefreshIndicator(
       onRefresh: () => _loadSubscribers(page: 1),
+      color: theme.colorScheme.primary,
+      backgroundColor: theme.colorScheme.surface,
       child: ListView.builder(
         controller: _scrollController,
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -298,9 +390,7 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
           if (index == _subscribers.length) {
             return const ShimmerSubscriberTile();
           }
-          final subscriber = _subscribers[index];
-          print('Building tile for subscriber ${subscriber.user?.username ?? 'Unknown'} at index $index');
-          return _buildSubscriberTile(subscriber);
+          return _buildSubscriberTile(_subscribers[index]);
         },
       ),
     );
@@ -308,14 +398,23 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final creator = context.watch<ProfileProvider>().creator;
     final totalSubscribers = creator?.subscribers ?? 0;
     final subscriptionPrice = creator?.subscriptionPrice ?? 0.0;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Manage Subscriptions'),
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(
+          'Manage Subscriptions',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyBold,
+          ),
+        ),
+        centerTitle: false,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
       ),
       body: Column(
@@ -325,12 +424,35 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontFamily: AppFonts.gilroyMedium,
+              ),
               decoration: InputDecoration(
                 hintText: 'Search Subscribers',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.5),
+                  fontFamily: AppFonts.gilroyMedium,
+                ),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: theme.colorScheme.onSurface.withOpacity(0.5),
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: theme.colorScheme.outline),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      BorderSide(color: theme.colorScheme.primary, width: 2),
+                ),
+                filled: true,
+                fillColor: theme.colorScheme.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               ),
             ),
@@ -342,12 +464,17 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
               children: [
                 Text(
                   'My Subscribers',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: AppFonts.gilroyBold,
+                  ),
                 ),
                 Text(
-                  '$totalSubscribers total subscribers',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey,
+                  '$totalSubscribers total',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    fontFamily: AppFonts.gilroyMedium,
                   ),
                 ),
               ],
@@ -359,10 +486,10 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
           Container(
             padding: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
+              color: theme.colorScheme.surface,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: theme.colorScheme.onSurface.withOpacity(0.05),
                   blurRadius: 10,
                   offset: const Offset(0, -5),
                 ),
@@ -375,11 +502,11 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       'Monthly Subscription Credits:',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 12,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        fontFamily: AppFonts.gilroyMedium,
                       ),
                     ),
                     Row(
@@ -392,9 +519,10 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                         const SizedBox(width: 4),
                         Text(
                           '${(subscriptionPrice * 100).toInt()}',
-                          style: const TextStyle(
-                            fontSize: 18,
+                          style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                            fontFamily: AppFonts.gilroyBold,
                           ),
                         ),
                       ],
@@ -403,7 +531,10 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                 ),
                 IconButton(
                   onPressed: _showPriceBottomSheet,
-                  icon: const Icon(Icons.edit),
+                  icon: Icon(
+                    Icons.edit,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ],
             ),
@@ -412,4 +543,4 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
       ),
     );
   }
-} 
+}

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:pov/themes/app_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class WithdrawEarningsScreen extends StatefulWidget {
@@ -12,7 +13,8 @@ class WithdrawEarningsScreen extends StatefulWidget {
   State<WithdrawEarningsScreen> createState() => _WithdrawEarningsScreenState();
 }
 
-class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen> with WidgetsBindingObserver {
+class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
+    with WidgetsBindingObserver {
   final _amountController = TextEditingController();
   bool _isLoading = false;
   DateTime? _lastResumed;
@@ -33,7 +35,8 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen> with Wi
       // Only refresh if at least 2 seconds have passed since last refresh
       // This prevents multiple refreshes when app resumes
       final now = DateTime.now();
-      if (_lastResumed == null || now.difference(_lastResumed!) > const Duration(seconds: 2)) {
+      if (_lastResumed == null ||
+          now.difference(_lastResumed!) > const Duration(seconds: 2)) {
         _lastResumed = now;
         _fetchData();
       }
@@ -92,7 +95,8 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen> with Wi
         }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(response['message'] ?? 'Withdrawal successful')),
+          SnackBar(
+              content: Text(response['message'] ?? 'Withdrawal successful')),
         );
         _amountController.clear();
       }
@@ -112,7 +116,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen> with Wi
     try {
       final response = await provider.enableMonetization();
       if (!mounted) return;
-      
+
       if (response['onboarding_url'] != null) {
         final url = Uri.parse(response['onboarding_url']);
         if (await canLaunchUrl(url)) {
@@ -129,15 +133,30 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen> with Wi
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Withdraw money'),
+        title: Text(
+          'Withdraw money',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.onSurface,
+            fontFamily: AppFonts.gilroyBold,
+          ),
+        ),
+        centerTitle: false,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
       ),
       body: Consumer<PaymentsProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading && provider.availableBalance == 0) {
-            return const Center(child: CircularProgressIndicator());
+            return Center(
+              child: CircularProgressIndicator(
+                color: theme.colorScheme.primary,
+              ),
+            );
           }
 
           return SingleChildScrollView(
@@ -145,99 +164,165 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen> with Wi
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Available balance',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: theme.colorScheme.outline),
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.colorScheme.onSurface.withOpacity(0.05),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Available balance',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.onSurface,
+                          fontFamily: AppFonts.gilroyBold,
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '\$${provider.availableBalance.toStringAsFixed(2)}',
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                          fontFamily: AppFonts.gilroyBold,
+                        ),
+                      ),
+                      if (provider.pendingBalance > 0) ...[
                         const SizedBox(height: 8),
                         Text(
-                          '\$${provider.availableBalance.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
+                          'Pending: \$${provider.pendingBalance.toStringAsFixed(2)}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                            fontFamily: AppFonts.gilroyMedium,
                           ),
                         ),
-                        if (provider.pendingBalance > 0) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            'Pending: \$${provider.pendingBalance.toStringAsFixed(2)}',
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
                       ],
-                    ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),
                 if (!provider.canAcceptPayments) ...[
                   ElevatedButton(
-                    onPressed: provider.isLoading 
-                      ? null 
-                      : () => _handleEnableMonetization(provider),
+                    onPressed: provider.isLoading
+                        ? null
+                        : () => _handleEnableMonetization(provider),
                     style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
                       padding: const EdgeInsets.all(16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
                     ),
-                    child: const Text('Set up withdrawals'),
+                    child: Text(
+                      'Set up withdrawals',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: AppFonts.gilroyBold,
+                      ),
+                    ),
                   ),
                 ] else ...[
                   TextField(
                     controller: _amountController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: AppFonts.gilroyMedium,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Amount',
+                      labelStyle: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
                       hintText: 'Enter amount to withdraw',
+                      hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.5),
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide:
+                            BorderSide(color: theme.colorScheme.outline),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide:
+                            BorderSide(color: theme.colorScheme.outline),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                            color: theme.colorScheme.primary, width: 2),
                       ),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon: Icon(
+                          Icons.clear,
+                          color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        ),
                         onPressed: () => _amountController.clear(),
                       ),
+                      filled: true,
+                      fillColor: theme.colorScheme.surface,
                     ),
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                      FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d*\.?\d{0,2}')),
                     ],
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton(
-                    onPressed: _isLoading || provider.isLoading ? null : _handleWithdraw,
+                    onPressed: _isLoading || provider.isLoading
+                        ? null
+                        : _handleWithdraw,
                     style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
                       padding: const EdgeInsets.all(16),
-                      backgroundColor: Theme.of(context).primaryColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
                     ),
                     child: _isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                  theme.colorScheme.onPrimary),
                             ),
                           )
-                        : const Text(
+                        : Text(
                             'Withdraw now',
-                            style: TextStyle(fontSize: 16),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: theme.colorScheme.onPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: AppFonts.gilroyBold,
+                            ),
                           ),
                   ),
                 ],
                 const SizedBox(height: 16),
                 Text(
                   'Funds will be transferred to your connected bank account within 3-5 business days',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 14,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    fontFamily: AppFonts.gilroyRegular,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -255,4 +340,4 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen> with Wi
     _amountController.dispose();
     super.dispose();
   }
-} 
+}
