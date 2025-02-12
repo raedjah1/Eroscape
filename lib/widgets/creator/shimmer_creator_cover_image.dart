@@ -23,10 +23,10 @@ class ShimmerCreatorCoverImage extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20.0),
         child: Shimmer.fromColors(
-          baseColor: theme.colorScheme.surfaceContainerHighest,
-          highlightColor: theme.colorScheme.onSurface.withValues(),
+          baseColor: theme.colorScheme.surfaceVariant,
+          highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
           child: Container(
-            color: theme.colorScheme.surface,
+            color: theme.colorScheme.surfaceVariant,
           ),
         ),
       ),

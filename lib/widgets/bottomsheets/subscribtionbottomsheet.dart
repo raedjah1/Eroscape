@@ -7,6 +7,7 @@ import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:pov/widgets/promotions/promotion_card.dart';
+import 'package:pov/widgets/subscriptions/shimmer_subscription_bottom_sheet.dart';
 
 class SubscriptionBottomSheet extends StatefulWidget {
   final int creditCost;
@@ -19,7 +20,8 @@ class SubscriptionBottomSheet extends StatefulWidget {
   });
 
   @override
-  State<SubscriptionBottomSheet> createState() => _SubscriptionBottomSheetState();
+  State<SubscriptionBottomSheet> createState() =>
+      _SubscriptionBottomSheetState();
 }
 
 class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
@@ -28,8 +30,9 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
   @override
   void initState() {
     super.initState();
-    _promotionsFuture = Provider.of<SubscriptionProvider>(context, listen: false)
-        .getCreatorPromotions(widget.creatorId);
+    _promotionsFuture =
+        Provider.of<SubscriptionProvider>(context, listen: false)
+            .getCreatorPromotions(widget.creatorId);
   }
 
   void _showInsufficientCreditsDialog(BuildContext context) {
@@ -37,7 +40,8 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Insufficient Credits'),
-        content: const Text('You don\'t have enough credits to subscribe. Would you like to get more credits?'),
+        content: const Text(
+            'You don\'t have enough credits to subscribe. Would you like to get more credits?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -74,7 +78,9 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
       child: Row(
         children: [
           Icon(
-            promotion.type == PromotionType.discount ? Icons.discount : Icons.card_giftcard,
+            promotion.type == PromotionType.discount
+                ? Icons.discount
+                : Icons.card_giftcard,
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 8),
@@ -108,58 +114,6 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildShimmerPromotionCard(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 120,
-                    height: 20,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 150,
-                    height: 16,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 80,
-                    height: 16,
-                    color: Colors.white,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -211,25 +165,9 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
             future: _promotionsFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Shimmer.fromColors(
-                      baseColor: Colors.grey[300]!,
-                      highlightColor: Colors.grey[100]!,
-                      child: Container(
-                        width: 150,
-                        height: 24,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _buildShimmerPromotionCard(context),
-                    _buildShimmerPromotionCard(context),
-                  ],
-                );
+                return const ShimmerSubscriptionBottomSheet();
               }
-              
+
               if (snapshot.hasError) {
                 return const SizedBox.shrink();
               }
@@ -248,9 +186,9 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                     ),
                     const SizedBox(height: 8),
                     ...promotions.map((promo) => PromotionCard(
-                      promotion: promo,
-                      isCompact: true,
-                    )),
+                          promotion: promo,
+                          isCompact: true,
+                        )),
                     const SizedBox(height: 16),
                   ],
                 );
@@ -297,10 +235,13 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                       );
                     }
 
-                    final hasPromotion = snapshot.hasData && snapshot.data!.isNotEmpty;
-                    final hasDiscount = hasPromotion && snapshot.data!.first.type == PromotionType.discount;
-                    final hasFreeTrial = hasPromotion && snapshot.data!.first.type == PromotionType.freeTrial;
-                    
+                    final hasPromotion =
+                        snapshot.hasData && snapshot.data!.isNotEmpty;
+                    final hasDiscount = hasPromotion &&
+                        snapshot.data!.first.type == PromotionType.discount;
+                    final hasFreeTrial = hasPromotion &&
+                        snapshot.data!.first.type == PromotionType.freeTrial;
+
                     return Column(
                       children: [
                         Row(
@@ -311,8 +252,10 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                                 children: [
                                   Text(
                                     '${widget.creditCost}',
-                                    style: theme.textTheme.headlineMedium?.copyWith(
-                                      color: theme.colorScheme.primary.withOpacity(0.5),
+                                    style: theme.textTheme.headlineMedium
+                                        ?.copyWith(
+                                      color: theme.colorScheme.primary
+                                          .withOpacity(0.5),
                                       fontWeight: FontWeight.bold,
                                       decoration: TextDecoration.lineThrough,
                                       fontSize: 24,
@@ -324,7 +267,8 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                                     width: 24,
                                     height: 24,
                                     colorFilter: ColorFilter.mode(
-                                      theme.colorScheme.primary.withOpacity(0.5),
+                                      theme.colorScheme.primary
+                                          .withOpacity(0.5),
                                       BlendMode.srcIn,
                                     ),
                                   ),
@@ -332,7 +276,9 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                                 ],
                               ),
                               Text(
-                                hasFreeTrial ? '0' : '${(widget.creditCost * (1 - snapshot.data!.first.amount / 100)).round()}',
+                                hasFreeTrial
+                                    ? '0'
+                                    : '${(widget.creditCost * (1 - snapshot.data!.first.amount / 100)).round()}',
                                 style: theme.textTheme.headlineMedium?.copyWith(
                                   color: theme.colorScheme.primary,
                                   fontWeight: FontWeight.bold,
@@ -364,7 +310,7 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          hasFreeTrial 
+                          hasFreeTrial
                               ? 'first ${snapshot.data!.first.amount.round()} days free, then ${widget.creditCost}/month'
                               : '/month',
                           style: theme.textTheme.titleMedium?.copyWith(
@@ -406,15 +352,19 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                           builder: (context) => const POVCreditsStoreScreen(),
                         ),
                       ),
-                      child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),),
+                      child: Text(
+                        'Get More',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                _buildFeatureRow(theme, "Unlimited access to exclusive content"),
+                _buildFeatureRow(
+                    theme, "Unlimited access to exclusive content"),
                 _buildFeatureRow(theme, "Early access to new content"),
                 _buildFeatureRow(theme, "Direct messaging with creator"),
                 _buildFeatureRow(theme, "Priority support"),
@@ -427,28 +377,38 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                       onPressed: subscriptionProvider.isLoading
                           ? null
                           : () async {
-                              final hasPromotion = snapshot.hasData && snapshot.data!.isNotEmpty;
-                              final hasFreeTrial = hasPromotion && snapshot.data!.first.type == PromotionType.freeTrial;
-                              
+                              final hasPromotion =
+                                  snapshot.hasData && snapshot.data!.isNotEmpty;
+                              final hasFreeTrial = hasPromotion &&
+                                  snapshot.data!.first.type ==
+                                      PromotionType.freeTrial;
+
                               // Don't check balance for free trial
-                              if (!hasFreeTrial && paymentsProvider.creditBalance < widget.creditCost) {
+                              if (!hasFreeTrial &&
+                                  paymentsProvider.creditBalance <
+                                      widget.creditCost) {
                                 _showInsufficientCreditsDialog(context);
                                 return;
                               }
 
                               try {
-                                final success = await subscriptionProvider
-                                    .subscribe(widget.creatorId, SubscriptionType.paid);
+                                final success =
+                                    await subscriptionProvider.subscribe(
+                                        widget.creatorId,
+                                        SubscriptionType.paid);
 
                                 if (!context.mounted) return;
 
                                 if (success) {
-                                  await subscriptionProvider.fetchSubscriptions();
+                                  await subscriptionProvider
+                                      .fetchSubscriptions();
                                   await paymentsProvider.refreshCreditBalance();
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: const Text('Successfully subscribed to premium plan'),
-                                      backgroundColor: Theme.of(context).colorScheme.primary,
+                                      content: const Text(
+                                          'Successfully subscribed to premium plan'),
+                                      backgroundColor:
+                                          Theme.of(context).colorScheme.primary,
                                     ),
                                   );
                                   Navigator.pop(context, true);
@@ -457,12 +417,17 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                                     ..hideCurrentSnackBar()
                                     ..showSnackBar(
                                       SnackBar(
-                                        content: const Text('Failed to subscribe'),
-                                        backgroundColor: theme.colorScheme.error,
+                                        content:
+                                            const Text('Failed to subscribe'),
+                                        backgroundColor:
+                                            theme.colorScheme.error,
                                         elevation: 100,
                                         behavior: SnackBarBehavior.floating,
                                         margin: EdgeInsets.only(
-                                          bottom: MediaQuery.of(context).size.height * 0.8,
+                                          bottom: MediaQuery.of(context)
+                                                  .size
+                                                  .height *
+                                              0.8,
                                           left: 16,
                                           right: 16,
                                         ),
@@ -471,7 +436,7 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                                 }
                               } catch (e) {
                                 if (!context.mounted) return;
-                                
+
                                 ScaffoldMessenger.of(context)
                                   ..hideCurrentSnackBar()
                                   ..showSnackBar(
@@ -481,7 +446,9 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
                                       elevation: 100,
                                       behavior: SnackBarBehavior.floating,
                                       margin: EdgeInsets.only(
-                                        bottom: MediaQuery.of(context).size.height * 0.8,
+                                        bottom:
+                                            MediaQuery.of(context).size.height *
+                                                0.8,
                                         left: 16,
                                         right: 16,
                                       ),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pov/services/cloudinary_service.dart';
 import 'api_integration_service.dart';
 
 class EventService {
@@ -23,16 +24,16 @@ class EventService {
   }
 
   Future<Map<String, dynamic>> createEvent(
-    String title,
-    String description,
-    List<String> interests,
-    DateTime startTime,
-    String thumbnailPath,
-    List<String> invitedCreatorIds,
-    String cameraType,
-    String quality,
-    String stereoMapping,
-    String aspectRatio) async {
+      String title,
+      String description,
+      List<String> interests,
+      DateTime startTime,
+      String thumbnailPath,
+      List<String> invitedCreatorIds,
+      String cameraType,
+      String quality,
+      String stereoMapping,
+      String aspectRatio) async {
     try {
       // Validate thumbnail file exists
       final thumbnailFile = File(thumbnailPath);
@@ -46,9 +47,10 @@ class EventService {
         return {'error': true, 'message': 'Thumbnail file size exceeds 10MB'};
       }
 
-      var request = http.MultipartRequest('POST', Uri.parse('$baseUrl/events/'));
+      var request =
+          http.MultipartRequest('POST', Uri.parse('$baseUrl/events/'));
       request.headers['Authorization'] = 'Token ${apiService.token}';
-      
+
       // Add text fields
       request.fields['title'] = title;
       request.fields['description'] = description;
@@ -60,20 +62,15 @@ class EventService {
       request.fields['stereo_mapping'] = stereoMapping;
       request.fields['aspect_ratio'] = aspectRatio;
 
-      // Add thumbnail file with error handling
-      try {
-        request.files.add(await http.MultipartFile.fromPath(
-          'thumbnail',
-          thumbnailPath,
-          filename: thumbnailPath.split('/').last
-        ));
-      } catch (e) {
-        return {'error': true, 'message': 'Error processing thumbnail: $e'};
-      }
+      // Add thumbnail file
+      final thumbnailMultipartFile = await http.MultipartFile.fromPath(
+          'thumbnail', thumbnailPath,
+          filename: thumbnailPath.split('/').last);
+      request.files.add(thumbnailMultipartFile);
 
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
-      
+
       if (response.statusCode == 201 || response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
@@ -87,7 +84,8 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> editEvent(int eventId, Map<String, dynamic> updatedData) async {
+  Future<Map<String, dynamic>> editEvent(
+      int eventId, Map<String, dynamic> updatedData) async {
     try {
       final response = await http.put(
         Uri.parse('$baseUrl/edit-delete-event/$eventId/'),
@@ -109,7 +107,7 @@ class EventService {
         Uri.parse('$baseUrl/edit-delete-event/$eventId/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
-      
+
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
@@ -131,7 +129,10 @@ class EventService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'Error activating event livestream: $error'};
+      return {
+        'error': true,
+        'message': 'Error activating event livestream: $error'
+      };
     }
   }
 
@@ -159,20 +160,28 @@ class EventService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'Error fetching events by creator: $error'};
+      return {
+        'error': true,
+        'message': 'Error fetching events by creator: $error'
+      };
     }
   }
 
-  Future<Map<String, dynamic>> getUpcomingEventsByInterests(List<String> interests) async {
+  Future<Map<String, dynamic>> getUpcomingEventsByInterests(
+      List<String> interests) async {
     try {
-      final queryParams = interests.map((interest) => 'interests=$interest').join('&');
+      final queryParams =
+          interests.map((interest) => 'interests=$interest').join('&');
       final response = await http.get(
         Uri.parse('$baseUrl/upcoming-events-by-interests/?$queryParams'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'Error fetching upcoming events by interests: $error'};
+      return {
+        'error': true,
+        'message': 'Error fetching upcoming events by interests: $error'
+      };
     }
   }
 
@@ -184,7 +193,10 @@ class EventService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'Error updating remind me list: $error'};
+      return {
+        'error': true,
+        'message': 'Error updating remind me list: $error'
+      };
     }
   }
 
@@ -196,7 +208,10 @@ class EventService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'Error fetching events from subscriptions: $error'};
+      return {
+        'error': true,
+        'message': 'Error fetching events from subscriptions: $error'
+      };
     }
   }
 
@@ -208,7 +223,7 @@ class EventService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
-      
+
       if (token.isEmpty) {
         return {'error': true, 'message': 'Token is missing'};
       }
@@ -219,7 +234,8 @@ class EventService {
       };
 
       final response = await http.get(
-        Uri.parse('$baseUrl/recommended/').replace(queryParameters: queryParams),
+        Uri.parse('$baseUrl/recommended/')
+            .replace(queryParameters: queryParams),
         headers: {
           'Authorization': 'Token $token',
           'Content-Type': 'application/json',
@@ -235,7 +251,10 @@ class EventService {
         };
       }
     } catch (error) {
-      return {'error': true, 'message': 'Error fetching recommended events: $error'};
+      return {
+        'error': true,
+        'message': 'Error fetching recommended events: $error'
+      };
     }
   }
 
@@ -246,7 +265,7 @@ class EventService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
-      
+
       if (token.isEmpty) {
         return {'error': true, 'message': 'Token is missing'};
       }
@@ -273,7 +292,10 @@ class EventService {
         };
       }
     } catch (error) {
-      return {'error': true, 'message': 'Error fetching upcoming events: $error'};
+      return {
+        'error': true,
+        'message': 'Error fetching upcoming events: $error'
+      };
     }
   }
 
@@ -289,10 +311,12 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> getCreatorEventsByDay(int creatorId, DateTime date) async {
+  Future<Map<String, dynamic>> getCreatorEventsByDay(
+      int creatorId, DateTime date) async {
     try {
-      String formattedDate = "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
-      
+      String formattedDate =
+          "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+
       final response = await http.get(
         Uri.parse('$baseUrl/events-by-creator/$creatorId/day/$formattedDate/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
@@ -303,7 +327,8 @@ class EventService {
     }
   }
 
-  Future<Map<String, dynamic>> getCreatorEventsByMonth(int creatorId, int year, int month) async {
+  Future<Map<String, dynamic>> getCreatorEventsByMonth(
+      int creatorId, int year, int month) async {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/events-by-creator/$creatorId/month/$year/$month/'),
@@ -311,7 +336,10 @@ class EventService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'Error fetching events by month: $error'};
+      return {
+        'error': true,
+        'message': 'Error fetching events by month: $error'
+      };
     }
   }
 
@@ -323,7 +351,10 @@ class EventService {
       );
       return jsonDecode(response.body);
     } catch (error) {
-      return {'error': true, 'message': 'Error fetching next hour event: $error'};
+      return {
+        'error': true,
+        'message': 'Error fetching next hour event: $error'
+      };
     }
   }
 }

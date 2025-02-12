@@ -70,7 +70,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
 
       try {
         final visionProvider = context.read<VisionProvider>();
-        
+
         // Skip API calls if we only want drafts
         if (_draftsOnly) {
           await visionProvider.loadDraftVisions();
@@ -80,7 +80,9 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           return;
         }
 
-        if (_isFiltered || _selectedHashtags.isNotEmpty || _searchQuery.isNotEmpty) {
+        if (_isFiltered ||
+            _selectedHashtags.isNotEmpty ||
+            _searchQuery.isNotEmpty) {
           await visionProvider.getFilteredVisions(
             creatorId: widget.creatorId,
             startDate: _startDate,
@@ -282,26 +284,28 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
 
         List<Vision> visions = [];
         if (_draftsOnly) {
-          visions = visionProvider.draftVisions.map((draft) => Vision(
-            pk: draft.key,
-            title: draft.title,
-            thumbnail: draft.thumbnailPath,
-            creator: null,
-            views: 0,
-            url: draft.videoPath,
-            likes: 0,
-            live: false,
-            aspectRatio: draft.aspectRatio,
-            stereoMapping: draft.stereoMapping,
-            description: draft.description,
-            status: 'draft',
-            isLocked: false,
-            isLiked: false,
-            createdAt: draft.createdAt,
-            isInteractive: draft.storyNodes != null,
-            storyNodes: draft.storyNodes,
-            interests: draft.hashtags,
-          )).toList();
+          visions = visionProvider.draftVisions
+              .map((draft) => Vision(
+                    pk: draft.key,
+                    title: draft.title,
+                    thumbnail: draft.thumbnailPath,
+                    creator: null,
+                    views: 0,
+                    url: draft.videoPath,
+                    likes: 0,
+                    live: false,
+                    aspectRatio: draft.aspectRatio,
+                    stereoMapping: draft.stereoMapping,
+                    description: draft.description,
+                    status: 'draft',
+                    isLocked: false,
+                    isLiked: false,
+                    createdAt: draft.createdAt,
+                    isInteractive: draft.storyNodes != null,
+                    storyNodes: draft.storyNodes,
+                    interests: draft.hashtags,
+                  ))
+              .toList();
         } else {
           visions = visionProvider.getCreatorVisions(widget.creatorId);
         }

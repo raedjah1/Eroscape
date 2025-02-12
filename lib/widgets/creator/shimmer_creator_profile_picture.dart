@@ -12,7 +12,7 @@ class ShimmerCreatorProfilePicture extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: Colors.white.withOpacity(0.3),
+          color: theme.colorScheme.surface,
           width: 4,
         ),
         boxShadow: [
@@ -28,7 +28,7 @@ class ShimmerCreatorProfilePicture extends StatelessWidget {
         highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
         child: CircleAvatar(
           radius: 50,
-          backgroundColor: theme.colorScheme.surface,
+          backgroundColor: theme.colorScheme.surfaceVariant,
         ),
       ),
     );
