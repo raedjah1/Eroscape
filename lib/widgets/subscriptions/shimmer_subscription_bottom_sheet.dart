@@ -8,104 +8,106 @@ class ShimmerSubscriptionBottomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title shimmer
-        Shimmer.fromColors(
-          baseColor: theme.colorScheme.surfaceVariant,
-          highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
-          child: Container(
-            width: 150,
-            height: 24,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceVariant,
-              borderRadius: BorderRadius.circular(4),
+        // Promotion cards shimmer (if any)
+        ...List.generate(
+          1,
+          (index) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Shimmer.fromColors(
+              baseColor: theme.colorScheme.surfaceVariant,
+              highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
+              child: Container(
+                width: double.infinity,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceVariant,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
 
-        // Credit balance section shimmer
+        // Price container shimmer
         Shimmer.fromColors(
           baseColor: theme.colorScheme.surfaceVariant,
           highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
           child: Container(
             width: double.infinity,
-            height: 80,
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceVariant,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: theme.colorScheme.outline.withOpacity(0.2),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Promotion cards shimmer
-        ...List.generate(
-            2,
-            (index) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Shimmer.fromColors(
-                    baseColor: theme.colorScheme.surfaceVariant,
-                    highlightColor:
-                        theme.colorScheme.onSurface.withOpacity(0.2),
-                    child: Container(
-                      width: double.infinity,
-                      height: 80,
+            child: Column(
+              children: [
+                // Price row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 80,
+                      height: 32,
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceVariant,
-                        borderRadius: BorderRadius.circular(8),
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                  ),
-                )),
-        const SizedBox(height: 16),
-
-        // Features shimmer
-        ...List.generate(
-            3,
-            (index) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Shimmer.fromColors(
-                    baseColor: theme.colorScheme.surfaceVariant,
-                    highlightColor:
-                        theme.colorScheme.onSurface.withOpacity(0.2),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceVariant,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Container(
-                            height: 16,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceVariant,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                )),
-        const SizedBox(height: 24),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
-        // Subscribe button shimmer
-        Shimmer.fromColors(
-          baseColor: theme.colorScheme.surfaceVariant,
-          highlightColor: theme.colorScheme.onSurface.withOpacity(0.2),
-          child: Container(
-            width: double.infinity,
-            height: 48,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceVariant,
-              borderRadius: BorderRadius.circular(8),
+                // Balance row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 40,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Button shimmer
+                Container(
+                  width: double.infinity,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
