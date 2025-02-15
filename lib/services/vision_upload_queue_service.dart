@@ -315,13 +315,12 @@ class VisionUploadQueueService extends ChangeNotifier {
     // Then upload each node
     for (int i = 0; i < totalNodes; i++) {
       StoryNode currentNode = task.storyNodes![i];
-      
-      // Now upload each option that is local
-      for (StoryOption option in currentNode.options) {
-        if (option.isLocalVideo) {
-          Map<String, dynamic> optionResult = await _visionService.uploadInteractiveVisionOption(
+
+      print('Current node: ${currentNode.toJson()}');
+
+      if (currentNode.isLocalVideo == true) {
+        Map<String, dynamic> nodeResult = await _visionService.uploadInteractiveVisionNode(
             currentNode,
-            option,
             task.visionId!,
             (progress) {
               double nodeProgress = 0.2 + ((i + progress) / totalNodes) * 0.8;
@@ -330,12 +329,11 @@ class VisionUploadQueueService extends ChangeNotifier {
             (error) => _handleUploadError(task, error),
           );
 
-          if (optionResult['error'] == true) {
-            return optionResult; // Return error if any option upload fails
+          if (nodeResult['error'] == true) {
+            return nodeResult; // Return error if any option upload fails
           }
-        }
       }
-
+      
       uploadedNodes.add(currentNode);
       overallProgress = 0.2 + ((i + 1.0) / totalNodes) * 0.8;
       _updateProgress(task, overallProgress);

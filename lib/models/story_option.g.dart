@@ -18,26 +18,20 @@ class StoryOptionAdapter extends TypeAdapter<StoryOption> {
     };
     return StoryOption(
       text: fields[0] as String,
-      videoUrl: fields[1] as String,
-      isLocalVideo: fields[2] as bool,
-      nextNodeId: fields[3] as String?,
-      pk: fields[4] as int?,
+      nextNodeId: fields[1] as String?,
+      pk: fields[2] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, StoryOption obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(3)
       ..writeByte(0)
       ..write(obj.text)
       ..writeByte(1)
-      ..write(obj.videoUrl)
-      ..writeByte(2)
-      ..write(obj.isLocalVideo)
-      ..writeByte(3)
       ..write(obj.nextNodeId)
-      ..writeByte(4)
+      ..writeByte(2)
       ..write(obj.pk);
   }
 

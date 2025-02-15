@@ -9,21 +9,13 @@ class StoryOption {
   final String text;
   
   @HiveField(1)
-  final String videoUrl;
-  
-  @HiveField(2)
-  final bool isLocalVideo;
-  
-  @HiveField(3)
   final String? nextNodeId;
   
-  @HiveField(4)
+  @HiveField(2)
   final int? pk;
 
   StoryOption({
     required this.text,
-    required this.videoUrl,
-    this.isLocalVideo = true,
     required this.nextNodeId,
     this.pk,
   });
@@ -32,8 +24,6 @@ class StoryOption {
   factory StoryOption.fromJson(Map<String, dynamic> json) {
     return StoryOption(
       text: json['text'] as String,
-      videoUrl: json['video_url'] as String,
-      isLocalVideo: json['is_local_video'] as bool? ?? true,
       nextNodeId: json['next_node']?.toString(),
       pk: json['id'] != null ? int.tryParse(json['id'].toString()) : null,
     );
@@ -42,8 +32,6 @@ class StoryOption {
   // To JSON method
   Map<String, dynamic> toJson() => {
     'text': text,
-    'video_url': videoUrl,
-    'is_local_video': isLocalVideo,
     'next_node': nextNodeId,
     'pk': pk,
   };

@@ -501,15 +501,6 @@ class _InteractiveVisionStoryPageState
   void _handleChoiceSelected(int index) async {
     if (!widget.isActive) return;
     setState(() => _selectedOptionIndex = index);
-    
-    final currentNode = _internalNodes[_currentNodeIndex];
-    final originalNode = widget.storyNodes[_currentNodeIndex];
-    final originalOption = originalNode.options[index];
-    
-    _internalNodes[_currentNodeIndex] = currentNode.copyWith(
-      videoUrl: originalOption.videoUrl,
-      isLocalVideo: originalOption.isLocalVideo,
-    );
 
     final nextIndex = _findNextNodeIndex();
     if (nextIndex < _internalNodes.length) {
@@ -543,12 +534,12 @@ class _InteractiveVisionStoryPageState
     
     // Play selected option video if available, otherwise play next node video
     final videoToPlay = selectedOption.nextNodeId.isEmpty && currentNode.options.isNotEmpty 
-        ? widget.storyNodes[_currentNodeIndex].options[_selectedOptionIndex].videoUrl
+        ? widget.storyNodes[int.parse(selectedOption.nextNodeId)].videoUrl
         : nextNode.videoUrl;
         
-    if (videoToPlay.isNotEmpty) {
+    if (videoToPlay != null && videoToPlay.isNotEmpty) {
       final isLocalVideo = selectedOption.nextNodeId.isEmpty && currentNode.options.isNotEmpty
-          ? widget.storyNodes[_currentNodeIndex].options[_selectedOptionIndex].isLocalVideo
+          ? widget.storyNodes[int.parse(selectedOption.nextNodeId)].isLocalVideo
           : nextNode.isLocalVideo;
           
       final audioSource = isLocalVideo

@@ -286,12 +286,9 @@ class _StoryTreePageState extends State<StoryTreePage> {
               String nextNodeId = isVideoNode[childNodeKey] == true
                   ? childNodeKey.toString()
                   : '';
-              // Retrieve videoUrl from the corresponding child node.
-              String optionVideoUrl = videoPaths[childNodeKey] ?? '';
+
               options.add(StoryOption(
                 text: optionText,
-                videoUrl: optionVideoUrl,
-                isLocalVideo: true,
                 nextNodeId: nextNodeId,
                 pk: i + 1, // Set pk to option index
               ));
@@ -300,19 +297,16 @@ class _StoryTreePageState extends State<StoryTreePage> {
         } else if (mainVideoPath.isNotEmpty) {
           // If no branching options, add a single "Continue" option.
           String nextNodeId = '';
-          // Use the parent's main video path as default.
-          String optionVideoUrl = mainVideoPath;
+
           if (childNodes.isNotEmpty) {
             int childNodeKey = childNodes.first.key!.value;
             if (isVideoNode[childNodeKey] == true) {
               nextNodeId = childNodeKey.toString();
-              optionVideoUrl = videoPaths[childNodeKey] ?? mainVideoPath;
             }
           }
+
           options.add(StoryOption(
             text: "Continue",
-            videoUrl: optionVideoUrl,
-            isLocalVideo: true,
             nextNodeId: nextNodeId,
             pk: 1, // Single option gets pk 0
           ));
@@ -840,7 +834,6 @@ class _StoryTreePageState extends State<StoryTreePage> {
             );
           } else {
             List<StoryNode> storyNodes = _convertGraphToStoryNodes();
-            print('StoryNodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, videoUrl: ${opt.videoUrl}, isLocalVideo: ${opt.isLocalVideo}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
 
             if (storyNodes.isEmpty ||
                 !storyNodes.any((node) => node.options.isNotEmpty)) {

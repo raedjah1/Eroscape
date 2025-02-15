@@ -590,60 +590,62 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               _buildVideoPreview(),
             if (widget.storyNodes != null)
               Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildPreviewInteractiveStory(),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton.icon(
-                    onPressed: () async {
-                      final updatedNodes = await Navigator.push<List<StoryNode>>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => StoryTreePage(
-                            existingStoryNodes: widget.storyNodes,
-                            visionRequest: widget.visionRequest,
-                          ),
-                        ),
-                      );
-                      if (updatedNodes != null) {
-                        Navigator.pushReplacement(
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 62,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final updatedNodes = await Navigator.push<List<StoryNode>>(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => VisionUploadForm(
-                              videoPath: widget.videoPath,
-                              thumbnailUrl: widget.thumbnailUrl,
-                              thumbnailPath: widget.thumbnailPath,
-                              isGoogleDrive: widget.isGoogleDrive,
-                              storyNodes: updatedNodes,
-                              googleDriveFileId: widget.googleDriveFileId,
+                            builder: (context) => StoryTreePage(
+                              existingStoryNodes: widget.storyNodes,
                               visionRequest: widget.visionRequest,
-                              authToken: widget.authToken,
                             ),
                           ),
                         );
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        if (updatedNodes != null) {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => VisionUploadForm(
+                                videoPath: widget.videoPath,
+                                thumbnailUrl: widget.thumbnailUrl,
+                                thumbnailPath: widget.thumbnailPath,
+                                isGoogleDrive: widget.isGoogleDrive,
+                                storyNodes: updatedNodes,
+                                googleDriveFileId: widget.googleDriveFileId,
+                                visionRequest: widget.visionRequest,
+                                authToken: widget.authToken,
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      style: TextButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: EdgeInsets.zero,
                       ),
-                    ),
-                    icon: const Icon(Icons.edit),
-                    label: const Text(
-                      'Edit Interactive Story',
-                      style: TextStyle(
-                        fontFamily: AppFonts.gilroyBold,
-                        fontSize: 16,
+                      icon: const Icon(Icons.edit, color: Colors.white),
+                      label: const Text(
+                        'Edit Interactive Story',
+                        style: TextStyle(
+                          fontFamily: AppFonts.gilroyBold,
+                          fontSize: 16,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             const SizedBox(height: 16),
             UploadImageItem(
               label: 'Thumbnail',
@@ -823,7 +825,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           if (widget.storyNodes != null && widget.storyNodes!.isNotEmpty)
             FutureBuilder<String?>(
               future: _generateThumbnailFromVideo(
-                  widget.storyNodes![0].options[0].videoUrl),
+                  widget.storyNodes![0].videoUrl),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.done) {
                   final thumbnailPath = snapshot.data;
@@ -875,8 +877,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                                     thumbnail: _thumbnail?.path ?? '',
                                     description: _descriptionController.text,
                                     views: 0,
-                                    url: widget
-                                        .storyNodes![0].options[0].videoUrl,
+                                    url: widget.storyNodes![0].videoUrl!,
                                     creator: null,
                                     likes: 0,
                                     interests: _hashtags,
@@ -1043,7 +1044,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                                   views: 0,
                                   url: _previewPath != null 
                                       ? 'file://$_previewPath'
-                                      : widget.storyNodes![0].options[0].videoUrl,
+                                      : widget.storyNodes![0].videoUrl!,
                                   creator: null,
                                   likes: 0,
                                   interests: _hashtags,

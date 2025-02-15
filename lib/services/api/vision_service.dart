@@ -182,7 +182,7 @@ class VisionService {
     VisionRequest? visionRequest,
     String? thumbnail,
   }) async {
-    print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, videoUrl: ${opt.videoUrl}, isLocalVideo: ${opt.isLocalVideo}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
+    print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     try {
       final dio = Dio();
       FormData formData = FormData();
@@ -916,23 +916,22 @@ class VisionService {
     }
   }
 
-  Future<Map<String, dynamic>> uploadInteractiveVisionOption(
+  Future<Map<String, dynamic>> uploadInteractiveVisionNode(
     StoryNode node,
-    StoryOption option,
     String visionId,
     Function(double) onProgress,
     Function(String) onError
   ) async {
     try {
       // Validate video URL
-      if (option.videoUrl.isEmpty) {
+      if (node.videoUrl == null || node.videoUrl!.isEmpty) {
         onError('No video URL provided for option');
         return {'error': true, 'message': 'No video URL provided for option'};
       }
 
       // Verify file exists if it's a local video
-      if (option.isLocalVideo && !File(option.videoUrl).existsSync()) {
-        onError('Video file not found: ${option.videoUrl}');
+      if (node.isLocalVideo == true && !File(node.videoUrl!).existsSync()) {
+        onError('Video file not found: ${node.videoUrl}');
         return {'error': true, 'message': 'Video file not found'};
       }
 
@@ -943,7 +942,7 @@ class VisionService {
 
       // Get S3 upload URL for this option
       final s3Response = await dio.get(
-        '$baseUrl/get-option-upload-url/$visionId/${node.id}/${option.pk}/',
+        '$baseUrl/get-node-upload-url/$visionId/${node.id}/',
         options: Options(
           headers: {'Authorization': 'Token ${apiService.token}'},
           validateStatus: (status) => status! < 500,
@@ -969,7 +968,7 @@ class VisionService {
         MapEntry('x-amz-signature', s3Data['fields']['x-amz-signature']),
       ]);
 
-      final optionFile = await MultipartFile.fromFile(option.videoUrl);
+      final optionFile = await MultipartFile.fromFile(node.videoUrl!);
       formData.files.add(MapEntry('file', optionFile));
 
       // Upload file
@@ -995,13 +994,12 @@ class VisionService {
 
       print('node pk: ${node.id}');
       print(jsonEncode({
-          'vision_key': visionId,
-          'node_pk': node.id,
-          'option_pk': option.pk,
-          'url': s3Response.data['get_url'],
-          'max_resolution': '2160p',
-          'is_interactive_option': true,
-        }));
+        'vision_key': visionId,
+        'node_pk': node.id,
+        'url': s3Response.data['get_url'],
+        'max_resolution': '2160p',
+        'is_interactive_option': true,
+      }));
 
       // Now encode
       final encodingResponse = await dio.post(
@@ -1009,7 +1007,6 @@ class VisionService {
         data: jsonEncode({
           'vision_key': visionId,
           'node_pk': node.id,
-          'option_pk': option.pk,
           'url': s3Response.data['get_url'],
           'max_resolution': '2160p',
           'is_interactive_option': true,
