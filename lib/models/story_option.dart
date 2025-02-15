@@ -34,8 +34,8 @@ class StoryOption {
       text: json['text'] as String,
       videoUrl: json['video_url'] as String,
       isLocalVideo: json['is_local_video'] as bool? ?? true,
-      nextNodeId: json['next_node_id'],
-      pk: json['pk'] as int?,
+      nextNodeId: json['next_node']?.toString(),
+      pk: json['id'] != null ? int.tryParse(json['id'].toString()) : null,
     );
   }
 
@@ -44,7 +44,7 @@ class StoryOption {
     'text': text,
     'video_url': videoUrl,
     'is_local_video': isLocalVideo,
-    'next_node_id': nextNodeId,
+    'next_node': nextNodeId,
     'pk': pk,
   };
 }

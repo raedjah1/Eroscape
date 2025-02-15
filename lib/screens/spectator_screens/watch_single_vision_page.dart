@@ -855,6 +855,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
         stereoMapping: widget.vision.stereoMapping ?? 'Mono',
         videoStyle: 'Fill',
         isTesting: widget.isTesting,
+        isActive: widget.isActive,
       );
     }
 

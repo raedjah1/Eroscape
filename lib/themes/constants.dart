@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-String apiBaseUrl = 'https://9bd4-129-59-122-31.ngrok-free.app/';
+String apiBaseUrl = 'https://6a08-149-22-80-118.ngrok-free.app/';
 String streamingEnvBaseUrl = 'https://stream.pov-reality.com';
 
 // Default Images

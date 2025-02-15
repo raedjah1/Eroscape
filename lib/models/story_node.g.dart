@@ -22,13 +22,14 @@ class StoryNodeAdapter extends TypeAdapter<StoryNode> {
       isLocalVideo: fields[2] as bool,
       question: fields[3] as String,
       pk: fields[4] as int?,
+      videoUrl: fields[5] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, StoryNode obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -38,7 +39,9 @@ class StoryNodeAdapter extends TypeAdapter<StoryNode> {
       ..writeByte(3)
       ..write(obj.question)
       ..writeByte(4)
-      ..write(obj.pk);
+      ..write(obj.pk)
+      ..writeByte(5)
+      ..write(obj.videoUrl);
   }
 
   @override

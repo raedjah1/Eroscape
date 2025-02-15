@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/screens/spectator_screens/search_screen.dart';
@@ -665,8 +667,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       onPressed: () {
                         // Move selected vision to top of list
                         final selectedVision = _recommendedVisions[index];
-                        _recommendedVisions.removeAt(index);
-                        _recommendedVisions.insert(0, selectedVision);
+                        if(selectedVision.isInteractive) {
+                          print(jsonEncode(selectedVision.storyNodes));
+                        }
 
                         Navigator.push(
                           context,

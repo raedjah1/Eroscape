@@ -153,7 +153,7 @@ class VisionUploadQueueService extends ChangeNotifier {
     notifyListeners();
 
     Map<String, dynamic> result;
-    if (task.videoFile != null) {
+    if (task.videoFile != null && task.storyNodes == null) {
       result = await _uploadLiveVision(task);
     } else if (task.storyNodes != null) {
       result = await _uploadInteractiveStory(task);
@@ -279,7 +279,7 @@ class VisionUploadQueueService extends ChangeNotifier {
     int totalNodes = task.storyNodes!.length;
     List<StoryNode> uploadedNodes = [];
 
-    // First create the interactive story to get the vision_id
+    // First create the interactive story (with thumbnail) to get the vision_id
     try {
       Map<String, dynamic> mainVisionResult = await _visionService.createInteractiveStory(
         task.title,
@@ -289,6 +289,7 @@ class VisionUploadQueueService extends ChangeNotifier {
         accessType: task.accessType,
         priceCredits: task.priceCredits,
         visionRequest: task.visionRequest,
+        thumbnail: task.thumbnailFile?.path,
       );
 
       if (mainVisionResult['error'] == true) {
@@ -297,7 +298,7 @@ class VisionUploadQueueService extends ChangeNotifier {
 
       task.visionId = mainVisionResult['id'].toString();
       
-      // Update story nodes with data from backend response
+      // Update story nodes with data from backend response if provided
       if (mainVisionResult['story_nodes'] != null) {
         List<dynamic> nodesData = mainVisionResult['story_nodes'];
         task.storyNodes = nodesData.map((nodeData) => StoryNode.fromJson(nodeData)).toList();
@@ -308,6 +309,8 @@ class VisionUploadQueueService extends ChangeNotifier {
       print('Error creating interactive story: $e');
       return {'error': true, 'message': 'Failed to create interactive story: $e'};
     }
+
+    print('My Story nodes: ${task.storyNodes?.map((node) => node.toJson())}');
 
     // Then upload each node
     for (int i = 0; i < totalNodes; i++) {

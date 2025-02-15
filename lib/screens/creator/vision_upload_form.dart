@@ -576,21 +576,26 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             const SizedBox(height: 16),
             _buildAccessTypeSelector(),
             const SizedBox(height: 16),
-            Text(
-              'Preview',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontFamily: AppFonts.gilroyMedium,
+            if (widget.storyNodes == null)
+              Text(
+                'Preview',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (widget.videoPath != null) _buildVideoPreview(),
-            if (widget.storyNodes != null) Column(
-              children: [
-                _buildPreviewInteractiveStory(),
+            if (widget.videoPath != null && widget.storyNodes == null)
+              const SizedBox(height: 16),
+            if (widget.videoPath != null && widget.storyNodes == null)
+              _buildVideoPreview(),
+            if (widget.storyNodes != null)
+              Column(
+                children: [
+                  _buildPreviewInteractiveStory(),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
+                  height: 48,
                   child: ElevatedButton.icon(
                     onPressed: () async {
                       final updatedNodes = await Navigator.push<List<StoryNode>>(
@@ -628,7 +633,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                       ),
                     ),
                     icon: const Icon(Icons.edit),
-                    label: Text(
+                    label: const Text(
                       'Edit Interactive Story',
                       style: TextStyle(
                         fontFamily: AppFonts.gilroyBold,
@@ -1429,7 +1434,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                         child: Text(
                           type.toUpperCase(),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 14,
                             fontFamily: AppFonts.gilroyBold,
                           ),
@@ -1479,7 +1484,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               ),
               child: TextField(
                 controller: _priceController,
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,

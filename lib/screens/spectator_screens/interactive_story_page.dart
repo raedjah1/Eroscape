@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -183,6 +184,7 @@ class InteractiveVisionStoryPage extends StatefulWidget {
   final String stereoMapping;
   final String videoStyle;
   final bool isTesting;
+  final bool isActive;
 
   const InteractiveVisionStoryPage({
     Key? key,
@@ -191,6 +193,7 @@ class InteractiveVisionStoryPage extends StatefulWidget {
     required this.stereoMapping,
     required this.videoStyle,
     required this.isTesting,
+    this.isActive = true,
   }) : super(key: key);
 
   @override
@@ -237,6 +240,7 @@ class _InteractiveVisionStoryPageState
   @override
   void initState() {
     super.initState();
+    debugPrint('storyNodes: ${jsonEncode(widget.storyNodes)}');
     _internalNodes = _convertToInternalModel(widget.storyNodes);
 
     print('aspect ratio: ${widget.aspectRatio}');
@@ -367,6 +371,7 @@ class _InteractiveVisionStoryPageState
   /// (4) handle an "ended" final node.
   void _videoListener() {
     if (_isDisposed || _currentController == null) return;
+    if (!widget.isActive) return;
     final position = _currentController!.value.position;
     final duration = _currentController!.value.duration;
     if (duration <= Duration.zero) return;
@@ -494,6 +499,7 @@ class _InteractiveVisionStoryPageState
 
   /// Handle when user selects a choice
   void _handleChoiceSelected(int index) async {
+    if (!widget.isActive) return;
     setState(() => _selectedOptionIndex = index);
     
     final currentNode = _internalNodes[_currentNodeIndex];
@@ -532,10 +538,22 @@ class _InteractiveVisionStoryPageState
 
     // Set audio for the next node
     final nextNode = _internalNodes[nextNodeIndex];
-    if (nextNode.videoUrl.isNotEmpty) {
-      final audioSource = nextNode.isLocalVideo
-          ? AudioSource.file(nextNode.videoUrl)
-          : AudioSource.uri(Uri.parse(nextNode.videoUrl));
+    final currentNode = _internalNodes[_currentNodeIndex];
+    final selectedOption = currentNode.options[_selectedOptionIndex];
+    
+    // Play selected option video if available, otherwise play next node video
+    final videoToPlay = selectedOption.nextNodeId.isEmpty && currentNode.options.isNotEmpty 
+        ? widget.storyNodes[_currentNodeIndex].options[_selectedOptionIndex].videoUrl
+        : nextNode.videoUrl;
+        
+    if (videoToPlay.isNotEmpty) {
+      final isLocalVideo = selectedOption.nextNodeId.isEmpty && currentNode.options.isNotEmpty
+          ? widget.storyNodes[_currentNodeIndex].options[_selectedOptionIndex].isLocalVideo
+          : nextNode.isLocalVideo;
+          
+      final audioSource = isLocalVideo
+          ? AudioSource.file(videoToPlay)
+          : AudioSource.uri(Uri.parse(videoToPlay));
       await _audioPlayer.setAudioSource(audioSource);
       _audioPlayer.play();
     }
@@ -617,6 +635,7 @@ class _InteractiveVisionStoryPageState
 
   /// Toggles the current player & audio
   void _togglePlayPause() {
+    if (!widget.isActive) return;
     if (_isDisposed || _currentController == null) return;
     final isPlaying = _currentController!.value.isPlaying;
     setState(() {
@@ -677,6 +696,44 @@ class _InteractiveVisionStoryPageState
     }
   }
 
+  double _getVideoProgress() {
+    if (_currentController != null &&
+        _currentController!.value.duration > Duration.zero) {
+      return _currentController!.value.position.inMilliseconds /
+             _currentController!.value.duration.inMilliseconds;
+    }
+    return 0.0;
+  }
+
+  /// NEW: Pause the video and related audio.
+  void _pauseVideo() {
+    if (_currentController != null && _currentController!.value.isPlaying) {
+      _currentController!.pause();
+      _audioPlayer.pause();
+    }
+  }
+
+  /// NEW: Play the video and related audio.
+  void _playVideo() {
+    if (_currentController != null && !_currentController!.value.isPlaying) {
+      _currentController!.play();
+      _audioPlayer.play();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant InteractiveVisionStoryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Pause or play video if isActive state changes
+    if (oldWidget.isActive != widget.isActive) {
+      if (!widget.isActive) {
+        _pauseVideo();
+      } else {
+        _playVideo();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // If no more content and no end dialog shown, show fallback
@@ -702,30 +759,16 @@ class _InteractiveVisionStoryPageState
         child: Stack(
           children: [
             // Two players in an IndexedStack: 0 => old, 1 => current
-            IndexedStack(
-              index: _activePlayerIndex,
-              children: [
-                _buildVideoPlayer(_oldController),
-                _buildVideoPlayer(_currentController),
-              ],
-            ),
-
-            // Vision Controls
-            if (_currentController != null && !_isEnded)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: _showChoices ? 200 : 36,
-                child: VisionControls(
-                  controller: _currentController!,
-                  onClose: () => Navigator.of(context).pop(),
-                  onPlayPause: _togglePlayPause,
-                  isLive: false,
-                  audioPlayer: _audioPlayer,
-                  onSeek: _handleSeek,
-                  isAudioBuffering: _isAudioBuffering,
-                ),
+            GestureDetector(
+              onTap: _togglePlayPause,
+              child: IndexedStack(
+                index: _activePlayerIndex,
+                children: [
+                  _buildVideoPlayer(_oldController),
+                  _buildVideoPlayer(_currentController),
+                ],
               ),
+            ),
 
             // Vision Action Buttons
             Positioned(
@@ -752,12 +795,11 @@ class _InteractiveVisionStoryPageState
                 onVRPressed: () {
                   // Handle VR mode toggle
                 },
-                
               ),
             ),
 
-            // If we have branching choices showing:
-            if (_showChoices && !_isTransitioning)
+            // If we have branching choices showing and the page is active:
+            if (_showChoices && !_isTransitioning && widget.isActive)
               Positioned(
                 left: 0,
                 right: 0,
@@ -794,6 +836,41 @@ class _InteractiveVisionStoryPageState
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
+            
+            // Overlay pause icon when video is paused
+            if (_currentController != null && !_currentController!.value.isPlaying)
+              Center(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: const Icon(
+                    Icons.pause,
+                    color: Colors.white,
+                    size: 50,
+                  ),
+                ),
+              ),
+            
+            // Small progress indicator at the bottom
+            if (_currentController != null && !_isEnded)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  height: 3,
+                  child: LinearProgressIndicator(
+                    value: _getVideoProgress(),
+                    backgroundColor: Colors.grey.withOpacity(0.3),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

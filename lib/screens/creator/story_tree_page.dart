@@ -38,6 +38,10 @@ class _StoryTreePageState extends State<StoryTreePage> {
   final Graph graph = Graph()..isTree = true;
   BuchheimWalkerConfiguration builder = BuchheimWalkerConfiguration();
   final ImagePicker _picker = ImagePicker();
+  
+  // NEW: Use a dedicated counter for generating unique node IDs.
+  int _nodeCounter = 1;
+  
   Map<int, String> videoThumbnails = {};
   Map<int, String> videoPaths = {};
   Map<int, bool> isVideoNode = {};
@@ -51,8 +55,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
     super.initState();
     final root = Node.Id(0);
     graph.addNode(root);
-    isVideoNode[0] = false;
-
+    
     builder
       ..siblingSeparation = (100)
       ..levelSeparation = (150)
@@ -64,31 +67,86 @@ class _StoryTreePageState extends State<StoryTreePage> {
       _loadExistingStoryNodes(widget.existingStoryNodes!);
     } else if (widget.draftVision?.storyNodes != null) {
       _loadExistingStoryNodes(widget.draftVision!.storyNodes!);
+    } else {
+      // Only set root as non-video if there are no existing nodes
+      isVideoNode[0] = false;
     }
   }
 
   void _loadExistingStoryNodes(List<StoryNode> nodes) async {
+    // Set _nodeCounter to (max existing story node id + 1)
+    if (nodes.isNotEmpty) {
+      int maxId = 0;
+      for (var storyNode in nodes) {
+        int nodeId = int.tryParse(storyNode.id) ?? 0;
+        if (nodeId > maxId) maxId = nodeId;
+      }
+      _nodeCounter = maxId + 1;
+    }
+    
     // Clear existing graph
     final nodesToRemove = graph.nodes.where((node) => node.key!.value != 0).toList();
     for (var node in nodesToRemove) {
       graph.removeNode(node);
     }
     
+    // Clear all maps
     isVideoNode.clear();
     videoThumbnails.clear();
     videoPaths.clear();
     pollQuestions.clear();
     pollOptions.clear();
 
+    // Debug log
+    print('Loading ${nodes.length} story nodes');
+    
     // Create a map to store nodes by their IDs
     Map<String, Node> graphNodes = {
       '0': graph.nodes.first,
     };
 
-    // First pass: Create all nodes
+    // First pass: Create all nodes and set their properties
     for (var storyNode in nodes) {
       final nodeId = int.parse(storyNode.id);
-      // Check if node already exists to prevent duplicates
+      print('Processing node $nodeId with ${storyNode.options.length} options');
+      print('Video URL: ${storyNode.videoUrl}');
+      
+      // Special handling for root node (id: 0)
+      if (nodeId == 0 && storyNode.videoUrl != null && storyNode.videoUrl!.isNotEmpty) {
+        isVideoNode[0] = true;
+        videoPaths[0] = storyNode.videoUrl!;
+        pollQuestions[0] = storyNode.question;
+        
+        // Generate thumbnail for root node if it's a local video
+        if (storyNode.isLocalVideo == true) {
+          try {
+            final thumbnailPath = await VideoThumbnail.thumbnailFile(
+              video: storyNode.videoUrl!,
+              thumbnailPath: (await getTemporaryDirectory()).path,
+              imageFormat: ImageFormat.PNG,
+              quality: 75,
+            );
+            if (thumbnailPath != null && mounted) {
+              setState(() {
+                videoThumbnails[0] = thumbnailPath;
+                print('Generated thumbnail for root node');
+              });
+            }
+          } catch (e) {
+            print('Error generating thumbnail for root node: $e');
+          }
+        }
+        
+        // Add poll options for root node if they exist
+        if (storyNode.options.length > 1) {
+          pollOptions[0] = storyNode.options.map((opt) => opt.text).toList();
+          print('Added ${storyNode.options.length} poll options for root node');
+        }
+        
+        continue; // Skip the rest of the loop for root node
+      }
+      
+      // Create the node if it doesn't exist
       if (!graphNodes.containsKey(storyNode.id)) {
         final node = Node.Id(nodeId);
         graph.addNode(node);
@@ -97,37 +155,37 @@ class _StoryTreePageState extends State<StoryTreePage> {
         // Set node properties
         isVideoNode[nodeId] = true;
         pollQuestions[nodeId] = storyNode.question;
-
-        // Handle video paths and thumbnails for all options
-        for (var option in storyNode.options) {
-          if (option.videoUrl.isNotEmpty) {
-            videoPaths[nodeId] = option.videoUrl;
-            
-            // Only try to generate thumbnail if video path exists and is local
-            if (option.isLocalVideo) {
-              try {
-                final thumbnailPath = await VideoThumbnail.thumbnailFile(
-                  video: option.videoUrl,
-                  thumbnailPath: (await getTemporaryDirectory()).path,
-                  imageFormat: ImageFormat.PNG,
-                  quality: 75,
-                );
-                if (thumbnailPath != null && mounted) {
-                  setState(() {
-                    videoThumbnails[nodeId] = thumbnailPath;
-                  });
-                }
-              } catch (e) {
-                print('Error generating thumbnail for node $nodeId: $e');
+        
+        // Set the main video path from the node itself
+        if (storyNode.videoUrl != null && storyNode.videoUrl!.isNotEmpty) {
+          videoPaths[nodeId] = storyNode.videoUrl!;
+          print('Set video path for node $nodeId: ${storyNode.videoUrl}');
+          
+          // Generate thumbnail if it's a local video
+          if (storyNode.isLocalVideo == true) {
+            try {
+              final thumbnailPath = await VideoThumbnail.thumbnailFile(
+                video: storyNode.videoUrl!,
+                thumbnailPath: (await getTemporaryDirectory()).path,
+                imageFormat: ImageFormat.PNG,
+                quality: 75,
+              );
+              if (thumbnailPath != null && mounted) {
+                setState(() {
+                  videoThumbnails[nodeId] = thumbnailPath;
+                  print('Generated thumbnail for node $nodeId');
+                });
               }
+            } catch (e) {
+              print('Error generating thumbnail for node $nodeId: $e');
             }
-            break; // Use the first valid video URL found
           }
         }
 
         // Add poll options if there are multiple options
         if (storyNode.options.length > 1) {
           pollOptions[nodeId] = storyNode.options.map((opt) => opt.text).toList();
+          print('Added ${storyNode.options.length} poll options for node $nodeId');
         }
       }
     }
@@ -136,7 +194,9 @@ class _StoryTreePageState extends State<StoryTreePage> {
     for (var storyNode in nodes) {
       final currentNode = graphNodes[storyNode.id]!;
       
+      print('Creating edges for node ${storyNode.id}');
       for (var option in storyNode.options) {
+        print('Processing option: ${option.text} -> ${option.nextNodeId}');
         if (option.nextNodeId != null && option.nextNodeId!.isNotEmpty) {
           final nextNode = graphNodes[option.nextNodeId];
           if (nextNode != null) {
@@ -144,6 +204,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
             if (!graph.edges.any((edge) => 
               edge.source == currentNode && edge.destination == nextNode)) {
               graph.addEdge(currentNode, nextNode);
+              print('Added edge: ${storyNode.id} -> ${option.nextNodeId}');
             }
           }
         }
@@ -151,28 +212,38 @@ class _StoryTreePageState extends State<StoryTreePage> {
     }
 
     // Add plus nodes where needed
-    final existingNodes = graph.nodes.toList(); // Create a copy for iteration
+    final existingNodes = graph.nodes.toList();
     for (var node in existingNodes) {
-      if (!graph.edges.any((edge) => edge.source == node) && 
+      if (!graph.edges.any((edge) => edge.source == node) &&
           isVideoNode[node.key!.value] == true) {
-        final newPlusNodeId = graph.nodeCount();
+        final newPlusNodeId = _nodeCounter++;
         final newPlusNode = Node.Id(newPlusNodeId);
         graph.addEdge(node, newPlusNode);
         isVideoNode[newPlusNodeId] = false;
+        print('Added plus node $newPlusNodeId to node ${node.key!.value}');
       }
     }
 
     // Set initial node as video node if it has no properties yet
     if (!isVideoNode.containsKey(0)) {
       isVideoNode[0] = true;
-      // Add a plus node for the initial node if it doesn't have any edges
       if (!graph.edges.any((edge) => edge.source == graph.nodes.first)) {
-        final newPlusNodeId = graph.nodeCount();
+        final newPlusNodeId = _nodeCounter++;
         final newPlusNode = Node.Id(newPlusNodeId);
         graph.addEdge(graph.nodes.first, newPlusNode);
         isVideoNode[newPlusNodeId] = false;
+        print('Added initial plus node $newPlusNodeId');
       }
     }
+
+    // Final debug log of the graph state
+    print('\nFinal graph state:');
+    print('Nodes: ${graph.nodes.length}');
+    print('Edges: ${graph.edges.length}');
+    print('Video nodes: ${isVideoNode.entries.where((e) => e.value).length}');
+    print('Video paths: ${videoPaths.length}');
+    print('Poll questions: ${pollQuestions.length}');
+    print('Poll options: ${pollOptions.length}\n');
 
     if (mounted) {
       setState(() {});
@@ -222,6 +293,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 videoUrl: optionVideoUrl,
                 isLocalVideo: true,
                 nextNodeId: nextNodeId,
+                pk: i + 1, // Set pk to option index
               ));
             }
           }
@@ -242,6 +314,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
             videoUrl: optionVideoUrl,
             isLocalVideo: true,
             nextNodeId: nextNodeId,
+            pk: 1, // Single option gets pk 0
           ));
         }
 
@@ -252,7 +325,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
         print('- Child nodes: ${childNodes.map((n) => n.key!.value).join(', ')}');
         print('- Options: ${options.length}');
         for (var opt in options) {
-          print('  * ${opt.text} -> ${opt.nextNodeId}');
+          print('  * ${opt.text} -> ${opt.nextNodeId} (pk: ${opt.pk})');
         }
 
         nodes.add(StoryNode(
@@ -282,7 +355,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
       print('- Video URL: ${node.videoUrl}');
       print('- Options: ${node.options.length}');
       for (var opt in node.options) {
-        print('  * ${opt.text} -> ${opt.nextNodeId}');
+        print('  * ${opt.text} -> ${opt.nextNodeId} (pk: ${opt.pk})');
       }
     }
     
@@ -419,13 +492,23 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
-                title: Text(
-                  'Playback Options',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontFamily: AppFonts.gilroyBold,
-                    fontSize: 20,
-                  ),
+                titlePadding: const EdgeInsets.only(top: 16, left: 16, right: 8),
+                title: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Playback Options',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontFamily: AppFonts.gilroyBold,
+                        fontSize: 20,
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close, color: theme.colorScheme.onSurface),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
                 ),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -523,7 +606,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                                                     ? theme.colorScheme.onPrimary
                                                     : theme.colorScheme.onSurface,
                                                 fontFamily: AppFonts.gilroyMedium,
-                                                fontSize: 14,
+                                                fontSize: 12,
                                               ),
                                             ),
                                           ),
@@ -538,16 +621,6 @@ class _StoryTreePageState extends State<StoryTreePage> {
                   ],
                 ),
                 actions: <Widget>[
-                  TextButton(
-                    child: Text(
-                      'Cancel',
-                      style: TextStyle(
-                        color: theme.colorScheme.primary,
-                        fontFamily: AppFonts.gilroyMedium,
-                      ),
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.colorScheme.primary,
@@ -612,7 +685,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: const Text(
             'Please add at least one video to your story.',
             style: TextStyle(
               fontFamily: AppFonts.gilroyMedium,
@@ -660,7 +733,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 // The page is already in edit mode, so we just show a helpful message
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(
+                    content: const Text(
                       'You can edit the story by tapping on any node.',
                       style: TextStyle(
                         fontFamily: AppFonts.gilroyMedium,
@@ -756,7 +829,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
           if (graph.nodeCount() < 3) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
+                content: const Text(
                   'Please add at least 3 nodes and a branch to your story.',
                   style: TextStyle(
                     fontFamily: AppFonts.gilroyMedium,
@@ -846,103 +919,107 @@ class _StoryTreePageState extends State<StoryTreePage> {
     String optionText = _getNodeOption(node);
     bool hasChildren = graph.edges.any((edge) => edge.source == node);
 
-    return Bounceable(
-      scaleFactor: 0.7,
-      onTap: () => _handleNodeTap(node),
-      child: Container(
-        width: 132,
-        height: 96,
-        decoration: BoxDecoration(
-          color: isVideo ? Colors.transparent : theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: theme.colorScheme.onSurface.withOpacity(0.1),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+    return GestureDetector(
+      onLongPress: () {
+        if (node.key!.value != 0) {
+          _confirmDeleteNode(node);
+        }
+      },
+      child: Bounceable(
+        scaleFactor: 0.7,
+        onTap: () => _handleNodeTap(node),
+        child: Container(
+          width: 132,
+          height: 96,
+          decoration: BoxDecoration(
+            color: isVideo ? Colors.transparent : theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: theme.colorScheme.onSurface.withOpacity(0.1),
             ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            if (isVideo)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: videoThumbnails[node.key!.value] != null
-                    ? Image.file(
-                        File(videoThumbnails[node.key!.value]!),
-                        fit: BoxFit.cover,
-                        width: 132,
-                        height: 96,
-                      )
-                    : Container(
-                        width: 132,
-                        height: 96,
-                        color: theme.colorScheme.surface,
-                        child: Center(
-                          child: Icon(
-                            Icons.video_library,
-                            color: theme.colorScheme.onSurface,
-                            size: 32,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              if (isVideo)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: videoThumbnails[node.key!.value] != null
+                      ? Image.file(
+                          File(videoThumbnails[node.key!.value]!),
+                          fit: BoxFit.cover,
+                          width: 132,
+                          height: 96,
+                        )
+                      : Container(
+                          width: 132,
+                          height: 96,
+                          color: theme.colorScheme.surface,
+                          child: Center(
+                            child: Icon(
+                              Icons.video_library,
+                              color: theme.colorScheme.onSurface,
+                              size: 32,
+                            ),
                           ),
                         ),
-                      ),
-              )
-            else
-              Center(
-                child: Icon(
-                  Icons.add,
-                  color: theme.colorScheme.onSurface,
-                  size: 32,
                 ),
-              ),
-            if (optionText != '')
-              Positioned(
-                bottom: 8,
-                left: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.7),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    optionText,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontFamily: AppFonts.gilroyMedium,
-                    ),
+              if (!isVideo)
+                Center(
+                  child: Icon(
+                    Icons.add,
+                    color: theme.colorScheme.onSurface,
+                    size: 32,
                   ),
                 ),
-              ),
-            if (isVideo && !hasChildren)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: GestureDetector(
-                  onTap: () => _deleteNode(node),
+              if (optionText != '')
+                Positioned(
+                  bottom: 8,
+                  left: 8,
                   child: Container(
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(0.7),
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(
-                      Icons.delete,
-                      color: theme.colorScheme.error,
-                      size: 16,
+                    child: Text(
+                      optionText,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontFamily: AppFonts.gilroyMedium,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+              if (node.key!.value != 0)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: GestureDetector(
+                    onTap: () => _confirmDeleteNode(node),
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.7),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.delete,
+                        color: theme.colorScheme.error,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1188,7 +1265,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
             pollOptions.remove(node.key!.value);
             pollQuestions.remove(node.key!.value);
 
-            final newPlusNodeId = graph.nodeCount();
+            final newPlusNodeId = _nodeCounter++;
             final newPlusNode = Node.Id(newPlusNodeId);
             graph.addEdge(node, newPlusNode);
             isVideoNode[newPlusNodeId] = false;
@@ -1225,7 +1302,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
             pollOptions.remove(node.key!.value);
             pollQuestions.remove(node.key!.value);
 
-            final newPlusNodeId = graph.nodeCount();
+            final newPlusNodeId = _nodeCounter++;
             final newPlusNode = Node.Id(newPlusNodeId);
             graph.addEdge(node, newPlusNode);
             isVideoNode[newPlusNodeId] = false;
@@ -1302,12 +1379,11 @@ class _StoryTreePageState extends State<StoryTreePage> {
 
               // Create new nodes for each option
               for (int i = 0; i < options.length; i++) {
-                final newNodeId = graph.nodeCount();
+                final newNodeId = _nodeCounter++;
                 final newNode = Node.Id(newNodeId);
                 graph.addEdge(parentNode, newNode);
                 isVideoNode[newNodeId] = false;
 
-                // Copy the parent's video path to each option
                 if (parentVideoPath != null) {
                   videoPaths[newNodeId] = parentVideoPath;
                 }
@@ -1317,6 +1393,80 @@ class _StoryTreePageState extends State<StoryTreePage> {
               }
             });
           },
+        );
+      },
+    );
+  }
+
+  // NEW: Recursively delete node and its children
+  void _deleteNodeRecursively(Node node) {
+    // First remove all child nodes recursively
+    List<Node> children = graph.edges
+        .where((edge) => edge.source == node)
+        .map((edge) => edge.destination)
+        .toList();
+    for (var child in children) {
+      _deleteNodeRecursively(child);
+    }
+    graph.removeNode(node);
+    isVideoNode.remove(node.key!.value);
+    videoThumbnails.remove(node.key!.value);
+    pollQuestions.remove(node.key!.value);
+    pollOptions.remove(node.key!.value);
+  }
+
+  // NEW: Prompt the user to confirm deletion of a node (and its branches)
+  void _confirmDeleteNode(Node node) {
+    if (node.key!.value == 0) return; // Do not allow deletion of root
+    final theme = Theme.of(context);
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          titlePadding: const EdgeInsets.only(top: 16, left: 16, right: 8),
+          title: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Delete Node',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyBold,
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.close, color: theme.colorScheme.onSurface),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+          content: Text(
+            'Are you sure you want to delete this node and all its branches?',
+            style: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontFamily: AppFonts.gilroyMedium,
+            ),
+          ),
+          actions: <Widget>[
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.colorScheme.error,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: Text(
+                'Delete',
+                style: TextStyle(color: theme.colorScheme.onError, fontFamily: AppFonts.gilroyMedium),
+              ),
+              onPressed: () {
+                setState(() {
+                  _deleteNodeRecursively(node);
+                });
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
         );
       },
     );

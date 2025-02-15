@@ -38,34 +38,39 @@ class VisionService {
     VisionRequest? visionRequest}
   ) async {
     try {
-      // 1. Create vision metadata on your backend
-      final payload = {
-        'title': title,
-        'description': description,
-        'thumbnail': thumbnailPath,
-        'interests': hashtags.join(','),
-        'views': 0,
-        'is_highlight': isHighlight,
-        'aspect_ratio': aspectRatio,
-        'stereo_mapping': stereoMapping,
-        'is_interactive': isInteractive,
-        'access_type': accessType,
-        if (priceCredits != null) 'price_credits': priceCredits,
-        if (visionRequest != null) 'vision_request_id': visionRequest.id,
-      };
-
+      // 1. Create vision metadata on your backend using multipart form data so that the thumbnail file is uploaded
       final dio = Dio();
       // Add timeout settings
       dio.options.connectTimeout = const Duration(seconds: 30);
       dio.options.receiveTimeout = const Duration(seconds: 30);
       dio.options.sendTimeout = const Duration(minutes: 30); // Longer timeout for upload
 
+      FormData myFormData = FormData();
+      myFormData.fields.add(MapEntry('title', title));
+      myFormData.fields.add(MapEntry('description', description));
+      myFormData.fields.add(MapEntry('interests', hashtags.join(',')));
+      myFormData.fields.add(MapEntry('views', '0'));
+      myFormData.fields.add(MapEntry('is_highlight', isHighlight.toString()));
+      myFormData.fields.add(MapEntry('aspect_ratio', aspectRatio));
+      myFormData.fields.add(MapEntry('stereo_mapping', stereoMapping));
+      myFormData.fields.add(MapEntry('is_interactive', isInteractive ? 'true' : 'false'));
+      myFormData.fields.add(MapEntry('access_type', accessType));
+      if (priceCredits != null) {
+        myFormData.fields.add(MapEntry('price_credits', priceCredits.toString()));
+      }
+      if (visionRequest != null) {
+        myFormData.fields.add(MapEntry('vision_request_id', visionRequest.id.toString()));
+      }
+      print('Thumbnail path: $thumbnailPath');
+      // Attach the thumbnail file itself instead of just passing its path
+      myFormData.files.add(MapEntry('thumbnail', await MultipartFile.fromFile(thumbnailPath)));
+
       final metadataResponse = await dio.post(
         '$baseUrl/create-vision/',
-        data: payload,
+        data: myFormData,
         options: Options(
           headers: {'Authorization': 'Token ${apiService.token}'},
-          validateStatus: (status) => status! < 500, // Accept all status codes less than 500
+          validateStatus: (status) => status! < 500,
         ),
       );
 
@@ -171,29 +176,39 @@ class VisionService {
     String title,
     String description,
     List<String> hashtags,
-    List<StoryNode> storyNodes,
-    {String accessType = 'free', double? priceCredits, VisionRequest? visionRequest}
-  ) async {
+    List<StoryNode> storyNodes, {
+    String accessType = 'free',
+    double? priceCredits,
+    VisionRequest? visionRequest,
+    String? thumbnail,
+  }) async {
     print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, videoUrl: ${opt.videoUrl}, isLocalVideo: ${opt.isLocalVideo}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     try {
-      final payload = {
-        'title': title,
-        'description': description,
-        'hashtags': hashtags.join(','),
-        'nodes': storyNodes.map((node) => node.toJson()).toList(),
-        'access_type': accessType,
-        if (priceCredits != null) 'price_credits': priceCredits,
-        if (visionRequest != null) 'vision_request_id': visionRequest.id,
-      };
-
       final dio = Dio();
+      FormData formData = FormData();
+      formData.fields.add(MapEntry('title', title));
+      formData.fields.add(MapEntry('description', description));
+      formData.fields.add(MapEntry('hashtags', hashtags.join(',')));
+      // Encode the list of nodes as a JSON string
+      formData.fields.add(MapEntry('nodes', jsonEncode(storyNodes.map((node) => node.toJson()).toList())));
+      formData.fields.add(MapEntry('access_type', accessType));
+      if (priceCredits != null) {
+        formData.fields.add(MapEntry('price_credits', priceCredits.toString()));
+      }
+      if (visionRequest != null) {
+        formData.fields.add(MapEntry('vision_request_id', visionRequest.id.toString()));
+      }
+      if (thumbnail != null) {
+        // Attach the thumbnail file itself rather than just sending its path
+        formData.files.add(MapEntry('thumbnail', await MultipartFile.fromFile(thumbnail)));
+      }
+
       final response = await dio.post(
         '$baseUrl/create-interactive-story/',
-        data: jsonEncode(payload),
+        data: formData,
         options: Options(
           headers: {
             'Authorization': 'Token ${apiService.token}',
-            'Content-Type': 'application/json',
           },
           validateStatus: (status) => status! < 500,
         ),
@@ -315,6 +330,7 @@ class VisionService {
           'Content-Type': 'application/json',
         },
       );
+      print('Recommended visions response: ${jsonDecode(response.body)['results'][0]}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
