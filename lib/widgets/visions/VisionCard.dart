@@ -105,15 +105,10 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
   }
 
   Future<void> _initializeVideoPreview() async {
-    if (_controller != null || widget.vision.url.isEmpty || !mounted) return;
-
-    // final mediaFormat = _getMediaFormat(
-    //   widget.vision.aspectRatio ?? '',
-    //   widget.vision.stereoMapping ?? '',
-    // );
+    if (_controller != null || (widget.vision.url.isEmpty && widget.vision.storyNodes == null) || !mounted) return;
 
     _controller = VideoPlayerController.network(
-      widget.vision.url,
+      (widget.vision.storyNodes != null && widget.vision.storyNodes!.isNotEmpty) ? widget.vision.storyNodes![0].videoUrl! : widget.vision.url,
       videoPlayerOptions: VideoPlayerOptions(
         mixWithOthers: true,
         // mediaFormat: mediaFormat,
