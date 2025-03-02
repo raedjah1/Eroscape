@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/visions.dart';
@@ -36,27 +37,55 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _loadData().then((_) {
+      _initializeTimer();
+    });
+  }
+
+  void _initializeTimer() {
+    final eventProvider = Provider.of<EventProvider>(context, listen: false);
+    final nextEvent = eventProvider.nextHourEvent;
+    
+    if (nextEvent != null) {
+      final now = DateTime.now();
+      // Treat event time as local time by creating new DateTime
+      final eventTime = DateTime(
+        nextEvent.startTime.year,
+        nextEvent.startTime.month,
+        nextEvent.startTime.day,
+        nextEvent.startTime.hour,
+        nextEvent.startTime.minute,
+        nextEvent.startTime.second,
+      );
+      setState(() {
+        _timeUntilEvent = eventTime.difference(now);
+      });
+    }
     _startEventTimer();
   }
 
   void _startEventTimer() {
     _eventTimer?.cancel();
     _eventTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      
       final eventProvider = Provider.of<EventProvider>(context, listen: false);
       final nextEvent = eventProvider.nextHourEvent;
       
       if (nextEvent != null) {
         final now = DateTime.now();
-        if (now.isBefore(nextEvent.startTime)) {
-          setState(() {
-            _timeUntilEvent = nextEvent.startTime.difference(now);
-          });
-        } else {
-          setState(() {
-            _timeUntilEvent = null;
-          });
-        }
+        // Treat event time as local time by creating new DateTime
+        final eventTime = DateTime(
+          nextEvent.startTime.year,
+          nextEvent.startTime.month,
+          nextEvent.startTime.day,
+          nextEvent.startTime.hour,
+          nextEvent.startTime.minute,
+          nextEvent.startTime.second,
+        );
+        setState(() {
+          _timeUntilEvent = eventTime.difference(now);
+        });
       }
     });
   }
@@ -135,7 +164,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 _buildCreatorCard(theme),
                 const SizedBox(height: 16),
-                _buildLatestLiveVisionCard(theme),
+                // _buildLatestLiveVisionCard(theme),
                 _buildUpcomingEventCard(theme),
                 const SizedBox(height: 16),
                 _buildLatestAnalytics(),
@@ -781,7 +810,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return const SizedBox.shrink();
     }
 
-    final bool isStarted = DateTime.now().isAfter(nextEvent.startTime);
+    final now = DateTime.now();
+    final eventTime = DateTime(
+      nextEvent.startTime.year,
+      nextEvent.startTime.month,
+      nextEvent.startTime.day,
+      nextEvent.startTime.hour,
+      nextEvent.startTime.minute,
+      nextEvent.startTime.second,
+    );
+    final timeDifference = eventTime.difference(now);
+    
+    // If time difference is negative, event has started
+    // If time difference is positive, event is upcoming
+    final bool isStarted = timeDifference.isNegative;
+    final bool isUpcoming = !timeDifference.isNegative;
+
+    String getTimerText() {
+      if (timeDifference.isNegative) {
+        final hoursAgo = -timeDifference.inHours;
+        final minutesAgo = (-timeDifference.inMinutes % 60);
+        return 'Started ${hoursAgo}h ${minutesAgo}m ago';
+      } else {
+        final hours = timeDifference.inHours;
+        final minutes = (timeDifference.inMinutes % 60);
+        final seconds = (timeDifference.inSeconds % 60);
+        return 'Starting in: ${hours}h ${minutes}m ${seconds}s';
+      }
+    }
 
     return Card(
       color: theme.colorScheme.surface,
@@ -805,14 +861,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ).createShader(rect);
               },
               blendMode: BlendMode.dstIn,
-              child: Image.network(
-                nextEvent.thumbnail!,
-                height: 200,
+              child: CachedNetworkImage(
+                imageUrl: nextEvent.thumbnail!,
                 width: double.infinity,
+                height: 230,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
+                errorWidget: (context, url, error) {
                   return Container(
-                    height: 200,
+                    height: 228,
                     color: theme.colorScheme.surface,
                   );
                 },
@@ -822,7 +878,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -855,31 +911,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  if (!isStarted && _timeUntilEvent != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface.withOpacity(0.8),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.timer_outlined,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Starting in: ${_timeUntilEvent!.inHours}:${(_timeUntilEvent!.inMinutes % 60).toString().padLeft(2, '0')}:${(_timeUntilEvent!.inSeconds % 60).toString().padLeft(2, '0')}',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontFamily: AppFonts.gilroyMedium,
-                            ),
-                          ),
-                        ],
-                      ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface.withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(4),
                     ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.timer_outlined,
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          getTimerText(),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
@@ -894,11 +951,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: theme.colorScheme.onSurface.withOpacity(0.7),
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          '${nextEvent.startTime.hour.toString().padLeft(2, '0')}:${nextEvent.startTime.minute.toString().padLeft(2, '0')} - ${nextEvent.startTime.day}/${nextEvent.startTime.month}/${nextEvent.startTime.year}',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                            fontFamily: AppFonts.gilroyRegular,
+                        Expanded(
+                          child: Text(
+                            '${nextEvent.startTime.hour.toString().padLeft(2, '0')}:${nextEvent.startTime.minute.toString().padLeft(2, '0')} - ${nextEvent.startTime.day}/${nextEvent.startTime.month}/${nextEvent.startTime.year}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurface.withOpacity(0.7),
+                              fontFamily: AppFonts.gilroyRegular,
+                            ),
                           ),
                         ),
                       ],
@@ -917,33 +976,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         color: theme.colorScheme.onSurface.withOpacity(0.7),
                         fontFamily: AppFonts.gilroyRegular,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(height: 16),
                   if (isStarted)
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => CreatorPOVScreen(
-                              vision: nextEvent.vision,
-                              eventId: nextEvent.pk,
-                              isEvent: true,
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => CreatorPOVScreen(
+                                vision: nextEvent.vision,
+                                eventId: nextEvent.pk,
+                                isEvent: true,
+                              ),
                             ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: theme.colorScheme.onPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
                         ),
+                        child: const Text('Go Live'),
                       ),
-                      child: const Text('Go Live'),
                     ),
                 ],
               ),

@@ -92,8 +92,8 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
             _buildTextField("Give us a short description", _descriptionController, multiline: true),
             const SizedBox(height: 16),
             _buildHashtagSection(),
-            const SizedBox(height: 16),
-            _buildInviteCreatorsSection(),
+            // const SizedBox(height: 16),
+            // _buildInviteCreatorsSection(),
             const SizedBox(height: 16),
             UploadImageItem(
               label: 'Add a thumbnail',

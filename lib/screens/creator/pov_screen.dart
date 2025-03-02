@@ -57,8 +57,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   bool _isMuted = false;
   bool _isInvitePending = false;
   bool _isPollActive = false;
-  bool _isCameraVisible = false;
-  String _selectedCameraType = 'Phone';
+  bool _isCameraVisible = true;
+  String _selectedCameraType = 'phone';
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
   String _selectedQuality = '4K';
@@ -83,7 +83,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   StreamSubscription<int>? _viewerCountSubscription;
   LiveChatService? _liveChatService;
 
-  String FILE_HOST = 'https://f002.backblazeb2.com/file/coinsniper-api-test/';
+  String FILE_HOST = 'https://visions.pov-reality.com/';
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
@@ -93,18 +93,18 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     super.initState();
     _standardPlayerKey = GlobalKey();
     _vrPlayerKey = GlobalKey<VRVideoPlayerState>();
+    
+    // Initialize phone controller by default
+    _initializePhoneController();
+    
     if (widget.isEvent) {
       // In event mode, always skip the stream details dialog.
       _currentVision = widget.vision;
       _selectedCameraType = _currentVision?.cameraType ?? 'phone';
-      if (_selectedCameraType == 'phone') {
-        _initializeControllers(); // Only initialize phone controller if needed
-      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _activateEventLivestreamAndInit();
       });
     } else {
-      _initializeControllers();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final visionsProvider =
             Provider.of<VisionProvider>(context, listen: false);
@@ -115,31 +115,39 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     }
   }
 
-  void _initializeControllers() {
-    if (_selectedCameraType == 'phone') {
-      _controller = ApiVideoLiveStreamController(
-        initialAudioConfig: AudioConfig(bitrate: 128000),
-        initialVideoConfig: VideoConfig(bitrate: 5000000),
-        onConnectionSuccess: () => print('API Video Connection succeeded'),
-        onConnectionFailed: (error) {
-          print('API Video Connection failed: $error');
-          _stopStreaming();
-          _showErrorDialog('Connection failed', '$error');
-        },
-        onDisconnection: () {
+  void _initializePhoneController() {
+    _controller = ApiVideoLiveStreamController(
+      initialAudioConfig: AudioConfig(bitrate: 128000),
+      initialVideoConfig: VideoConfig(bitrate: 5000000),
+      onConnectionSuccess: () => print('API Video Connection succeeded'),
+      onConnectionFailed: (error) {
+        print('API Video Connection failed: $error');
+        _stopStreaming();
+        _showErrorDialog('Connection failed', '$error');
+      },
+      onDisconnection: () {
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Live Stream Disconnected')),
           );
-        },
-        onError: (error) {
-          _showErrorDialog('Live Stream Error', '$error');
-        },
-      );
+        }
+      },
+      onError: (error) {
+        _showErrorDialog('Live Stream Error', '$error');
+      },
+    );
 
-      _controller.initialize().catchError((e) {
+    _controller.initialize().catchError((e) {
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
-      });
+      }
+    });
+  }
+
+  void _initializeControllers() {
+    if (_selectedCameraType == 'phone' && _controller == null) {
+      _initializePhoneController();
     }
   }
 
@@ -320,7 +328,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
         children: [
           _selectedCameraType == 'external'
               ? _buildExternalVideoPlayer()
-              : (_selectedCameraType == 'phone' && _controller != null)
+              : (_controller != null && _isCameraVisible)
                   ? ApiVideoCameraPreview(
                       controller: _controller,
                       fit: BoxFit.cover,
@@ -664,10 +672,14 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   void _toggleStreaming() async {
     setState(() => _isLoading = true);
 
-    if (_isStreaming) {
-      await _stopStreaming();
+    if(widget.isEvent) {
+      await _startEventStreaming();
     } else {
-      await _startStreaming();
+      if (_isStreaming) {
+        await _stopStreaming();
+      } else {
+        await _startStreaming();
+      }
     }
 
     setState(() => _isLoading = false);
@@ -676,6 +688,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   Future<void> _startStreaming() async {
     try {
       print(rtmpLink);
+      print(_selectedCameraType);
       if (_selectedCameraType == 'phone') {
         _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
       } else {
@@ -916,7 +929,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   }
 
   void _showStreamDetailsDialog(VisionProvider visionsProvider, ProfileProvider profileProvider) {
-    String tempCameraType = 'Phone';
+    String tempCameraType = 'phone';
     String tempAccessType = 'free';
     final TextEditingController priceController = TextEditingController();
 
@@ -1009,7 +1022,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                       ),
                       const SizedBox(height: 8),
                       Row(
-                        children: ['Phone', 'External']
+                        children: ['phone', 'external']
                             .map((type) => Expanded(
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1032,7 +1045,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                                         ),
                                         minimumSize: const Size(0, 64),
                                       ),
-                                      child: Text(type),
+                                      child: Text(type[0].toUpperCase() + type.substring(1)),
                                     ),
                                   ),
                                 ))
@@ -1386,7 +1399,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                                     _selectedAccessType = tempAccessType;
                                   });
 
-                                  if (tempCameraType == 'Phone') {
+                                  if (tempCameraType == 'phone') {
                                     _initializeControllers();
                                   } else {
                                     _initializeExternalStream();
@@ -1471,7 +1484,6 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
         rtmpStreamKey = result['rtmp_stream_key'].toString();
       });
       print("RTMP settings: Link:$rtmpLink, Key:$rtmpStreamKey");
-      await _startEventStreaming();
     } catch (e) {
       print("Exception in activation: $e");
       _showErrorDialog('Error', 'Failed to activate event livestream: $e');
@@ -1484,7 +1496,8 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
 
   Future<void> _startEventStreaming() async {
     try {
-      if (_selectedCameraType == 'Phone') {
+      print('selectedCameraType: $_selectedCameraType');
+      if (_selectedCameraType == 'phone') {
         await _controller.startStreaming(streamKey: rtmpStreamKey, url: rtmpLink);
       } else {
         _initializeExternalStream();

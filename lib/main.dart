@@ -20,6 +20,7 @@ import 'package:pov/services/api/vision_service.dart';
 import 'package:pov/services/vision_upload_queue_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:upgrader/upgrader.dart';
 import 'onboarding/welcome_page.dart';
 import 'screens/authentication_screens/login_screen.dart';
 import 'themes/dark_theme.dart';
@@ -142,7 +143,9 @@ class MyApp extends StatelessWidget {
       theme: lightTheme, // Apply light theme
       darkTheme: darkTheme, // Apply dark theme
       themeMode: ThemeMode.system, // Use system theme mode
-      home: const InitialScreen(),
+      home: UpgradeAlert(
+          child: const InitialScreen(),
+      ),
     );
   }
 }

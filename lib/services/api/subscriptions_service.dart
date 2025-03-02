@@ -87,7 +87,10 @@ class SubscriptionsService {
 
       // Make the API call with pagination
       final response = await http.get(
-        Uri.parse('$baseUrl/subscribed-creators/?page=$page&per_page=$perPage'),
+        Uri.parse('$baseUrl/subscribed-creators/').replace(queryParameters: {
+          'page': page.toString(),
+          'per_page': perPage.toString(),
+        }),
         headers: {
           'Authorization': 'Token $token',
           'Content-Type': 'application/json',
@@ -108,7 +111,7 @@ class SubscriptionsService {
         final data = decodedData['results'] as List<dynamic>?;
 
         if (data == null || data.isEmpty) {
-          print('No subscribed creators found.');
+          print('No subscribed creators found for page $page');
           return [];
         }
 
@@ -136,6 +139,8 @@ class SubscriptionsService {
       return {
         'is_subscribed': data['is_subscribed'] ?? false,
         'subscription_type': data['subscription_type'] ?? 'none',
+        'end_date': data['end_date'],
+        'is_reminded': data['is_reminded'] ?? false,
       };
     } catch (error) {
       print('Error checking subscription status: $error');
@@ -144,6 +149,7 @@ class SubscriptionsService {
         'message': 'Error checking subscription status: $error',
         'is_subscribed': false,
         'subscription_type': 'none',
+        'is_reminded': false,
       };
     }
   }
@@ -154,7 +160,12 @@ class SubscriptionsService {
         Uri.parse('$baseUrl/unsubscribe/$creatorId/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
-      return jsonDecode(response.body);
+      final responseData = jsonDecode(response.body);
+      return {
+        ...responseData,
+        'end_date': responseData['end_date'],
+        'subscriber_count': responseData['subscriber_count'],
+      };
     } catch (error) {
       return {'error': true, 'message': 'Error unsubscribing: $error'};
     }

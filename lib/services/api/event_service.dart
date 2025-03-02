@@ -55,7 +55,7 @@ class EventService {
       request.fields['title'] = title;
       request.fields['description'] = description;
       request.fields['interests'] = interests.join(',');
-      request.fields['start_time'] = startTime.toIso8601String();
+      request.fields['start_time'] = startTime.toUtc().toIso8601String();
       request.fields['invited_creator_ids'] = invitedCreatorIds.join(',');
       request.fields['camera_type'] = cameraType;
       request.fields['quality'] = quality;
@@ -349,6 +349,7 @@ class EventService {
         Uri.parse('$baseUrl/next-hour/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
+      print('Next hour event: ${response.body}');
       return jsonDecode(response.body);
     } catch (error) {
       return {

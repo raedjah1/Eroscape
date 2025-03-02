@@ -1,5 +1,6 @@
 import 'creator.dart';
 import 'story_node.dart';
+import 'package:flutter/foundation.dart';
 
 class Vision {
   final int pk;
@@ -55,6 +56,12 @@ class Vision {
   });
 
   factory Vision.fromJson(Map<String, dynamic> json) {
+    debugPrint('Vision.fromJson raw interests: ${json['interests']}');
+    final interests = json['interests'] != null 
+        ? List<String>.from(json['interests'])
+        : null;
+    debugPrint('Vision.fromJson parsed interests: $interests');
+    
     return Vision(
       pk: json['pk'] ?? 0,
       title: json['title'] ?? '',
@@ -77,9 +84,7 @@ class Vision {
               .map((node) => StoryNode.fromJson(node))
               .toList()
           : null,
-      interests: json['interests'] != null 
-          ? List<String>.from(json['interests'])
-          : null,
+      interests: interests,
       watchedAt: json['watched_at'] != null ? DateTime.parse(json['watched_at']) : null,
       commentCount: json['comment_count'] ?? 0,
       cameraType: json['camera_type'] ?? 'Phone',
@@ -116,5 +121,25 @@ class Vision {
       'access_type': accessType,
       'price_credits': priceCredits,
     };
+  }
+
+  @override
+  String toString() {
+    return '''Vision {
+      pk: $pk,
+      title: $title,
+      creator: ${creator?.username},
+      views: $views,
+      likes: $likes,
+      live: $live,
+      description: $description,
+      interests: $interests,
+      status: $status,
+      isLocked: $isLocked,
+      isLiked: $isLiked,
+      isInteractive: $isInteractive,
+      commentCount: $commentCount,
+      accessType: $accessType
+    }''';
   }
 }

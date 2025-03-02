@@ -29,6 +29,7 @@ class VisionProvider with ChangeNotifier {
   List<Vision> _encodingVisions = [];
   List<DraftVision> _draftVisions = [];
   final Map<int, List<Vision>> _ppvVisions = {};
+  final Map<int, List<Vision>> _creatorTopPOVs = {};
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -149,18 +150,48 @@ class VisionProvider with ChangeNotifier {
     return _recommendedVisions[page] ?? [];
   }
 
-  Future<List<Vision>> getVisionsByCreator(int creatorId,
-      {int page = 1, String interest = ''}) async {
+  Future<List<Vision>> getVisionsByCreator(int creatorId, {int page = 1, String interest = ''}) async {
     _setLoading(true);
-    final result =
-        await _visionService.getVisionsByCreator(creatorId, page: page, interest: interest);
-    if (!result.containsKey('error')) {
+    _setError(null);
+    
+    try {
+      print('VisionProvider: Fetching visions for creator $creatorId, page $page');
+      final result = await _visionService.getVisionsByCreator(creatorId, page: page, interest: interest);
+      
+      if (result.containsKey('error')) {
+        print('VisionProvider: Error fetching visions: ${result['message']}');
+        _setError(result['message'] ?? 'Failed to fetch creator visions');
+        return [];
+      }
+      
+      if (!result.containsKey('results')) {
+        print('VisionProvider: No results key in response: $result');
+        return [];
+      }
+      
+      // Store in cache
+      if (page == 1) {
+        _creatorVisions[creatorId] = {};
+      }
+      
+      final visions = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      print('VisionProvider: Parsed ${visions.length} visions');
+      
       _creatorVisions[creatorId] ??= {};
-      _creatorVisions[creatorId]![page] =
-          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      _creatorVisions[creatorId]![page] = visions;
+      
+      // Notify listeners that visions have been updated
+      notifyListeners();
+      
+      return visions;
+    } catch (error, stackTrace) {
+      print('VisionProvider: Exception fetching visions: $error');
+      print('Stack trace: $stackTrace');
+      _setError('Failed to fetch creator visions: $error');
+      return [];
+    } finally {
+      _setLoading(false);
     }
-    _setLoading(false);
-    return _creatorVisions[creatorId]?[page] ?? [];
   }
 
   Future<List<Vision>> getVisionsByInterest(List<String> interests,
@@ -498,6 +529,10 @@ class VisionProvider with ChangeNotifier {
     _setLoading(true);
     _setError(null);
     
+    print('VisionProvider: Getting filtered visions for creatorId: $creatorId');
+    print('VisionProvider: Filters - startDate: $startDate, endDate: $endDate, sortBy: $sortBy');
+    print('VisionProvider: Hashtags: $hashtags, searchQuery: $searchQuery, page: $page');
+    
     try {
       if (draftsOnly) {
         await loadDraftVisions();
@@ -561,6 +596,7 @@ class VisionProvider with ChangeNotifier {
         return draftAsVisions;
       }
 
+      print('VisionProvider: Calling API for filtered visions');
       final result = await _visionService.getFilteredVisions(
         creatorId: creatorId,
         startDate: startDate,
@@ -572,6 +608,8 @@ class VisionProvider with ChangeNotifier {
         page: page,
       );
       
+      print('VisionProvider: API response received: ${result.containsKey('error') ? 'Error' : 'Success'}');
+      
       if (result.containsKey('error')) {
         _setError(result['message'] ?? 'An error occurred while fetching visions');
         return [];
@@ -580,11 +618,17 @@ class VisionProvider with ChangeNotifier {
       if (page == 1) {
         _creatorVisions[creatorId] = {};
       }
-      _creatorVisions[creatorId]![page] =
-          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      
+      final visions = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      print('VisionProvider: Parsed ${visions.length} filtered visions');
+      
+      _creatorVisions[creatorId]![page] = visions;
+      
+      notifyListeners();
       
       return _creatorVisions[creatorId]?[page] ?? [];
     } catch (e) {
+      print('VisionProvider: Error in getFilteredVisions: $e');
       _setError('Failed to fetch visions: ${e.toString()}');
       return [];
     } finally {
@@ -966,6 +1010,53 @@ class VisionProvider with ChangeNotifier {
         'success': false,
         'message': 'Failed to purchase vision: $error'
       };
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<List<Vision>> getCreatorTopPOVs(int creatorId, {int limit = 10}) async {
+    print('VisionProvider.getCreatorTopPOVs: Starting for creator $creatorId');
+    _setLoading(true);
+    _setError(null);
+    
+    try {
+      print('VisionProvider: Making API call to fetch top POVs for creator $creatorId');
+      final result = await _visionService.getCreatorTopPOVs(creatorId, limit: limit);
+      print('VisionProvider: API call completed with result keys: ${result.keys.toList()}');
+      
+      if (result.containsKey('error')) {
+        print('VisionProvider: Error fetching top POVs: ${result['message']}');
+        _setError(result['message'] ?? 'Failed to fetch top POVs');
+        return [];
+      }
+      
+      // Check if results key exists and is not null
+      if (!result.containsKey('results') || result['results'] == null) {
+        print('VisionProvider: No results key in response or results is null');
+        // This is not an error, just an empty result
+        _creatorTopPOVs[creatorId] = [];
+        notifyListeners();
+        return [];
+      }
+      
+      print('VisionProvider: Processing ${(result['results'] as List).length} results');
+      final topPOVs = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+      print('VisionProvider: Parsed ${topPOVs.length} top POVs');
+      
+      // Always store the result, even if empty
+      _creatorTopPOVs[creatorId] = topPOVs;
+      
+      // Notify listeners that top POVs have been updated
+      notifyListeners();
+      print('VisionProvider: getCreatorTopPOVs completed successfully');
+      
+      return topPOVs;
+    } catch (error, stackTrace) {
+      print('VisionProvider: Exception fetching top POVs: $error');
+      print('Stack trace: $stackTrace');
+      _setError('Failed to fetch top POVs: $error');
+      return [];
     } finally {
       _setLoading(false);
     }

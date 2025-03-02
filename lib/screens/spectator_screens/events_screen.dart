@@ -257,25 +257,6 @@ class _EventsScreenState extends State<EventsScreen> {
     );
   }
 
-  Future<void> _handleReminder(Event event) async {
-    try {
-      final response =
-          await apiService.eventService.addOrRemoveFromRemindMe(event.pk);
-      if (response['error'] != true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              event.isInRemindMeList ? 'Reminder removed' : 'Reminder set',
-            ),
-          ),
-        );
-      }
-    } catch (error) {
-      print('Error toggling reminder: $error');
-      _showErrorSnackBar('Failed to update reminder');
-    }
-  }
-
   void _onInterestSelected(String interest) {
     setState(() {
       if (_selectedInterest == interest) {
@@ -454,8 +435,6 @@ class _EventsScreenState extends State<EventsScreen> {
                                 onTap: () {
                                   // Handle event tap
                                 },
-                                onToggleReminder: () =>
-                                    _handleReminder(_recommendedEvents[index]),
                               ),
                             );
                           },
@@ -509,7 +488,6 @@ class _EventsScreenState extends State<EventsScreen> {
             onTap: () {
               // Handle event tap
             },
-            onToggleReminder: () => _handleReminder(_popularEvents[index]),
           );
         },
       ),

@@ -658,7 +658,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                   }
                 });
               },
-              defaultThumbnailUrl: widget.thumbnailUrl ?? widget.thumbnailPath,
+              defaultThumbnailUrl: _thumbnail?.path ?? widget.thumbnailPath ?? widget.thumbnailUrl,
+              isDefaultThumbnailLocalFile: _thumbnail != null || widget.thumbnailPath != null,
             ),
             const SizedBox(height: 16),
             _buildPostTimeSelector(),

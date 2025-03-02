@@ -57,38 +57,38 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
           tooltip: 'Search',
         ),
         // Notifications button with badge count
-        Stack(
-          children: [
-            IconButton(
-              icon: const Icon(Icons.notifications),
-              onPressed: onNotificationsTap,
-              tooltip: 'Notifications',
-            ),
-            Positioned(
-              right: 11,
-              top: 11,
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: Colors.red,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                constraints: const BoxConstraints(
-                  minWidth: 16,
-                  minHeight: 16,
-                ),
-                child: const Text(
-                  '3', // Example badge count, adjust dynamically if needed
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ],
-        ),
+        // Stack(
+        //   children: [
+        //     IconButton(
+        //       icon: const Icon(Icons.notifications),
+        //       onPressed: onNotificationsTap,
+        //       tooltip: 'Notifications',
+        //     ),
+        //     Positioned(
+        //       right: 11,
+        //       top: 11,
+        //       child: Container(
+        //         padding: const EdgeInsets.all(2),
+        //         decoration: BoxDecoration(
+        //           color: Colors.red,
+        //           borderRadius: BorderRadius.circular(12),
+        //         ),
+        //         constraints: const BoxConstraints(
+        //           minWidth: 16,
+        //           minHeight: 16,
+        //         ),
+        //         child: const Text(
+        //           '3', // Example badge count, adjust dynamically if needed
+        //           style: TextStyle(
+        //             color: Colors.white,
+        //             fontSize: 10,
+        //           ),
+        //           textAlign: TextAlign.center,
+        //         ),
+        //       ),
+        //     ),
+        //   ],
+        // ),
         // Profile button
         IconButton(
           icon: CircleAvatar(

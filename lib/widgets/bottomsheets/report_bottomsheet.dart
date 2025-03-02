@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 
 class ReportBottomSheet extends StatefulWidget {
   final String type;
@@ -48,21 +50,41 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
 
     setState(() => _isSubmitting = true);
 
-    // Simulate API call delay
-    await Future.delayed(const Duration(seconds: 1));
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Report submitted successfully'),
-          backgroundColor: Colors.green,
-        ),
+    try {
+      final reason = _selectedReason == 'Other' ? _reasonController.text : _selectedReason ?? _reasonController.text;
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      
+      final result = await profileProvider.reportContent(
+        type: widget.type,
+        reportedUserId: widget.reportedUserId,
+        reason: reason,
+        visionId: widget.visionId,
+        chatMessage: widget.chatMessage,
+        commentId: widget.commentId,
       );
-      Navigator.pop(context);
-    }
 
-    if (mounted) {
-      setState(() => _isSubmitting = false);
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Report submitted'),
+            backgroundColor: result['success'] == true ? Colors.green : Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error submitting report: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
   }
 

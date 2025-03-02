@@ -45,12 +45,12 @@ class SecurityPrivacyScreen extends StatelessWidget {
                     MaterialPageRoute(
                         builder: (context) => ChangePasswordScreen()));
               }),
-              _buildOptionTile(context, '2-Factor Authentication', () {
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) => const TwoFactorAuthScreen()));
-              }),
+              // _buildOptionTile(context, '2-Factor Authentication', () {
+              //   Navigator.push(
+              //       context,
+              //       MaterialPageRoute(
+              //           builder: (context) => const TwoFactorAuthScreen()));
+              // }),
               _buildOptionTile(context, 'Privacy Policy', () {
                 Navigator.push(
                     context,

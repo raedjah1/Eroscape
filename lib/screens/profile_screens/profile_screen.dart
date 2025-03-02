@@ -200,18 +200,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             children: [
                               _buildProfileOption(
                                 theme,
-                                Icons.card_giftcard,
-                                'My Promotions',
-                                () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const PromotionsScreen(),
-                                  ),
-                                ),
-                              ),
-                              _buildProfileOption(
-                                theme,
                                 Icons.people_outline,
                                 'Manage Subscriptions',
                                 () => Navigator.push(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pov/models/chat_message.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/services/live_chat_service.dart';
+import 'package:pov/widgets/bottomsheets/report_bottomsheet.dart';
 import 'package:pov/widgets/chat/chat_input.dart';
 import 'package:pov/widgets/chat/chat_message_item.dart';
 
@@ -83,28 +84,14 @@ class _ChatOverlayState extends State<ChatOverlay> {
   }
 
   void _handleReport(ChatMessage message) {
-    // TODO: Implement report functionality
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Report Message'),
-        content: const Text('Are you sure you want to report this message?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              // TODO: Call report API
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Message reported')),
-              );
-            },
-            child: const Text('Report'),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ReportBottomSheet(
+        type: 'chat',
+        reportedUserId: message.userId,
+        chatMessage: message.message,
       ),
     );
   }

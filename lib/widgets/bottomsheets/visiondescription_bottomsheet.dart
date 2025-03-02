@@ -8,6 +8,7 @@ class VisionDescriptionBottomSheet extends StatelessWidget {
   final List<Creator> guests;
   final VoidCallback onReport;
   final VoidCallback onTip;
+  final List<String>? interests;
 
   const VisionDescriptionBottomSheet({
     super.key,
@@ -16,6 +17,7 @@ class VisionDescriptionBottomSheet extends StatelessWidget {
     required this.guests,
     required this.onReport,
     required this.onTip,
+    this.interests,
   });
 
   @override
@@ -116,6 +118,53 @@ class VisionDescriptionBottomSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           _buildGuestsGrid(theme),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (interests != null && interests!.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      width: double.infinity,
+                      child: Column(
+                        children: [
+                          Text(
+                            'Interests',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              fontFamily: 'GilroyBold',
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: interests!.map((interest) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.secondary.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '#$interest',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                    fontFamily: 'GilroyMedium',
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
                         ],
                       ),
                     ),

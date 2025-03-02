@@ -5,6 +5,7 @@ import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class WithdrawEarningsScreen extends StatefulWidget {
   const WithdrawEarningsScreen({super.key});
@@ -190,24 +191,139 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                         ),
                       ),
                       const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          SvgPicture.asset(
+                            'assets/icons/pov_coin.svg',
+                            width: 24,
+                            height: 24,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${(provider.availableBalance * 10).toStringAsFixed(0)}',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.primary,
+                              fontFamily: AppFonts.gilroyBold,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '(\$${provider.availableBalance.toStringAsFixed(2)})',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: theme.colorScheme.onSurface.withOpacity(0.7),
+                              fontFamily: AppFonts.gilroyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Text(
+                            'Pending balance',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurface,
+                              fontFamily: AppFonts.gilroyBold,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (BuildContext context) {
+                                  return Dialog(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(20),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            'Pending Balance',
+                                            style: theme.textTheme.titleLarge?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              fontFamily: AppFonts.gilroyBold,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            'Your pending balance will be available for withdrawal in 48 hours.',
+                                            style: theme.textTheme.bodyMedium?.copyWith(
+                                              fontFamily: AppFonts.gilroyMedium,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 20),
+                                          TextButton(
+                                            onPressed: () => Navigator.of(context).pop(),
+                                            child: Text(
+                                              'Got it',
+                                              style: theme.textTheme.labelLarge?.copyWith(
+                                                color: theme.colorScheme.primary,
+                                                fontWeight: FontWeight.bold,
+                                                fontFamily: AppFonts.gilroyBold,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                            child: Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: theme.colorScheme.onSurface.withOpacity(0.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          SvgPicture.asset(
+                            'assets/icons/pov_coin.svg',
+                            width: 20,
+                            height: 20,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${(provider.pendingBalance * 10).toStringAsFixed(0)}',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: provider.pendingBalance > 0 
+                                  ? theme.colorScheme.secondary 
+                                  : theme.colorScheme.onSurface.withOpacity(0.5),
+                              fontFamily: AppFonts.gilroyMedium,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '(\$${provider.pendingBalance.toStringAsFixed(2)})',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: provider.pendingBalance > 0 
+                                  ? theme.colorScheme.secondary.withOpacity(0.7)
+                                  : theme.colorScheme.onSurface.withOpacity(0.5),
+                              fontFamily: AppFonts.gilroyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
                       Text(
-                        '\$${provider.availableBalance.toStringAsFixed(2)}',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
-                          fontFamily: AppFonts.gilroyBold,
+                        '10 POV Coins = \$1',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withOpacity(0.5),
+                          fontFamily: AppFonts.gilroyMedium,
                         ),
                       ),
-                      if (provider.pendingBalance > 0) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'Pending: \$${provider.pendingBalance.toStringAsFixed(2)}',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                            fontFamily: AppFonts.gilroyMedium,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -224,7 +340,9 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                         borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 0,
+                      minimumSize: const Size.fromHeight(56),
                     ),
+                  
                     child: Text(
                       'Set up withdrawals',
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -296,6 +414,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                         borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 0,
+                      minimumSize: const Size.fromHeight(56),
                     ),
                     child: _isLoading
                         ? SizedBox(

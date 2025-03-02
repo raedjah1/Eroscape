@@ -70,6 +70,7 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
     final theme = Theme.of(context);
     final subscriptionProvider = Provider.of<SubscriptionProvider>(context);
     final paymentsProvider = Provider.of<PaymentsProvider>(context);
+    final endDate = subscriptionProvider.getSubscriptionEndDate(widget.creatorId);
 
     return Container(
       constraints: BoxConstraints(
@@ -112,84 +113,170 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            FutureBuilder<List<Promotion>>(
-              future: _promotionsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const ShimmerSubscriptionBottomSheet();
-                }
+            if (endDate == null) ...[
+              FutureBuilder<List<Promotion>>(
+                future: _promotionsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const ShimmerSubscriptionBottomSheet();
+                  }
 
-                final promotions = snapshot.data ?? [];
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (promotions.isNotEmpty) ...[
-                      Text(
-                        'Active Promotions',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.bold,
+                  final promotions = snapshot.data ?? [];
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (promotions.isNotEmpty) ...[
+                        Text(
+                          'Active Promotions',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ...promotions.map((promo) => PromotionCard(
+                              promotion: promo,
+                              isCompact: true,
+                            )),
+                        const SizedBox(height: 16),
+                      ],
+                      Container(
+                        padding: const EdgeInsets.all(16.0),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(
+                              color: theme.colorScheme.primary, width: 2),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _buildPriceSection(context, promotions),
+                            const SizedBox(height: 16),
+                            _buildBalanceSection(context, paymentsProvider),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: subscriptionProvider.isLoading
+                                  ? null
+                                  : () => _handleSubscribe(context, promotions,
+                                      subscriptionProvider, paymentsProvider),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: theme.colorScheme.primary,
+                                minimumSize: const Size(double.infinity, 50),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                              ),
+                              child: subscriptionProvider.isLoading
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                            Colors.white),
+                                      ),
+                                    )
+                                  : Text(
+                                      "Subscribe Now",
+                                      style: theme.textTheme.labelLarge?.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      ...promotions.map((promo) => PromotionCard(
-                            promotion: promo,
-                            isCompact: true,
-                          )),
-                      const SizedBox(height: 16),
                     ],
-                    Container(
-                      padding: const EdgeInsets.all(16.0),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                            color: theme.colorScheme.primary, width: 2),
+                  );
+                },
+              ),
+            ] else ...[
+              Container(
+                padding: const EdgeInsets.all(16.0),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                      color: theme.colorScheme.primary, width: 2),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      'Your subscription will be renewed on ${_formatDate(endDate)}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w500,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          _buildPriceSection(context, promotions),
-                          const SizedBox(height: 16),
-                          _buildBalanceSection(context, paymentsProvider),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: subscriptionProvider.isLoading
-                                ? null
-                                : () => _handleSubscribe(context, promotions,
-                                    subscriptionProvider, paymentsProvider),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: theme.colorScheme.primary,
-                              minimumSize: const Size(double.infinity, 50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Renewal price: ',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                          ),
+                        ),
+                        Text(
+                          '${widget.creditCost}',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SvgPicture.asset(
+                          'assets/icons/pov_coin.svg',
+                          width: 24,
+                          height: 24,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '/month',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: subscriptionProvider.isLoading
+                          ? null
+                          : () => _handleSubscribe(context, [], subscriptionProvider, paymentsProvider),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        minimumSize: const Size(double.infinity, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      child: subscriptionProvider.isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white),
+                              ),
+                            )
+                          : Text(
+                              "Renew Subscription",
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            child: subscriptionProvider.isLoading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                          Colors.white),
-                                    ),
-                                  )
-                                : Text(
-                                    "Subscribe Now",
-                                    style: theme.textTheme.labelLarge?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                          ),
-                        ],
-                      ),
                     ),
                   ],
-                );
-              },
-            ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -360,5 +447,9 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
         ),
       );
     }
+  }
+
+  String _formatDate(DateTime date) {
+    return "${date.day}/${date.month}/${date.year}";
   }
 }

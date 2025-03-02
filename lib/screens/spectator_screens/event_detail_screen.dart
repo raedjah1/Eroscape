@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:numeral/numeral.dart';
 import 'package:pov/models/event.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
 import 'package:provider/provider.dart';
@@ -261,67 +262,70 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       isHost: true,
                     ),
                   const SizedBox(height: 16),
-                  Text(
-                    'Guests:',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (widget.event.creator != null)
-                    SizedBox(
-                      height: 100,
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        scrollDirection: Axis.horizontal,
-                        itemCount: 1, // Replace with actual guest count
-                        itemBuilder: (context, index) => Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: CreatorInfoItem(
-                            creator: widget.event.creator!,
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 16),
                   if (!isLive)
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton(
-                        onPressed: _isLoading ? null : _toggleReminder,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          foregroundColor: theme.colorScheme.primary,
-                          side: BorderSide(color: theme.colorScheme.primary),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: _isLoading
-                            ? SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    theme.colorScheme.primary,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.event.remindMeCount != null && widget.event.remindMeCount! > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.notifications_active_outlined,
+                                  size: 20,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${widget.event.remindMeCount?.numeral()} ${widget.event.remindMeCount == 1 ? 'person' : 'people'} reminded',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
-                              )
-                            : Center(
-                                child: SizedBox(
-                                  width: 120,
-                                  child: Text(
-                                    _isReminded ? 'Reminded' : 'Remind Me',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 16,
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton(
+                            onPressed: _isLoading ? null : _toggleReminder,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              foregroundColor: theme.colorScheme.primary,
+                              side: BorderSide(color: theme.colorScheme.primary),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: _isLoading
+                                ? SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  )
+                                : Center(
+                                    child: SizedBox(
+                                      width: 120,
+                                      child: Text(
+                                        _isReminded ? 'Reminded' : 'Remind Me',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                      ),
+                          ),
+                        ),
+                      ],
                     ),
                 ],
               ),
@@ -329,7 +333,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: (isLive ?? false)
+      bottomNavigationBar: (isLive)
           ? Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -353,6 +357,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
+                      minimumSize: const Size(double.infinity, 56),
                     ),
                     child: const Text('Join'),
                   ),

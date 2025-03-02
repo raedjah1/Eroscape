@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:readmore/readmore.dart';
 
 class CreatorInfoSection extends StatelessWidget {
   final String creatorName;
@@ -84,17 +85,20 @@ class CreatorInfoSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12.0),
-          Text(
+          ReadMoreText(
             bio.isNotEmpty ? bio : 'This creator has not provided a bio yet.',
-            textAlign: TextAlign.center,
+            trimLines: 1,
+            colorClickableText: theme.colorScheme.primary,
+            trimMode: TrimMode.Line,
+            trimCollapsedText: 'Show more',
+            trimExpandedText: 'Show less',
             style: theme.textTheme.bodyLarge?.copyWith(
               fontStyle: bio.isNotEmpty ? FontStyle.normal : FontStyle.italic,
               color: bio.isNotEmpty
                   ? theme.colorScheme.onSurface
                   : theme.colorScheme.onSurface.withOpacity(0.6),
             ),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 3,
+            textAlign: TextAlign.center,
           ),
         ],
       ),

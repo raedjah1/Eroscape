@@ -295,85 +295,87 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                       ),
                     ),
                   ),
-                  if (vision.live)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'LIVE',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (vision.isLocked)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.lock,
-                              color: Colors.white,
-                              size: 16,
+                  // Top right indicators
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.blue,
+                              borderRadius: BorderRadius.circular(4),
                             ),
-                            if (vision.priceCredits != null && vision.priceCredits! > 0) ...[
-                              const SizedBox(width: 4),
-                              Text(
-                                '${vision.priceCredits?.toInt() ?? 0}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            child: const Text(
+                              'VR',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
                               ),
-                              const SizedBox(width: 2),
-                              SvgPicture.asset(
-                                'assets/icons/pov_coin.svg',
-                                width: 18,
-                                height: 18,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
-                    Positioned(
-                      top: 8,
-                      right: vision.isLocked ? 80 : 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.blue,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'VR',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                      ),
+                        if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
+                          const SizedBox(width: 8),
+                        if (vision.live)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'LIVE',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        if (vision.live)
+                          const SizedBox(width: 8),
+                        if (vision.isLocked)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.lock,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                                if (vision.priceCredits != null && vision.priceCredits! > 0) ...[
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${vision.priceCredits?.toInt() ?? 0}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  SvgPicture.asset(
+                                    'assets/icons/pov_coin.svg',
+                                    width: 18,
+                                    height: 18,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
                   Positioned(
                     top: 8,
                     left: 8,

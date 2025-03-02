@@ -63,10 +63,12 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
     final theme = Theme.of(context);
     final apiService =
         Provider.of<APIIntegrationService>(context, listen: false);
+    final keyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
+        resizeToAvoidBottomInset: true,
         appBar: AppBar(
           backgroundColor: theme.colorScheme.secondary,
           elevation: 0,
@@ -83,116 +85,126 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
-        body: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Filter',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontFamily: AppFonts.gilroyBold,
-                    fontSize: 18,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildDateRangeField(),
-                const SizedBox(height: 16),
-                _buildHashtagSection(apiService),
-                const SizedBox(height: 24),
-                Text(
-                  'Sort',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontFamily: AppFonts.gilroyBold,
-                    fontSize: 18,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildSortField(),
-              ],
-            ),
-          ),
-        ),
-        bottomNavigationBar: SafeArea(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(16)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, -5),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.isFiltered)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: theme.colorScheme.primary),
+        body: Column(
+          children: [
+            // Main scrollable content
+            Expanded(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Filter',
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontFamily: AppFonts.gilroyBold,
+                          fontSize: 18,
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      _buildDateRangeField(),
+                      const SizedBox(height: 16),
+                      _buildHashtagSection(apiService),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Sort',
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontFamily: AppFonts.gilroyBold,
+                          fontSize: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildSortField(),
+                      // Add extra padding at the bottom to ensure content is scrollable above the buttons
+                      const SizedBox(height: 100),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Bottom buttons that stay above keyboard
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.isFiltered)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(color: theme.colorScheme.primary),
+                            ),
+                          ),
+                          onPressed: () {
+                            _resetFilters();
+                            Navigator.of(context).pop({
+                              'startDate': null,
+                              'endDate': null,
+                              'sortBy': 'Newest',
+                              'hashtags': <String>[],
+                            });
+                          },
+                          child: Text(
+                            'Remove Filters',
+                            style: TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontFamily: AppFonts.gilroyBold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
                       onPressed: () {
-                        _resetFilters();
                         Navigator.of(context).pop({
-                          'startDate': null,
-                          'endDate': null,
-                          'sortBy': 'Newest',
-                          'hashtags': <String>[],
+                          'startDate': _tempStartDate,
+                          'endDate': _tempEndDate,
+                          'sortBy': _tempSortBy,
+                          'hashtags': _tempHashtags,
                         });
                       },
-                      child: Text(
-                        'Remove Filters',
+                      child: const Text(
+                        'Apply Changes',
                         style: TextStyle(
-                          color: theme.colorScheme.primary,
                           fontFamily: AppFonts.gilroyBold,
                           fontSize: 16,
                         ),
                       ),
                     ),
-                  ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    backgroundColor: theme.colorScheme.primary,
-                    foregroundColor: theme.colorScheme.onPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  onPressed: () {
-                    Navigator.of(context).pop({
-                      'startDate': _tempStartDate,
-                      'endDate': _tempEndDate,
-                      'sortBy': _tempSortBy,
-                      'hashtags': _tempHashtags,
-                    });
-                  },
-                  child: const Text(
-                    'Apply Changes',
-                    style: TextStyle(
-                      fontFamily: AppFonts.gilroyBold,
-                      fontSize: 16,
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -200,6 +212,7 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
 
   Widget _buildHashtagSection(APIIntegrationService apiService) {
     final theme = Theme.of(context);
+    final keyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,6 +242,7 @@ class _FilterSortScreenState extends State<FilterSortScreen> {
             delimiters: const [',', ' '],
             hasAddButton: false,
             suggestionsBoxBackgroundColor: theme.colorScheme.surface,
+            padding: EdgeInsets.only(bottom: keyboardVisible ? 120 : 0),
             inputDecoration: InputDecoration(
               border: InputBorder.none,
               hintText: _tempHashtags.isEmpty ? 'Add hashtags...' : '',

@@ -63,7 +63,9 @@ class VisionActionButtons extends StatelessWidget {
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
         child: TipBottomSheet(
-          onSendTip: (message, amount) => _handleSendTip(context, message, amount.toDouble()),
+          onSendTip: (message, amount) async {
+            await _handleSendTip(context, message, amount.toDouble());
+          },
         ),
       ),
     );
@@ -135,7 +137,7 @@ class VisionActionButtons extends StatelessWidget {
       final chatService = LiveChatService();
       chatService.initializeChat(vision);
       
-      await chatService.sendTipMessage(
+      chatService.sendTipMessage(
         userId: userId,
         username: username,
         message: message,
@@ -148,13 +150,16 @@ class VisionActionButtons extends StatelessWidget {
       chatService.dispose();
     
       if (context.mounted) {
+        debugPrint('VisionActionButtons: Tip sent successfully, calling Navigator.pop(context)');
+        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Tip sent successfully!')),
         );
       }
     } catch (e) {
-      debugPrint('Error sending tip: $e');
+      debugPrint('VisionActionButtons: Error sending tip: $e');
       if (context.mounted) {
+        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
         );
@@ -264,7 +269,7 @@ class VisionActionButtons extends StatelessWidget {
                   // Chat/Comments Button
                   SquareIconTextButton(
                     icon: SvgPicture.asset(
-                      vision.live ? 'assets/icons/chat.svg' : 'assets/icons/comment.svg',
+                      'assets/icons/comment.svg',
                       width: 24,
                       height: 24,
                       colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
@@ -292,20 +297,19 @@ class VisionActionButtons extends StatelessWidget {
                     size: 60,
                   ),
                   const SizedBox(height: 16),
-
                   // Poll Button (if available)
-                  if (vision.live)
-                    Column(
-                      children: [
-                        SquareIconTextButton(
-                          icon: const Icon(Icons.poll, color: Colors.white, size: 24),
-                          text: 'Poll',
-                          onPressed: onPollPressed,
-                          size: 60,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                    ),
+                  // if (vision.live)
+                  //   Column(
+                  //     children: [
+                  //       SquareIconTextButton(
+                  //         icon: const Icon(Icons.poll, color: Colors.white, size: 24),
+                  //         text: 'Poll',
+                  //         onPressed: onPollPressed,
+                  //         size: 60,
+                  //       ),
+                  //       const SizedBox(height: 16),
+                  //     ],
+                  //   ),
                 ],
               ),
             ),

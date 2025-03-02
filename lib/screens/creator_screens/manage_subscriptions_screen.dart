@@ -124,17 +124,23 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => CreatorPriceBottomSheet(
-        onPriceUpdated: (newPrice) {
-          final profileProvider =
-              Provider.of<ProfileProvider>(context, listen: false);
-          final updatedCreator = profileProvider.creator?.copyWith(
-            subscriptionPrice: newPrice,
-          );
-          if (updatedCreator != null) {
-            profileProvider.updateCreatorLocally(updatedCreator);
-          }
-        },
+      useSafeArea: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: CreatorPriceBottomSheet(
+          onPriceUpdated: (newPrice) {
+            final profileProvider =
+                Provider.of<ProfileProvider>(context, listen: false);
+            final updatedCreator = profileProvider.creator?.copyWith(
+              subscriptionPrice: newPrice,
+            );
+            if (updatedCreator != null) {
+              profileProvider.updateCreatorLocally(updatedCreator);
+            }
+          },
+        ),
       ),
     );
   }
@@ -484,7 +490,7 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
             child: _buildContent(),
           ),
           Container(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.only(left: 16.0, right: 16.0, bottom: 48.0, top: 16.0),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               boxShadow: [
@@ -503,7 +509,7 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Monthly Subscription Credits:',
+                      'Your Monthly Premium Subscription Cost:',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withOpacity(0.7),
                         fontFamily: AppFonts.gilroyMedium,
@@ -518,7 +524,7 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${(subscriptionPrice * 100).toInt()}',
+                          '${(subscriptionPrice * 10).toInt()}',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: theme.colorScheme.primary,

@@ -172,18 +172,39 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                     ),
                   ],
                 ),
-                child: CircleAvatar(
-                  radius: 32,
-                  backgroundImage:
-                      CachedNetworkImageProvider(widget.creator.profilePicUrl ?? ''),
-                  onBackgroundImageError: (error, stackTrace) {
-                    print('Error loading profile image: $error');
-                  },
-                  child: widget.creator.profilePicUrl == null
-                      ? Image.asset('assets/images/Creator.png',
-                          fit: BoxFit.cover)
-                      : null,
-                ),
+                child: widget.isSelected
+                  ? CircleAvatar(
+                      radius: 32,
+                      backgroundImage:
+                          CachedNetworkImageProvider(widget.creator.profilePicUrl ?? ''),
+                      onBackgroundImageError: (error, stackTrace) {
+                        print('Error loading profile image: $error');
+                      },
+                      child: widget.creator.profilePicUrl == null
+                          ? Image.asset('assets/images/Creator.png',
+                              fit: BoxFit.cover)
+                          : null,
+                    )
+                  : ColorFiltered(
+                      colorFilter: ColorFilter.matrix([
+                        0.5, 0.5, 0.5, 0, 0, // red
+                        0.5, 0.5, 0.5, 0, 0, // green
+                        0.5, 0.5, 0.5, 0, 0, // blue
+                        0, 0, 0, 1, 0, // alpha
+                      ]),
+                      child: CircleAvatar(
+                        radius: 32,
+                        backgroundImage:
+                            CachedNetworkImageProvider(widget.creator.profilePicUrl ?? ''),
+                        onBackgroundImageError: (error, stackTrace) {
+                          print('Error loading profile image: $error');
+                        },
+                        child: widget.creator.profilePicUrl == null
+                            ? Image.asset('assets/images/Creator.png',
+                                fit: BoxFit.cover)
+                            : null,
+                      ),
+                    ),
               ),
               Positioned(
                 bottom: -2,

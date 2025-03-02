@@ -6,12 +6,14 @@ class UploadImageItem extends StatefulWidget {
   final String label;
   final Function(File?, String?) onImageSelected;
   final String? defaultThumbnailUrl;
+  final bool isDefaultThumbnailLocalFile;
 
   const UploadImageItem({
     super.key,
     required this.label,
     required this.onImageSelected,
     this.defaultThumbnailUrl,
+    this.isDefaultThumbnailLocalFile = false,
   });
 
   @override
@@ -21,19 +23,23 @@ class UploadImageItem extends StatefulWidget {
 class _UploadImageItemState extends State<UploadImageItem> {
   File? _selectedImage;
   String? _selectedThumbnailUrl;
+  bool _isLocalFile = false;
 
   @override
   void initState() {
     super.initState();
     _selectedThumbnailUrl = widget.defaultThumbnailUrl;
+    _isLocalFile = widget.isDefaultThumbnailLocalFile;
   }
 
   @override
   void didUpdateWidget(UploadImageItem oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.defaultThumbnailUrl != widget.defaultThumbnailUrl) {
+    if (oldWidget.defaultThumbnailUrl != widget.defaultThumbnailUrl ||
+        oldWidget.isDefaultThumbnailLocalFile != widget.isDefaultThumbnailLocalFile) {
       setState(() {
         _selectedThumbnailUrl = widget.defaultThumbnailUrl;
+        _isLocalFile = widget.isDefaultThumbnailLocalFile;
       });
     }
   }
@@ -132,44 +138,67 @@ class _UploadImageItemState extends State<UploadImageItem> {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(6),
-                              child: Image.network(
-                                _selectedThumbnailUrl!,
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                                height: double.infinity,
-                                errorBuilder: (context, error, stackTrace) {
-                                  print('Error loading image: $error');
-                                  return Center(
-                                    child: Text(
-                                      'Error loading image',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .error,
+                              child: _isLocalFile
+                                  ? Image.file(
+                                      File(_selectedThumbnailUrl!),
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      errorBuilder: (context, error, stackTrace) {
+                                        print('Error loading image: $error');
+                                        return Center(
+                                          child: Text(
+                                            'Error loading image',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyLarge
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .error,
+                                                ),
                                           ),
+                                        );
+                                      },
+                                    )
+                                  : Image.network(
+                                      _selectedThumbnailUrl!,
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      errorBuilder: (context, error, stackTrace) {
+                                        print('Error loading image: $error');
+                                        return Center(
+                                          child: Text(
+                                            'Error loading image',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyLarge
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .error,
+                                                ),
+                                          ),
+                                        );
+                                      },
+                                      loadingBuilder:
+                                          (context, child, loadingProgress) {
+                                        if (loadingProgress == null) return child;
+                                        return Center(
+                                          child: CircularProgressIndicator(
+                                            value: loadingProgress
+                                                        .expectedTotalBytes !=
+                                                    null
+                                                ? loadingProgress
+                                                        .cumulativeBytesLoaded /
+                                                    loadingProgress
+                                                        .expectedTotalBytes!
+                                                : null,
+                                          ),
+                                        );
+                                      },
                                     ),
-                                  );
-                                },
-                                loadingBuilder:
-                                    (context, child, loadingProgress) {
-                                  if (loadingProgress == null) return child;
-                                  return Center(
-                                    child: CircularProgressIndicator(
-                                      value:
-                                          loadingProgress.expectedTotalBytes !=
-                                                  null
-                                              ? loadingProgress
-                                                      .cumulativeBytesLoaded /
-                                                  loadingProgress
-                                                      .expectedTotalBytes!
-                                              : null,
-                                    ),
-                                  );
-                                },
-                              ),
                             ),
                             Positioned(
                               top: 8,

@@ -6,6 +6,10 @@ import 'package:pov/models/vision_request.dart';
 import 'package:pov/services/request_chat_service.dart';
 import 'package:pov/widgets/chat/chat_message_item.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:flutter/services.dart';
+import 'package:pov/widgets/bottomsheets/report_bottomsheet.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 
 class VisionRequestChatBottomSheet extends StatefulWidget {
   final VisionRequest request;
@@ -138,8 +142,16 @@ class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSh
   }
 
   void _handleReportMessage(ChatMessage message) {
-    print('Reporting message: ${message.message}');
-    // Implement reporting logic here
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ReportBottomSheet(
+        type: 'chat',
+        reportedUserId: message.userId,
+        chatMessage: message.message,
+      ),
+    );
   }
 
   Widget _buildRequestInfo() {
@@ -205,7 +217,7 @@ class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSh
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${(widget.request.budget! * 100).toInt()}',
+                        '${(widget.request.budget!).toInt()}',
                         style: const TextStyle(
                           color: primaryColorLight,
                           fontSize: 12,
@@ -225,126 +237,135 @@ class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSh
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF343434),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(25),
-          topRight: Radius.circular(25),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.8,
         ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+        child: KeyboardAvoidingView(
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFF343434),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(25),
+                topRight: Radius.circular(25),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Request Chat',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 17,
-                    color: Colors.white,
+                // Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Request Chat',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 17,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      CircleAvatar(
+                        radius: 14,
+                        backgroundColor: Colors.grey[800],
+                        backgroundImage: widget.request.creator.profilePicUrl != null && widget.request.creator.profilePicUrl!.isNotEmpty
+                            ? CachedNetworkImageProvider(widget.request.creator.profilePicUrl!)
+                            : null,
+                        child: widget.request.creator.profilePicUrl == null || widget.request.creator.profilePicUrl!.isEmpty
+                            ? const Icon(Icons.person, size: 16, color: Colors.white)
+                            : null,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: Colors.grey[800],
-                  backgroundImage: widget.request.creator.profilePicUrl != null && widget.request.creator.profilePicUrl!.isNotEmpty
-                      ? CachedNetworkImageProvider(widget.request.creator.profilePicUrl!)
-                      : null,
-                  child: widget.request.creator.profilePicUrl == null || widget.request.creator.profilePicUrl!.isEmpty
-                      ? const Icon(Icons.person, size: 16, color: Colors.white)
-                      : null,
+
+                // Request Info
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _buildRequestInfo(),
                 ),
-              ],
-            ),
-          ),
 
-          // Request Info
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _buildRequestInfo(),
-          ),
+                const SizedBox(height: 16),
 
-          const SizedBox(height: 16),
+                // Messages List - Wrap in Expanded
+                Expanded(
+                  child: _isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: primaryColorLight,
+                            backgroundColor: Colors.white24,
+                          ),
+                        )
+                      : _messages.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'No messages yet',
+                                style: TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              controller: _scrollController,
+                              reverse: true,
+                              itemCount: _messages.length,
+                              itemBuilder: (context, index) {
+                                final message = _messages[index];
+                                return ChatMessageItem(
+                                  message: message,
+                                  onReport: () => _handleReportMessage(message),
+                                );
+                              },
+                            ),
+                ),
 
-          // Messages List
-          SizedBox(
-            height: MediaQuery.of(context).size.height * 0.4,
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: primaryColorLight,
-                      backgroundColor: Colors.white24,
-                    ),
-                  )
-                : _messages.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No messages yet',
-                          style: TextStyle(
-                            color: Colors.white54,
-                            fontSize: 16,
+                const Divider(color: Colors.white24),
+
+                // Input Field
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _messageController,
+                          style: const TextStyle(color: Colors.white),
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _handleSendMessage(),
+                          decoration: const InputDecoration(
+                            hintText: 'Type your message...',
+                            hintStyle: TextStyle(color: Colors.white54),
+                            border: InputBorder.none,
                           ),
                         ),
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        reverse: true,
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final message = _messages[index];
-                          return ChatMessageItem(
-                            message: message,
-                            onReport: () => _handleReportMessage(message),
-                          );
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.send_rounded,
+                          color: primaryColorLight,
+                        ),
+                        onPressed: () {
+                          print('Send button pressed');
+                          _handleSendMessage();
                         },
                       ),
-          ),
-
-          const Divider(color: Colors.white24),
-
-          // Input Field
-          Padding(
-            padding: EdgeInsets.only(
-              left: 16,
-              right: 16,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _messageController,
-                    style: const TextStyle(color: Colors.white),
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _handleSendMessage(),
-                    decoration: const InputDecoration(
-                      hintText: 'Type your message...',
-                      hintStyle: TextStyle(color: Colors.white54),
-                      border: InputBorder.none,
-                    ),
+                    ],
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.send_rounded,
-                    color: primaryColorLight,
-                  ),
-                  onPressed: () {
-                    print('Send button pressed');
-                    _handleSendMessage();
-                  },
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -355,5 +376,21 @@ class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSh
     _scrollController.dispose();
     _chatService.dispose();
     super.dispose();
+  }
+}
+
+class KeyboardAvoidingView extends StatelessWidget {
+  final Widget child;
+
+  const KeyboardAvoidingView({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.zero,
+      child: child,
+    );
   }
 }

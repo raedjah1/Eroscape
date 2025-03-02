@@ -170,6 +170,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
                 _pageKeys[index] = GlobalKey<WatchSingleVisionPageState>();
               }
 
+              print('Vision: ${widget.visions[index].url}');
+
               return WatchSingleVisionPage(
                 key: _pageKeys[index],
                 vision: widget.visions[index],

@@ -4,6 +4,7 @@ import 'package:pov/models/payment_method.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/themes/constants.dart';
 import '../../../models/tip.dart';
+import 'package:flutter/foundation.dart';
 
 class PaymentService {
   final APIIntegrationService apiService;
@@ -219,20 +220,17 @@ class PaymentService {
     }
   }
 
-  Future<Map<String, dynamic>> validateReceipt({
-    required String productId,
-    required String receipt,
-  }) async {
+  // Update RevenueCat UUID on the backend
+  Future<Map<String, dynamic>> updateRevenueCatUuid(String appUserId) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/validate-receipt/'),
+        Uri.parse('$baseUrl/update-revenuecat-uuid/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
         },
         body: jsonEncode({
-          'product_id': productId,
-          'receipt': receipt,
+          'revenuecat_uuid': appUserId,
         }),
       );
       final data = jsonDecode(response.body);
@@ -241,8 +239,37 @@ class PaymentService {
       }
       return data;
     } catch (error) {
-      print('Error validating receipt: $error');
-      rethrow;
+      print('Error updating RevenueCat UUID: $error');
+      return {'success': false, 'error': error.toString()};
+    }
+  }
+
+  // Get user subscription details including pending downgrade information
+  Future<Map<String, dynamic>> getUserSubscription() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/credits/subscription/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+      
+      if (response.statusCode != 200) {
+        print('Error fetching subscription: Status ${response.statusCode}');
+        return {'error': 'Failed to fetch subscription details'};
+      }
+      
+      final data = jsonDecode(response.body);
+      print('Subscription data from backend: $data');
+      
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      
+      return data;
+    } catch (error) {
+      print('Error getting subscription details: $error');
+      return {'error': error.toString()};
     }
   }
 }

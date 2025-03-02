@@ -70,7 +70,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: theme.colorScheme.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20.0),
@@ -82,7 +82,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 'Please enter the code',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
+                  color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -91,7 +91,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 'sent to your email',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
+                  color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -99,7 +99,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               Text(
                 'Just a quick verification',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.7)),
               ),
               const SizedBox(height: 40),
               Row(
@@ -113,7 +113,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                   textAlign: TextAlign.center,
                   text: TextSpan(
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: _remainingSeconds > 0 ? Colors.grey : Colors.white,
+                      color: _remainingSeconds > 0 ? theme.colorScheme.onSurface.withOpacity(0.7) : theme.colorScheme.onSurface,
                     ),
                     children: [
                       const TextSpan(text: "Didn't receive the code? "),
@@ -122,7 +122,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                             ? "Resend in ${_remainingSeconds}s"
                             : "Resend code",
                         style: TextStyle(
-                          color: _remainingSeconds > 0 ? Colors.grey : Colors.green,
+                          color: _remainingSeconds > 0 ? theme.colorScheme.onSurface.withOpacity(0.7) : theme.colorScheme.primary,
                         ),
                       ),
                     ],
@@ -137,10 +137,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                   children: [
                     TextButton(
                       onPressed: _cancelVerification,
-                      child: const Text(
+                      child: Text(
                         'Cancel Verification',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.red),
+                        style: TextStyle(color: theme.colorScheme.error),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -150,9 +150,9 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                       child: ElevatedButton(
                         onPressed: _isCodeComplete && !_isLoading ? _verifyCode : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
+                          backgroundColor: theme.colorScheme.primary,
                           padding: const EdgeInsets.symmetric(vertical: 15),
-                          disabledBackgroundColor: Colors.grey,
+                          disabledBackgroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
                         ),
                         child: _isLoading
                             ? const SizedBox(

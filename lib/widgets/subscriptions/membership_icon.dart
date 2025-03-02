@@ -81,7 +81,7 @@ class _MembershipIconState extends State<MembershipIcon> {
         if (shouldUnsubscribe ?? false) {
           final success =
               await subscriptionProvider.unsubscribe(widget.creatorId);
-          if (success && mounted) {
+          if (success['success'] && mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content:

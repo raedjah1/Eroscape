@@ -8,6 +8,7 @@ import 'package:pov/screens/creator/filter_sort_screen.dart';
 import 'package:pov/widgets/creator/drafts_bottom_sheet.dart';
 import 'package:shimmer/shimmer.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart' show listEquals;
 
 class CreatorMyPOVScreen extends StatefulWidget {
   final int creatorId;
@@ -80,9 +81,12 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           return;
         }
 
+        print('Loading visions: page $_currentPage, refresh: $refresh');
+        
         if (_isFiltered ||
             _selectedHashtags.isNotEmpty ||
             _searchQuery.isNotEmpty) {
+          print('Loading filtered visions: page $_currentPage');
           await visionProvider.getFilteredVisions(
             creatorId: widget.creatorId,
             startDate: _startDate,
@@ -94,6 +98,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
             hashtags: _selectedHashtags,
           );
         } else {
+          print('Loading creator visions: page $_currentPage');
           await visionProvider.getVisionsByCreator(
             widget.creatorId,
             page: _currentPage,
@@ -232,20 +237,39 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
               );
 
               if (result != null) {
+                // Store the previous state to check if anything changed
+                final prevStartDate = _startDate;
+                final prevEndDate = _endDate;
+                final prevSortBy = _sortBy;
+                final prevHashtags = List<String>.from(_selectedHashtags);
+                
                 setState(() {
                   _startDate = result['startDate'];
                   _endDate = result['endDate'];
                   _sortBy = result['sortBy'];
-                  _selectedHashtags = result['hashtags'];
-                  _isFiltered = result['startDate'] != null ||
-                      result['endDate'] != null ||
-                      result['draftsOnly'] ||
-                      result['sortBy'] != 'Newest' ||
-                      (result['hashtags'] as List).isNotEmpty;
+                  _selectedHashtags = List<String>.from(result['hashtags'] ?? []);
+                  
+                  // Consider the state filtered if any filter or non-default sort is applied
+                  _isFiltered = _startDate != null || 
+                               _endDate != null || 
+                               _sortBy != 'Newest' || 
+                               _selectedHashtags.isNotEmpty;
+                  
                   _currentPage = 1;
                 });
 
-                _loadVisions(refresh: true);
+                // Only reload if something actually changed
+                final hasChanged = prevStartDate != _startDate ||
+                                 prevEndDate != _endDate ||
+                                 prevSortBy != _sortBy ||
+                                 !listEquals(prevHashtags, _selectedHashtags);
+                
+                if (hasChanged) {
+                  print('Filters changed, reloading visions');
+                  await _loadVisions(refresh: true);
+                } else {
+                  print('No filter changes detected');
+                }
               }
             },
           ),
@@ -259,7 +283,11 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
 
     return Consumer<VisionProvider>(
       builder: (context, visionProvider, child) {
-        if (_isLoading && _currentPage == 1) {
+        print('Building vision list: isLoading=${_isLoading}, currentPage=${_currentPage}');
+        
+        // Only show full-screen shimmer on initial load
+        if (_isLoading && _currentPage == 1 && visionProvider.getCreatorVisions(widget.creatorId).isEmpty) {
+          print('Showing shimmer loading for initial page');
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: 5, // Show 5 shimmer items
@@ -309,6 +337,8 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
         } else {
           visions = visionProvider.getCreatorVisions(widget.creatorId);
         }
+        
+        print('Visions loaded: ${visions.length}, hasError=${visionProvider.hasError}');
 
         if (visionProvider.hasError) {
           return Card(

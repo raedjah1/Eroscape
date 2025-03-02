@@ -4,17 +4,17 @@ import 'package:pov/models/event.dart';
 import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:pov/services/api/api_integration_service.dart';
+import 'package:provider/provider.dart';
 
 class FullEventCard extends StatefulWidget {
   final Event event;
-  final VoidCallback onTap;
-  final VoidCallback onToggleReminder;
+  final VoidCallback? onTap;
 
   const FullEventCard({
     super.key,
     required this.event,
-    required this.onTap,
-    required this.onToggleReminder,
+    this.onTap,
   });
 
   @override
@@ -23,11 +23,97 @@ class FullEventCard extends StatefulWidget {
 
 class _FullEventCardState extends State<FullEventCard> {
   bool _isReminded = false;
+  bool _isLoading = false;
+  late APIIntegrationService _apiService;
 
   @override
   void initState() {
     super.initState();
     _isReminded = widget.event.isInRemindMeList;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Get API service from provider
+    _apiService = Provider.of<APIIntegrationService>(context, listen: false);
+  }
+
+  Future<void> _toggleReminder() async {
+    // Store the previous state
+    final previousState = _isReminded;
+    
+    // Update local state immediately for responsive UI
+    setState(() {
+      _isLoading = true;
+      _isReminded = !_isReminded;
+    });
+    
+    try {
+      // Perform the toggle operation using the API service
+      final response = await _apiService.eventService.addOrRemoveFromRemindMe(widget.event.pk);
+      final success = response['error'] != true;
+      
+      if (mounted) {
+        if (success) {
+          // Update the event's internal state
+          widget.event.isInRemindMeList = _isReminded;
+          
+          // Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              content: Text(
+                _isReminded ? 'Reminder set successfully' : 'Reminder removed',
+                style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        } else {
+          // Operation failed
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              content: Text(
+                'Failed to update reminder',
+                style: TextStyle(color: Theme.of(context).colorScheme.onError),
+              ),
+            ),
+          );
+          
+          // Revert to previous state
+          setState(() {
+            _isReminded = previousState;
+          });
+        }
+      }
+    } catch (e) {
+      // If exception was thrown, revert to previous state
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            content: Text(
+              'Error: ${e.toString()}',
+              style: TextStyle(color: Theme.of(context).colorScheme.onError),
+            ),
+          ),
+        );
+        
+        // Revert to previous state
+        setState(() {
+          _isReminded = previousState;
+        });
+      }
+    } finally {
+      // Ensure loading state is cleared
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -47,7 +133,7 @@ class _FullEventCardState extends State<FullEventCard> {
         borderRadius: BorderRadius.circular(8),
       ),
       child: InkWell(
-        onTap: () {
+        onTap: widget.onTap ?? () {
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -191,16 +277,24 @@ class _FullEventCardState extends State<FullEventCard> {
                       ),
                       IconButton(
                         iconSize: 20,
-                        icon: Icon(
-                          _isReminded
-                              ? Icons.notifications_active
-                              : Icons.notifications_none,
-                          color: _isReminded ? colorScheme.primary : null,
-                        ),
-                        onPressed: () {
-                          setState(() => _isReminded = !_isReminded);
-                          widget.onToggleReminder();
-                        },
+                        icon: _isLoading
+                            ? SizedBox(
+                                height: 16,
+                                width: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    colorScheme.primary,
+                                  ),
+                                ),
+                              )
+                            : Icon(
+                                _isReminded
+                                    ? Icons.notifications_active
+                                    : Icons.notifications_none,
+                                color: _isReminded ? colorScheme.primary : null,
+                              ),
+                        onPressed: _isLoading ? null : _toggleReminder,
                       ),
                     ],
                   ),

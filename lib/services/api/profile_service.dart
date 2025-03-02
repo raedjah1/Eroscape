@@ -752,9 +752,12 @@ class ProfileService {
 
   Future<List<User>> getBlockedUsers() async {
     try {
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
       final response = await http.get(
         Uri.parse('$baseUrl/users/blocked-users/'),
-        headers: {'Authorization': 'Token $apiService.token'},
+        headers: {'Authorization': 'Token $token'},
       );
 
       if (response.statusCode == 200) {
@@ -771,10 +774,13 @@ class ProfileService {
 
   Future<bool> blockUser(int userId) async {
     try {
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      
       final response = await http.post(
         Uri.parse('$baseUrl/users/block-user/'),
         headers: {
-          'Authorization': 'Token $apiService.token',
+          'Authorization': 'Token $token',
           'Content-Type': 'application/json',
         },
         body: json.encode({'user_id': userId}),
@@ -790,10 +796,13 @@ class ProfileService {
 
   Future<bool> unblockUser(int userId) async {
     try {
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
       final response = await http.post(
         Uri.parse('$baseUrl/users/unblock-user/'),
         headers: {
-          'Authorization': 'Token $apiService.token',
+          'Authorization': 'Token $token',
           'Content-Type': 'application/json',
         },
         body: json.encode({'user_id': userId}),
@@ -1294,6 +1303,56 @@ class ProfileService {
     } catch (e) {
       print('Error fetching creator reminders: $e');
       return {'error': true, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> reportContent({
+    required String type,
+    required int reportedUserId,
+    String? reason,
+    int? visionId,
+    String? chatMessage,
+    int? commentId,
+  }) async {
+    try {
+      final Map<String, dynamic> reportData = {
+        'type': type,
+        'reported_user_id': reportedUserId,
+        if (reason != null) 'reason': reason,
+        if (visionId != null) 'vision_id': visionId,
+        if (chatMessage != null) 'chat_message': chatMessage,
+        if (commentId != null) 'comment_id': commentId,
+      };
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/report/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(reportData),
+      );
+
+      if (response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'message': data['message'],
+          'report_id': data['report_id'],
+        };
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'success': false,
+          'message': errorData['error'] ?? 'Failed to submit report',
+        };
+      }
+    } catch (e) {
+      print('Error submitting report: $e');
+      return {
+        'success': false,
+        'message': 'An unexpected error occurred while submitting the report',
+      };
     }
   }
 }

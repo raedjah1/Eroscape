@@ -21,6 +21,8 @@ class _CreatorPriceBottomSheetState extends State<CreatorPriceBottomSheet> {
   static const int maxCredits = 5000;
   late int _currentCredits;
   bool _isUpdating = false;
+  late final TextEditingController _textController;
+  String? _errorText;
 
   @override
   void initState() {
@@ -28,6 +30,13 @@ class _CreatorPriceBottomSheetState extends State<CreatorPriceBottomSheet> {
     final creator = context.read<ProfileProvider>().creator;
     // Initialize with creator's credit amount if valid, otherwise use minimum
     _currentCredits = _validateCredits((creator?.subscriptionPrice ?? 0) * 100);
+    _textController = TextEditingController(text: _currentCredits.toString());
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
   }
 
   int _validateCredits(double credits) {
@@ -38,45 +47,152 @@ class _CreatorPriceBottomSheetState extends State<CreatorPriceBottomSheet> {
     return intCredits;
   }
 
+  void _validateAndUpdateCredits(String value) {
+    // Allow empty field during typing
+    if (value.isEmpty) {
+      setState(() {
+        _errorText = null; // Clear error during typing
+      });
+      return;
+    }
+
+    int? parsedValue = int.tryParse(value);
+    if (parsedValue == null) {
+      setState(() {
+        _errorText = 'Please enter a valid number';
+      });
+      return;
+    }
+
+    // Allow any number during typing, only show error message
+    if (parsedValue < minCredits) {
+      setState(() {
+        _errorText = 'Minimum credits is $minCredits';
+        _currentCredits = parsedValue; // Still update current credits
+      });
+      return;
+    }
+
+    if (parsedValue > maxCredits) {
+      setState(() {
+        _errorText = 'Maximum credits is $maxCredits';
+        _currentCredits = parsedValue; // Still update current credits
+      });
+      return;
+    }
+
+    setState(() {
+      _errorText = null;
+      _currentCredits = parsedValue;
+    });
+  }
+
+  // Add this method to validate on focus loss or submission
+  void _validateFinalValue() {
+    final value = _textController.text;
+    if (value.isEmpty) {
+      setState(() {
+        _currentCredits = minCredits;
+        _textController.text = minCredits.toString();
+        _errorText = null;
+      });
+      return;
+    }
+
+    int? parsedValue = int.tryParse(value);
+    if (parsedValue == null) {
+      setState(() {
+        _currentCredits = minCredits;
+        _textController.text = minCredits.toString();
+        _errorText = null;
+      });
+      return;
+    }
+
+    // Enforce min/max only on final validation
+    if (parsedValue < minCredits) {
+      setState(() {
+        _currentCredits = minCredits;
+        _textController.text = minCredits.toString();
+        _errorText = null;
+      });
+      return;
+    }
+
+    if (parsedValue > maxCredits) {
+      setState(() {
+        _currentCredits = maxCredits;
+        _textController.text = maxCredits.toString();
+        _errorText = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _currentCredits = parsedValue;
+      _errorText = null;
+    });
+  }
+
   Future<void> _updatePrice() async {
     if (_isUpdating) return;
 
+    // Validate the final value before sending to the backend
+    _validateFinalValue();
+    
+    // Ensure we have a valid non-zero credit amount
+    if (_currentCredits <= 0) {
+      setState(() {
+        _currentCredits = minCredits;
+        _textController.text = minCredits.toString();
+      });
+    }
+    
     setState(() {
       _isUpdating = true;
     });
 
     try {
       final subscriptionProvider = context.read<SubscriptionProvider>();
-      // Convert credits back to dollar amount for the backend
-      final dollarAmount = _currentCredits / 100;
-      final success = await subscriptionProvider.updateCreatorPrice(dollarAmount);
+      
+      // The API expects the price in dollars, not credits
+      // Our conversion is 100 credits = $1
+      final dollarAmount = _currentCredits / 10.0;
+      
+      // Debug the values being sent
+      print('Sending price update - Credits: $_currentCredits, Dollar amount: $dollarAmount');
+      
+      // Make sure we're sending a non-null value with proper precision
+      final success = await subscriptionProvider.updateCreatorPrice(double.parse(dollarAmount.toStringAsFixed(2)));
 
       if (success && mounted) {
+        // Update parent with the successful price
         widget.onPriceUpdated?.call(dollarAmount);
         
         if (mounted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Subscription price updated successfully'),
-              backgroundColor: Colors.green,
+            SnackBar(
+              content: Text('Price updated to \$${dollarAmount.toStringAsFixed(2)} per month'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
         }
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update subscription price'),
-            backgroundColor: Colors.red,
+          SnackBar(
+            content: const Text('Failed to update subscription price'),
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
+        print('Error updating price: $e');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
       }
@@ -205,38 +321,58 @@ class _CreatorPriceBottomSheetState extends State<CreatorPriceBottomSheet> {
             ],
           ),
           const SizedBox(height: 16),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: Colors.green,
-              inactiveTrackColor: Colors.grey[300],
-              thumbColor: Colors.green,
-              overlayColor: Colors.green.withOpacity(0.2),
-            ),
-            child: Slider(
-              value: _currentCredits.toDouble(),
-              min: minCredits.toDouble(),
-              max: maxCredits.toDouble(),
-              divisions: (maxCredits - minCredits) ~/ 100,
-              onChanged: (value) {
-                setState(() {
-                  _currentCredits = value.round();
-                });
-              },
-            ),
-          ),
-          Padding(
+          Container(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      'assets/icons/pov_coin.svg',
-                      width: 16,
-                      height: 16,
+                TextField(
+                  controller: _textController,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Enter credits',
+                    hintStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                      fontSize: 16,
                     ),
-                    const SizedBox(width: 4),
+                    errorText: _errorText,
+                    errorStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary, 
+                        width: 2
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                    filled: true,
+                    fillColor: Theme.of(context).colorScheme.surface,
+                  ),
+                  onChanged: _validateAndUpdateCredits,
+                  onSubmitted: (_) {
+                    _validateFinalValue();
+                  },
+                  onEditingComplete: _validateFinalValue,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
                     Text(
                       'Min: $minCredits',
                       style: TextStyle(
@@ -244,16 +380,6 @@ class _CreatorPriceBottomSheetState extends State<CreatorPriceBottomSheet> {
                         fontSize: 12,
                       ),
                     ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      'assets/icons/pov_coin.svg',
-                      width: 16,
-                      height: 16,
-                    ),
-                    const SizedBox(width: 4),
                     Text(
                       'Max: $maxCredits',
                       style: TextStyle(

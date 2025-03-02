@@ -181,48 +181,6 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
-  Future<void> _handleReminder(Event event) async {
-    try {
-      final response =
-          await apiService.eventService.addOrRemoveFromRemindMe(event.pk);
-      if (response['error'] != true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(
-                  event.isInRemindMeList
-                      ? Icons.notifications_off
-                      : Icons.notifications_active,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 8),
-                Text(event.isInRemindMeList
-                    ? 'Reminder removed'
-                    : 'Reminder set'),
-              ],
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.error_outline, color: Colors.white),
-              SizedBox(width: 8),
-              Text('Failed to update reminder'),
-            ],
-          ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -319,34 +277,6 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_searchController.text.isEmpty) {
       return ListView(
         children: [
-          TrendingWidget(
-            selectedTab: _selectedTab,
-            trendingItems: _trendingItems[_selectedTab] ?? [],
-            trendingVisions: _selectedTab == 'POVs' ? _trendingVisions : null,
-            trendingEvents: _selectedTab == 'Events' ? _trendingEvents : null,
-            onItemSelected: (item) {
-              _searchController.text = item;
-              _performSearch(item);
-            },
-            isLoading: _isLoading,
-            onEventSelected: (event) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EventDetailScreen(event: event),
-                ),
-              );
-            },
-            onVisionSelected: (vision) {
-              // TODO: Implement vision detail navigation
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Vision detail coming soon'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-          ),
           if (_recentSearches.isNotEmpty)
             RecentSearchesWidget(
               recentSearches: _recentSearches.toSet(),
@@ -455,7 +385,6 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   );
                 },
-                onToggleReminder: () => _handleReminder(_events[index]),
               ),
             );
           },

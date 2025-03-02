@@ -11,6 +11,7 @@ import 'package:pov/models/visions.dart';
 import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/screens/profile_screens/connect_vr_screen.dart';
 import 'package:pov/screens/spectator_screens/interactive_story_page.dart';
 import 'package:pov/utils/app_state.dart';
 import 'package:pov/utils/standard_video_player.dart';
@@ -144,9 +145,12 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
     _isFullscreen = widget.isFullscreen;
 
     WidgetsBinding.instance.addObserver(this);
-    _initializeFadeAnimation();
-    _initializeBasics();
-    _initializeTipListener();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeFadeAnimation();
+      _initializeBasics();
+      _initializeTipListener();
+    });
   }
 
   @override
@@ -401,6 +405,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
   }
 
   int _getMediaFormat(String aspectRatio, String stereoMapping) {
+    print('aspectRatio: $aspectRatio, stereoMapping: $stereoMapping');
     if (aspectRatio == 'VR180') {
       return stereoMapping == 'sidebyside'
           ? vr_player.MediaFormat.VR3D180_SBS
@@ -697,7 +702,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
           _chatService = LiveChatService();
           _chatService?.initializeChat(vision);
         }
-        await _chatService?.sendTipMessage(
+        _chatService?.sendTipMessage(
           userId: userId,
           username: username,
           message: message,
@@ -709,13 +714,14 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
       }
 
       if (mounted) {
+        debugPrint('WatchSingleVisionPage: Tip sent successfully, calling Navigator.pop(context)');
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Watch Vision Tip sent successfully!')),
         );
       }
     } catch (e) {
-      debugPrint('Error sending tip: $e');
+      debugPrint('WatchSingleVisionPage: Error sending tip: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
@@ -730,7 +736,9 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => TipBottomSheet(
-        onSendTip: (message, amount) => _handleSendTip(vision, message, amount),
+        onSendTip: (message, amount) async {
+          await _handleSendTip(vision, message, amount);
+        },
       ),
     );
   }
@@ -1531,6 +1539,14 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
 
   void _showVisionDescriptionBottomSheet(Vision vision) {
     debugPrint('Opening vision description bottom sheet for vision ${vision.pk}');
+    debugPrint('Vision interests: ${vision.interests}');
+    debugPrint('Vision data: ${vision.toString()}');
+    debugPrint('Vision raw data: ${vision.toJson()}');
+    debugPrint('Vision interests type: ${vision.interests?.runtimeType}');
+    debugPrint('Vision interests length: ${vision.interests?.length}');
+    debugPrint('Vision interests empty check: ${vision.interests?.isEmpty}');
+    debugPrint('Vision interests null check: ${vision.interests == null}');
+    
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1556,6 +1572,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
           Navigator.pop(context);
           _showTipBottomSheet(vision);
         },
+        interests: vision.interests,
       ),
     );
   }
@@ -1625,6 +1642,12 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
       builder: (context) => VRSupportedBottomSheet(
         onConnectVR: () {
           Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ConnectVRScreen(),
+            ),
+          );
         },
         onView180360: () {
           Navigator.pop(context);

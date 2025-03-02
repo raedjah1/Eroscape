@@ -11,6 +11,9 @@ class Creator {
   bool isVerified;
   List<String> interests;
   bool isSubscribed;
+  DateTime? subscriptionEndDate;
+  DateTime? subscriptionRenewalDate;
+  String? subscriptionType;
 
   Creator({
     required this.pk,
@@ -25,6 +28,9 @@ class Creator {
     this.isVerified = false,
     this.interests = const [],
     this.isSubscribed = false,
+    this.subscriptionEndDate,
+    this.subscriptionRenewalDate,
+    this.subscriptionType,
   });
 
   // Factory method to create a Creator object from JSON with error handling
@@ -45,6 +51,16 @@ class Creator {
       return [];
     }
 
+    // Parse dates if they exist
+    DateTime? parseDate(String? dateString) {
+      if (dateString == null || dateString.isEmpty) return null;
+      try {
+        return DateTime.parse(dateString);
+      } catch (e) {
+        return null;
+      }
+    }
+
     return Creator(
       pk: data['pk'] ?? 0,
       subscriptionPrice: double.tryParse(data['subscription_price']?.toString() ?? '0.0') ?? 0.0,
@@ -58,6 +74,9 @@ class Creator {
       isVerified: user['is_verified'] ?? false,
       interests: parseInterests(data['interests']),
       isSubscribed: data['is_subscribed'] ?? false,
+      subscriptionEndDate: parseDate(data['subscription_end_date']),
+      subscriptionRenewalDate: parseDate(data['subscription_renewal_date']),
+      subscriptionType: data['subscription_type'],
     );
   }
 
@@ -79,6 +98,16 @@ class Creator {
       return [];
     }
 
+    // Parse dates if they exist
+    DateTime? parseDate(String? dateString) {
+      if (dateString == null || dateString.isEmpty) return null;
+      try {
+        return DateTime.parse(dateString);
+      } catch (e) {
+        return null;
+      }
+    }
+
     return Creator(
       pk: data['pk'] ?? 0,
       subscriptionPrice: double.tryParse(data['subscription_price']?.toString() ?? '0.0') ?? 0.0,
@@ -90,6 +119,9 @@ class Creator {
       isVerified: user['is_verified'] ?? false,
       interests: parseInterests(data['interests']),
       isSubscribed: data['is_subscribed'] ?? false,
+      subscriptionEndDate: parseDate(data['subscription_end_date']),
+      subscriptionRenewalDate: parseDate(data['subscription_renewal_date']),
+      subscriptionType: data['subscription_type'],
     );
   }
 
@@ -108,6 +140,9 @@ class Creator {
       'is_verified': isVerified,
       'interests': interests,
       'is_subscribed': isSubscribed,
+      'subscription_end_date': subscriptionEndDate?.toIso8601String(),
+      'subscription_renewal_date': subscriptionRenewalDate?.toIso8601String(),
+      'subscription_type': subscriptionType,
     };
   }
 
@@ -125,6 +160,9 @@ class Creator {
     bool? isVerified,
     List<String>? interests,
     bool? isSubscribed,
+    DateTime? subscriptionEndDate,
+    DateTime? subscriptionRenewalDate,
+    String? subscriptionType,
   }) {
     return Creator(
       pk: pk ?? this.pk,
@@ -139,6 +177,9 @@ class Creator {
       isVerified: isVerified ?? this.isVerified,
       interests: interests ?? this.interests,
       isSubscribed: isSubscribed ?? this.isSubscribed,
+      subscriptionEndDate: subscriptionEndDate ?? this.subscriptionEndDate,
+      subscriptionRenewalDate: subscriptionRenewalDate ?? this.subscriptionRenewalDate,
+      subscriptionType: subscriptionType ?? this.subscriptionType,
     );
   }
 }

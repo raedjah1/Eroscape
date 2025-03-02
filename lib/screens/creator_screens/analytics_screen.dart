@@ -23,8 +23,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   int _currentPage = 0;
   String _selectedTimeRange = 'Last 30 days';
   Map<String, dynamic> _analyticsData = {};
-  int _visionsCurrentPage = 1;
   bool _isLoading = false;
+  bool _isVisionsLoading = false; // Separate loading state for visions
   late ScrollController _scrollController;
 
   @override
@@ -36,39 +36,75 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     _initializeData();
   }
 
-  void _initializeData() {
-    _fetchAnalyticsData();
-    _loadVisions();
+  Future<void> _initializeData() async {
+    setState(() {
+      _isLoading = true;
+      _isVisionsLoading = false; // Make sure this is false before calling _loadVisions
+      _analyticsData = {}; // Clear existing data
+    });
+    
+    try {
+      print('AnalyticsScreen: Starting initialization');
+      
+      // Get creator ID upfront to make sure it's available
+      final profileProvider = context.read<ProfileProvider>();
+      final creatorId = profileProvider.creator?.pk;
+      
+      if (creatorId == null) {
+        print('AnalyticsScreen: Creator ID is null, cannot load data');
+        return;
+      }
+      
+      // Load both types of data in parallel for faster initialization
+      print('AnalyticsScreen: Starting to load data in parallel');
+      await Future.wait([
+        _fetchAnalyticsData(),
+        _loadVisions(forceLoad: true)
+      ]);
+      
+      print('AnalyticsScreen: Both analytics and visions loaded');
+    } catch (e) {
+      print('Error initializing data: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          // Note: _isVisionsLoading is set to false in _loadVisions
+        });
+      }
+    }
   }
 
   Future<void> _onRefresh() async {
     setState(() {
-      _visionsCurrentPage = 1;
       _analyticsData = {}; // Clear all data
       _isLoading = true;
+      _isVisionsLoading = false; // Set to false before triggering load
     });
     
     try {
+      print('Refreshing analytics screen data');
+      // Load both in parallel for better refresh experience
       await Future.wait([
         _fetchAnalyticsData(),
-        _loadVisions(),
+        _loadVisions(forceLoad: true)
       ]);
+      print('Refresh completed successfully');
     } catch (e) {
       print('Error during refresh: $e');
     } finally {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _isVisionsLoading = false;
         });
       }
     }
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels ==
-        _scrollController.position.maxScrollExtent) {
-      _loadVisions();
-    }
+    // We're not using pagination for visions anymore, so this method is now empty
+    // Kept for future use if needed
   }
 
   @override
@@ -79,10 +115,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   }
 
   Future<void> _fetchAnalyticsData() async {
-    setState(() {
-      _isLoading = true;
-    });
-
     try {
       final profileProvider =
           Provider.of<ProfileProvider>(context, listen: false);
@@ -100,6 +132,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           break;
       }
 
+      print('Fetching analytics data with timeSpan: $timeSpan');
       final overview =
           await profileProvider.getAnalyticsOverview(timeSpan: timeSpan);
       final detailed =
@@ -107,75 +140,86 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
       final audience =
           await profileProvider.getAnalyticsAudience(timeSpan: timeSpan);
 
-      print('Overview data: $overview');
-      print('Detailed data: $detailed');
-      print('Audience data: $audience');
+      print('Analytics data fetched successfully');
 
-      setState(() {
-        _analyticsData = {
-          ...overview,
-          'detailed_daily_points': detailed,
-          'audience_daily_points': audience,
-        };
-      });
+      if (mounted) {
+        setState(() {
+          _analyticsData.addAll({
+            ...overview,
+            'detailed_daily_points': detailed,
+            'audience_daily_points': audience,
+          });
+        });
+      }
 
-      print('Final analytics data: $_analyticsData');
+      print('Analytics data set in state: ${_analyticsData.keys.toList()}');
     } catch (e, stackTrace) {
       print('Error fetching analytics data: $e');
       print('Stack trace: $stackTrace');
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
-    }
+    } 
   }
 
-  Future<List<Vision>?> _loadVisions() async {
-    if (_isLoading && _visionsCurrentPage > 1) return null;
-
+  Future<List<Vision>?> _loadVisions({bool forceLoad = false}) async {
+    print('_loadVisions called with forceLoad: $forceLoad');
+    
+    // If forceLoad is true, ignore the loading check
+    if (_isVisionsLoading && !forceLoad) {
+      print('Already loading visions and forceLoad=false, ignoring request');
+      return null;
+    }
+    
     setState(() {
-      if (_visionsCurrentPage == 1) {
-        _isLoading = true;
-      }
+      _isVisionsLoading = true;
     });
 
     try {
+      print('Starting to load top POVs');
       final visionProvider = context.read<VisionProvider>();
       final profileProvider = context.read<ProfileProvider>();
       final creatorId = profileProvider.creator?.pk;
       
-      if (creatorId != null) {
-        final visions = await visionProvider.getVisionsByCreator(
-          creatorId,
-          page: _visionsCurrentPage,
-        );
-        
-        if (mounted) {
-          setState(() {
-            if (_visionsCurrentPage == 1) {
-              // Clear existing visions if this is the first page
-              _analyticsData['top_visions'] = visions;
-            } else {
-              // Append to existing visions
-              final existingVisions = _analyticsData['top_visions'] as List<Vision>? ?? [];
-              _analyticsData['top_visions'] = [...existingVisions, ...visions];
-            }
-          });
-        }
-        
-        _visionsCurrentPage++;
-        return visions;
+      print('Creator ID for top POVs: $creatorId');
+      
+      if (creatorId == null) {
+        print('Creator ID is null, cannot load top POVs');
+        return null;
       }
-    } catch (e) {
-      print('Error loading visions: $e');
+      
+      print('Making API call to fetch top POVs for creator $creatorId');
+      final visions = await visionProvider.getCreatorTopPOVs(creatorId);
+      
+      print('Top POVs API call completed. Received: ${visions.length} visions');
+      
+      if (mounted) {
+        setState(() {
+          // Always update the data, even if it's an empty list
+          _analyticsData['top_visions'] = List<Vision>.from(visions);
+          print('Updated analytics data with top_visions');
+        });
+      }
+      
+      return visions;
+    } catch (e, stackTrace) {
+      print('Error loading top POVs: $e');
+      print('Stack trace: $stackTrace');
+      
+      // Make sure we update the data even on error to prevent infinite loops
+      if (mounted) {
+        setState(() {
+          _analyticsData['top_visions'] = [];
+          print('Set top_visions to empty list due to error');
+        });
+      }
+      
+      return null;
     } finally {
       if (mounted) {
         setState(() {
-          _isLoading = false;
+          _isVisionsLoading = false;
+          print('Set _isVisionsLoading to false');
         });
       }
     }
-    return null;
   }
 
   @override
@@ -214,6 +258,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
 
   Widget _buildOverviewTab() {
     final theme = Theme.of(context);
+
+    // Add back a safe version of the trigger that only loads if data is null
+    // and not currently loading, and only on the first build
+    if (!_isVisionsLoading && 
+        !_analyticsData.containsKey('top_visions') &&
+        mounted) {
+      print('No top POVs data found, triggering initial load');
+      Future.microtask(() => _loadVisions(forceLoad: true));
+    }
 
     return RefreshIndicator(
       onRefresh: _onRefresh,
@@ -454,7 +507,28 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
 
   Widget _buildTopPOVs() {
     final theme = Theme.of(context);
-    final visions = _analyticsData['top_visions'] as List<Vision>? ?? [];
+    
+    // Ensure we're getting the right type of data
+    List<Vision> visions = [];
+    if (_analyticsData.containsKey('top_visions')) {
+      final topVisions = _analyticsData['top_visions'];
+      if (topVisions is List<Vision>) {
+        visions = topVisions;
+      } else if (topVisions is List) {
+        // Convert the list if it's a list of dynamic
+        try {
+          visions = List<Vision>.from(topVisions);
+        } catch (e) {
+          print('Error converting visions: $e');
+        }
+      }
+    }
+    
+    print('Building Top POVs UI with ${visions.length} visions');
+    
+    if (visions.isNotEmpty) {
+      print('First vision in UI: ${visions.first.title}');
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,7 +543,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           ],
         ),
         const SizedBox(height: 8),
-        if (_isLoading && _visionsCurrentPage == 1)
+        if (_isVisionsLoading)
           Column(
             children: List.generate(
               2,

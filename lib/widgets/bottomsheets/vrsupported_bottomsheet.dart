@@ -56,15 +56,6 @@ class VRSupportedBottomSheet extends StatelessWidget {
                   theme: theme,
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _buildButton(
-                  text: 'View 180°/360°',
-                  onPressed: onView180360,
-                  backgroundColor: theme.colorScheme.secondary,
-                  theme: theme,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 32),

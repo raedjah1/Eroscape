@@ -12,6 +12,7 @@ import '../../models/story_node.dart';
 import 'api_integration_service.dart';
 import 'package:dio/dio.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 class VisionService {
   final APIIntegrationService apiService;
@@ -298,6 +299,7 @@ class VisionService {
         Uri.parse('$baseUrl/vision-info/$visionPk/'),
         headers: {'Authorization': 'Token ${apiService.token}'},
       );
+      debugPrint('Vision info response for vision $visionPk: ${response.body}');
       return jsonDecode(response.body);
     } catch (error) {
       return {'error': true, 'message': 'Error getting vision info: $error'};
@@ -496,12 +498,14 @@ class VisionService {
         },
       );
 
-      print('Request headers: ${response.request?.headers}');
-      print('Response status code: ${response.statusCode}');
-      print('Response body: ${response.body}');
+      debugPrint('Request headers: ${response.request?.headers}');
+      debugPrint('Response status code: ${response.statusCode}');
+      debugPrint('Response body: ${response.body}');
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        final data = jsonDecode(response.body);
+        debugPrint('Vision interests from API: ${(data['results'] as List).map((v) => v['interests']).toList()}');
+        return data;
       } else {
         return {
           'error': true,
@@ -1431,6 +1435,45 @@ class VisionService {
     } catch (error) {
       print('Error fetching PPV visions: $error');
       return {'error': true, 'message': 'Error fetching PPV visions: $error'};
+    }
+  }
+
+  // Added new method to get creator top POVs
+  Future<Map<String, dynamic>> getCreatorTopPOVs(int creatorId, {int limit = 10}) async {
+    try {
+      final url = '$baseUrl/creator-top-povs/$creatorId/?limit=$limit';
+      print('VisionService: Making API call to: $url');
+      
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {'Authorization': 'Token ${apiService.token}'},
+      );
+      
+      print('VisionService: Response status: ${response.statusCode}');
+      if (response.statusCode == 200) {
+        print('VisionService: Successful response received');
+        var responseData = json.decode(response.body);
+        // Ensure results is never null
+        if (!responseData.containsKey('results')) {
+          responseData['results'] = [];
+        }
+        return responseData;
+      } else {
+        print('VisionService: Error response: ${response.body}');
+        return {
+          'error': true,
+          'message': 'Failed to fetch top POVs: ${response.statusCode}',
+          'results': [] // Add empty results array
+        };
+      }
+    } catch (e, stackTrace) {
+      print('VisionService: Exception in API call: $e');
+      print('VisionService: Stack trace: $stackTrace');
+      return {
+        'error': true,
+        'message': 'Error fetching top POVs: $e',
+        'results': [] // Add empty results array
+      };
     }
   }
 }

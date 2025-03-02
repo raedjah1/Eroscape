@@ -70,12 +70,6 @@ class ProfileProvider with ChangeNotifier {
   List<Vision> get watchHistory => _watchHistory;
   bool get isCreatorMode => _creator != null;
 
-  // Add new state variable
-  final Map<int, bool> _creatorReminders = {};
-
-  // Add getter
-  bool hasReminderEnabled(int creatorId) => _creatorReminders[creatorId] ?? false;
-
   Future<void> toggleCreatorMode() async {
     try {
       if (isCreatorMode) {
@@ -129,12 +123,10 @@ class ProfileProvider with ChangeNotifier {
     _setLoading(true);
 
     try {
-      // First load the user profile data
       final userProfileData = await _profileService.getUserProfile();
       
       if (!userProfileData.containsKey('error')) {
         print('User profile data: ${userProfileData}');
-        // Store the user profile data
         _id = userProfileData['id'];
         _username = userProfileData['username'];
         _bio = userProfileData['bio'];
@@ -142,28 +134,23 @@ class ProfileProvider with ChangeNotifier {
         _coverPicUrl = userProfileData['cover_picture_url'];
         _isVerified = userProfileData['is_verified'];
 
-        // Update SharedPreferences
         await _updateSharedPreferences();
 
-        // Get the user mode from SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         final userMode = prefs.getString('user_mode');
 
-        // Update the provider state based on user profile or stored mode
         if (userProfileData['is_creator'] || userMode == 'creator') {
           await loadCreatorAccount();
         } else {
           await loadSpectator();
         }
 
-        // Load supporting data
         await Future.wait([
           loadInterests(),
           loadBadges(),
           _loadBlockedUsers(),
           _updateUserCountry(),
           _loadNotificationSettings(),
-          _loadCreatorReminders(),
         ]);
 
         notifyListeners();
@@ -947,43 +934,41 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> toggleCreatorReminder(int creatorId) async {
+  Future<Map<String, dynamic>> toggleCreatorReminder(int creatorId) async {
     try {
       final result = await _profileService.toggleCreatorReminder(creatorId);
-      
-      if (!result.containsKey('error')) {
-        final isEnabled = result['is_enabled'] ?? false;
-        _creatorReminders[creatorId] = isEnabled;
-        notifyListeners();
-        return true;
-      }
-      return false;
+      return result;
     } catch (e) {
       print('Error toggling creator reminder: $e');
-      return false;
+      return {'error': true, 'message': e.toString()};
     }
   }
 
-  Future<void> _loadCreatorReminders() async {
+  Future<Map<String, dynamic>> reportContent({
+    required String type,
+    required int reportedUserId,
+    String? reason,
+    int? visionId,
+    String? chatMessage,
+    int? commentId,
+  }) async {
     try {
-      final result = await _profileService.getCreatorReminders();
-      if (!result.containsKey('error') && result['reminders'] != null) {
-        final reminders = result['reminders'] as Map<String, dynamic>;
-        _creatorReminders.clear();
-        reminders.forEach((key, value) {
-          _creatorReminders[int.parse(key)] = value as bool;
-        });
-        notifyListeners();
-      }
+      final result = await _profileService.reportContent(
+        type: type,
+        reportedUserId: reportedUserId,
+        reason: reason,
+        visionId: visionId,
+        chatMessage: chatMessage,
+        commentId: commentId,
+      );
+      return result;
     } catch (e) {
-      print('Error loading creator reminders: $e');
+      print('Error submitting report: $e');
+      return {
+        'success': false,
+        'message': 'An unexpected error occurred while submitting the report',
+      };
     }
-  }
-
-  // Add this method to update the UI immediately
-  void setCreatorReminderLocally(int creatorId, bool enabled) {
-    _creatorReminders[creatorId] = enabled;
-    notifyListeners();
   }
 
   void updateCreatorLocally(Creator updatedCreator) {

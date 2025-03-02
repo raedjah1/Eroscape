@@ -94,6 +94,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   final ScrollController _highlightsScrollController = ScrollController();
   late Future<List<Promotion>> _promotionsFuture;
 
+  String _formatDate(DateTime date) {
+    return "${date.day}/${date.month}/${date.year}";
+  }
+
   @override
   void initState() {
     super.initState();
@@ -342,9 +346,18 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         if (result['subscription_type'] == 'paid') {
           subscriptionProvider.updateSubscriptionType(
               widget.creator.pk, SubscriptionType.paid);
+              
+          // Update end date if present
+          if (result['end_date'] != null) {
+            final endDate = DateTime.parse(result['end_date']);
+            subscriptionProvider.updateSubscriptionEndDate(
+                widget.creator.pk, endDate);
+          }
         } else if (result['subscription_type'] == 'free') {
           subscriptionProvider.updateSubscriptionType(
               widget.creator.pk, SubscriptionType.free);
+          subscriptionProvider.updateSubscriptionEndDate(
+              widget.creator.pk, null);
         }
       }
     } catch (error) {
@@ -380,33 +393,59 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
 
     try {
       if (_isSubscribed) {
-        final success =
+        final result =
             await subscriptionProvider.unsubscribe(widget.creator.pk);
-        if (success && mounted) {
+        if (result['success'] && mounted) {
+          final endDate = result['end_date'] != null ? 
+              DateTime.parse(result['end_date']) : null;
+              
           setState(() {
             _isSubscribed = false;
             _isFreePlan = false;
             _isLoadingSubscription = false;
           });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Successfully unsubscribed'),
-              backgroundColor: Theme.of(context).colorScheme.primary,
-            ),
-          );
+
+          if (endDate != null) {
+            final formattedDate = _formatDate(endDate);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Successfully unsubscribed. Your premium access will continue until $formattedDate',
+                ),
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                duration: const Duration(seconds: 5),
+              ),
+            );
+
+            // Keep subscription type as paid until end date
+            subscriptionProvider.updateSubscriptionType(
+                widget.creator.pk, SubscriptionType.paid);
+            subscriptionProvider.updateSubscriptionEndDate(
+                widget.creator.pk, endDate);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Successfully unsubscribed'),
+                backgroundColor: Theme.of(context).colorScheme.primary,
+              ),
+            );
+
+            // Update subscription type to free immediately
+            subscriptionProvider.updateSubscriptionType(
+                widget.creator.pk, SubscriptionType.free);
+            subscriptionProvider.updateSubscriptionEndDate(
+                widget.creator.pk, null);
+          }
 
           // Update subscription status
           setState(() {
             _isSubscribed = false;
-            _isFreePlan = false;
+            _isFreePlan = endDate == null;
           });
 
-          // Update subscription type in provider
-          subscriptionProvider.updateSubscriptionType(
-              widget.creator.pk, SubscriptionType.free);
-
-          // Refresh subscription status
-          await _checkSubscriptionStatus();
+          final paymentsProvider =
+              Provider.of<PaymentsProvider>(context, listen: false);
+          await paymentsProvider.refreshCreditBalance();
         } else {
           throw Exception('Failed to unsubscribe');
         }
@@ -463,10 +502,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
   }
 
   Widget _buildNotificationBell() {
-    return Consumer<ProfileProvider>(
-      builder: (context, profileProvider, _) {
-        final hasReminder =
-            profileProvider.hasReminderEnabled(widget.creator.pk);
+    return Consumer2<SubscriptionProvider, ProfileProvider>(
+      builder: (context, subscriptionProvider, profileProvider, _) {
+        final hasReminder = subscriptionProvider.hasReminderEnabled(widget.creator.pk);
 
         return IconButton(
           icon: Icon(
@@ -474,64 +512,96 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
             color: hasReminder ? Theme.of(context).colorScheme.primary : null,
           ),
           onPressed: () async {
-            // Immediately update the UI through the provider
-            profileProvider.setCreatorReminderLocally(
-                widget.creator.pk, !hasReminder);
+            try {
+              // Store previous state
+              final previousState = hasReminder;
+              
+              // Optimistically update UI
+              subscriptionProvider.updateReminderStatus(widget.creator.pk, !hasReminder);
 
-            // Send request to backend
-            final success =
-                await profileProvider.toggleCreatorReminder(widget.creator.pk);
+              // Make API call to toggle reminder
+              final result = await profileProvider.toggleCreatorReminder(widget.creator.pk);
+              
+              if (!mounted) return;
 
-            if (!success && mounted) {
-              // Revert the UI if the backend request failed
-              profileProvider.setCreatorReminderLocally(
-                  widget.creator.pk, hasReminder);
-
+              if (result['success'] == true) {
+                final bool isReminded = result['is_reminded'] ?? !hasReminder;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(isReminded ? 'Notifications enabled' : 'Notifications disabled'),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                  ),
+                );
+                // Ensure UI matches server state
+                subscriptionProvider.updateReminderStatus(widget.creator.pk, isReminded);
+                subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
+              } else {
+                // Revert to previous state on failure
+                subscriptionProvider.updateReminderStatus(widget.creator.pk, previousState);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(result['message'] ?? 'Failed to update notification settings'),
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
+            } catch (error) {
+              if (!mounted) return;
+              
+              // Revert to original state on error
+              subscriptionProvider.updateReminderStatus(widget.creator.pk, hasReminder);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Failed to update notification settings'),
+                  content: Text('Error updating notifications: ${error.toString()}'),
                   backgroundColor: Theme.of(context).colorScheme.error,
                 ),
               );
             }
           },
-          tooltip:
-              hasReminder ? 'Disable notifications' : 'Enable notifications',
+          tooltip: hasReminder ? 'Disable notifications' : 'Enable notifications',
         );
       },
     );
   }
 
   Widget _buildPromotionBanner(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return FutureBuilder<List<Promotion>>(
-      future: _promotionsFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const ShimmerPromotionCard();
-        }
-
-        if (snapshot.hasError || (snapshot.data?.isEmpty ?? true)) {
+    return Consumer<SubscriptionProvider>(
+      builder: (context, subscriptionProvider, _) {
+        // Don't show promotions if there's an existing subscription with end date
+        final endDate = subscriptionProvider.getSubscriptionEndDate(widget.creator.pk);
+        if (endDate != null) {
           return const SizedBox.shrink();
         }
 
-        final promotion = snapshot.data!.first;
-        return PromotionCard(
-          promotion: promotion,
-          onSubscribe: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (context) => SubscriptionBottomSheet(
-                creditCost: widget.creator.subscriptionPrice.toInt(),
-                creatorId: widget.creator.pk,
-              ),
+        return FutureBuilder<List<Promotion>>(
+          future: _promotionsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const ShimmerPromotionCard();
+            }
+
+            if (snapshot.hasError || (snapshot.data?.isEmpty ?? true)) {
+              return const SizedBox.shrink();
+            }
+
+            final promotion = snapshot.data!.first;
+            return PromotionCard(
+              promotion: promotion,
+              onSubscribe: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => SubscriptionBottomSheet(
+                    creditCost: widget.creator.subscriptionPrice.toInt(),
+                    creatorId: widget.creator.pk,
+                  ),
+                );
+              },
             );
           },
         );
-      },
+      }
     );
   }
 
@@ -614,21 +684,17 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               icon: Icon(Icons.shopping_bag, size: 28),
                               color: colorScheme.primary,
                               onPressed: () {
-                                showModalBottomSheet(
+                                showDialog(
                                   context: context,
-                                  isScrollControlled: true,
-                                  backgroundColor:
-                                      theme.scaffoldBackgroundColor,
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.vertical(
-                                      top: Radius.circular(20),
-                                    ),
-                                  ),
-                                  builder: (context) =>
-                                      VisionRequestBottomSheet(
-                                    creatorId: widget.creator.pk,
-                                    creatorUsername: widget.creator.username ??
-                                        'Unknown Creator',
+                                  builder: (context) => AlertDialog(
+                                    title: const Text('Coming Soon'),
+                                    content: const Text('This feature will be available soon!'),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context),
+                                        child: const Text('OK'),
+                                      ),
+                                    ],
                                   ),
                                 );
                               },
@@ -683,7 +749,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                               bio: widget.creator.bio ?? 'No bio available',
                               isVerified: widget.creator.isVerified,
                             ),
-                            const SizedBox(height: 4,),
                             _buildPromotionBanner(context),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -698,253 +763,125 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                         SubscriptionType.paid;
                                     final isFree = subscriptionType ==
                                         SubscriptionType.free;
+                                    final isActive = subscriptionProvider.isSubscribedToCreator(widget.creator.pk);
+                                    final endDate = subscriptionProvider.getSubscriptionEndDate(widget.creator.pk);
 
-                                    if (isPremium) {
+                                    // Only show unsubscribe button if actively subscribed
+                                    if (isActive && isPremium) {
                                       return Expanded(
-                                        child: ElevatedButton(
-                                          onPressed: _isLoadingSubscription
-                                              ? null
-                                              : () async {
-                                                  // Show confirmation dialog before unsubscribing
-                                                  final shouldUnsubscribe =
-                                                      await showDialog<bool>(
-                                                    context: context,
-                                                    builder: (context) =>
-                                                        AlertDialog(
-                                                      title: const Text(
-                                                          'Unsubscribe?'),
-                                                      content: const Text(
-                                                          'Are you sure you want to unsubscribe from the premium plan?'),
-                                                      actions: [
-                                                        TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  context,
-                                                                  false),
-                                                          child: const Text(
-                                                              'Cancel'),
-                                                        ),
-                                                        TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  context,
-                                                                  true),
-                                                          child: const Text(
-                                                              'Unsubscribe'),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  );
-
-                                                  if (shouldUnsubscribe ==
-                                                      true) {
-                                                    try {
-                                                      setState(() {
-                                                        _isLoadingSubscription =
-                                                            true;
-                                                      });
-
-                                                      final success =
-                                                          await subscriptionProvider
-                                                              .unsubscribe(
-                                                                  widget.creator
-                                                                      .pk);
-
-                                                      if (!mounted) return;
-
-                                                      if (success) {
-                                                        final paymentsProvider =
-                                                            Provider.of<
-                                                                    PaymentsProvider>(
-                                                                context,
-                                                                listen: false);
-                                                        await paymentsProvider
-                                                            .refreshCreditBalance();
-                                                        ScaffoldMessenger.of(
-                                                                context)
-                                                            .showSnackBar(
-                                                          SnackBar(
-                                                            content: const Text(
-                                                                'Successfully unsubscribed from premium plan'),
-                                                            backgroundColor:
-                                                                Theme.of(
-                                                                        context)
-                                                                    .colorScheme
-                                                                    .primary,
-                                                          ),
-                                                        );
-
-                                                        // Update subscription status
-                                                        setState(() {
-                                                          _isSubscribed = false;
-                                                          _isFreePlan = false;
-                                                        });
-
-                                                        // Update subscription type in provider
-                                                        subscriptionProvider
-                                                            .updateSubscriptionType(
-                                                                widget
-                                                                    .creator.pk,
-                                                                SubscriptionType
-                                                                    .free);
-
-                                                        // Refresh subscription status
-                                                        await _checkSubscriptionStatus();
-                                                      } else {
-                                                        throw Exception(
-                                                            'Failed to unsubscribe');
-                                                      }
-                                                    } catch (error) {
-                                                      if (!mounted) return;
-
-                                                      ScaffoldMessenger.of(
-                                                              context)
-                                                          .showSnackBar(
-                                                        SnackBar(
-                                                          content: Text(
-                                                              'Error: ${error.toString().replaceAll('Exception: ', '')}'),
-                                                          backgroundColor:
-                                                              Theme.of(context)
-                                                                  .colorScheme
-                                                                  .error,
+                                        child: Column(
+                                          children: [
+                                            ElevatedButton(
+                                              onPressed: _isLoadingSubscription
+                                                  ? null
+                                                  : () async {
+                                                      // Show confirmation dialog before unsubscribing
+                                                      final shouldUnsubscribe =
+                                                          await showDialog<bool>(
+                                                        context: context,
+                                                        builder: (context) =>
+                                                            AlertDialog(
+                                                          title: const Text(
+                                                              'Unsubscribe?'),
+                                                          content: const Text(
+                                                              'Are you sure you want to unsubscribe from the premium plan? You will continue to have access until the end of your current billing cycle.'),
+                                                          actions: [
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                      context,
+                                                                      false),
+                                                              child: const Text(
+                                                                  'Cancel'),
+                                                            ),
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                      context,
+                                                                      true),
+                                                              child: const Text(
+                                                                  'Unsubscribe'),
+                                                            ),
+                                                          ],
                                                         ),
                                                       );
-                                                    } finally {
-                                                      if (mounted) {
-                                                        setState(() {
-                                                          _isLoadingSubscription =
-                                                              false;
-                                                        });
+
+                                                      if (shouldUnsubscribe ==
+                                                          true) {
+                                                        try {
+                                                          setState(() {
+                                                            _isLoadingSubscription =
+                                                                true;
+                                                          });
+
+                                                          final result =
+                                                              await subscriptionProvider
+                                                                  .unsubscribe(
+                                                                      widget.creator
+                                                                          .pk);
+
+                                                          if (!mounted) return;
+
+                                                          if (result['success']) {
+                                                            final endDate = DateTime.parse(result['end_date']);
+                                                            final formattedDate = _formatDate(endDate);
+                                                            
+                                                            final paymentsProvider =
+                                                                Provider.of<
+                                                                        PaymentsProvider>(
+                                                                    context,
+                                                                    listen: false);
+                                                            await paymentsProvider
+                                                                .refreshCreditBalance();
+
+                                                            // Update subscription status and end date
+                                                            setState(() {
+                                                              _isSubscribed = false;
+                                                              _isFreePlan = false;
+                                                            });
+
+                                                            // Update subscription type and end date in provider
+                                                            subscriptionProvider.updateSubscriptionEndDate(
+                                                                widget.creator.pk,
+                                                                endDate);
+                                                            subscriptionProvider.updateSubscriptionType(
+                                                                widget.creator.pk,
+                                                                SubscriptionType.free);
+
+                                                            // Refresh subscription status
+                                                            await _checkSubscriptionStatus();
+                                                          } else {
+                                                            throw Exception(
+                                                                'Failed to unsubscribe');
+                                                          }
+                                                        } catch (error) {
+                                                          if (!mounted) return;
+
+                                                          ScaffoldMessenger.of(
+                                                                  context)
+                                                              .showSnackBar(
+                                                            SnackBar(
+                                                              content: Text(
+                                                                  'Error: ${error.toString().replaceAll('Exception: ', '')}'),
+                                                              backgroundColor:
+                                                                  Theme.of(context)
+                                                                      .colorScheme
+                                                                      .error,
+                                                            ),
+                                                          );
+                                                        } finally {
+                                                          if (mounted) {
+                                                            setState(() {
+                                                              _isLoadingSubscription =
+                                                                  false;
+                                                            });
+                                                          }
+                                                        }
                                                       }
-                                                    }
-                                                  }
-                                                },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.red,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 6,
-                                            ),
-                                            minimumSize: const Size(0, 36),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                          ),
-                                          child: _isLoadingSubscription
-                                              ? const SizedBox(
-                                                  height: 20,
-                                                  width: 20,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                    valueColor:
-                                                        AlwaysStoppedAnimation<
-                                                                Color>(
-                                                            Colors.white),
-                                                  ),
-                                                )
-                                              : Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  mainAxisSize:
-                                                      MainAxisSize.max,
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.center,
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.close,
-                                                      size: 20,
-                                                      color: Colors.white,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(
-                                                      'Unsubscribe',
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyMedium
-                                                          ?.copyWith(
-                                                            color: Colors.white,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontSize: 14,
-                                                          ),
-                                                    ),
-                                                  ],
-                                                ),
-                                        ),
-                                      );
-                                    }
-
-                                    // No subscription case
-                                    return Expanded(
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: SubscribeButton(
-                                              creatorId: widget.creator.pk,
-                                              subscriptionPrice: widget
-                                                  .creator.subscriptionPrice,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: ElevatedButton(
-                                              onPressed: () async {
-                                                final paymentResult =
-                                                    await showModalBottomSheet<
-                                                        bool>(
-                                                  context: context,
-                                                  isScrollControlled: true,
-                                                  backgroundColor:
-                                                      Colors.transparent,
-                                                  builder: (context) =>
-                                                      SubscriptionBottomSheet(
-                                                    creditCost: widget.creator
-                                                        .subscriptionPrice
-                                                        .toInt(),
-                                                    creatorId:
-                                                        widget.creator.pk,
-                                                  ),
-                                                );
-
-                                                if (paymentResult == true &&
-                                                    mounted) {
-                                                  final success =
-                                                      await subscriptionProvider
-                                                          .subscribe(
-                                                    widget.creator.pk,
-                                                    SubscriptionType.paid,
-                                                  );
-
-                                                  if (success && mounted) {
-                                                    final paymentsProvider =
-                                                        Provider.of<
-                                                                PaymentsProvider>(
-                                                            context,
-                                                            listen: false);
-                                                    await paymentsProvider
-                                                        .refreshCreditBalance();
-                                                    ScaffoldMessenger.of(
-                                                            context)
-                                                        .showSnackBar(
-                                                      SnackBar(
-                                                        content: const Text(
-                                                            'Successfully subscribed to premium plan'),
-                                                        backgroundColor:
-                                                            Theme.of(context)
-                                                                .colorScheme
-                                                                .primary,
-                                                      ),
-                                                    );
-                                                  }
-                                                }
-                                              },
+                                                    },
                                               style: ElevatedButton.styleFrom(
-                                                backgroundColor:
-                                                    Colors.amber[700],
-                                                padding:
-                                                    const EdgeInsets.symmetric(
+                                                backgroundColor: Colors.red,
+                                                padding: const EdgeInsets.symmetric(
                                                   horizontal: 12,
                                                   vertical: 6,
                                                 ),
@@ -954,35 +891,265 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                                       BorderRadius.circular(8),
                                                 ),
                                               ),
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                mainAxisSize: MainAxisSize.max,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.center,
-                                                children: [
-                                                  const Icon(
-                                                    Icons.workspace_premium,
-                                                    size: 20,
-                                                    color: Colors.white,
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    'Premium',
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium
-                                                        ?.copyWith(
+                                              child: _isLoadingSubscription
+                                                  ? const SizedBox(
+                                                      height: 20,
+                                                      width: 20,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        valueColor:
+                                                            AlwaysStoppedAnimation<
+                                                                    Color>(
+                                                                Colors.white),
+                                                      ),
+                                                    )
+                                                  : Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment.center,
+                                                      mainAxisSize:
+                                                          MainAxisSize.max,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment.center,
+                                                      children: [
+                                                        const Icon(
+                                                          Icons.close,
+                                                          size: 20,
                                                           color: Colors.white,
-                                                          fontWeight:
-                                                              FontWeight.bold,
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        Text(
+                                                          'Unsubscribe',
+                                                          style: Theme.of(context)
+                                                              .textTheme
+                                                              .bodyMedium
+                                                              ?.copyWith(
+                                                                color: Colors.white,
+                                                                fontWeight:
+                                                                    FontWeight.bold,
+                                                                fontSize: 14,
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                            ),
+                                            if (endDate != null)
+                                              Padding(
+                                                padding: const EdgeInsets.only(top: 8.0),
+                                                child: Text(
+                                                  'Premium access until ${_formatDate(endDate)}',
+                                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                    color: Theme.of(context).colorScheme.primary,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                  textAlign: TextAlign.center,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                    }
+
+                                    // No active subscription case
+                                    return Expanded(
+                                      child: Column(
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: endDate != null ? ElevatedButton(
+                                                  onPressed: _isLoadingSubscription ? null : () async {
+                                                    final endDate = subscriptionProvider.getSubscriptionEndDate(widget.creator.pk);
+                                                    // If there's an end date, show renewal dialog and exit
+                                                    if (endDate != null) {
+                                                      final formattedDate = _formatDate(endDate);
+                                                      await showDialog(
+                                                        context: context,
+                                                        builder: (context) => AlertDialog(
+                                                          title: const Text('Previous Subscription'),
+                                                          content: Text('By subscribing again, your subscription will be renewed on ' + formattedDate),
+                                                          actions: [
+                                                            TextButton(
+                                                              onPressed: () => Navigator.pop(context),
+                                                              child: const Text('OK'),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                    }
+                                                    
+                                                    final paymentResult = await showModalBottomSheet<bool>(
+                                                      context: context,
+                                                      isScrollControlled: true,
+                                                      backgroundColor: Colors.transparent,
+                                                      builder: (context) {
+                                                        return SubscriptionBottomSheet(
+                                                          creditCost: widget.creator.subscriptionPrice.toInt(),
+                                                          creatorId: widget.creator.pk,
+                                                        );
+                                                      }
+                                                    );
+                                                    
+                                                    if (paymentResult == true && mounted) {
+                                                      final success = await subscriptionProvider.subscribe(widget.creator.pk, SubscriptionType.paid);
+                                                      if (success && mounted) {
+                                                        final paymentsProvider =
+                                                            Provider.of<
+                                                                    PaymentsProvider>(
+                                                                context,
+                                                                listen: false);
+                                                        paymentsProvider.refreshCreditBalance();
+                                                        ScaffoldMessenger.of(
+                                                                context)
+                                                            .showSnackBar(
+                                                          SnackBar(
+                                                            content: const Text('Successfully subscribed to premium plan'),
+                                                            backgroundColor: Theme.of(context).colorScheme.primary,
+                                                          ),
+                                                        );
+                                                      }
+                                                    }
+                                                  },
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: theme.colorScheme.primary,
+                                                    padding: const EdgeInsets.symmetric(
+                                                      horizontal: 12,
+                                                      vertical: 6,
+                                                    ),
+                                                    minimumSize: const Size(0, 36),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                    mainAxisSize: MainAxisSize.max,
+                                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                                    children: [
+                                                      const Icon(
+                                                        Icons.add,
+                                                        size: 20,
+                                                        color: Colors.white,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        'Subscribe',
+                                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                          color: Colors.white,
+                                                          fontWeight: FontWeight.bold,
                                                           fontSize: 14,
                                                         ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                ],
+                                                ) : SubscribeButton(
+                                                  creatorId: widget.creator.pk,
+                                                  subscriptionPrice: widget.creator.subscriptionPrice,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: ElevatedButton(
+                                                  onPressed: _isLoadingSubscription ? null : () async {
+                                                    final endDate = subscriptionProvider.getSubscriptionEndDate(widget.creator.pk);
+                                                    // If there's an end date, show renewal dialog and exit
+                                                    if (endDate != null) {
+                                                      final formattedDate = _formatDate(endDate);
+                                                      await showDialog(
+                                                        context: context,
+                                                        builder: (context) => AlertDialog(
+                                                          title: const Text('Previous Subscription'),
+                                                          content: Text('By subscribing again, your subscription will be renewed on ' + formattedDate),
+                                                          actions: [
+                                                            TextButton(
+                                                              onPressed: () => Navigator.pop(context),
+                                                              child: const Text('OK'),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                    }
+                                                    
+                                                    final paymentResult = await showModalBottomSheet<bool>(
+                                                      context: context,
+                                                      isScrollControlled: true,
+                                                      backgroundColor: Colors.transparent,
+                                                      builder: (context) {
+                                                        return SubscriptionBottomSheet(
+                                                          creditCost: widget.creator.subscriptionPrice.toInt(),
+                                                          creatorId: widget.creator.pk,
+                                                        );
+                                                      }
+                                                    );
+                                                    
+                                                    if (paymentResult == true && mounted) {
+                                                      final success = await subscriptionProvider.subscribe(widget.creator.pk, SubscriptionType.paid);
+                                                      if (success && mounted) {
+                                                        final paymentsProvider =
+                                                            Provider.of<
+                                                                    PaymentsProvider>(
+                                                                context,
+                                                                listen: false);
+                                                        paymentsProvider.refreshCreditBalance();
+                                                        ScaffoldMessenger.of(
+                                                                context)
+                                                            .showSnackBar(
+                                                          SnackBar(
+                                                            content: const Text('Successfully subscribed to premium plan'),
+                                                            backgroundColor: Theme.of(context).colorScheme.primary,
+                                                          ),
+                                                        );
+                                                      }
+                                                    }
+                                                  },
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: Colors.amber[700],
+                                                    padding: const EdgeInsets.symmetric(
+                                                      horizontal: 12,
+                                                      vertical: 6,
+                                                    ),
+                                                    minimumSize: const Size(0, 36),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                    mainAxisSize: MainAxisSize.max,
+                                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                                    children: [
+                                                      const Icon(
+                                                        Icons.workspace_premium,
+                                                        size: 20,
+                                                        color: Colors.white,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        'Premium',
+                                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                          color: Colors.white,
+                                                          fontWeight: FontWeight.bold,
+                                                          fontSize: 14,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          if (endDate != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 8.0),
+                                              child: Text(
+                                                'Premium access until ${_formatDate(endDate)}',
+                                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                  color: Theme.of(context).colorScheme.primary,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                                textAlign: TextAlign.center,
                                               ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     );
@@ -990,6 +1157,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                 ),
                               ],
                             ),
+                            const SizedBox(height: 8,),
                           ],
                         ),
                       ),
@@ -1296,7 +1464,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     return EventCard(
                                       event: _events[index],
                                       onTap: () {},
-                                      onToggleReminder: () {},
                                     );
                                   },
                                   childCount: _events.length +
@@ -1465,28 +1632,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
             ),
           ),
         ),
-        if (_isLoadingSubscription)
-          Container(
-            color: Colors.black.withOpacity(0.5),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(colorScheme.primary),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _isSubscribed ? 'Unsubscribing...' : 'Subscribing...',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }

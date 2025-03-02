@@ -163,14 +163,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.userScrollDirection ==
-        ScrollDirection.forward) {
+    // Only control hashtag visibility based on significant vertical scrolling
+    if (_scrollController.position.userScrollDirection == ScrollDirection.forward) {
       setState(() {
         _showHashtags = true;
       });
-    } else if (_scrollController.position.userScrollDirection ==
-        ScrollDirection.reverse) {
-      if (_scrollController.offset > 200) {
+    } else if (_scrollController.position.userScrollDirection == ScrollDirection.reverse) {
+      // Only hide hashtags when we've scrolled significantly down the page
+      if (_scrollController.offset > 200 && _showHashtags) {
         setState(() {
           _showHashtags = false;
         });
@@ -535,14 +535,18 @@ class _HomeScreenState extends State<HomeScreen> {
       child: NotificationListener<ScrollNotification>(
         onNotification: (ScrollNotification scrollInfo) {
           if (scrollInfo is ScrollUpdateNotification) {
-            // Handle hashtag visibility
-            if (scrollInfo.metrics.pixels > 100) {
-              if (_showHashtags) {
-                setState(() => _showHashtags = false);
-              }
-            } else {
-              if (!_showHashtags) {
-                setState(() => _showHashtags = true);
+            // Only handle vertical scrolling from the main CustomScrollView
+            // Check if the notification is from the main scroll view, not the hashtag horizontal scroll
+            if (scrollInfo.depth == 0) {
+              // Handle hashtag visibility
+              if (scrollInfo.metrics.pixels > 100) {
+                if (_showHashtags) {
+                  setState(() => _showHashtags = false);
+                }
+              } else {
+                if (!_showHashtags) {
+                  setState(() => _showHashtags = true);
+                }
               }
             }
 
@@ -564,22 +568,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: _showHashtags ? 55 : 0,
                 child: _hashtags.isEmpty
                     ? _buildHashtagLoadingIndicator()
-                    : SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        child: Row(
-                          children: _hashtags.map((hashtag) {
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: HomeHashtagButton(
-                                hashtag: hashtag.name,
-                                isSelected: _selectedInterest == hashtag.name,
-                                onPressed: () =>
-                                    _onInterestSelected(hashtag.name),
-                              ),
-                            );
-                          }).toList(),
+                    : NotificationListener<ScrollNotification>(
+                        // This prevents hashtag horizontal scroll from affecting main scroll behavior
+                        onNotification: (ScrollNotification scrollInfo) => true,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
+                          child: Row(
+                            children: _hashtags.map((hashtag) {
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: HomeHashtagButton(
+                                  hashtag: hashtag.name,
+                                  isSelected: _selectedInterest == hashtag.name,
+                                  onPressed: () =>
+                                      _onInterestSelected(hashtag.name),
+                                ),
+                              );
+                            }).toList(),
+                          ),
                         ),
                       ),
               ),
@@ -627,7 +635,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           return EventCard(
                             event: _recommendedEvents[index],
                             onTap: () {},
-                            onToggleReminder: () {},
                           );
                         },
                       ),
@@ -675,7 +682,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           context,
                           MaterialPageRoute(
                             builder: (context) => WatchVisionScreen(
-                              visions: _recommendedVisions,
+                              visions: [
+                                _recommendedVisions[index],
+                                ..._recommendedVisions.sublist(0, index),
+                                ..._recommendedVisions.sublist(index + 1),
+                              ],
                               initialIndex: 0, // Start with the selected vision (now at index 0)
                               enableChat: true,
                               showControls: true,

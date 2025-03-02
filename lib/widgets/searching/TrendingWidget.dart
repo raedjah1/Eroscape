@@ -114,7 +114,6 @@ class TrendingWidget extends StatelessWidget {
                 child: EventCard(
                   event: trendingEvents![index],
                   onTap: () => onEventSelected?.call(trendingEvents![index]),
-                  onToggleReminder: () {},
                 ),
               ),
             )

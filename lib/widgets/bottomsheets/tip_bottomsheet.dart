@@ -236,8 +236,18 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
           final amount = int.tryParse(_amountController.text) ?? 0;
           
           if (amount <= 0) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Please enter a valid amount')),
+            showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Invalid Amount'),
+                content: const Text('Please enter a valid amount'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
             );
             return;
           }
@@ -251,7 +261,6 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
 
           try {
             await widget.onSendTip(message, amount);
-            Navigator.of(context).pop();
           } catch (e) {
             String errorMessage = 'Failed to send tip';
             

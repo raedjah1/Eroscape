@@ -9,6 +9,7 @@ import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
+import 'package:pov/widgets/subscriptions/ShimmerSubscriptionCard.dart';
 
 class PurchasesAndSubscriptionsScreen extends StatefulWidget {
   const PurchasesAndSubscriptionsScreen({super.key});
@@ -20,16 +21,46 @@ class PurchasesAndSubscriptionsScreen extends StatefulWidget {
 
 class _PurchasesAndSubscriptionsScreenState
     extends State<PurchasesAndSubscriptionsScreen> {
+  bool _isLoading = true;
+  late ScrollController _scrollController;
+
   @override
   void initState() {
     super.initState();
-    _loadSubscriptions();
+    _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadSubscriptions();
+    });
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent * 0.8) {
+      final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+      if (!subscriptionProvider.isLoading && subscriptionProvider.hasMoreSubscribedCreators) {
+        subscriptionProvider.fetchSubscribedCreators();
+      }
+    }
   }
 
   Future<void> _loadSubscriptions() async {
+    setState(() {
+      _isLoading = true;
+    });
+    
     final subscriptionProvider =
         Provider.of<SubscriptionProvider>(context, listen: false);
-    await subscriptionProvider.fetchSubscribedCreators();
+    await subscriptionProvider.refreshSubscribedCreators();
+    
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _onRefresh() async {
+    await _loadSubscriptions();
   }
 
   @override
@@ -55,18 +86,32 @@ class _PurchasesAndSubscriptionsScreenState
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionTitle(context, 'Credit Balance'),
-              _buildCreditInfo(context, paymentsProvider),
-              const SizedBox(height: 24),
-              _buildSectionTitle(context, 'Subscriptions'),
-              _buildSubscriptionsList(context, subscriptionProvider)
-            ],
+      body: RefreshIndicator(
+        onRefresh: _onRefresh,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSectionTitle(context, 'Credit Balance'),
+                _buildCreditInfo(context, paymentsProvider),
+                const SizedBox(height: 24),
+                _buildSectionTitle(context, 'Subscriptions'),
+                _buildSubscriptionsList(context, subscriptionProvider),
+                if (subscriptionProvider.isLoading && !_isLoading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16.0),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -196,6 +241,15 @@ class _PurchasesAndSubscriptionsScreenState
 
   Widget _buildSubscriptionsList(
       BuildContext context, SubscriptionProvider subscriptionProvider) {
+    if (_isLoading) {
+      return Column(
+        children: List.generate(
+          3,
+          (index) => const ShimmerSubscriptionCard(),
+        ),
+      );
+    }
+
     if (subscriptionProvider.subscribedCreators.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -270,30 +324,63 @@ class _PurchasesAndSubscriptionsScreenState
                         ),
                     ],
                   ),
-                  Row(
-                    children: [
-                      SvgPicture.asset(
-                        'assets/icons/pov_coin.svg',
-                        width: 16,
-                        height: 16,
+                  creator.subscriptionType?.toLowerCase() == 'paid' 
+                  ? Row(
+                      children: [
+                        SvgPicture.asset(
+                          'assets/icons/pov_coin.svg',
+                          width: 16,
+                          height: 16,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${(creator.subscriptionPrice).toInt()} per month',
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            fontFamily: AppFonts.gilroyMedium,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      'Free',
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontFamily: AppFonts.gilroyMedium,
+                        fontSize: 14,
                       ),
-                      const SizedBox(width: 4),
-                  Text(
-                        '${(creator.subscriptionPrice * 100).toInt()} per month',
-                    style: TextStyle(
-                          color: theme.colorScheme.primary,
-                      fontFamily: AppFonts.gilroyMedium,
-                      fontSize: 14,
                     ),
+                  if (creator.subscriptionRenewalDate != null || creator.subscriptionEndDate != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            size: 14,
+                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            creator.subscriptionRenewalDate != null
+                                ? 'Renews on ${_formatDate(creator.subscriptionRenewalDate!)}'
+                                : 'Ends on ${_formatDate(creator.subscriptionEndDate!)}',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface.withOpacity(0.7),
+                              fontFamily: AppFonts.gilroyMedium,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
                 ],
               ),
             ),
             const SizedBox(width: 16),
             SizedBox(
-              width: 108,
+              width: 95,
               child: ElevatedButton(
                 onPressed: () => _unsubscribe(creator),
                 style: ElevatedButton.styleFrom(
@@ -303,14 +390,14 @@ class _PurchasesAndSubscriptionsScreenState
                     borderRadius: BorderRadius.circular(20),
                   ),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 ),
                 child: const Text(
                   'Unsubscribe',
                   style: TextStyle(
                     color: Colors.white,
                     fontFamily: AppFonts.gilroyMedium,
-                    fontSize: 14,
+                    fontSize: 12,
                   ),
                 ),
               ),
@@ -326,8 +413,37 @@ class _PurchasesAndSubscriptionsScreenState
       final subscriptionProvider =
           Provider.of<SubscriptionProvider>(context, listen: false);
 
+      // Show confirmation dialog for paid subscriptions
+      if (creator.subscriptionType?.toLowerCase() == 'paid') {
+        final bool? confirm = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: Text('Unsubscribe from ${creator.username}'),
+              content: Text(
+                'You will continue to have access to this content until the end of your current billing cycle${creator.subscriptionEndDate != null ? ' (${_formatDate(creator.subscriptionEndDate!)})' : ''}.',
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('CANCEL'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('UNSUBSCRIBE'),
+                ),
+              ],
+            );
+          },
+        );
+
+        if (confirm != true) {
+          return; // User canceled the unsubscribe action
+        }
+      }
+
       final result = await subscriptionProvider.unsubscribe(creator.pk);
-      if (result) {
+      if (result['success']) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content:
@@ -343,5 +459,20 @@ class _PurchasesAndSubscriptionsScreenState
                 'Failed to unsubscribe from ${creator.username}: ${e.toString()}')),
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+  
+  // Format date to a more readable format
+  String _formatDate(DateTime date) {
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 }

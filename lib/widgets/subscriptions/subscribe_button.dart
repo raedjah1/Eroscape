@@ -23,7 +23,9 @@ class _SubscribeButtonState extends State<SubscribeButton> {
   @override
   void initState() {
     super.initState();
-    _checkSubscriptionStatus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkSubscriptionStatus();
+    });
   }
 
   Future<void> _checkSubscriptionStatus() async {
@@ -67,16 +69,15 @@ class _SubscribeButtonState extends State<SubscribeButton> {
 
     try {
       if (isSubscribed) {
-        final success =
-            await subscriptionProvider.unsubscribe(widget.creatorId);
-        if (success && mounted) {
+        final success = await subscriptionProvider.unsubscribe(widget.creatorId);
+        if (success['success'] && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text('Successfully unsubscribed'),
               backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
-        } else if (!success && mounted) {
+        } else if (!success['success'] && mounted) {
           // Revert optimistic update on failure
           setState(() {
             _optimisticIsSubscribed = true;
