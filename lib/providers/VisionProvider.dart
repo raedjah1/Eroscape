@@ -55,6 +55,26 @@ class VisionProvider with ChangeNotifier {
     return creatorVisionMap.values.expand((list) => list).toList();
   }
 
+  void cancelCreatorVisionsRequests() {
+    print('VisionProvider: Cancelling any active creator vision requests');
+    _visionService.cancelCreatorVisionsRequests();
+  }
+
+  void cancelSearchRequests() {
+    _visionService.cancelSearchRequests();
+  }
+
+  bool isCancelledError() {
+    return _errorMessage != null && _errorMessage!.toLowerCase().contains('cancel');
+  }
+
+  void clearCreatorVisions(int creatorId) {
+    if (_creatorVisions.containsKey(creatorId)) {
+      _creatorVisions[creatorId]?.clear();
+      notifyListeners();
+    }
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
   }
@@ -150,15 +170,59 @@ class VisionProvider with ChangeNotifier {
     return _recommendedVisions[page] ?? [];
   }
 
-  Future<List<Vision>> getVisionsByCreator(int creatorId, {int page = 1, String interest = ''}) async {
+  Future<List<Vision>> getVisionsByCreator(int creatorId, {
+    int page = 1, 
+    String interest = '', 
+    bool clearExisting = false
+  }) async {
     _setLoading(true);
     _setError(null);
     
     try {
-      print('VisionProvider: Fetching visions for creator $creatorId, page $page');
-      final result = await _visionService.getVisionsByCreator(creatorId, page: page, interest: interest);
+      print('VisionProvider: Fetching visions for creator $creatorId, page $page, clearExisting: $clearExisting');
       
-      if (result.containsKey('error')) {
+      // Cancel any ongoing creator visions request before starting a new one
+      cancelCreatorVisionsRequests();
+      
+      // Clear cache immediately if requested
+      if (clearExisting) {
+        print('VisionProvider: Clearing existing visions for creator $creatorId');
+        if (!_creatorVisions.containsKey(creatorId)) {
+          _creatorVisions[creatorId] = {};
+        } else {
+          _creatorVisions[creatorId]?.clear();
+        }
+        notifyListeners();
+      }
+      
+      final result = await _visionService.getVisionsByCreator(creatorId, page: page, interest: interest);
+
+      print('VisionProvider: Result: $result');
+      
+      if (result.containsKey('error') && result['error'] == true) {
+        // Check if this is a cancellation message (not a real error)
+        if (result.containsKey('message') && 
+            result['message'].toString().toLowerCase().contains('cancel')) {
+          print('VisionProvider: Request cancelled, not showing error');
+          return [];
+        }
+        
+        // Check if this is a pagination end (400 error)
+        if (result.containsKey('pagination_end') && result['pagination_end'] == true) {
+          print('VisionProvider: End of pagination detected');
+          // Don't show an error UI for pagination ends
+          return [];
+        }
+        
+        // Check if this is a 400 error (likely means no more content)
+        if (result.containsKey('message') && 
+            result['message'].toString().contains('status code of 400')) {
+          print('VisionProvider: No more content available (400 error)');
+          // Still set the error but with a more user-friendly message
+          _setError('No more content available');
+          return [];
+        }
+        
         print('VisionProvider: Error fetching visions: ${result['message']}');
         _setError(result['message'] ?? 'Failed to fetch creator visions');
         return [];
@@ -169,25 +233,41 @@ class VisionProvider with ChangeNotifier {
         return [];
       }
       
-      // Store in cache
-      if (page == 1) {
+      // Initialize the map structure if needed
+      if (!_creatorVisions.containsKey(creatorId)) {
         _creatorVisions[creatorId] = {};
       }
       
       final visions = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
-      print('VisionProvider: Parsed ${visions.length} visions');
+      print('VisionProvider: Parsed ${visions.length} visions for creator $creatorId, page $page');
       
-      _creatorVisions[creatorId] ??= {};
+      // Store results in the appropriate page
       _creatorVisions[creatorId]![page] = visions;
       
       // Notify listeners that visions have been updated
       notifyListeners();
       
+      // Return the parsed visions directly
       return visions;
-    } catch (error, stackTrace) {
-      print('VisionProvider: Exception fetching visions: $error');
-      print('Stack trace: $stackTrace');
-      _setError('Failed to fetch creator visions: $error');
+    } catch (e) {
+      final errorMessage = e.toString();
+      
+      // Check if this is a cancellation
+      if (errorMessage.toLowerCase().contains('cancel')) {
+        print('VisionProvider: Request cancelled');
+        return [];
+      }
+      
+      // Check if this is a 400 error (likely means no more content)
+      if (errorMessage.contains('status code of 400')) {
+        print('VisionProvider: No more content available (400 error)');
+        // Set a more user-friendly error message
+        _setError('No more content available');
+      } else {
+        print('VisionProvider: Error: $e');
+        _setError('Error: $errorMessage');
+      }
+      
       return [];
     } finally {
       _setLoading(false);
@@ -325,17 +405,70 @@ class VisionProvider with ChangeNotifier {
   }
 
   Future<List<Vision>> searchVisions(String query,
-      {String? interest, int page = 1}) async {
-    _setLoading(true);
-    final result = await _visionService.searchVisions(query,
-        interest: interest, page: page);
-    _setLoading(false);
-    if (!result.containsKey('error')) {
-      return (result['results'] as List)
-          .map((v) => Vision.fromJson(v))
-          .toList();
+      {String? interest, int page = 1, bool clearExisting = true}) async {
+    if (clearExisting) {
+      _setLoading(true);
+      _setError(null);
+      _setSearchResults([]);
     }
-    return [];
+    
+    try {
+      print('Searching visions with query: "$query", page: $page, clearExisting: $clearExisting');
+      
+      // Cancel any ongoing search requests
+      cancelSearchRequests();
+      
+      final result = await _visionService.searchVisions(query, interest: interest, page: page);
+      
+      if (result['error'] == true) {
+        // Check if this is a cancellation error
+        if (result['message'] != null && result['message'].toString().toLowerCase().contains('cancel')) {
+          print('Search request was cancelled: ${result['message']}');
+          return [];
+        }
+        
+        _setError(result['message']);
+        return [];
+      }
+
+      final List<Vision> newVisions = (result['results'] as List)
+          .map((visionData) => Vision.fromJson(visionData))
+          .toList();
+
+      // Filter out duplicates when appending to existing results
+      if (clearExisting) {
+        _setSearchResults(newVisions);
+      } else {
+        // Create a set of existing IDs to check against
+        final Set<int> existingIds = _searchResults.map((v) => v.pk).toSet();
+        // Only add visions that don't already exist
+        final List<Vision> uniqueNewVisions = newVisions.where((v) => !existingIds.contains(v.pk)).toList();
+        
+        print('Adding ${uniqueNewVisions.length} unique new visions (filtered out ${newVisions.length - uniqueNewVisions.length} duplicates)');
+        _setSearchResults([..._searchResults, ...uniqueNewVisions]);
+      }
+
+      _searchHasMorePages = result['next'] != null;
+      _currentSearchPage = page;
+
+      // Return the current state of search results, not just the new visions
+      // This ensures the UI and provider are in sync
+      return clearExisting ? newVisions : _searchResults;
+    } catch (error) {
+      // Check if this is a cancellation error
+      if (error.toString().toLowerCase().contains('cancel')) {
+        print('Search request was cancelled with exception: $error');
+        return [];
+      }
+      
+      _setError('Error searching visions: $error');
+      return [];
+    } finally {
+      // Only update loading state if the operation wasn't cancelled
+      if (!isCancelledError()) {
+        _setLoading(false);
+      }
+    }
   }
 
   Future<List<Comment>> getVisionComments(int visionId, {int page = 1}) async {
@@ -525,15 +658,30 @@ class VisionProvider with ChangeNotifier {
     String? searchQuery,
     List<String> hashtags = const [],
     int page = 1,
+    bool clearExisting = true,
   }) async {
     _setLoading(true);
     _setError(null);
     
-    print('VisionProvider: Getting filtered visions for creatorId: $creatorId');
-    print('VisionProvider: Filters - startDate: $startDate, endDate: $endDate, sortBy: $sortBy');
-    print('VisionProvider: Hashtags: $hashtags, searchQuery: $searchQuery, page: $page');
-    
     try {
+      print('VisionProvider: Filtering visions for creator $creatorId');
+      print('VisionProvider: Search query: "$searchQuery", clearExisting: $clearExisting');
+      print('VisionProvider: Hashtags: $hashtags, page: $page');
+      
+      // Cancel any ongoing creator visions request before starting a new one
+      cancelCreatorVisionsRequests();
+      
+      // Clear cache immediately if requested
+      if (clearExisting) {
+        print('VisionProvider: Clearing existing visions for creator $creatorId');
+        if (!_creatorVisions.containsKey(creatorId)) {
+          _creatorVisions[creatorId] = {};
+        } else {
+          _creatorVisions[creatorId]?.clear();
+        }
+        notifyListeners();
+      }
+      
       if (draftsOnly) {
         await loadDraftVisions();
         List<Vision> draftAsVisions = _draftVisions.map((draft) => Vision(
@@ -596,7 +744,7 @@ class VisionProvider with ChangeNotifier {
         return draftAsVisions;
       }
 
-      print('VisionProvider: Calling API for filtered visions');
+      print('VisionProvider: Calling API for filtered visions with search: "$searchQuery"');
       final result = await _visionService.getFilteredVisions(
         creatorId: creatorId,
         startDate: startDate,
@@ -610,26 +758,75 @@ class VisionProvider with ChangeNotifier {
       
       print('VisionProvider: API response received: ${result.containsKey('error') ? 'Error' : 'Success'}');
       
-      if (result.containsKey('error')) {
+      if (result.containsKey('error') && result['error'] == true) {
+        // Check if this is a cancellation message (not a real error)
+        if (result.containsKey('message') && 
+            result['message'].toString().toLowerCase().contains('cancel')) {
+          print('VisionProvider: Request cancelled, not showing error');
+          return [];
+        }
+        
+        // Check if this is a pagination end (400 error)
+        if (result.containsKey('pagination_end') && result['pagination_end'] == true) {
+          print('VisionProvider: End of pagination detected');
+          // Don't show an error UI for pagination ends
+          return [];
+        }
+        
+        // Check if this is a 400 error (likely means no more content)
+        if (result.containsKey('message') && 
+            result['message'].toString().contains('status code of 400')) {
+          print('VisionProvider: No more content available (400 error)');
+          // Still set the error but with a more user-friendly message
+          _setError('No more content available');
+          return [];
+        }
+        
         _setError(result['message'] ?? 'An error occurred while fetching visions');
         return [];
       }
 
-      if (page == 1) {
+      if (!result.containsKey('results')) {
+        print('VisionProvider: No results key in response');
+        return [];
+      }
+
+      // Initialize the map structure if needed
+      if (!_creatorVisions.containsKey(creatorId)) {
         _creatorVisions[creatorId] = {};
       }
       
+      // Parse visions
       final visions = (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
-      print('VisionProvider: Parsed ${visions.length} filtered visions');
+      print('VisionProvider: Parsed ${visions.length} filtered visions for query "$searchQuery"');
       
+      // Store results in the appropriate page
       _creatorVisions[creatorId]![page] = visions;
       
+      // Notify listeners that data has changed
       notifyListeners();
       
-      return _creatorVisions[creatorId]?[page] ?? [];
+      // Return the parsed visions directly instead of going through the cache again
+      return visions;
     } catch (e) {
-      print('VisionProvider: Error in getFilteredVisions: $e');
-      _setError('Failed to fetch visions: ${e.toString()}');
+      final errorMessage = e.toString();
+      
+      // Check if this is a cancellation
+      if (errorMessage.toLowerCase().contains('cancel')) {
+        print('VisionProvider: Request cancelled');
+        return [];
+      }
+      
+      // Check if this is a 400 error (likely means no more content)
+      if (errorMessage.contains('status code of 400')) {
+        print('VisionProvider: No more content available (400 error)');
+        // Set a more user-friendly error message
+        _setError('No more content available');
+      } else {
+        print('VisionProvider: Error: $e');
+        _setError('Error: $errorMessage');
+      }
+      
       return [];
     } finally {
       _setLoading(false);
@@ -995,14 +1192,14 @@ class VisionProvider with ChangeNotifier {
           commentCount: vision.commentCount,
           cameraType: vision.cameraType,
           quality: vision.quality,
-          accessType: 'purchased',
-          priceCredits: vision.priceCredits,
+          accessType: vision.accessType,
+          ppvPrice: vision.ppvPrice,
         );
       });
       
       return {
         'success': true,
-        'message': 'Vision purchased successfully'
+        'message': result['message'] ?? 'Vision purchased successfully'
       };
     } catch (error) {
       _setError('Failed to purchase vision: $error');
@@ -1012,6 +1209,28 @@ class VisionProvider with ChangeNotifier {
       };
     } finally {
       _setLoading(false);
+    }
+  }
+
+  // Updates a vision's data after purchase by fetching the latest information and updating all lists
+  Future<bool> updateVisionAfterPurchase(int visionPk) async {
+    try {
+      final visionInfo = await getVisionInfo(visionPk);
+      
+      if (visionInfo.containsKey('error') || !visionInfo.containsKey('vision')) {
+        return false;
+      }
+      
+      final updatedVisionData = visionInfo['vision'];
+      final updatedVision = Vision.fromJson(updatedVisionData);
+      
+      // Update vision in all lists to reflect purchase
+      _updateVisionInLists(visionPk, (vision) => updatedVision);
+      
+      return true;
+    } catch (error) {
+      print('Error updating vision after purchase: $error');
+      return false;
     }
   }
 
@@ -1060,5 +1279,21 @@ class VisionProvider with ChangeNotifier {
     } finally {
       _setLoading(false);
     }
+  }
+
+  // Search-related properties
+  List<Vision> _searchResults = [];
+  bool _searchHasMorePages = false;
+  int _currentSearchPage = 1;
+
+  // Getters for search results
+  List<Vision> get searchResults => _searchResults;
+  bool get searchHasMorePages => _searchHasMorePages;
+  int get currentSearchPage => _currentSearchPage;
+
+  // Helper methods for search results
+  void _setSearchResults(List<Vision> visions) {
+    _searchResults = visions;
+    notifyListeners();
   }
 }

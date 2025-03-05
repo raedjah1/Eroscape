@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart';
 import 'package:pov/themes/constants.dart';
 import 'api_integration_service.dart';
+import 'package:pov/utils/input_sanitizer.dart';
 
 class AuthService {
   final APIIntegrationService apiService;
@@ -22,10 +23,14 @@ class AuthService {
         return {'error': true, 'message': 'Passwords do not match'};
       }
 
+      final sanitizedFirstname = InputSanitizer.sanitizeText(firstname) ?? firstname;
+      final sanitizedLastname = InputSanitizer.sanitizeText(lastname) ?? lastname;
+      final sanitizedEmail = InputSanitizer.sanitizeEmail(email) ?? email;
+
       final payload = {
-        'firstname': firstname.trim(),
-        'lastname': lastname.trim(),
-        'email': email.trim(),
+        'firstname': sanitizedFirstname,
+        'lastname': sanitizedLastname,
+        'email': sanitizedEmail,
         'password': password.trim(),
         'password_confirmation': passwordConfirmation.trim(),
       };
@@ -59,8 +64,10 @@ class AuthService {
 
   Future<Map<String, dynamic>> signIn(String username, String password) async {
     try {
+      final sanitizedUsername = InputSanitizer.sanitizeUsername(username.trim()) ?? username.trim();
+
       final payload = {
-        'username': username.trim(),
+        'username': sanitizedUsername,
         'password': password.trim(), // Send plaintext password
       };
       final response = await http.post(
@@ -122,10 +129,14 @@ class AuthService {
 
   Future<Map<String, dynamic>> signInFacebook(Map<String, dynamic> userData) async {
     try {
+      final sanitizedEmailFB = InputSanitizer.sanitizeEmail(userData['email']) ?? userData['email'];
+      final sanitizedFirstName = InputSanitizer.sanitizeText(userData['first_name']) ?? userData['first_name'];
+      final sanitizedLastName = InputSanitizer.sanitizeText(userData['last_name']) ?? userData['last_name'];
+
       final payload = {
-        'email': userData['email'],
-        'first_name': userData['first_name'],
-        'last_name': userData['last_name'],
+        'email': sanitizedEmailFB,
+        'first_name': sanitizedFirstName,
+        'last_name': sanitizedLastName,
         'profile_picture': userData['picture']['data']['url'],
       };
 
@@ -220,10 +231,11 @@ class AuthService {
 
   Future<Map<String, dynamic>> initiateEmailVerification(String email) async {
     try {
+      final sanitizedVerificationEmail = InputSanitizer.sanitizeEmail(email) ?? email;
       final response = await http.post(
         Uri.parse('$apiBaseUrl/users/initiate-email-verification/'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email}),
+        body: jsonEncode({'email': sanitizedVerificationEmail}),
       );
 
       if (response.statusCode == 200) {

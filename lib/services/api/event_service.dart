@@ -5,6 +5,7 @@ import 'package:pov/themes/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/services/cloudinary_service.dart';
 import 'api_integration_service.dart';
+import 'package:pov/utils/input_sanitizer.dart';
 
 class EventService {
   final APIIntegrationService apiService;
@@ -51,10 +52,16 @@ class EventService {
           http.MultipartRequest('POST', Uri.parse('$baseUrl/events/'));
       request.headers['Authorization'] = 'Token ${apiService.token}';
 
+      // BEGIN createEvent sanitization
+      final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
+      final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
+      final sanitizedInterests = interests.map((i) => InputSanitizer.sanitizeHashtag(i) ?? i).toList();
+      // END createEvent sanitization
+
       // Add text fields
-      request.fields['title'] = title;
-      request.fields['description'] = description;
-      request.fields['interests'] = interests.join(',');
+      request.fields['title'] = sanitizedTitle;
+      request.fields['description'] = sanitizedDescription;
+      request.fields['interests'] = sanitizedInterests.join(',');
       request.fields['start_time'] = startTime.toUtc().toIso8601String();
       request.fields['invited_creator_ids'] = invitedCreatorIds.join(',');
       request.fields['camera_type'] = cameraType;
@@ -138,13 +145,17 @@ class EventService {
 
   Future<Map<String, dynamic>> searchEvents(String query) async {
     try {
+      // BEGIN searchEvents sanitization
+      final sanitizedQuery = InputSanitizer.sanitizeText(query) ?? query;
+      // END searchEvents sanitization
+
       final response = await http.post(
         Uri.parse('$baseUrl/search/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'search_text': query}),
+        body: jsonEncode({'search_text': sanitizedQuery}),
       );
       return jsonDecode(response.body);
     } catch (error) {

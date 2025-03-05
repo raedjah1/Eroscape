@@ -334,6 +334,34 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       final Map<String, dynamic> result =
           await subscriptionProvider.checkSubscriptionStatus(widget.creator.pk);
 
+      // Check if user is blocked by creator
+      final bool isBlocked = result['is_blocked'] ?? false;
+      
+      if (isBlocked && mounted) {
+        // Show dialog that user is blocked
+        await showDialog(
+          context: context,
+          barrierDismissible: false, // User must tap button to close dialog
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: const Text('Something went wrong'),
+              content: const Text('Unfortunately, you cannot view this creator\'s content.'),
+              actions: <Widget>[
+                TextButton(
+                  child: const Text('OK'),
+                  onPressed: () {
+                    Navigator.of(context).pop(); // Close dialog
+                    Navigator.of(context).pop(); // Return to previous screen
+                  },
+                ),
+              ],
+            );
+          },
+        );
+        
+        return; // Exit the method early
+      }
+
       // Only update state if still mounted after async work
       if (mounted) {
         setState(() {
@@ -1463,7 +1491,6 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     }
                                     return EventCard(
                                       event: _events[index],
-                                      onTap: () {},
                                     );
                                   },
                                   childCount: _events.length +

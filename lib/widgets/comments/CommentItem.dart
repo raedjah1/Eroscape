@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/models/comment.dart';
 import 'package:pov/providers/CommentProvider.dart';
+import 'package:pov/widgets/comments/CommentRepliesModal.dart';
 
 class CommentItem extends StatefulWidget {
   final Comment comment;
   final VoidCallback? onReply;
   final bool isReply;
   final GlobalKey? itemKey;
+  final VoidCallback? onTipPressed;
 
   const CommentItem({
     super.key,
@@ -16,6 +18,7 @@ class CommentItem extends StatefulWidget {
     this.onReply,
     this.isReply = false,
     this.itemKey,
+    this.onTipPressed,
   });
 
   @override
@@ -29,7 +32,7 @@ class _CommentItemState extends State<CommentItem> {
   void didUpdateWidget(CommentItem oldWidget) {
     super.didUpdateWidget(oldWidget);
     // If a new reply was added, show the replies
-    if (widget.comment.replies.length > oldWidget.comment.replies.length) {
+    if (widget.comment.repliesCount > oldWidget.comment.repliesCount) {
       setState(() {
         _showReplies = true;
       });
@@ -135,25 +138,45 @@ class _CommentItemState extends State<CommentItem> {
                                 ),
                               ),
                             ),
-                            if (widget.comment.replies.isNotEmpty)
+                            if (widget.comment.repliesCount > 0)
                               Padding(
                                 padding: const EdgeInsets.only(left: 16),
                                 child: GestureDetector(
                                   onTap: () {
-                                    setState(() {
-                                      _showReplies = !_showReplies;
-                                    });
+                                    // Clear any cached replies before showing the modal
+                                    final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+                                    commentProvider.paginatedReplies[widget.comment.pk!] = [];
+                                    commentProvider.loadingPaginatedReplies[widget.comment.pk!] = true;
+                                    commentProvider.errorLoadingPaginatedReplies[widget.comment.pk!] = false;
+                                    commentProvider.nextPageUrlReplies[widget.comment.pk!] = null;
+                                    
+                                    // Show CommentRepliesModal
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor: Colors.transparent,
+                                      useSafeArea: true,
+                                      builder: (context) => Padding(
+                                        padding: EdgeInsets.only(
+                                          bottom: MediaQuery.of(context).viewInsets.bottom,
+                                        ),
+                                        child: CommentRepliesModal(
+                                          parentComment: widget.comment,
+                                          onTipPressed: widget.onTipPressed,
+                                        ),
+                                      ),
+                                    );
                                   },
                                   child: Row(
                                     children: [
                                       Icon(
-                                        _showReplies ? Icons.expand_less : Icons.expand_more,
+                                        Icons.comment,
                                         size: 14,
                                         color: Theme.of(context).primaryColor,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
-                                        '${_showReplies ? 'Hide' : 'View'} ${widget.comment.replies.length} ${widget.comment.replies.length == 1 ? 'reply' : 'replies'}',
+                                        'View ${widget.comment.repliesCount} ${widget.comment.repliesCount == 1 ? 'reply' : 'replies'}',
                                         style: TextStyle(
                                           color: Theme.of(context).primaryColor,
                                           fontSize: 12,
@@ -195,11 +218,6 @@ class _CommentItemState extends State<CommentItem> {
             ],
           ),
         ),
-        if (!widget.isReply && _showReplies)
-          ...widget.comment.replies.map((reply) => CommentItem(
-            comment: reply,
-            isReply: true,
-          )),
       ],
     );
   }

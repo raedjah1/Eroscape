@@ -322,6 +322,7 @@ class VisionUploadQueueService extends ChangeNotifier {
         Map<String, dynamic> nodeResult = await _visionService.uploadInteractiveVisionNode(
             currentNode,
             task.visionId!,
+            task.visionRequest,
             (progress) {
               double nodeProgress = 0.2 + ((i + progress) / totalNodes) * 0.8;
               _updateProgress(task, nodeProgress);

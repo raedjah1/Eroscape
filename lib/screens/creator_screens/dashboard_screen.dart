@@ -48,15 +48,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     
     if (nextEvent != null) {
       final now = DateTime.now();
-      // Treat event time as local time by creating new DateTime
-      final eventTime = DateTime(
-        nextEvent.startTime.year,
-        nextEvent.startTime.month,
-        nextEvent.startTime.day,
-        nextEvent.startTime.hour,
-        nextEvent.startTime.minute,
-        nextEvent.startTime.second,
-      );
+      // Convert UTC time to local time
+      final eventTime = nextEvent.startTime.toLocal();
       setState(() {
         _timeUntilEvent = eventTime.difference(now);
       });
@@ -74,15 +67,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       
       if (nextEvent != null) {
         final now = DateTime.now();
-        // Treat event time as local time by creating new DateTime
-        final eventTime = DateTime(
-          nextEvent.startTime.year,
-          nextEvent.startTime.month,
-          nextEvent.startTime.day,
-          nextEvent.startTime.hour,
-          nextEvent.startTime.minute,
-          nextEvent.startTime.second,
-        );
+        // Convert UTC time to local time
+        final eventTime = nextEvent.startTime.toLocal();
         setState(() {
           _timeUntilEvent = eventTime.difference(now);
         });
@@ -523,7 +509,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             value: _analytics['new_subscribers']?.toString() ?? '0'),
         DashboardAnalyticsItem(
             label: 'Total Revenue Earned:',
-            value: '\$${_analytics['total_revenue']?.toString() ?? '0'}',
+            value: _analytics['total_revenue']?.toString() ?? '0',
             isCurrency: true),
       ],
       timeRanges: const ['Last 30 days', 'Last 7 days', 'Today', 'Last Year'],
@@ -811,14 +797,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     final now = DateTime.now();
-    final eventTime = DateTime(
-      nextEvent.startTime.year,
-      nextEvent.startTime.month,
-      nextEvent.startTime.day,
-      nextEvent.startTime.hour,
-      nextEvent.startTime.minute,
-      nextEvent.startTime.second,
-    );
+    // Convert UTC time to local time
+    final eventTime = nextEvent.startTime.toLocal();
     final timeDifference = eventTime.difference(now);
     
     // If time difference is negative, event has started
@@ -953,7 +933,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '${nextEvent.startTime.hour.toString().padLeft(2, '0')}:${nextEvent.startTime.minute.toString().padLeft(2, '0')} - ${nextEvent.startTime.day}/${nextEvent.startTime.month}/${nextEvent.startTime.year}',
+                            // Use the converted local time for display
+                            '${eventTime.hour.toString().padLeft(2, '0')}:${eventTime.minute.toString().padLeft(2, '0')} - ${eventTime.day}/${eventTime.month}/${eventTime.year}',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurface.withOpacity(0.7),
                               fontFamily: AppFonts.gilroyRegular,

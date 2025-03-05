@@ -42,6 +42,7 @@ dependencies:
   flutter_svg: ^2.0.10+1
   flutter_animate: ^4.5.0
   flutter_bounceable: ^1.1.0
+  flutter_html: ^3.0.0-beta.2
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   video_player: ^2.9.2
@@ -112,6 +113,8 @@ dependencies:
   purchases_flutter: ^8.4.5
   url_launcher: ^6.3.1
   upgrader: ^11.3.1
+  flutter_debouncer: ^2.0.0
+  async: ^2.11.0
 
 dev_dependencies:
   flutter_test:

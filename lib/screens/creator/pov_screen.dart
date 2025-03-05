@@ -17,6 +17,7 @@ import 'package:apivideo_live_stream/apivideo_live_stream.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/poll.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
@@ -25,6 +26,7 @@ import 'package:haishin_kit/rtmp_connection.dart';
 import 'package:haishin_kit/rtmp_stream.dart';
 import 'package:haishin_kit/stream_view_texture.dart';
 import 'package:pov/widgets/chat/chat_modal.dart';
+import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/services/live_chat_service.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_player/video_player.dart' as standard_player;
@@ -58,6 +60,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
   bool _isInvitePending = false;
   bool _isPollActive = false;
   bool _isCameraVisible = true;
+  bool _isChatOverlayVisible = false;
   String _selectedCameraType = 'phone';
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
@@ -311,6 +314,12 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     isVerified: true,
   );
 
+  void _toggleChatOverlay() {
+    setState(() {
+      _isChatOverlayVisible = !_isChatOverlayVisible;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -339,18 +348,61 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
               _buildHeader(() {
                 Navigator.pop(context);
               }),
-              const Spacer(),
               if (_isStreaming)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _buildSideButtons(),
-                ),
-              const SizedBox(height: 20),
+                _buildActionButtons(),
+              const Spacer(),
               if (!_isStreaming)
                 _buildBottomButtons(),
-              const SizedBox(height: 72),
+              const SizedBox(height: 20),
             ],
           ),
+          if (_currentVision != null && _isStreaming && _isChatOverlayVisible)
+            Positioned(
+              bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+              left: 0,
+              right: 0,
+              child: ChatModal(
+                vision: _currentVision!,
+                isOverlay: true,
+                showBanOption: true,
+                onTipPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (context) => TipBottomSheet(
+                      onSendTip: (message, amount) async {
+                        try {
+                          if (_currentVision?.creator == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Creator not found')),
+                            );
+                            return;
+                          }
+
+                          final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
+                          var tip = await paymentsProvider.sendTip(
+                            amount: amount.toInt(),
+                            creatorId: _currentVision!.creator!.pk,
+                            commentText: message,
+                          );
+                          
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Tip sent successfully!')),
+                          );
+                        } catch (e) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to send tip: ${e.toString()}')),
+                          );
+                        }
+                      },
+                    ),
+                  );
+                }
+              ),
+            ),
         ],
       ),
     );
@@ -449,201 +501,210 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
     );
   }
 
-  Widget _buildSideButtons() {
-    return Align(
-      alignment: Alignment.bottomRight,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SquareIconTextButton(
-            icon: _isMuted
-                ? SvgPicture.asset('assets/icons/creator/mic_on.svg')
-                : SvgPicture.asset('assets/icons/creator/mic_off.svg'),
-            text: 'Mute',
-            color: _isMuted ? Theme.of(context).colorScheme.error : null,
-            onPressed: () async {
-              await _controller.toggleMute();
-              setState(() => _isMuted = !_isMuted);
-            },
-          ),
-          const SizedBox(height: 16),
-          SquareIconTextButton(
-            icon: SvgPicture.asset('assets/icons/poll.svg'),
-            text: 'Poll',
-            onPressed: () {
-              if (_isPollActive) {
-                showDialog(
-                  context: context,
-                  builder: (BuildContext context) {
-                    return PollResultsDialog(
-                      poll: _currentPoll!,
-                      timeRemaining: 'Closed',
-                      onClose: () {
-                        Navigator.of(context).pop();
-                      },
-                    );
+  Widget _buildActionButtons() {
+    return SizedBox(
+      width: MediaQuery.of(context).size.width,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 16, left: 16, right: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Left side buttons
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SquareIconTextButton(
+                  icon: _isMuted
+                      ? SvgPicture.asset('assets/icons/creator/mic_on.svg', width: 28, height: 28)
+                      : SvgPicture.asset('assets/icons/creator/mic_off.svg', width: 28, height: 28),
+                  text: 'Mute',
+                  color: _isMuted ? Theme.of(context).colorScheme.error : null,
+                  onPressed: () async {
+                    await _controller.toggleMute();
+                    setState(() => _isMuted = !_isMuted);
                   },
-                );
-              } else {
-                showDialog(
-                  context: context,
-                  builder: (BuildContext context) {
-                    return CreatePollDialog(
-                      onCreatePoll: (String question, List<String> options) async {
-                        if (_currentVision != null) {
-                          VisionProvider visionProvider =
-                              Provider.of<VisionProvider>(context, listen: false);
+                  size: 60,
+                ),
+                // const SizedBox(height: 16),
+                // SquareIconTextButton(
+                //   icon: SvgPicture.asset('assets/icons/poll.svg'),
+                //   text: 'Poll',
+                //   onPressed: () {
+                //     if (_isPollActive) {
+                //       showDialog(
+                //         context: context,
+                //         builder: (BuildContext context) {
+                //           return PollResultsDialog(
+                //             poll: _currentPoll!,
+                //             timeRemaining: 'Closed',
+                //             onClose: () {
+                //               Navigator.of(context).pop();
+                //             },
+                //           );
+                //         },
+                //       );
+                //     } else {
+                //       showDialog(
+                //         context: context,
+                //         builder: (BuildContext context) {
+                //           return CreatePollDialog(
+                //             onCreatePoll: (String question, List<String> options) async {
+                //               if (_currentVision != null) {
+                //                 VisionProvider visionProvider =
+                //                     Provider.of<VisionProvider>(context, listen: false);
 
-                          Poll? createdPoll = await visionProvider.createPoll(
-                              _currentVision!.pk, question, options);
+                //                 Poll? createdPoll = await visionProvider.createPoll(
+                //                     _currentVision!.pk, question, options);
 
-                          if (createdPoll != null) {
-                            startPoll(createdPoll);
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Failed to create poll. Please try again.')),
-                            );
-                          }
-                        }
-                      },
-                    );
+                //                 if (createdPoll != null) {
+                //                   startPoll(createdPoll);
+                //                 } else {
+                //                   ScaffoldMessenger.of(context).showSnackBar(
+                //                     const SnackBar(
+                //                         content: Text('Failed to create poll. Please try again.')),
+                //                   );
+                //                 }
+                //               }
+                //             },
+                //           );
+                //         },
+                //       );
+                //     }
+                //   },
+                //   color: _isPollActive ? Colors.green : null,
+                //   size: 60,
+                // ),
+              ],
+            ),
+            
+            // Right side buttons
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // SquareIconTextButton(
+                //   icon: _isInvitePending
+                //       ? SvgPicture.asset('assets/icons/cancel.svg')
+                //       : SvgPicture.asset('assets/icons/creator/add_user.svg'),
+                //   text: 'Collab',
+                //   color: _isInvitePending ? Colors.red : null,
+                //   onPressed: () {
+                //     if (_isInvitePending && _invitedCreator != null) {
+                //       showDialog(
+                //         context: context,
+                //         builder: (BuildContext context) {
+                //           return AlertDialog(
+                //             title: const Text('Cancel Invite'),
+                //             content: const Text('Do you want to cancel the invite?'),
+                //             actions: <Widget>[
+                //               TextButton(
+                //                 child: const Text('No'),
+                //                 onPressed: () {
+                //                   Navigator.of(context).pop();
+                //                 },
+                //               ),
+                //               TextButton(
+                //                 child: const Text('Yes'),
+                //                 onPressed: () async {
+                //                   final profileProvider =
+                //                       Provider.of<ProfileProvider>(context, listen: false);
+
+                //                   final result = await profileProvider.cancelInvite(_invitedCreator!);
+
+                //                   if (result) {
+                //                     setState(() {
+                //                       _isInvitePending = false;
+                //                     });
+
+                //                     ScaffoldMessenger.of(context).showSnackBar(
+                //                       const SnackBar(content: Text('Invite cancelled successfully')),
+                //                     );
+                //                   } else {
+                //                     ScaffoldMessenger.of(context).showSnackBar(
+                //                       const SnackBar(
+                //                           content: Text('Failed to cancel invite. Please try again.')),
+                //                     );
+                //                   }
+
+                //                   Navigator.of(context).pop();
+                //                 },
+                //               ),
+                //             ],
+                //           );
+                //         },
+                //       );
+                //     } else {
+                //       showModalBottomSheet(
+                //         context: context,
+                //         isScrollControlled: true,
+                //         backgroundColor: Colors.transparent,
+                //         builder: (BuildContext context) {
+                //           return SendInviteBottomSheet(
+                //             onInvite: (Creator creator) async {
+                //               final profileProvider =
+                //                   Provider.of<ProfileProvider>(context, listen: false);
+                //               final result =
+                //                   await profileProvider.sendInvite(creator, _currentVision!.pk);
+
+                //               if (result) {
+                //                 setState(() {
+                //                   _invitedCreator = creator;
+                //                 });
+
+                //                 ScaffoldMessenger.of(context).showSnackBar(
+                //                   SnackBar(
+                //                     content: Text('Invite pending for ${creator.username}',
+                //                         style: const TextStyle(color: Colors.white)),
+                //                     duration: const Duration(seconds: 2),
+                //                     backgroundColor: Theme.of(context).colorScheme.surface,
+                //                   ),
+                //                 );
+
+                //                 setState(() {
+                //                   _isInvitePending = true;
+                //                 });
+                //               } else {
+                //                 ScaffoldMessenger.of(context).showSnackBar(
+                //                   const SnackBar(content: Text('Failed to send invite')),
+                //                 );
+                //               }
+
+                //               Navigator.of(context).pop();
+                //             },
+                //           );
+                //         },
+                //       );
+                //     }
+                //   },
+                //   size: 60,
+                // ),
+                // const SizedBox(height: 16),
+                SquareIconTextButton(
+                  icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
+                  text: 'Chat',
+                  onPressed: () {
+                    if (_currentVision != null) {
+                      _toggleChatOverlay();
+                    }
                   },
-                );
-              }
-            },
-            color: _isPollActive ? Colors.green : null,
-          ),
-          const SizedBox(height: 16),
-          SquareIconTextButton(
-            icon: _isInvitePending
-                ? SvgPicture.asset('assets/icons/cancel.svg')
-                : SvgPicture.asset('assets/icons/creator/add_user.svg'),
-            text: 'Collab',
-            color: _isInvitePending ? Colors.red : null,
-            onPressed: () {
-              if (_isInvitePending && _invitedCreator != null) {
-                showDialog(
-                  context: context,
-                  builder: (BuildContext context) {
-                    return AlertDialog(
-                      title: const Text('Cancel Invite'),
-                      content: const Text('Do you want to cancel the invite?'),
-                      actions: <Widget>[
-                        TextButton(
-                          child: const Text('No'),
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                          },
-                        ),
-                        TextButton(
-                          child: const Text('Yes'),
-                          onPressed: () async {
-                            final profileProvider =
-                                Provider.of<ProfileProvider>(context, listen: false);
-
-                            final result = await profileProvider.cancelInvite(_invitedCreator!);
-
-                            if (result) {
-                              setState(() {
-                                _isInvitePending = false;
-                              });
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Invite cancelled successfully')),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text('Failed to cancel invite. Please try again.')),
-                              );
-                            }
-
-                            Navigator.of(context).pop();
-                          },
-                        ),
-                      ],
-                    );
+                  size: 60,
+                  color: _isChatOverlayVisible ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : null,
+                ),
+                const SizedBox(height: 16),
+                SquareIconTextButton(
+                  icon: const Icon(Icons.stop, color: Colors.white),
+                  text: 'Stop',
+                  color: Theme.of(context).colorScheme.error,
+                  onPressed: () async {
+                    _stopStreaming();
+                    setIsStreaming(false);
                   },
-                );
-              } else {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (BuildContext context) {
-                    return SendInviteBottomSheet(
-                      onInvite: (Creator creator) async {
-                        final profileProvider =
-                            Provider.of<ProfileProvider>(context, listen: false);
-                        final result =
-                            await profileProvider.sendInvite(creator, _currentVision!.pk);
-
-                        if (result) {
-                          setState(() {
-                            _invitedCreator = creator;
-                          });
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Invite pending for ${creator.username}',
-                                  style: const TextStyle(color: Colors.white)),
-                              duration: const Duration(seconds: 2),
-                              backgroundColor: Theme.of(context).colorScheme.surface,
-                            ),
-                          );
-
-                          setState(() {
-                            _isInvitePending = true;
-                          });
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Failed to send invite')),
-                          );
-                        }
-
-                        Navigator.of(context).pop();
-                      },
-                    );
-                  },
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 16),
-          SquareIconTextButton(
-            icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
-            text: 'Chat',
-            onPressed: () {
-              if (_currentVision != null) {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.of(context).viewInsets.bottom,
-                    ),
-                    child: ChatModal(
-                      vision: _currentVision!,
-                      showBanOption: true,
-                    ),
-                  ),
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 16),
-          SquareIconTextButton(
-            icon: const Icon(Icons.stop, color: Colors.white),
-            text: 'Stop',
-            color: Theme.of(context).colorScheme.error,
-            onPressed: () async {
-              _stopStreaming();
-              setIsStreaming(false);
-            },
-          ),
-        ],
+                  size: 60,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1463,8 +1524,16 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
       print("Activation result: $result");
       
       if (result['error'] != null && result['error'] == true) {
-        // Navigator.pop(context); // Dismiss loading dialog
-        _showErrorDialog('Activation Error', result['message'] ?? 'Failed to activate event livestream');
+        // Dismiss loading dialog first
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+        // Then show error dialog with retry option
+        _showErrorDialogWithRetry(
+          'Activation Error', 
+          result['message'] ?? 'Failed to activate event livestream',
+          () => _activateEventLivestreamAndInit()
+        );
         return;
       }
 
@@ -1484,14 +1553,48 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
         rtmpStreamKey = result['rtmp_stream_key'].toString();
       });
       print("RTMP settings: Link:$rtmpLink, Key:$rtmpStreamKey");
+      
+      // Dismiss loading dialog on success
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
     } catch (e) {
       print("Exception in activation: $e");
-      _showErrorDialog('Error', 'Failed to activate event livestream: $e');
-    } finally {
+      // Dismiss loading dialog first
       if (Navigator.canPop(context)) {
-        Navigator.pop(context); // Dismiss loading dialog
+        Navigator.pop(context);
       }
+      // Then show error dialog with retry option
+      _showErrorDialogWithRetry(
+        'Error', 
+        'Failed to activate event livestream: $e',
+        () => _activateEventLivestreamAndInit()
+      );
     }
+  }
+
+  // New method for showing error dialog with retry functionality
+  void _showErrorDialogWithRetry(String title, String message, VoidCallback onRetry) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            child: const Text('Close'),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          TextButton(
+            child: const Text('Retry'),
+            onPressed: () {
+              Navigator.of(context).pop();
+              onRetry();
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _startEventStreaming() async {

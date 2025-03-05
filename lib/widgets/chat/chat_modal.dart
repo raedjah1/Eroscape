@@ -92,7 +92,6 @@ class _ChatModalState extends State<ChatModal> {
         await _chatService.sendMessage(message);
         _messageController.clear();
       } catch (e) {
-        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.toString())),
         );
@@ -163,101 +162,104 @@ class _ChatModalState extends State<ChatModal> {
           topRight: Radius.circular(25),
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Header
-          const Padding(
-            padding: EdgeInsets.only(top: 10, bottom: 20),
-            child: Text(
-              'Live Chat',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 17,
-                color: Colors.white,
+      child: SafeArea(
+        bottom: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header
+            const Padding(
+              padding: EdgeInsets.only(bottom: 20),
+              child: Text(
+                'Live Chat',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 17,
+                  color: Colors.white,
+                ),
               ),
             ),
-          ),
 
-          // Messages List
-          SizedBox(
-            height: widget.isOverlay
-                ? MediaQuery.of(context).size.height * 0.3
-                : MediaQuery.of(context).size.height * 0.4,
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: Color(0xFF9ccc65),
-                      backgroundColor: Colors.white,
-                    ),
-                  )
-                : _messages.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No messages yet',
-                          style: TextStyle(
-                            color: Colors.white54,
-                            fontSize: 16,
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        reverse: true,
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final message = _messages[index];
-                          final isCurrentUser = message.userId == _currentUserId;
-                          
-                          return ChatMessageItem(
-                            message: message,
-                            onReport: () => _handleReport(message),
-                            onBan: widget.showBanOption && !isCurrentUser ? () => _handleBanUser(message) : null,
-                            showBanOption: widget.showBanOption && !isCurrentUser,
-                          );
-                        },
+            // Messages List
+            SizedBox(
+              height: widget.isOverlay
+                  ? MediaQuery.of(context).size.height * 0.3
+                  : MediaQuery.of(context).size.height * 0.4,
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFF9ccc65),
+                        backgroundColor: Colors.white,
                       ),
-          ),
+                    )
+                  : _messages.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No messages yet',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 16,
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          controller: _scrollController,
+                          reverse: true,
+                          itemCount: _messages.length,
+                          itemBuilder: (context, index) {
+                            final message = _messages[index];
+                            final isCurrentUser = message.userId == _currentUserId;
+                            
+                            return ChatMessageItem(
+                              message: message,
+                              onReport: () => _handleReport(message),
+                              onBan: widget.showBanOption && !isCurrentUser ? () => _handleBanUser(message) : null,
+                              showBanOption: widget.showBanOption && !isCurrentUser,
+                            );
+                          },
+                        ),
+            ),
 
-          const Divider(color: Colors.white24),
+            const Divider(color: Colors.white24),
 
-          // Input Field
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: Row(
-              children: [
-                // Text Input
-                Expanded(
-                  child: TextField(
-                    controller: _messageController,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      hintText: 'Type to chat...',
-                      hintStyle: TextStyle(color: Colors.white54),
-                      border: InputBorder.none,
+            // Input Field
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: Row(
+                children: [
+                  // Text Input
+                  Expanded(
+                    child: TextField(
+                      controller: _messageController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        hintText: 'Type to chat...',
+                        hintStyle: TextStyle(color: Colors.white54),
+                        border: InputBorder.none,
+                      ),
                     ),
                   ),
-                ),
 
-                // Send Button
-                IconButton(
-                  icon: const Icon(
-                    Icons.arrow_circle_right_outlined,
-                    color: Color(0xFFDEDEDE),
-                  ),
-                  onPressed: _handleSendMessage,
-                ),
-
-                // Tip Button
-                if (widget.onTipPressed != null)
+                  // Send Button
                   IconButton(
-                    icon: const Icon(Icons.attach_money, color: Colors.white),
-                    onPressed: widget.onTipPressed,
+                    icon: const Icon(
+                      Icons.arrow_circle_right_outlined,
+                      color: Color(0xFFDEDEDE),
+                    ),
+                    onPressed: _handleSendMessage,
                   ),
-              ],
+
+                  // Tip Button
+                  if (widget.onTipPressed != null)
+                    IconButton(
+                      icon: const Icon(Icons.attach_money, color: Colors.white),
+                      onPressed: widget.onTipPressed,
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

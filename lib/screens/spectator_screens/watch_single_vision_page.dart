@@ -405,7 +405,6 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
   }
 
   int _getMediaFormat(String aspectRatio, String stereoMapping) {
-    print('aspectRatio: $aspectRatio, stereoMapping: $stereoMapping');
     if (aspectRatio == 'VR180') {
       return stereoMapping == 'sidebyside'
           ? vr_player.MediaFormat.VR3D180_SBS
@@ -1141,7 +1140,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                       ),
                     ),
                   // Creator controls
-                  if (widget.isCreator)
+                  if (widget.isCreator && !vision.isHighlight)
                     Positioned(
                       left: 8,
                       right: 8,
@@ -1285,8 +1284,18 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
 
                                     if (result.containsKey('error')) {
                                       if (mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text(result['message'] ?? 'Failed to create highlight')),
+                                        showDialog(
+                                          context: context,
+                                          builder: (context) => AlertDialog(
+                                            title: const Text('Error'),
+                                            content: Text(result['message'] ?? 'Failed to create highlight'),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(context),
+                                                child: const Text('OK'),
+                                              ),
+                                            ],
+                                          ),
                                         );
                                       }
                                     } else {
@@ -1294,10 +1303,19 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                                         setState(() {
                                           _isSelectingRange = false;
                                         });
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text('Highlight creation started. Check encoding status in your profile.')),
+                                        showDialog(
+                                          context: context,
+                                          builder: (context) => AlertDialog(
+                                            title: const Text('Success'),
+                                            content: const Text('Highlight creation started. Check encoding status in your profile.'),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(context),
+                                                child: const Text('OK'),
+                                              ),
+                                            ],
+                                          ),
                                         );
-                                        Navigator.pop(context);
                                       }
                                     }
                                   } catch (e) {

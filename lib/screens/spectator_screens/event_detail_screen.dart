@@ -22,6 +22,7 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   late bool _isReminded;
   bool _isLoading = false;
+  bool _isJoining = false;
 
   @override
   void initState() {
@@ -44,6 +45,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   void _joinEvent() async {
+    setState(() {
+      _isJoining = true;
+    });
+
     if (widget.event.vision?.live == true) {
       final eventProvider = Provider.of<EventProvider>(context, listen: false);
       final success = await eventProvider.addRemindEvent(widget.event.pk);
@@ -63,6 +68,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             ),
           ),
         );
+
+        setState(() {
+          _isJoining = false;
+        });
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -84,7 +93,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               ),
             ),
           );
+          
+          setState(() {
+            _isJoining = false;
+          });
         }
+      }
+    } else {
+      if (mounted) {
+        setState(() {
+          _isJoining = false;
+        });
       }
     }
   }
@@ -349,7 +368,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: _joinEvent,
+                    onPressed: _isJoining ? null : _joinEvent,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       backgroundColor: theme.colorScheme.primary,
@@ -359,7 +378,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                       minimumSize: const Size(double.infinity, 56),
                     ),
-                    child: const Text('Join'),
+                    child: _isJoining
+                      ? SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              theme.colorScheme.onPrimary,
+                            ),
+                          ),
+                        )
+                      : const Text('Join'),
                   ),
                 ),
               ),

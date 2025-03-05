@@ -5,13 +5,14 @@ import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/themes/constants.dart';
 import '../../../models/tip.dart';
 import 'package:flutter/foundation.dart';
+import 'package:pov/utils/input_sanitizer.dart';
 
 class PaymentService {
   final APIIntegrationService apiService;
   PaymentService(this.apiService);
   final String baseUrl = '${apiBaseUrl}payments';
 
-  Future<int> getCreditBalance() async {
+  Future<Map<String, dynamic>> getCreditBalance() async {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/credits/balance/'),
@@ -23,7 +24,11 @@ class PaymentService {
       if (data['error'] != null) {
         throw Exception(data['error']);
       }
-      return data['balance'] ?? 0;
+      return {
+        'balance': data['balance'] ?? 0,
+        'topup_balance': data['topup_balance'] ?? 0,
+        'topup_expiry_date': data['topup_expiry_date'],
+      };
     } catch (error) {
       print('Error getting credit balance: $error');
       rethrow;
@@ -45,7 +50,7 @@ class PaymentService {
         body: jsonEncode({
           'amount': amount,
           'creator_id': creatorId,
-          if (commentText != null) 'comment_text': commentText,
+          if (commentText != null) 'comment_text': (InputSanitizer.sanitizeText(commentText) ?? commentText),
         }),
       );
       final data = jsonDecode(response.body);
@@ -270,6 +275,33 @@ class PaymentService {
     } catch (error) {
       print('Error getting subscription details: $error');
       return {'error': error.toString()};
+    }
+  }
+  
+  // Get Stripe dashboard URL for creator
+  Future<Map<String, dynamic>> getStripeDashboardUrl() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/stripe-dashboard-url/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+        },
+      );
+      
+      final data = jsonDecode(response.body);
+      if (response.statusCode != 200) {
+        print('Error fetching Stripe dashboard URL: ${data['error']}');
+        throw Exception(data['error'] ?? 'Failed to get Stripe dashboard URL');
+      }
+      
+      if (data['error'] != null) {
+        throw Exception(data['error']);
+      }
+      
+      return data;
+    } catch (error) {
+      print('Error getting Stripe dashboard URL: $error');
+      rethrow;
     }
   }
 }

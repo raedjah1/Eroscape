@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:async/async.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +37,8 @@ class _SearchScreenState extends State<SearchScreen> {
   int _page = 1;
   List<String> _recentSearches = [];
   Timer? _debounceTimer;
+  CancelableOperation? _currentSearchOperation;
+  int _activeRequestId = 0;
   late APIIntegrationService apiService;
   final ScrollController _scrollController = ScrollController();
 
@@ -96,64 +99,70 @@ class _SearchScreenState extends State<SearchScreen> {
         _visions = [];
         _events = [];
         _creators = [];
+        _page = 1;
+        _hasMore = true;
       });
       return;
     }
 
+    // Cancel any active debounce timer
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
 
+    // Create a new debounce operation
     _debounceTimer = Timer(const Duration(milliseconds: 500), () async {
+      // Cancel previous search operation if exists
+      _cancelCurrentSearchOperation();
+      
+      // Generate a new request ID for tracking
+      final requestId = ++_activeRequestId;
+      
+      print('Starting search [ID: $requestId] for query: "$query", tab: $_selectedTab, loadMore: $loadMore');
+      
       if (!loadMore) {
+        // Clear existing results immediately to avoid showing stale data
         setState(() {
           _isLoading = true;
           _page = 1;
+          
+          // Clear the results list for the current tab only
+          switch (_selectedTab) {
+            case 'POVs':
+              _visions = [];
+              break;
+            case 'Events':
+              _events = [];
+              break;
+            case 'Creators':
+              _creators = [];
+              break;
+          }
         });
       }
 
+      // Create a new cancelable operation
+      _currentSearchOperation = CancelableOperation.fromFuture(
+        _executeSearch(query, loadMore, requestId),
+        onCancel: () {
+          print('Search operation [ID: $requestId] was cancelled');
+          // No need to update UI state on cancel as we'll show loading state for the next request
+        },
+      );
+
       try {
-        switch (_selectedTab) {
-          case 'POVs':
-            final visionProvider =
-                Provider.of<VisionProvider>(context, listen: false);
-            final results = await visionProvider.searchVisions(query);
-            if (!loadMore) {
-              _visions = results;
-            } else {
-              _visions.addAll(results);
-            }
-            _hasMore = results.isNotEmpty;
-            break;
-
-          case 'Events':
-            final eventProvider =
-                Provider.of<EventProvider>(context, listen: false);
-            final results = await eventProvider.searchEvents(query);
-            if (!loadMore) {
-              _events = results;
-            } else {
-              _events.addAll(results);
-            }
-            _hasMore = results.isNotEmpty;
-            break;
-
-          case 'Creators':
-            final profileProvider =
-                Provider.of<ProfileProvider>(context, listen: false);
-            final results = await profileProvider.searchCreators(query);
-            if (!loadMore) {
-              _creators = results;
-            } else {
-              _creators.addAll(results);
-            }
-            _hasMore = results.isNotEmpty;
-            break;
+        // Wait for the operation to complete
+        await _currentSearchOperation?.valueOrCancellation();
+        
+        if (requestId != _activeRequestId) {
+          print('Search [ID: $requestId] completed but is no longer the active request');
+          return; // Don't process results from outdated requests
         }
-
+        
         if (!loadMore) {
           await _saveSearch(query);
         }
       } catch (e) {
-        if (mounted) {
+        // Only show error if this is still the active request and not cancelled
+        if (mounted && requestId == _activeRequestId && !_isCancellationError(e.toString())) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Row(
@@ -174,11 +183,100 @@ class _SearchScreenState extends State<SearchScreen> {
           );
         }
       } finally {
-        if (mounted) {
+        if (mounted && requestId == _activeRequestId) {
           setState(() => _isLoading = false);
         }
       }
     });
+  }
+  
+  // Helper method to execute the actual search based on selected tab
+  Future<void> _executeSearch(String query, bool loadMore, int requestId) async {
+    switch (_selectedTab) {
+      case 'POVs':
+        final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+        // Cancel any ongoing search requests at the network level
+        visionProvider.cancelSearchRequests();
+        
+        final results = await visionProvider.searchVisions(
+          query, 
+          page: loadMore ? _page : 1,
+          clearExisting: !loadMore
+        );
+        
+        // Only process if this is still the current request
+        if (requestId == _activeRequestId && mounted) {
+          setState(() {
+            if (!loadMore) {
+              // For a new search, completely replace the current results
+              _visions = List.from(results);
+            } else {
+              // For pagination, ensure we don't add duplicates
+              final Set<int> existingIds = _visions.map((v) => v.pk).toSet();
+              final newUniqueVisions = results.where((v) => !existingIds.contains(v.pk)).toList();
+              
+              print('UI: Adding ${newUniqueVisions.length} unique visions (filtered out ${results.length - newUniqueVisions.length} duplicates)');
+              _visions.addAll(newUniqueVisions);
+            }
+            _hasMore = visionProvider.searchHasMorePages;
+          });
+        }
+        break;
+
+      case 'Events':
+        final eventProvider = Provider.of<EventProvider>(context, listen: false);
+        final results = await eventProvider.searchEvents(query);
+        
+        // Only process if this is still the current request
+        if (requestId == _activeRequestId && mounted) {
+          setState(() {
+            if (!loadMore) {
+              _events = List.from(results);
+            } else {
+              // For pagination, ensure we don't add duplicates - use the appropriate ID field
+              final Set<dynamic> existingIds = _events.map((e) => e.pk).toSet();
+              final newUniqueEvents = results.where((e) => !existingIds.contains(e.pk)).toList();
+              _events.addAll(newUniqueEvents);
+            }
+            _hasMore = results.isNotEmpty;
+          });
+        }
+        break;
+
+      case 'Creators':
+        final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+        final results = await profileProvider.searchCreators(query);
+        
+        // Only process if this is still the current request
+        if (requestId == _activeRequestId && mounted) {
+          setState(() {
+            if (!loadMore) {
+              _creators = List.from(results);
+            } else {
+              // For pagination, ensure we don't add duplicates - use the appropriate ID field
+              final Set<dynamic> existingIds = _creators.map((c) => c.pk).toSet();
+              final newUniqueCreators = results.where((c) => !existingIds.contains(c.pk)).toList();
+              _creators.addAll(newUniqueCreators);
+            }
+            _hasMore = results.isNotEmpty;
+          });
+        }
+        break;
+    }
+  }
+  
+  // Helper method to cancel current search operation
+  void _cancelCurrentSearchOperation() {
+    if (_currentSearchOperation != null) {
+      print('Cancelling previous search operation');
+      _currentSearchOperation!.cancel();
+      _currentSearchOperation = null;
+    }
+  }
+  
+  // Helper method to check if an error is a cancellation error
+  bool _isCancellationError(String errorMessage) {
+    return errorMessage.toLowerCase().contains('cancel');
   }
 
   @override
@@ -228,6 +326,14 @@ class _SearchScreenState extends State<SearchScreen> {
                             borderRadius: BorderRadius.circular(20),
                             onTap: () {
                               setState(() {
+                                // If changing tabs, clear the current results first
+                                if (_selectedTab != tab) {
+                                  _visions = [];
+                                  _events = [];
+                                  _creators = [];
+                                  _page = 1;
+                                }
+                                
                                 _selectedTab = tab;
                                 if (_searchController.text.isNotEmpty) {
                                   _performSearch(_searchController.text);
@@ -256,16 +362,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
             // Results
             Expanded(
-              child: _isLoading && _page == 1
-                  ? ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: 3,
-                      itemBuilder: (context, index) => const Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: ShimmerEventCard(),
-                      ),
-                    )
-                  : _buildResults(),
+              child: _buildResults(),
             ),
           ],
         ),
@@ -324,12 +421,84 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       );
     }
+    
+    // De-duplicate lists to ensure we never show duplicates, even if they got into the lists
+    void deduplicateLists() {
+      if (_visions.isNotEmpty) {
+        final uniqueVisions = <Vision>[];
+        final seenIds = <int>{};
+        
+        for (final vision in _visions) {
+          if (!seenIds.contains(vision.pk)) {
+            uniqueVisions.add(vision);
+            seenIds.add(vision.pk);
+          }
+        }
+        
+        if (uniqueVisions.length != _visions.length) {
+          print('Filtered out ${_visions.length - uniqueVisions.length} duplicate visions in the UI render phase');
+          _visions = uniqueVisions;
+        }
+      }
+      
+      if (_events.isNotEmpty) {
+        final uniqueEvents = <Event>[];
+        final seenIds = <dynamic>{};
+        
+        for (final event in _events) {
+          if (!seenIds.contains(event.pk)) {
+            uniqueEvents.add(event);
+            seenIds.add(event.pk);
+          }
+        }
+        
+        if (uniqueEvents.length != _events.length) {
+          print('Filtered out ${_events.length - uniqueEvents.length} duplicate events in the UI render phase');
+          _events = uniqueEvents;
+        }
+      }
+      
+      if (_creators.isNotEmpty) {
+        final uniqueCreators = <Creator>[];
+        final seenIds = <dynamic>{};
+        
+        for (final creator in _creators) {
+          if (!seenIds.contains(creator.pk)) {
+            uniqueCreators.add(creator);
+            seenIds.add(creator.pk);
+          }
+        }
+        
+        if (uniqueCreators.length != _creators.length) {
+          print('Filtered out ${_creators.length - uniqueCreators.length} duplicate creators in the UI render phase');
+          _creators = uniqueCreators;
+        }
+      }
+    }
+    
+    // Deduplicate before showing the results
+    deduplicateLists();
 
     switch (_selectedTab) {
       case 'POVs':
+        // Always show shimmer loading when loading is true
+        if (_isLoading && _visions.isEmpty) {
+          print('Showing shimmer loading for POVs search');
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: 3,
+            itemBuilder: (context, index) => const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: ShimmerEventCard(),
+            ),
+          );
+        }
+        
+        // Show empty state only when not loading and no results
         if (!_isLoading && _visions.isEmpty) {
           return buildEmptyState();
         }
+        
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.all(16),
@@ -357,9 +526,24 @@ class _SearchScreenState extends State<SearchScreen> {
         );
 
       case 'Events':
+        // Always show shimmer loading when loading is true
+        if (_isLoading && _events.isEmpty) {
+          print('Showing shimmer loading for Events search');
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: 3,
+            itemBuilder: (context, index) => const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: ShimmerEventCard(),
+            ),
+          );
+        }
+        
+        // Show empty state only when not loading and no results
         if (!_isLoading && _events.isEmpty) {
           return buildEmptyState();
         }
+        
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.all(16),
@@ -391,9 +575,24 @@ class _SearchScreenState extends State<SearchScreen> {
         );
 
       case 'Creators':
+        // Always show shimmer loading when loading is true
+        if (_isLoading && _creators.isEmpty) {
+          print('Showing shimmer loading for Creators search');
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: 3,
+            itemBuilder: (context, index) => const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: ShimmerEventCard(),
+            ),
+          );
+        }
+        
+        // Show empty state only when not loading and no results
         if (!_isLoading && _creators.isEmpty) {
           return buildEmptyState();
         }
+        
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.all(16),
@@ -429,7 +628,15 @@ class _SearchScreenState extends State<SearchScreen> {
   void dispose() {
     _searchController.dispose();
     _debounceTimer?.cancel();
+    _cancelCurrentSearchOperation();
     _scrollController.dispose();
+    
+    // Cancel any ongoing network requests when component is disposed
+    if (_selectedTab == 'POVs') {
+      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      visionProvider.cancelSearchRequests();
+    }
+    
     super.dispose();
   }
 }

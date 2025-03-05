@@ -250,8 +250,8 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
                   uploadService.completedTasks.isNotEmpty ||
                   _encodingVisions.isNotEmpty) {
                 return Container(
-                  width: 72,
-                  height: 72,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Theme.of(context).colorScheme.primary,

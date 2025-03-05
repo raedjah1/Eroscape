@@ -295,6 +295,13 @@ class _VisionRequestListBottomSheetState extends State<VisionRequestListBottomSh
                 backgroundColor: Colors.green,
               ),
             );
+
+            // Clear the requests list first
+            setState(() {
+              _requests = [];
+              _currentPage = 1;
+            });
+            
             // Refresh the requests list
             _fetchRequests(page: 1);
           } else {

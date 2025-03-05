@@ -13,6 +13,7 @@ import '../../models/user_badge.dart';
 import 'api_integration_service.dart';
 import 'package:pov/models/activity_item.dart';
 import 'package:pov/models/visions.dart';
+import 'package:pov/utils/input_sanitizer.dart';
 
 class ProfileService {
   final APIIntegrationService apiService;
@@ -64,7 +65,8 @@ class ProfileService {
         request.files.add(file);
       }
 
-      request.fields['username'] = username;
+      final sanitizedUsername = InputSanitizer.sanitizeText(username) ?? username;
+      request.fields['username'] = sanitizedUsername;
       if (dateOfBirth != null) {
         request.fields['date_of_birth'] = dateOfBirth.toIso8601String();
       }
@@ -110,7 +112,7 @@ class ProfileService {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'username': username}),
+        body: jsonEncode({'username': InputSanitizer.sanitizeText(username) ?? username}),
       );
 
       if (response.statusCode == 200) {
@@ -172,13 +174,15 @@ class ProfileService {
 
   Future<List<HashTag>> searchInterests(String query) async {
     try {
+      final sanitizedQuery = InputSanitizer.sanitizeText(query) ?? query;
+
       final response = await http.post(
         Uri.parse('$baseUrl/users/search-interests/'),
         headers: {
           'Authorization': 'Token 8e494faf98c3eb0e2f49104981c8f7316c398c76',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'search_text': query}),
+        body: jsonEncode({'search_text': sanitizedQuery}),
       );
       final data = jsonDecode(response.body);
       if (data['data'] != null) {
@@ -261,7 +265,9 @@ class ProfileService {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'interests': interests}),
+        body: jsonEncode({
+          'interests': interests.map((i) => InputSanitizer.sanitizeHashtag(i) ?? i).toList()
+        }),
       );
       final data = jsonDecode(response.body);
       return (data['interests'] as List)
@@ -375,6 +381,8 @@ class ProfileService {
 
   Future<List<Creator>> searchCreators(String query, {String? interest}) async {
     try {
+      final sanitizedQuery = InputSanitizer.sanitizeText(query) ?? query;
+
       final response = await http.post(
         Uri.parse('$baseUrl/users/creators/search/'),
         headers: {
@@ -382,7 +390,7 @@ class ProfileService {
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
-          'search_text': query,
+          'search_text': sanitizedQuery,
           if (interest != null) 'interest': interest,
         }),
       );
@@ -823,8 +831,12 @@ class ProfileService {
       );
 
       request.headers['Authorization'] = 'Token ${apiService.token}';
-      request.fields['username'] = username;
-      request.fields['bio'] = bio;
+
+      final sanitizedUsername = InputSanitizer.sanitizeText(username) ?? username;
+      final sanitizedBio = InputSanitizer.sanitizeText(bio) ?? bio;
+
+      request.fields['username'] = sanitizedUsername;
+      request.fields['bio'] = sanitizedBio;
 
       if (profilePicture != null) {
         request.files.add(await http.MultipartFile.fromPath('profile_picture', profilePicture.path));
@@ -1004,6 +1016,9 @@ class ProfileService {
 
   Future<Map<String, dynamic>> sendSupportRequest(String issueType, String additionalInfo) async {
     try {
+      final sanitizedIssueType = InputSanitizer.sanitizeText(issueType) ?? issueType;
+      final sanitizedAdditionalInfo = InputSanitizer.sanitizeText(additionalInfo) ?? additionalInfo;
+
       final response = await http.post(
         Uri.parse('$baseUrl/users/support-request/'),
         headers: {
@@ -1011,8 +1026,8 @@ class ProfileService {
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
-          'issue_type': issueType,
-          'additional_info': additionalInfo,
+          'issue_type': sanitizedIssueType,
+          'additional_info': sanitizedAdditionalInfo,
         }),
       );
 
@@ -1033,7 +1048,7 @@ class ProfileService {
       final response = await http.post(
         Uri.parse('$baseUrl/users/reset-password/'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email}),
+        body: jsonEncode({'email': InputSanitizer.sanitizeEmail(email) ?? email}),
       );
 
       if (response.statusCode == 200) {
@@ -1318,9 +1333,9 @@ class ProfileService {
       final Map<String, dynamic> reportData = {
         'type': type,
         'reported_user_id': reportedUserId,
-        if (reason != null) 'reason': reason,
+        if (reason != null) 'reason': (InputSanitizer.sanitizeText(reason) ?? reason),
         if (visionId != null) 'vision_id': visionId,
-        if (chatMessage != null) 'chat_message': chatMessage,
+        if (chatMessage != null) 'chat_message': (InputSanitizer.sanitizeText(chatMessage) ?? chatMessage),
         if (commentId != null) 'comment_id': commentId,
       };
 

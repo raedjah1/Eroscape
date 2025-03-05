@@ -19,7 +19,7 @@ class MyCalendarScreen extends StatefulWidget {
 class _MyCalendarScreenState extends State<MyCalendarScreen> {
   DateTime _selectedDate = DateTime.now();
   List<Event> _events = [];
-  bool _isLoadingEvents = false;
+  bool _isLoadingEvents = true;
   Set<int> _cancellingEventIds = {};  // Track events being cancelled
   final ScrollController _scrollController = ScrollController();
   bool _showScrollToTop = false;
@@ -29,18 +29,28 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
   void initState() {
     super.initState();
     _loadCreatorId();
-    _loadEvents();
-    _loadMonthEvents();
+    _initialLoad();
     _scrollController.addListener(_onScroll);
+  }
+
+  void _initialLoad() async {
+    _loadCreatorId();
+    await _loadMonthEvents();
+    if (mounted) {
+      _loadEvents();
+    }
   }
 
   void _loadCreatorId() async {
     final sharedPreferences = await SharedPreferences.getInstance();
     final userId = sharedPreferences.getInt('user_id');  
 
-    setState(() {
-      _creatorId = userId;
-    });
+    if (mounted) {
+      setState(() {
+        _creatorId = userId;
+      });
+    }
+    return;
   }
 
   @override
@@ -93,18 +103,21 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
     print('Loaded ${_events.length} events for $dateKey');
   }
 
-  void _loadMonthEvents() async {
+  Future<void> _loadMonthEvents() async {
     print('Loading events for month: ${_selectedDate.year}-${_selectedDate.month}');
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
 
     final sharedPreferences = await SharedPreferences.getInstance();
     final creatorId = sharedPreferences.getInt('user_id');
 
-    eventProvider.fetchCreatorEventsByMonth(
-      creatorId!,
-      _selectedDate.year,
-      _selectedDate.month,
-    );
+    if (creatorId != null) {
+      await eventProvider.fetchCreatorEventsByMonth(
+        creatorId,
+        _selectedDate.year,
+        _selectedDate.month,
+      );
+    }
+    return;
   }
 
   void _onMonthChanged(DateTime newDate) {
@@ -116,16 +129,23 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
     });
     
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
-    print('Fetching events for creator: ${_creatorId}');
-    eventProvider.fetchCreatorEventsByMonth(
-      _creatorId!,
-      _selectedDate.year,
-      _selectedDate.month,
-    ).then((_) {
-      if (mounted) {
-        _loadEvents();
-      }
-    });
+    if (_creatorId != null) {
+      print('Fetching events for creator: ${_creatorId}');
+      eventProvider.fetchCreatorEventsByMonth(
+        _creatorId!,
+        _selectedDate.year,
+        _selectedDate.month,
+      ).then((_) {
+        if (mounted) {
+          _loadEvents();
+        }
+      });
+    } else {
+      // If creator ID is not available yet, just reset loading state
+      setState(() {
+        _isLoadingEvents = false;
+      });
+    }
   }
 
   void _showDeleteConfirmation(Event event) {
@@ -273,7 +293,7 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
                                                         Text(
-                                                          'FRI, MAY ${event.startTime.day} • ${event.startTime.hour.toString().padLeft(2, '0')}:${event.startTime.minute.toString().padLeft(2, '0')}',
+                                                          _formatEventDateTime(event.startTime),
                                                           style: TextStyle(
                                                             color: theme.colorScheme.onSurface.withOpacity(0.6),
                                                             fontSize: 14,
@@ -653,5 +673,26 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
 
   int _getFirstDayOfWeekFromMonth(int year, int month) {
     return DateTime(year, month, 1).weekday % 7;
+  }
+
+  String _formatEventDateTime(DateTime eventTime) {
+    // Convert UTC time to local time
+    final localTime = eventTime.toLocal();
+    
+    // Get the day of week (e.g., 'MON', 'TUE', etc.)
+    // DateTime.weekday returns 1 for Monday, 2 for Tuesday, etc.
+    final List<String> weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    final String dayOfWeek = weekdays[(localTime.weekday - 1)];
+    
+    // Get the month (e.g., 'JAN', 'FEB', etc.)
+    final List<String> months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    final String month = months[localTime.month - 1];
+    
+    // Format the hour and minute
+    final String hour = localTime.hour.toString().padLeft(2, '0');
+    final String minute = localTime.minute.toString().padLeft(2, '0');
+    
+    // Construct the formatted string
+    return '$dayOfWeek, $month ${localTime.day} • $hour:$minute';
   }
 }

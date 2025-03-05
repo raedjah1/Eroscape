@@ -27,6 +27,7 @@ import 'activity_screen.dart';
 import '../../utils/app_state.dart';
 import 'package:provider/provider.dart';
 import '../../providers/ProfileProvider.dart';
+import '../../providers/PaymentsProvider.dart';
 import '../authentication_screens/HashTagScreen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:async';
@@ -136,6 +137,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _initializeData() async {
+    // Refresh credit balance when home screen opens
+    try {
+      final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
+      paymentsProvider.refreshCreditBalance();
+    } catch (e) {
+      print('Error refreshing credit balance: $e');
+    }
+    
     Future.wait([
       _fetchUserInterests(),
       _fetchRecommendedEvents(),
@@ -422,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _checkBanStatus();
 
     // Then check every 5 minutes
-    _banCheckTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+    _banCheckTimer = Timer.periodic(const Duration(minutes: 30), (_) {
       _checkBanStatus();
     });
   }
@@ -634,7 +643,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           }
                           return EventCard(
                             event: _recommendedEvents[index],
-                            onTap: () {},
                           );
                         },
                       ),

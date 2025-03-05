@@ -73,59 +73,62 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeader(context, theme),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Your Balance: ',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+      child: SafeArea(
+        bottom: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeader(context, theme),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Your Balance: ',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  ),
                 ),
-              ),
-              SvgPicture.asset(
-                'assets/icons/pov_coin.svg',
-                width: 16,
-                height: 16,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                paymentsProvider.creditBalance.toString(),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
+                SvgPicture.asset(
+                  'assets/icons/pov_coin.svg',
+                  width: 16,
+                  height: 16,
                 ),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const POVCreditsStoreScreen(),
-                    ),
-                  );
-                },
-                child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                ),),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildMessageInput(theme),
-          const SizedBox(height: 16),
-          _buildAmountInput(theme),
-          const SizedBox(height: 8),
-          _buildSendButton(theme, paymentsProvider),
-          const SizedBox(height: 16),
-        ],
+                const SizedBox(width: 4),
+                Text(
+                  paymentsProvider.creditBalance.toString(),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const POVCreditsStoreScreen(),
+                      ),
+                    );
+                  },
+                  child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildMessageInput(theme),
+            const SizedBox(height: 16),
+            _buildAmountInput(theme),
+            const SizedBox(height: 8),
+            _buildSendButton(theme, paymentsProvider),
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }

@@ -223,7 +223,7 @@ class _FullEventCardState extends State<FullEventCard> {
                       const SizedBox(width: 4),
                       Text(
                         DateFormat('MMM d, h:mm a')
-                            .format(widget.event.startTime),
+                            .format(widget.event.startTime.toLocal()),
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontSize: 12,
                           color: colorScheme.onSurface.withOpacity(0.7),

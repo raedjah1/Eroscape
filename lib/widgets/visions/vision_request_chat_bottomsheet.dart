@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:pov/widgets/bottomsheets/report_bottomsheet.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class VisionRequestChatBottomSheet extends StatefulWidget {
   final VisionRequest request;
@@ -113,13 +115,50 @@ class _VisionRequestChatBottomSheetState extends State<VisionRequestChatBottomSh
 
     try {
       print('Sending message: $message');
+
+      FocusScope.of(context).unfocus();
+      
+      // Get user info to create a temporary message
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getInt('user_id');
+      final username = prefs.getString('username');
+      final profilePicUrl = prefs.getString('profile_picture_url');
+      final isVerified = prefs.getBool('is_verified') ?? false;
+      
+      if (userId == null || username == null) {
+        throw Exception('User not authenticated');
+      }
+      
+      // Add message to UI immediately for better user experience
+      setState(() {
+        _messages.insert(0, ChatMessage(
+          userId: userId,
+          username: username,
+          message: message,
+          profilePictureUrl: profilePicUrl ?? '',
+          isVerified: isVerified,
+          timestamp: Timestamp.now(),
+          isTip: false,
+        ));
+      });
+      
+      // Clear text field immediately
+      _messageController.clear();
+      
+      // Auto scroll to show the new message
+      _autoScrollToBottom();
+      
+      // Send message to server
       final result = await _chatService.sendMessage(message);
       print('Send result: $result');
       
-      if (result['success']) {
-        _messageController.clear();
-      } else {
+      if (!result['success']) {
+        // If sending fails, remove the temporary message
         if (mounted) {
+          setState(() {
+            _messages.removeAt(0);
+          });
+          
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result['error'] ?? 'Failed to send message'),

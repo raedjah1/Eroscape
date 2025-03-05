@@ -15,6 +15,14 @@ class CommentProvider with ChangeNotifier {
   bool loadingReplies = false;
   bool errorLoadingReplies = false;
   int beingLoaded = -1;
+  
+  // For paginated replies
+  Map<int, List<Comment>> paginatedReplies = {};
+  Map<int, bool> loadingPaginatedReplies = {};
+  Map<int, bool> loadingMorePaginatedReplies = {};
+  Map<int, String?> nextPageUrlReplies = {};
+  Map<int, int> totalReplies = {};
+  Map<int, bool> errorLoadingPaginatedReplies = {};
 
   CommentProvider(this.commentService);
 
@@ -98,11 +106,19 @@ class CommentProvider with ChangeNotifier {
       final response = await commentService.postReply(parentCommentId, text);
       if (response != null) {
         final newReply = Comment.fromJson(response);
+        
+        // Add to regular replies map
         if (replies.containsKey(parentCommentId)) {
           replies[parentCommentId]!.insert(0, newReply);
         } else {
           replies[parentCommentId] = [newReply];
         }
+        
+        // Also add to paginated replies map for the comment replies modal
+        if (paginatedReplies.containsKey(parentCommentId)) {
+          paginatedReplies[parentCommentId]!.insert(0, newReply);
+        }
+        
         notifyListeners();
         return true;
       }
@@ -153,5 +169,50 @@ class CommentProvider with ChangeNotifier {
       comments.insert(index, comment);
       notifyListeners();
     }
+  }
+
+  Future<void> getRepliesPaginated(int commentId) async {
+    loadingPaginatedReplies[commentId] = true;
+    notifyListeners();
+    
+    final response = await commentService.getCommentRepliesPaginated(commentId);
+    loadingPaginatedReplies[commentId] = false;
+    
+    if (!response.containsKey('error')) {
+      paginatedReplies[commentId] = ((response['data'] ?? []) as List)
+          .map((reply) => Comment.fromJson(reply))
+          .toList();
+      nextPageUrlReplies[commentId] = response['next'];
+      totalReplies[commentId] = response['count'] ?? 0;
+    } else {
+      errorLoadingPaginatedReplies[commentId] = true;
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadMoreRepliesPaginated(int commentId) async {
+    if (nextPageUrlReplies[commentId] == null || loadingMorePaginatedReplies[commentId] == true) return;
+
+    loadingMorePaginatedReplies[commentId] = true;
+    notifyListeners();
+
+    final response = await commentService.getCommentRepliesPaginated(commentId, nextPageUrl: nextPageUrlReplies[commentId]);
+    loadingMorePaginatedReplies[commentId] = false;
+
+    if (!response.containsKey('error')) {
+      final newReplies = ((response['data'] ?? []) as List)
+          .map((reply) => Comment.fromJson(reply))
+          .toList();
+      
+      if (paginatedReplies[commentId] != null) {
+        paginatedReplies[commentId]!.addAll(newReplies);
+      } else {
+        paginatedReplies[commentId] = newReplies;
+      }
+      
+      nextPageUrlReplies[commentId] = response['next'];
+      totalReplies[commentId] = response['count'] ?? totalReplies[commentId] ?? 0;
+    }
+    notifyListeners();
   }
 }

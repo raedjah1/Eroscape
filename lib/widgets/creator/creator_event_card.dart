@@ -59,7 +59,7 @@ class CreatorEventCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      DateFormat('EEE, MMM d • HH:mm').format(event.startTime),
+                      DateFormat('EEE, MMM d • HH:mm').format(event.startTime.toLocal()),
                       style: textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withOpacity(0.6),
                       ),

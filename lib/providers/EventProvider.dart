@@ -172,7 +172,7 @@ class EventProvider with ChangeNotifier {
             .expand((entry) => entry.value)
             .toList();
             
-        _monthlyEventDays[monthKey] = monthEvents.map((event) => event.startTime.day).toSet();
+        _monthlyEventDays[monthKey] = monthEvents.map((event) => event.startTime.toLocal().day).toSet();
       }
       
       notifyListeners();
@@ -336,7 +336,7 @@ class EventProvider with ChangeNotifier {
       print('Fetched ${events.length} events for month $monthKey');
       
       // Store days with events
-      final eventDays = events.map((event) => event.startTime.day).toSet();
+      final eventDays = events.map((event) => event.startTime.toLocal().day).toSet();
       _monthlyEventDays[monthKey] = eventDays;
       print('Days with events for $monthKey: ${eventDays.toList()..sort()}');
       
@@ -350,7 +350,8 @@ class EventProvider with ChangeNotifier {
       
       // Store new events by day
       for (var event in events) {
-        final dateKey = "${event.startTime.year}-${event.startTime.month}-${event.startTime.day}";
+        final localDate = event.startTime.toLocal();
+        final dateKey = "${localDate.year}-${localDate.month}-${localDate.day}";
         if (!_dailyEvents.containsKey(dateKey)) {
           _dailyEvents[dateKey] = [];
         }

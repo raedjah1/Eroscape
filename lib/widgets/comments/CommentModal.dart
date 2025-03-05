@@ -97,6 +97,9 @@ class _CommentModalState extends State<CommentModal> {
 
     final commentProvider =
         Provider.of<CommentProvider>(context, listen: false);
+    
+    // Close the keyboard
+    FocusScope.of(context).unfocus();
 
     setState(() {
       _isPostingComment = true;
@@ -111,9 +114,10 @@ class _CommentModalState extends State<CommentModal> {
         await _scrollToComment(_newCommentKey);
       } else {
         await commentProvider.postComment(widget.visionId, text);
+        // Ensure we scroll to the very top to show the new comment
         if (_scrollController.hasClients) {
           await _scrollController.animateTo(
-            _scrollController.position.minScrollExtent,
+            0, // Scroll to the very top
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOut,
           );
@@ -140,7 +144,7 @@ class _CommentModalState extends State<CommentModal> {
     final theme = Theme.of(context);
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.6,
+      initialChildSize: 0.7,
       minChildSize: 0.4,
       maxChildSize: 0.9,
       builder: (context, scrollController) {
@@ -284,6 +288,7 @@ class _CommentModalState extends State<CommentModal> {
                           return CommentItem(
                             comment: comment,
                             itemKey: _newCommentKey,
+                            onTipPressed: widget.onTipPressed,
                           );
                         }
 
@@ -302,6 +307,7 @@ class _CommentModalState extends State<CommentModal> {
                                 FocusScope.of(context)
                                     .requestFocus(FocusNode());
                               },
+                              onTipPressed: widget.onTipPressed,
                             ),
                             if (commentProvider
                                     .replies[comment.pk]?.isNotEmpty ??
@@ -313,6 +319,7 @@ class _CommentModalState extends State<CommentModal> {
                                       .map((reply) => CommentItem(
                                             comment: reply,
                                             isReply: true,
+                                            onTipPressed: widget.onTipPressed,
                                           ))
                                       .toList(),
                                 ),
@@ -331,7 +338,7 @@ class _CommentModalState extends State<CommentModal> {
                   left: 16,
                   right: 16,
                   top: 8,
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 8,
+                  bottom: 36,
                 ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
@@ -361,12 +368,21 @@ class _CommentModalState extends State<CommentModal> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(
-                        Icons.arrow_circle_right_outlined,
-                        color: !_isPostingComment && _isComposing
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurface.withOpacity(0.4),
-                      ),
+                      icon: _isPostingComment 
+                        ? SizedBox(
+                            width: 24, 
+                            height: 24, 
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: theme.colorScheme.primary,
+                            )
+                          )
+                        : Icon(
+                            Icons.arrow_circle_right_outlined,
+                            color: !_isPostingComment && _isComposing
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurface.withOpacity(0.4),
+                          ),
                       onPressed: !_isPostingComment && _isComposing
                           ? () => _handleSubmitted(_commentController.text)
                           : null,

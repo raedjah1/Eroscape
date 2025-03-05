@@ -432,9 +432,6 @@ class _EventsScreenState extends State<EventsScreen> {
                               padding: const EdgeInsets.only(bottom: 8),
                               child: FullEventCard(
                                 event: _recommendedEvents[index],
-                                onTap: () {
-                                  // Handle event tap
-                                },
                               ),
                             );
                           },
@@ -485,9 +482,6 @@ class _EventsScreenState extends State<EventsScreen> {
           }
           return EventCard(
             event: _popularEvents[index],
-            onTap: () {
-              // Handle event tap
-            },
           );
         },
       ),

@@ -206,47 +206,6 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                       ),
                     ),
               ),
-              Positioned(
-                bottom: -2,
-                right: -2,
-                child: GestureDetector(
-                  onTap: _isLoading
-                      ? null
-                      : () {
-                          if (widget.creator.isSubscribed) {
-                            _handleUnsubscribe(context);
-                          } else {
-                            _handleSubscribeClick(context);
-                          }
-                        },
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: widget.creator.isSubscribed
-                          ? colorScheme.primary
-                          : colorScheme.secondary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: _isLoading
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor:
-                                  AlwaysStoppedAnimation<Color>(Colors.white),
-                            ),
-                          )
-                        : Icon(
-                            widget.creator.isSubscribed
-                                ? Icons.check_circle
-                                : Icons.add_circle,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 8),

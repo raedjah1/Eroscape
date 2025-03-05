@@ -44,6 +44,43 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Login Failed',
+          style: TextStyle(
+            fontFamily: AppFonts.gilroyBold,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          message,
+          style: TextStyle(
+            fontFamily: AppFonts.gilroyMedium,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'OK',
+              style: TextStyle(
+                color: primaryColorLight,
+                fontFamily: AppFonts.gilroyBold,
+              ),
+            ),
+          ),
+        ],
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
   void _login() async {
     _showLoadingDialog();
     final response = await _authService.signIn(
@@ -55,9 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _hideLoadingDialog();
 
     if (response.containsKey('error')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(response['message'])),
-      );
+      _showErrorDialog(response['message']);
       return;
     }
 
@@ -68,9 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (response.containsKey('error')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(response['message'])),
-      );
+      _showErrorDialog(response['message']);
       return;
     }
 
@@ -498,21 +531,13 @@ class _LoginScreenState extends State<LoginScreen> {
             } else {
               print('Failed to get Google sign-in token');
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content:
-                        Text('Google sign in failed. Please try again later.')),
-              );
+              _showErrorDialog('Google sign in failed. Please try again later.');
             }
           }
         } catch (error) {
           print('Error during Google sign-in: $error');
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content:
-                    Text('Google sign in failed. Please try again later.')),
-          );
+          _showErrorDialog('Google sign in failed. Please try again later.');
         }
       },
       style: ElevatedButton.styleFrom(
@@ -555,11 +580,7 @@ class _LoginScreenState extends State<LoginScreen> {
         } else {
           print('Facebook login failed: ${result.message}');
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content:
-                    Text('Facebook sign in failed. Please try again later.')),
-          );
+          _showErrorDialog('Facebook sign in failed. Please try again later.');
         }
       },
       style: ElevatedButton.styleFrom(
@@ -605,10 +626,7 @@ class _LoginScreenState extends State<LoginScreen> {
         } catch (error) {
           print('Apple sign in failed: $error');
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('Apple sign in failed. Please try again later.')),
-          );
+          _showErrorDialog('Apple sign in failed. Please try again later.');
         }
       },
       style: ElevatedButton.styleFrom(

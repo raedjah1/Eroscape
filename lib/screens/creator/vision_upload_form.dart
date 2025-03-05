@@ -89,9 +89,32 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     } else if (widget.videoPath != null) {
       _generateAndSetDefaultThumbnail();
     }
+    
+    // Pre-fill from vision request if it exists
+    if (widget.visionRequest != null) {
+      _titleController.text = widget.visionRequest!.title;
+      _descriptionController.text = widget.visionRequest!.description;
+      
+      // Add hashtags if available
+      if (widget.visionRequest!.title.contains('#')) {
+        final hashtags = _extractHashtags(widget.visionRequest!.title);
+        _hashtags.addAll(hashtags);
+      }
+      if (widget.visionRequest!.description.contains('#')) {
+        final hashtags = _extractHashtags(widget.visionRequest!.description);
+        _hashtags.addAll(hashtags);
+      }
+    }
+    
     _loadDraftData();
     _checkAndGeneratePreview();
     _setInitialResolution();
+  }
+
+  List<String> _extractHashtags(String text) {
+    final RegExp hashtagRegExp = RegExp(r'\B#([a-zA-Z0-9]+)\b');
+    final matches = hashtagRegExp.allMatches(text);
+    return matches.map((match) => match.group(1)!).toList();
   }
 
   void _setInitialResolution() {
@@ -553,7 +576,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             ),
             const SizedBox(height: 8),
             _buildTextField(
-                "What should we call your Vision ?", _titleController),
+                "What should we call your Vision ?", _titleController, readOnly: widget.visionRequest != null),
             const SizedBox(height: 16),
             Text(
               'Description',
@@ -564,7 +587,40 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             const SizedBox(height: 8),
             _buildTextField("Give us a short description about your Vision",
                 _descriptionController,
-                multiline: true),
+                multiline: true,
+                readOnly: widget.visionRequest != null),
+            const SizedBox(height: 16),
+            if (widget.visionRequest != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'You are uploading a Vision for a request. Some fields have been pre-filled for you.',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontSize: 14,
+                          fontFamily: 'GilroyMedium',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            _buildVisionRequestCard(),
             const SizedBox(height: 16),
             _buildHashtagSection(),
             const SizedBox(height: 16),
@@ -574,7 +630,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             const SizedBox(height: 16),
             _buildVideoStyleSelector(),
             const SizedBox(height: 16),
-            _buildAccessTypeSelector(),
+            if (widget.visionRequest == null)
+              _buildAccessTypeSelector(),
             const SizedBox(height: 16),
             if (widget.storyNodes == null)
               Text(
@@ -661,8 +718,6 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               defaultThumbnailUrl: _thumbnail?.path ?? widget.thumbnailPath ?? widget.thumbnailUrl,
               isDefaultThumbnailLocalFile: _thumbnail != null || widget.thumbnailPath != null,
             ),
-            const SizedBox(height: 16),
-            _buildPostTimeSelector(),
             if (_postTime == 'Schedule')
               Column(
                 children: [
@@ -731,7 +786,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   }
 
   Widget _buildTextField(String label, TextEditingController controller,
-      {bool multiline = false}) {
+      {bool multiline = false, bool readOnly = false}) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -741,6 +796,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       child: TextFormField(
         controller: controller,
         style: const TextStyle(color: Colors.white),
+        readOnly: readOnly,
         decoration: InputDecoration(
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -755,6 +811,157 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         ),
         maxLines: multiline ? null : 1,
         minLines: multiline ? 3 : 1,
+      ),
+    );
+  }
+
+  Widget _buildVisionRequestCard() {
+    if (widget.visionRequest == null) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.videocam_outlined,
+                color: Theme.of(context).colorScheme.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Vision Request',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontFamily: 'GilroyBold',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            widget.visionRequest!.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontFamily: 'GilroyBold',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.visionRequest!.description,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+              fontFamily: 'GilroyMedium',
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: widget.visionRequest!.statusColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  widget.visionRequest!.statusDisplay,
+                  style: TextStyle(
+                    color: widget.visionRequest!.statusColor,
+                    fontSize: 12,
+                    fontFamily: 'GilroyMedium',
+                  ),
+                ),
+              ),
+              if (widget.visionRequest!.budget != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/icons/pov_coin.svg',
+                        width: 16,
+                        height: 16,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${(widget.visionRequest!.budget!).toInt()}',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontSize: 12,
+                          fontFamily: 'GilroyMedium',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Text(
+                'Requested by: ',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                  fontFamily: 'GilroyMedium',
+                ),
+              ),
+              Text(
+                widget.visionRequest!.requester.username,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontFamily: 'GilroyBold',
+                ),
+              ),
+            ],
+          ),
+          if (widget.visionRequest!.deadline != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Text(
+                  'Deadline: ',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    fontFamily: 'GilroyMedium',
+                  ),
+                ),
+                Text(
+                  '${widget.visionRequest!.deadline!.day}/${widget.visionRequest!.deadline!.month}/${widget.visionRequest!.deadline!.year}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontFamily: 'GilroyBold',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -1378,7 +1585,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                             style: TextStyle(
                               color: isHeightProvided && _selectedResolution != resolution
                                   ? Theme.of(context).colorScheme.onSurface.withOpacity(0.3)
-                                  : null,
+                              : null,
                             ),
                           ),
                         ),
@@ -1543,52 +1750,6 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         });
       }
     }
-  }
-
-  Widget _buildPostTimeSelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'When should we post your Vision ?',
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontFamily: AppFonts.gilroyMedium),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: DropdownButtonFormField<String>(
-            value: _postTime,
-            icon: Icon(Icons.arrow_drop_down,
-                color: Theme.of(context).colorScheme.onSurface),
-            iconSize: 24,
-            elevation: 16,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-            decoration: const InputDecoration(
-              contentPadding:
-                  EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              border: InputBorder.none,
-            ),
-            onChanged: (String? newValue) {
-              setState(() {
-                _postTime = newValue!;
-              });
-            },
-            items: <String>['Immediately', 'Schedule']
-                .map<DropdownMenuItem<String>>((String value) {
-              return DropdownMenuItem<String>(
-                value: value,
-                child: Text(value),
-              );
-            }).toList(),
-          ),
-        ),
-      ],
-    );
   }
 
   Widget _buildDateTimePicker() {

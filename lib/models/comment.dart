@@ -10,7 +10,7 @@ class Comment {
   bool isLiked;
   final Comment? parentComment;
   final bool isReply;
-  final List<Comment> replies;
+  int repliesCount;
 
   Comment({
     this.pk,
@@ -22,7 +22,7 @@ class Comment {
     this.isLiked = false,
     this.parentComment,
     this.isReply = false,
-    this.replies = const [],
+    this.repliesCount = 0,
   });
 
   factory Comment.fromJson(Map<String, dynamic> json) {
@@ -38,9 +38,7 @@ class Comment {
           ? Comment.fromJson(json['initial_comment'])
           : null,
       isReply: json['is_reply'] ?? false,
-      replies: (json['replies'] as List<dynamic>?)
-          ?.map((reply) => Comment.fromJson(reply))
-          .toList() ?? [],
+      repliesCount: json['replies_count'] ?? 0,
     );
   }
 
@@ -55,7 +53,7 @@ class Comment {
       'isLikedByUser': isLiked,
       'initial_comment': parentComment?.toJson(),
       'is_reply': isReply,
-      'replies': replies.map((reply) => reply.toJson()).toList(),
+      'replies_count': repliesCount,
     };
   }
 
@@ -69,7 +67,7 @@ class Comment {
     bool? isLiked,
     Comment? parentComment,
     bool? isReply,
-    List<Comment>? replies,
+    int? repliesCount,
   }) {
     return Comment(
       pk: pk ?? this.pk,
@@ -81,7 +79,7 @@ class Comment {
       isLiked: isLiked ?? this.isLiked,
       parentComment: parentComment ?? this.parentComment,
       isReply: isReply ?? this.isReply,
-      replies: replies ?? this.replies,
+      repliesCount: repliesCount ?? this.repliesCount,
     );
   }
 }

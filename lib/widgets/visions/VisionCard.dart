@@ -187,7 +187,7 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
         child: InkWell(
           onTap: () async {
             if (vision.isLocked && vision.creator != null) {
-              if (vision.accessType == 'pay_per_view') {
+              if (vision.accessType == 'premium' && vision.ppvPrice != null && vision.ppvPrice! > 0) {
                 final result = await showModalBottomSheet<bool>(
                   context: context,
                   isScrollControlled: true,
@@ -196,15 +196,23 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                     vision: vision,
                   ),
                 );
+
+                if (result == true) {
+                  setState(() {
+                    _currentVision!.isLocked = false;
+                  });
+                }
                 
                 // If purchase was successful, refresh the vision data
                 if (result == true && mounted) {
+                  widget.onPressed(); // Open the vision if purchase was successful
+
                   final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+
                   try {
                     final visionInfo = await visionProvider.getVisionInfo(vision.pk);
-                    if (!visionInfo.containsKey('error')) {
-                      widget.onPressed(); // Open the vision if purchase was successful
-                    } else {
+
+                    if (visionInfo.containsKey('error')) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -226,15 +234,42 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                   }
                 }
               } else {
-                showModalBottomSheet(
+                final result = await showModalBottomSheet<bool>(
                   context: context,
                   isScrollControlled: true,
                   backgroundColor: Colors.transparent,
                   builder: (context) => SubscriptionBottomSheet(
-                    creditCost: vision.priceCredits?.toInt() ?? 0,
+                    creditCost: vision.creator?.subscriptionPrice.toInt() ?? 0,
                     creatorId: vision.creator!.pk,
                   ),
                 );
+                
+                if (result == true) {
+                  setState(() {
+                    _currentVision!.isLocked = false;
+                  });
+                  
+                  // Open the vision if subscription was successful
+                  if (mounted) {
+                    widget.onPressed();
+                    
+                    // Refresh the vision data through the provider
+                    final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+                    try {
+                      // Update visions after subscription to ensure cards display correctly
+                      await visionProvider.updateVisionAfterPurchase(vision.pk);
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Error refreshing vision data: $e'),
+                            backgroundColor: Theme.of(context).colorScheme.error,
+                          ),
+                        );
+                      }
+                    }
+                  }
+                }
               }
             } else {
               widget.onPressed();
@@ -353,10 +388,10 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                                   color: Colors.white,
                                   size: 16,
                                 ),
-                                if (vision.priceCredits != null && vision.priceCredits! > 0) ...[
+                                if (vision.ppvPrice != null && vision.ppvPrice! > 0) ...[
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${vision.priceCredits?.toInt() ?? 0}',
+                                    '${vision.ppvPrice?.toInt() ?? 0}',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12,

@@ -90,11 +90,21 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
       if (!mounted) return;
 
       if (response['needs_onboarding'] == true) {
+        // Handle the old onboarding flow if it's still present
         final url = Uri.parse(response['onboarding_url']);
         if (await canLaunchUrl(url)) {
           await launchUrl(url);
         }
+      } else if (response['dashboard_url'] != null) {
+        // Handle the new withdrawal flow with dashboard URL
+        _showDashboardDialog(
+          response['message'] ?? 'Funds transferred to your Stripe account successfully',
+          response['dashboard_url'],
+          response['note'] ?? 'Use the dashboard URL to access your Stripe account and manage your payouts',
+        );
+        _amountController.clear();
       } else {
+        // Fallback to the old flow
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(response['message'] ?? 'Withdrawal successful')),
@@ -113,6 +123,94 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
     }
   }
 
+  void _showDashboardDialog(String message, String dashboardUrl, String note) {
+    final theme = Theme.of(context);
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Withdrawal Successful',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontFamily: AppFonts.gilroyBold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontFamily: AppFonts.gilroyMedium,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  note,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFamily: AppFonts.gilroyMedium,
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () async {
+                    final url = Uri.parse(dashboardUrl);
+                    if (await canLaunchUrl(url)) {
+                      await launchUrl(url);
+                    } else {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Could not open Stripe dashboard')),
+                      );
+                    }
+                    Navigator.of(context).pop();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.colorScheme.primary,
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Go to Stripe Dashboard',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: AppFonts.gilroyBold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Close',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: AppFonts.gilroyBold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _handleEnableMonetization(PaymentsProvider provider) async {
     try {
       final response = await provider.enableMonetization();
@@ -129,6 +227,45 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
+    }
+  }
+
+  Future<void> _openStripeDashboard() async {
+    final provider = Provider.of<PaymentsProvider>(context, listen: false);
+    
+    setState(() => _isLoading = true);
+    try {
+      final response = await provider.getStripeDashboardUrl();
+      
+      if (!mounted) return;
+      
+      if (response['needs_onboarding'] == true && response['onboarding_url'] != null) {
+        // If onboarding is needed, open the onboarding URL
+        final url = Uri.parse(response['onboarding_url']);
+        if (await canLaunchUrl(url)) {
+          await launchUrl(url);
+        }
+      } else if (response['dashboard_url'] != null) {
+        // Open the dashboard URL
+        final url = Uri.parse(response['dashboard_url']);
+        if (await canLaunchUrl(url)) {
+          await launchUrl(url);
+        } else {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open Stripe dashboard')),
+          );
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -200,7 +337,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${(provider.availableBalance * 10).toStringAsFixed(0)}',
+                            '${(provider.availableBalance).toStringAsFixed(0)}',
                             style: theme.textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.primary,
@@ -295,7 +432,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${(provider.pendingBalance * 10).toStringAsFixed(0)}',
+                            '${(provider.pendingBalance).toStringAsFixed(0)}',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                               color: provider.pendingBalance > 0 
@@ -427,7 +564,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                             ),
                           )
                         : Text(
-                            'Withdraw now',
+                            'Transfer to Stripe Account',
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: theme.colorScheme.onPrimary,
                               fontWeight: FontWeight.bold,
@@ -438,12 +575,36 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                 ],
                 const SizedBox(height: 16),
                 Text(
-                  'Funds will be transferred to your connected bank account within 3-5 business days',
+                  'Funds will be transferred to your connected Stripe account. You can then manage payouts to your bank account through the Stripe Dashboard.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.7),
                     fontFamily: AppFonts.gilroyRegular,
                   ),
                   textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  onPressed: _isLoading ? null : _openStripeDashboard,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.all(16),
+                    side: BorderSide(color: theme.colorScheme.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    minimumSize: const Size.fromHeight(56),
+                  ),
+                  icon: Icon(
+                    Icons.open_in_new,
+                    color: theme.colorScheme.primary,
+                  ),
+                  label: Text(
+                    'Open Stripe Dashboard',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: AppFonts.gilroyBold,
+                    ),
+                  ),
                 ),
               ],
             ),

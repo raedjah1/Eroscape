@@ -262,30 +262,41 @@ class VRVideoPlayerState extends State<VRVideoPlayer> with SingleTickerProviderS
       },
       onPanEnd: (_) => _resetSwipeState(),
       onPanCancel: () => _resetSwipeState(),
-      child: RepaintBoundary(
-        child: widget.fullscreen
-            ? (widget.controller.value.isInitialized
-                ? SizedBox.expand(
+      child: Stack(
+        children: [
+          RepaintBoundary(
+            child: widget.fullscreen
+                ? (widget.controller.value.isInitialized
+                    ? SizedBox.expand(
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          child: SizedBox(
+                            width: 1024,
+                            height: 796,
+                            child: VideoPlayer(widget.controller),
+                          ),
+                        ),
+                      )
+                    : Container(color: Colors.black))
+                : SizedBox.expand(
                     child: FittedBox(
                       fit: BoxFit.cover,
                       child: SizedBox(
-                        width: 1024,
-                        height: 796,
+                        width: 796,
+                        height: 1024,
                         child: VideoPlayer(widget.controller),
                       ),
                     ),
-                  )
-                : Container(color: Colors.black))
-            : SizedBox.expand(
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    width: 796,
-                    height: 1024,
-                    child: VideoPlayer(widget.controller),
                   ),
-                ),
+          ),
+          // Buffering indicator - using controller value directly
+          if (widget.controller.value.isBuffering)
+            const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
               ),
+            ),
+        ],
       ),
     );
   }

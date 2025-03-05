@@ -6,6 +6,7 @@ class CreditTopUpCard extends StatelessWidget {
   final double price;
   final VoidCallback onTap;
   final bool isSelected;
+  final bool isDisabled;
 
   const CreditTopUpCard({
     super.key,
@@ -13,6 +14,7 @@ class CreditTopUpCard extends StatelessWidget {
     required this.price,
     required this.onTap,
     this.isSelected = false,
+    this.isDisabled = false,
   });
 
   @override
@@ -23,44 +25,59 @@ class CreditTopUpCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: isSelected ? theme.colorScheme.primary.withOpacity(0.1) : theme.colorScheme.surface,
+          color: isDisabled 
+              ? theme.colorScheme.surfaceVariant.withOpacity(0.5)
+              : (isSelected ? theme.colorScheme.primary.withOpacity(0.1) : theme.colorScheme.surface),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? theme.colorScheme.primary : theme.colorScheme.outline,
+            color: isDisabled
+                ? theme.colorScheme.outline.withOpacity(0.3)
+                : (isSelected ? theme.colorScheme.primary : theme.colorScheme.outline),
             width: isSelected ? 2 : 1,
           ),
         ),
         padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
           children: [
-            Row(
+            Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.asset(
-                  'assets/icons/pov_coin.svg',
-                  width: 20,
-                  height: 20,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/pov_coin.svg',
+                      width: 20,
+                      height: 20,
+                      colorFilter: isDisabled 
+                          ? ColorFilter.mode(theme.colorScheme.onSurface.withOpacity(0.4), BlendMode.srcIn) 
+                          : null,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      credits.toString(),
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: isDisabled 
+                            ? theme.colorScheme.onSurface.withOpacity(0.4) 
+                            : theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(height: 4),
                 Text(
-                  credits.toString(),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
+                  '\$${price.toStringAsFixed(2)}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: isDisabled 
+                        ? theme.colorScheme.primary.withOpacity(0.4) 
+                        : theme.colorScheme.primary,
                     fontWeight: FontWeight.bold,
                   ),
                   textAlign: TextAlign.center,
                 ),
               ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '\$${price.toStringAsFixed(2)}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
             ),
           ],
         ),

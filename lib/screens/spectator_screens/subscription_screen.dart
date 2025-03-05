@@ -365,7 +365,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                                   radius: 16,
                                 )
                               : ColorFiltered(
-                                  colorFilter: ColorFilter.matrix([
+                                  colorFilter: const ColorFilter.matrix([
                                     0.5, 0.5, 0.5, 0, 0, // red
                                     0.5, 0.5, 0.5, 0, 0, // green
                                     0.5, 0.5, 0.5, 0, 0, // blue

@@ -148,17 +148,22 @@ class _POVCreditsStoreScreenState extends State<POVCreditsStoreScreen> {
   // Helper method to poll for credit balance updates
   Future<bool> _pollForBalanceUpdate(PaymentsProvider paymentsProvider, int initialBalance) async {
     // Maximum polling time: 60 seconds
-    final maxAttempts = 30; // 30 attempts * 2 seconds = 60 seconds
+    const maxAttempts = 12; // 12 attempts * 5 seconds = 60 seconds
     var attempts = 0;
     
+    // Store initial balances
+    final initialRegularBalance = initialBalance;
+    final initialTopupBalance = paymentsProvider.topupBalance;
+    
     while (attempts < maxAttempts) {
-      await Future.delayed(const Duration(seconds: 2));
+      await Future.delayed(const Duration(seconds: 5));
       
       // Refresh credit balance
       await paymentsProvider.refreshCreditBalance();
       
-      // Check if balance has changed (any change, not just increase)
-      if (paymentsProvider.creditBalance != initialBalance) {
+      // Check if either regular or top-up balance has changed
+      if (paymentsProvider.creditBalance != initialRegularBalance || 
+          paymentsProvider.topupBalance != initialTopupBalance) {
         return true; // Balance updated (changed) successfully
       }
       
@@ -360,6 +365,14 @@ class _POVCreditsStoreScreenState extends State<POVCreditsStoreScreen> {
   Future<void> _handleTopUpPurchase(Package package) async {
     final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
     bool dialogOpen = false;
+    
+    // Check if user already has an active top-up balance
+    if (paymentsProvider.topupBalance > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You already have an active top-up balance. Use it before purchasing more.')),
+      );
+      return;
+    }
     
     try {
       // Store initial balance for comparison
@@ -776,6 +789,58 @@ class _POVCreditsStoreScreenState extends State<POVCreditsStoreScreen> {
                       ],
                     ),
                   ),
+                  
+                  // Top-up balance section
+                  if (paymentsProvider.topupBalance > 0)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      margin: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 8),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondaryContainer.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: theme.colorScheme.outline),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Top-up Balance:',
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              const SizedBox(width: 8),
+                              SvgPicture.asset(
+                                'assets/icons/pov_coin.svg',
+                                width: 24,
+                                height: 24,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                paymentsProvider.topupBalance.toString(),
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.tertiary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (paymentsProvider.topupExpiryDate != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                'Expires on: ${paymentsProvider.topupExpiryDate!.year}-' +
+                                '${paymentsProvider.topupExpiryDate!.month.toString().padLeft(2, '0')}-' +
+                                '${paymentsProvider.topupExpiryDate!.day.toString().padLeft(2, '0')}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
@@ -874,6 +939,33 @@ class _POVCreditsStoreScreenState extends State<POVCreditsStoreScreen> {
                       ),
                     ),
                   ),
+                  
+                  // Show explanatory note when topup balance is active
+                  if (paymentsProvider.topupBalance > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      margin: const EdgeInsets.only(bottom: 8, left: 16, right: 16),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: theme.colorScheme.error.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, color: theme.colorScheme.error, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'You already have an active top-up balance. Additional top-ups can only be purchased after your current top-up is used or expires.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  
                   GridView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     shrinkWrap: true,
@@ -886,16 +978,26 @@ class _POVCreditsStoreScreenState extends State<POVCreditsStoreScreen> {
                     ),
                     itemCount: _error != null ? placeholderTopUps.length : _topUpPackages.length,
                     itemBuilder: (context, index) {
+                      // Check if top-up balance is greater than 0
+                      final hasActiveTopUp = paymentsProvider.topupBalance > 0;
+                      
                       if (_error != null) {
                         final placeholder = placeholderTopUps[index];
                         return CreditTopUpCard(
                           credits: placeholder['credits'] as int,
                           price: placeholder['price'] as double,
                           isSelected: false,
+                          isDisabled: hasActiveTopUp,
                           onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Store is currently unavailable. Please try again later.')),
-                            );
+                            if (hasActiveTopUp) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('You already have an active top-up balance. Use it before purchasing more.')),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Store is currently unavailable. Please try again later.')),
+                              );
+                            }
                           },
                         );
                       }
@@ -925,8 +1027,15 @@ class _POVCreditsStoreScreenState extends State<POVCreditsStoreScreen> {
                         credits: credits,
                         price: package.storeProduct.price,
                         isSelected: false,
+                        isDisabled: hasActiveTopUp,
                         onTap: () {
-                          _handleTopUpPurchase(package);
+                          if (hasActiveTopUp) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('You already have an active top-up balance. Use it before purchasing more.')),
+                            );
+                          } else {
+                            _handleTopUpPurchase(package);
+                          }
                         },
                       );
                     },

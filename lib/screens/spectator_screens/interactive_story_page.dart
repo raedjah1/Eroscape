@@ -383,19 +383,19 @@ class _InteractiveVisionStoryPageState
       return;
     }
 
-    // Show choices 15s before end
+    // Show choices 10s before end (changed from 15s)
     if (_internalNodes[_currentNodeIndex].options.length > 1 && !_showChoices) {
       final difference = duration - position;
-      if (difference <= const Duration(seconds: 15)) {
+      if (difference <= const Duration(seconds: 10)) {
         setState(() => _showChoices = true);
         _startChoiceTimer();
       }
     }
 
-    // Mark indices to remove 5s before end
+    // Mark indices to remove 2s before end (changed from 5s)
     if (_showChoices) {
       final difference = duration - position;
-      if (difference <= const Duration(seconds: 5)) {
+      if (difference <= const Duration(seconds: 2)) {
         setState(() => _showChoices = false);
         
         // Calculate indices to remove for unselected options
@@ -451,7 +451,7 @@ class _InteractiveVisionStoryPageState
   void _startChoiceTimer() {
     _currentTimer?.cancel();
     var elapsed = Duration.zero;
-    const total = Duration(seconds: 15);
+    const total = Duration(seconds: 8); // Changed from 15s to 8s (10s - 2s = 8s total duration)
     const interval = Duration(milliseconds: 50);
 
     _currentTimer = Timer.periodic(interval, (timer) {

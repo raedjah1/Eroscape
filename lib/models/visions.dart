@@ -15,10 +15,11 @@ class Vision {
   final String? stereoMapping;
   final String description;
   final String status;
-  final bool isLocked;
+  bool isLocked = false;
   final bool isLiked;
   final DateTime createdAt;
   final bool isInteractive;
+  final bool isHighlight;
   final List<StoryNode>? storyNodes;
   final List<String>? interests;
   final DateTime? watchedAt;
@@ -26,7 +27,7 @@ class Vision {
   final String? cameraType;
   final String? quality;
   final String accessType;
-  final double? priceCredits;
+  final double? ppvPrice;
 
   Vision({
     required this.pk,
@@ -45,6 +46,7 @@ class Vision {
     required this.isLiked,
     required this.createdAt,
     this.isInteractive = false,
+    this.isHighlight = false,
     this.storyNodes,
     this.interests,
     this.watchedAt,
@@ -52,7 +54,7 @@ class Vision {
     this.cameraType,
     this.quality,
     this.accessType = 'free',
-    this.priceCredits,
+    this.ppvPrice,
   });
 
   factory Vision.fromJson(Map<String, dynamic> json) {
@@ -79,6 +81,7 @@ class Vision {
       isLiked: json['is_liked'] ?? false,
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
       isInteractive: json['is_interactive'] ?? false,
+      isHighlight: json['is_highlight'] ?? false,
       storyNodes: json['story_nodes'] != null
           ? (json['story_nodes'] as List)
               .map((node) => StoryNode.fromJson(node))
@@ -90,7 +93,7 @@ class Vision {
       cameraType: json['camera_type'] ?? 'Phone',
       quality: json['quality'],
       accessType: json['access_type'] ?? 'free',
-      priceCredits: json['price_credits'] != null ? double.parse(json['price_credits'].toString()) : null,
+      ppvPrice: json['ppv_price'] != null ? double.parse(json['ppv_price'].toString()) : null,
     );
   }
 
@@ -112,6 +115,7 @@ class Vision {
       'is_liked': isLiked,
       'created_at': createdAt.toIso8601String(),
       'is_interactive': isInteractive,
+      'is_highlight': isHighlight,
       'story_nodes': storyNodes?.map((node) => node.toJson()).toList(),
       'interests': interests,
       'watched_at': watchedAt?.toIso8601String(),
@@ -119,7 +123,7 @@ class Vision {
       'camera_type': cameraType,
       'quality': quality,
       'access_type': accessType,
-      'price_credits': priceCredits,
+      'ppv_price': ppvPrice,
     };
   }
 
@@ -138,8 +142,10 @@ class Vision {
       isLocked: $isLocked,
       isLiked: $isLiked,
       isInteractive: $isInteractive,
+      isHighlight: $isHighlight,
       commentCount: $commentCount,
-      accessType: $accessType
+      accessType: $accessType,
+      ppvPrice: $ppvPrice
     }''';
   }
 }

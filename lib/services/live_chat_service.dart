@@ -194,9 +194,13 @@ class LiveChatService {
         throw Exception('User not authenticated');
       }
 
+      print('userId: $userId');
+      print('checking if user is banned');
+
       // Check if user is banned before sending message
       final isBanned = await isUserBanned(userId);
       if (isBanned) {
+        print('user is banned');
         throw Exception('You have been banned from this chat');
       }
 

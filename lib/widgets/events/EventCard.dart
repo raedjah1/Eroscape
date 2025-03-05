@@ -41,10 +41,13 @@ class _EventCardState extends State<EventCard> {
   }
 
   String _formatDateTime(DateTime dateTime) {
+    // Convert UTC time to local time
+    final localDateTime = dateTime.toLocal();
+    
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final tomorrow = today.add(const Duration(days: 1));
-    final date = DateTime(dateTime.year, dateTime.month, dateTime.day);
+    final date = DateTime(localDateTime.year, localDateTime.month, localDateTime.day);
 
     String dateText;
     if (date == today) {
@@ -52,12 +55,12 @@ class _EventCardState extends State<EventCard> {
     } else if (date == tomorrow) {
       dateText = 'Tomorrow';
     } else {
-      dateText = '${dateTime.month}/${dateTime.day}/${dateTime.year}';
+      dateText = '${localDateTime.month}/${localDateTime.day}/${localDateTime.year}';
     }
 
-    final hour = dateTime.hour > 12 ? dateTime.hour - 12 : dateTime.hour;
-    final minute = dateTime.minute.toString().padLeft(2, '0');
-    final period = dateTime.hour >= 12 ? 'PM' : 'AM';
+    final hour = localDateTime.hour > 12 ? localDateTime.hour - 12 : localDateTime.hour;
+    final minute = localDateTime.minute.toString().padLeft(2, '0');
+    final period = localDateTime.hour >= 12 ? 'PM' : 'AM';
 
     return '$dateText · ${hour == 0 ? 12 : hour}:$minute $period';
   }

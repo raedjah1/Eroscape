@@ -9,6 +9,18 @@ import 'package:pov/widgets/creator/drafts_bottom_sheet.dart';
 import 'package:shimmer/shimmer.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter_debouncer/flutter_debouncer.dart';
+import 'package:async/async.dart';
+
+/*
+ * Improved implementation with:
+ * 1. Proper request cancellation: Active requests are canceled when a new one starts
+ * 2. Immediate UI feedback: Existing visions are cleared when a search/filter is initiated
+ * 3. Shimmer loading for empty states: Shows loading feedback during searches with no results
+ * 4. Better empty state handling: With pull-to-refresh support for empty results
+ * 5. Using flutter_debouncer package for cleaner debounce implementation
+ * 6. Using CancelableOperation for proper cancellation of in-flight network requests
+ */
 
 class CreatorMyPOVScreen extends StatefulWidget {
   final int creatorId;
@@ -31,7 +43,17 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   bool _isFiltered = false;
   bool _isLoading = false;
   String _searchQuery = '';
-  Timer? _debounceTimer;
+  final Debouncer _debouncer = Debouncer();
+  // Track if a debounce operation is in progress
+  bool _isDebouncing = false;
+  int _activeRequestId = 0;
+  CancelableOperation? _currentOperation;
+  // Flag to track if there are more items to load
+  bool _hasMoreItems = true;
+  late final VisionProvider _visionProvider;
+
+  // Check if debounce is running
+  bool get isDebouncing => _isDebouncing;
 
   @override
   void initState() {
@@ -43,79 +65,180 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visionProvider = Provider.of<VisionProvider>(context, listen: false);
+  }
+
+  @override
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
-    _debounceTimer?.cancel();
+    _debouncer.cancel();
+    _cancelCurrentOperation();
+    // Cancel any pending network requests in VisionService using the stored provider
+    _visionProvider.cancelCreatorVisionsRequests();
     super.dispose();
+  }
+
+  void _cancelCurrentOperation() {
+    if (_currentOperation != null) {
+      print('Cancelling active network request');
+      _currentOperation!.cancel();
+      _currentOperation = null;
+    }
   }
 
   void _onScroll() {
     if (_scrollController.position.pixels ==
         _scrollController.position.maxScrollExtent) {
-      _loadVisions();
+      // Only load more if we have more items
+      if (_hasMoreItems) {
+        _loadMoreVisions();
+      }
     }
   }
 
-  Future<void> _loadVisions({bool refresh = false}) async {
-    if (refresh) {
-      setState(() {
-        _currentPage = 1;
-      });
-    }
-
+  Future<void> _loadMoreVisions() async {
     if (!_isLoading) {
+      _loadVisions(clearExisting: false);
+    }
+  }
+
+  Future<void> _loadVisions({bool clearExisting = true}) async {
+    final int requestId = ++_activeRequestId;
+    print('Starting _loadVisions with requestId: $requestId, clearExisting: $clearExisting');
+    
+    // Cancel any ongoing operation
+    _cancelCurrentOperation();
+    
+    // Cancel any ongoing network request in VisionService
+    _visionProvider.cancelCreatorVisionsRequests();
+    
+    // If we're already loading and this is a request to load more (pagination),
+    // skip this request to prevent duplicate loading
+    if (!clearExisting && _isLoading) {
+      print('Skipping pagination request while already loading');
+      return;
+    }
+    
+    // Set loading state and reset page if clearing existing
+    if (clearExisting) {
+      _currentPage = 1;
+      
+      // Only clear if not already cleared by _onSearchChanged
+      if (_visionProvider.getCreatorVisions(widget.creatorId).isNotEmpty) {
+        print('Clearing creator visions in _loadVisions');
+        _visionProvider.clearCreatorVisions(widget.creatorId);
+      }
+      
+      // Reset the hasMoreItems flag when starting a new search
+      _hasMoreItems = true;
+    }
+    
+    // Always set loading state
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      print('Loading visions: page $_currentPage, clearExisting: $clearExisting, requestId: $requestId, searchQuery: "$_searchQuery"');
+      
+      final bool isSearching = _searchQuery.isNotEmpty;
+      final bool isFiltering = _selectedHashtags.isNotEmpty || _startDate != null || _endDate != null || _sortBy != 'Newest';
+      
+      Future<List<Vision>> fetchFunction;
+      
+      if (isSearching || isFiltering) {
+        print('Loading filtered visions: page $_currentPage, search: "$_searchQuery"');
+        fetchFunction = _visionProvider.getFilteredVisions(
+          creatorId: widget.creatorId,
+          startDate: _startDate,
+          endDate: _endDate,
+          draftsOnly: _draftsOnly,
+          sortBy: _sortBy,
+          searchQuery: _searchQuery,
+          page: _currentPage,
+          hashtags: _selectedHashtags,
+          clearExisting: clearExisting,
+        );
+      } else {
+        print('Loading creator visions: page $_currentPage');
+        fetchFunction = _visionProvider.getVisionsByCreator(
+          widget.creatorId,
+          page: _currentPage,
+          clearExisting: clearExisting,
+        );
+      }
+      
+      // Create a CancelableOperation
+      _currentOperation = CancelableOperation.fromFuture(
+        fetchFunction,
+        onCancel: () {
+          print('Vision fetch operation was cancelled');
+        },
+      );
+      
+      // Await the operation
+      final results = await _currentOperation!.valueOrCancellation([]);
+      
+      // If cancelled, return an empty list
+      if (results == null) {
+        print('Request $requestId was cancelled');
+        return;
+      }
+
+      // Check if this request is still valid
+      if (requestId != _activeRequestId) {
+        print('Request $requestId was canceled by a newer request (current: $_activeRequestId)');
+        return;
+      }
+
+      print('Request $requestId completed successfully with ${results.length} results');
+      
       setState(() {
-        _isLoading = true;
-      });
-
-      try {
-        final visionProvider = context.read<VisionProvider>();
-
-        // Skip API calls if we only want drafts
-        if (_draftsOnly) {
-          await visionProvider.loadDraftVisions();
-          setState(() {
-            _isLoading = false;
-          });
-          return;
+        _isLoading = false;
+        if (!clearExisting && results.isNotEmpty) {
+          _currentPage++;
         }
-
-        print('Loading visions: page $_currentPage, refresh: $refresh');
         
-        if (_isFiltered ||
-            _selectedHashtags.isNotEmpty ||
-            _searchQuery.isNotEmpty) {
-          print('Loading filtered visions: page $_currentPage');
-          await visionProvider.getFilteredVisions(
-            creatorId: widget.creatorId,
-            startDate: _startDate,
-            endDate: _endDate,
-            draftsOnly: _draftsOnly,
-            sortBy: _sortBy,
-            searchQuery: _searchQuery,
-            page: _currentPage,
-            hashtags: _selectedHashtags,
-          );
-        } else {
-          print('Loading creator visions: page $_currentPage');
-          await visionProvider.getVisionsByCreator(
-            widget.creatorId,
-            page: _currentPage,
-          );
+        // Check if we've reached the end of the data (no more items)
+        // We consider a small number of results (< 10) or empty results as the end
+        _hasMoreItems = results.isNotEmpty && results.length >= 10;
+        if (!_hasMoreItems) {
+          print('No more items to load: received ${results.length} items');
         }
-
-        setState(() {
-          _isLoading = false;
-          if (!refresh) {
-            _currentPage++;
-          }
-        });
-      } catch (error) {
-        setState(() {
-          _isLoading = false;
-        });
-        // Optionally show error message
+      });
+    } catch (error) {
+      if (requestId != _activeRequestId) {
+        print('Request $requestId error was ignored due to cancellation');
+        return;
+      }
+      
+      // Check if the error is a cancellation error, if so just log it but don't show to user
+      bool isCancellationError = error.toString().toLowerCase().contains('cancel');
+      
+      // Check if this is a 400 error which likely means "no more content"
+      bool isNoMoreContentError = error.toString().contains('status code of 400');
+      
+      print('Error in request $requestId: $error');
+      
+      // Only update UI state for non-cancellation errors
+      setState(() {
+        _isLoading = false;
+        
+        // If this is a 400 error or other pagination issue, mark as no more items but don't treat as error
+        if (isNoMoreContentError) {
+          _hasMoreItems = false;
+          print('Detected end of content: no more pages available');
+        } else if (!isCancellationError) {
+          // Only set hasMoreItems to false for real errors (not cancellation ones)
+          _hasMoreItems = false;
+        }
+      });
+      
+      // Only show error message for real errors (not pagination or cancellation)
+      if (!isNoMoreContentError && !isCancellationError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error loading POVs: ${error.toString()}')),
         );
@@ -124,29 +247,58 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   }
 
   void _onSearchChanged(String value) {
-    _debounceTimer?.cancel();
-
-    if (value.trim().isEmpty) {
-      setState(() {
-        _searchQuery = '';
-        _currentPage = 1;
-        _isFiltered = false;
-      });
-
-      _loadVisions(refresh: true);
-
-      return;
-    }
-
-    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-      setState(() {
-        _searchQuery = value;
-        _currentPage = 1;
-        _isFiltered = true;
-      });
-
-      _loadVisions(refresh: true);
+    // Cancel any existing debounce operation
+    _debouncer.cancel();
+    
+    // Cancel any ongoing network request
+    _cancelCurrentOperation();
+    
+    // Also cancel any pending network requests in VisionService
+    _visionProvider.cancelCreatorVisionsRequests();
+    
+    // Store the search value for UI indication, but don't trigger search yet
+    setState(() {
+      // Only update the search query and the text field state
+      _searchQuery = value;
+      _isDebouncing = true;
     });
+    
+    // Use the debouncer package with a 500ms duration
+    _debouncer.debounce(
+      duration: const Duration(milliseconds: 500),
+      onDebounce: () {
+        print('Debounce complete for search: "$value"');
+        
+        setState(() {
+          _isDebouncing = false;
+        });
+        
+        // Increment the requestId after the debounce
+        final int requestId = ++_activeRequestId;
+        print('Search request starting with requestId: $requestId');
+        
+        // Clear visions only after debounce
+        _visionProvider.clearCreatorVisions(widget.creatorId);
+        
+        // Update UI state to show loading and filtered
+        setState(() {
+          if (value.trim().isEmpty) {
+            _isFiltered = _selectedHashtags.isNotEmpty || _startDate != null || _endDate != null || _sortBy != 'Newest';
+          } else {
+            _isFiltered = true;
+          }
+          _isLoading = true; // Now we show loading
+        });
+        
+        // Execute search or reset based on query
+        if (value.trim().isEmpty) {
+          _loadVisions(clearExisting: true);
+        } else {
+          print('Executing search for "$value" with requestId: $requestId');
+          _loadVisions(clearExisting: true);
+        }
+      },
+    );
   }
 
   void _showDraftsBottomSheet() {
@@ -178,6 +330,8 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
 
   Widget _buildSearchBar() {
     final colorScheme = Theme.of(context).colorScheme;
+    final bool isSearching = _searchQuery.isNotEmpty;
+    final bool isActivelyLoading = isSearching && _isLoading && !isDebouncing;
 
     return Padding(
       padding: const EdgeInsets.all(8.0),
@@ -192,17 +346,58 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                 hintStyle:
                     TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
                 prefixIcon: Icon(Icons.search, color: colorScheme.onSurface),
+                suffixIcon: isDebouncing
+                    ? Padding(
+                        padding: const EdgeInsets.all(14.0),
+                        child: Text(
+                          'Typing...',
+                          style: TextStyle(
+                            color: colorScheme.onSurface.withOpacity(0.5),
+                            fontSize: 12,
+                          ),
+                        ),
+                      )
+                    : isActivelyLoading
+                        ? SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colorScheme.primary,
+                              ),
+                            ),
+                          )
+                        : isSearching
+                            ? IconButton(
+                                icon: Icon(Icons.clear, color: colorScheme.onSurface),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _onSearchChanged('');
+                                },
+                              )
+                            : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide(color: colorScheme.outline),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
-                  borderSide: BorderSide(color: colorScheme.outline),
+                  borderSide: BorderSide(
+                    color: (_isFiltered && _searchQuery.isNotEmpty) || isDebouncing
+                        ? colorScheme.primary.withOpacity(isDebouncing ? 0.5 : 1.0)
+                        : colorScheme.outline,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
-                  borderSide: BorderSide(color: colorScheme.primary),
+                  borderSide: BorderSide(
+                    color: isDebouncing 
+                        ? colorScheme.primary.withOpacity(0.5)
+                        : colorScheme.primary,
+                    width: isDebouncing ? 1.0 : 2.0,
+                  ),
                 ),
                 filled: true,
                 fillColor: colorScheme.surface,
@@ -220,7 +415,9 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           IconButton(
             icon: Icon(
               Icons.filter_list,
-              color: _isFiltered ? colorScheme.primary : colorScheme.onSurface,
+              color: _isFiltered && _selectedHashtags.isNotEmpty || _startDate != null || _endDate != null || _sortBy != 'Newest'
+                  ? colorScheme.primary
+                  : colorScheme.onSurface,
             ),
             onPressed: () async {
               final result = await Navigator.push(
@@ -237,7 +434,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
               );
 
               if (result != null) {
-                // Store the previous state to check if anything changed
                 final prevStartDate = _startDate;
                 final prevEndDate = _endDate;
                 final prevSortBy = _sortBy;
@@ -249,16 +445,12 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                   _sortBy = result['sortBy'];
                   _selectedHashtags = List<String>.from(result['hashtags'] ?? []);
                   
-                  // Consider the state filtered if any filter or non-default sort is applied
                   _isFiltered = _startDate != null || 
                                _endDate != null || 
                                _sortBy != 'Newest' || 
                                _selectedHashtags.isNotEmpty;
-                  
-                  _currentPage = 1;
                 });
 
-                // Only reload if something actually changed
                 final hasChanged = prevStartDate != _startDate ||
                                  prevEndDate != _endDate ||
                                  prevSortBy != _sortBy ||
@@ -266,7 +458,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                 
                 if (hasChanged) {
                   print('Filters changed, reloading visions');
-                  await _loadVisions(refresh: true);
+                  _loadVisions(clearExisting: true);
                 } else {
                   print('No filter changes detected');
                 }
@@ -285,31 +477,6 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
       builder: (context, visionProvider, child) {
         print('Building vision list: isLoading=${_isLoading}, currentPage=${_currentPage}');
         
-        // Only show full-screen shimmer on initial load
-        if (_isLoading && _currentPage == 1 && visionProvider.getCreatorVisions(widget.creatorId).isEmpty) {
-          print('Showing shimmer loading for initial page');
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: 5, // Show 5 shimmer items
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Shimmer.fromColors(
-                  baseColor: colorScheme.surface,
-                  highlightColor: colorScheme.surfaceVariant,
-                  child: Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        }
-
         List<Vision> visions = [];
         if (_draftsOnly) {
           visions = visionProvider.draftVisions
@@ -340,7 +507,42 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
         
         print('Visions loaded: ${visions.length}, hasError=${visionProvider.hasError}');
 
-        if (visionProvider.hasError) {
+        // Always show shimmer loading when loading, regardless of errors
+        if (_isLoading && visions.isEmpty) {
+          String loadingMessage = _isFiltered || _selectedHashtags.isNotEmpty || _searchQuery.isNotEmpty 
+              ? "searching/filtering" 
+              : "initial load";
+          print('Showing shimmer loading for $loadingMessage');
+          return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            itemCount: 5,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Shimmer.fromColors(
+                  baseColor: colorScheme.surface,
+                  highlightColor: colorScheme.surfaceVariant,
+                  child: Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        }
+
+        // Only show error state for non-cancellation errors AND non-pagination errors (400 errors)
+        bool isCancellationError = visionProvider.errorMessage != null && 
+                                   visionProvider.errorMessage!.toLowerCase().contains('cancel');
+        bool isNoMoreContentError = visionProvider.errorMessage != null &&
+                                  visionProvider.errorMessage!.contains('status code of 400');
+        
+        if (visionProvider.hasError && !isCancellationError && !isNoMoreContentError && !_isLoading && visions.isEmpty) {
           return Card(
             margin: const EdgeInsets.all(16),
             shape: RoundedRectangleBorder(
@@ -383,32 +585,45 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           );
         }
 
-        if (visions.isEmpty) {
+        if (visions.isEmpty && !_isLoading) {
           String emptyMessage = 'Start creating POVs to see them here';
           if (_draftsOnly) {
             emptyMessage = 'No drafts yet';
-          } else if (_isFiltered || _selectedHashtags.isNotEmpty) {
+          } else if (_isFiltered || _selectedHashtags.isNotEmpty || _searchQuery.isNotEmpty) {
             emptyMessage = 'No POVs match your current filters';
           }
 
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+          return RefreshIndicator(
+            onRefresh: () async {
+              await _loadVisions(clearExisting: true);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                Icon(
-                  Icons.video_library_outlined,
-                  size: 48,
-                  color: colorScheme.onSurface.withOpacity(0.5),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  emptyMessage,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 16,
-                    fontFamily: AppFonts.gilroyMedium,
+                SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.7,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.video_library_outlined,
+                          size: 48,
+                          color: colorScheme.onSurface.withOpacity(0.5),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          emptyMessage,
+                          style: TextStyle(
+                            color: colorScheme.onSurface,
+                            fontSize: 16,
+                            fontFamily: AppFonts.gilroyMedium,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
                   ),
-                  textAlign: TextAlign.center,
                 ),
               ],
             ),
@@ -417,7 +632,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
 
         return RefreshIndicator(
           onRefresh: () async {
-            await _loadVisions(refresh: true);
+            await _loadVisions(clearExisting: true);
           },
           child: ListView.builder(
             controller: _scrollController,

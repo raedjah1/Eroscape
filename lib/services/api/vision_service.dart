@@ -13,12 +13,64 @@ import 'api_integration_service.dart';
 import 'package:dio/dio.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:pov/utils/input_sanitizer.dart';
 
 class VisionService {
   final APIIntegrationService apiService;
   final String baseUrl = '${apiBaseUrl}visions';
+  // For creator visions request cancellation
+  CancelToken? _creatorVisionsCancelToken;
+  // For search request cancellation
+  CancelToken? _searchCancelToken;
+  final Dio _dio = Dio();
 
-  VisionService(this.apiService);
+  VisionService(this.apiService) {
+    // Configure Dio instance
+    _dio.options.connectTimeout = const Duration(seconds: 30);
+    _dio.options.receiveTimeout = const Duration(seconds: 30);
+    _dio.options.sendTimeout = const Duration(seconds: 30);
+  }
+
+  // Cancel any active creator visions requests
+  void cancelCreatorVisionsRequests() {
+    if (_creatorVisionsCancelToken != null) {
+      print('Cancelling creator visions request');
+      _creatorVisionsCancelToken!.cancel('Request was cancelled');
+      _creatorVisionsCancelToken = null;
+    }
+  }
+  
+  // Cancel any active search requests
+  void cancelSearchRequests() {
+    if (_searchCancelToken != null) {
+      print('Cancelling search request');
+      _searchCancelToken!.cancel('Search request was cancelled');
+      _searchCancelToken = null;
+    }
+  }
+
+  // Helper to handle DioExceptions and specifically handle cancellations
+  Map<String, dynamic> handleDioException(DioException e, String operation) {
+    if (e.type == DioExceptionType.cancel) {
+      print('$operation request was cancelled');
+      return {'error': false, 'message': 'Request cancelled', 'results': []};
+    }
+    
+    // Check if this is a 400 error, which likely means "no more items" for pagination
+    if (e.response?.statusCode == 400) {
+      print('$operation got 400 error - likely pagination end: ${e.message}');
+      // Return a special response for 400 errors
+      return {
+        'error': true, 
+        'pagination_end': true,
+        'message': 'No more content available',
+        'results': []
+      };
+    }
+    
+    print('Error in $operation: ${e.message}');
+    return {'error': true, 'message': 'Error in $operation: ${e.message}'};
+  }
 
   // URL: /create-vision/
   Future<Map<String, dynamic>> uploadVision(
@@ -39,6 +91,11 @@ class VisionService {
     VisionRequest? visionRequest}
   ) async {
     try {
+      // Input sanitization for title, description, and hashtags
+      final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
+      final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
+      final sanitizedHashtags = hashtags.map((h) => InputSanitizer.sanitizeHashtag(h) ?? h).toList();
+
       // 1. Create vision metadata on your backend using multipart form data so that the thumbnail file is uploaded
       final dio = Dio();
       // Add timeout settings
@@ -47,9 +104,9 @@ class VisionService {
       dio.options.sendTimeout = const Duration(minutes: 30); // Longer timeout for upload
 
       FormData myFormData = FormData();
-      myFormData.fields.add(MapEntry('title', title));
-      myFormData.fields.add(MapEntry('description', description));
-      myFormData.fields.add(MapEntry('interests', hashtags.join(',')));
+      myFormData.fields.add(MapEntry('title', sanitizedTitle));
+      myFormData.fields.add(MapEntry('description', sanitizedDescription));
+      myFormData.fields.add(MapEntry('interests', sanitizedHashtags.join(',')));
       myFormData.fields.add(MapEntry('views', '0'));
       myFormData.fields.add(MapEntry('is_highlight', isHighlight.toString()));
       myFormData.fields.add(MapEntry('aspect_ratio', aspectRatio));
@@ -141,7 +198,8 @@ class VisionService {
         data: jsonEncode({
           'vision_key': visionKey,
           'url': metadataResponse.data['get_url'],
-          'max_resolution': maxResolution  // Use maxResolution parameter
+          'max_resolution': maxResolution,  // Use maxResolution parameter
+          'is_vision_request': (visionRequest != null),
         }),
         options: Options(
           headers: {
@@ -185,11 +243,16 @@ class VisionService {
   }) async {
     print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     try {
+      // Input sanitization for title and description
+      final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
+      final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
+      final sanitizedHashtags = hashtags.map((h) => InputSanitizer.sanitizeHashtag(h) ?? h).toList();
+
       final dio = Dio();
       FormData formData = FormData();
-      formData.fields.add(MapEntry('title', title));
-      formData.fields.add(MapEntry('description', description));
-      formData.fields.add(MapEntry('hashtags', hashtags.join(',')));
+      formData.fields.add(MapEntry('title', sanitizedTitle));
+      formData.fields.add(MapEntry('description', sanitizedDescription));
+      formData.fields.add(MapEntry('hashtags', sanitizedHashtags.join(',')));
       // Encode the list of nodes as a JSON string
       formData.fields.add(MapEntry('nodes', jsonEncode(storyNodes.map((node) => node.toJson()).toList())));
       formData.fields.add(MapEntry('access_type', accessType));
@@ -244,14 +307,19 @@ class VisionService {
     double? priceCredits}
   ) async {
     try {
+      // Input sanitization for title and description
+      final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
+      final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
+      final sanitizedInterests = interests.map((i) => InputSanitizer.sanitizeHashtag(i) ?? i).toList();
+
       final request = http.MultipartRequest(
           "POST", Uri.parse('$baseUrl/create-live-vision/'));
       
       // Create a Map to hold all the fields
       Map<String, String> fields = {
-        'title': title,
-        'description': description,
-        'interests': interests.join(','),
+        'title': sanitizedTitle,
+        'description': sanitizedDescription,
+        'interests': sanitizedInterests.join(','),
         'access_type': accessType,
         if (priceCredits != null) 'price_credits': priceCredits.toString(),
       };
@@ -348,8 +416,16 @@ class VisionService {
   }
 
   // URL: /visions-by-creator/{pk}/
-  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1, String interest = ''}) async {
+  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1, String interest = '', bool clearExisting = true}) async {
+    // Cancel any active request
+    cancelCreatorVisionsRequests();
+    
+    // Create a new token for this request
+    _creatorVisionsCancelToken = CancelToken();
+    
     try {
+      print('Getting visions by creator $creatorId, page $page, interest: "$interest", clearExisting: $clearExisting');
+      
       // Retrieve the authentication token from SharedPreferences
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
@@ -357,46 +433,49 @@ class VisionService {
       if (token.isEmpty) {
         return {'error': true, 'message': 'Authentication token is missing'};
       }
-
-      // Make the GET request to fetch visions for the specific creator
-      final response = await http.get(
-        Uri.parse('$baseUrl/visions-by-creator/$creatorId/?page=$page&interest=$interest'),
-
-        headers: {
-          'Authorization': 'Token $token',  // Token for authenticated requests
-          'Content-Type': 'application/json',
-        },
+      
+      // Create query parameters
+      final queryParams = {
+        'page': page.toString(),
+      };
+      
+      if (interest.isNotEmpty) {
+        queryParams['interest'] = interest;
+      }
+      
+      // Make the GET request using Dio with cancel token
+      final response = await _dio.get(
+        '$baseUrl/visions-by-creator/$creatorId/',
+        queryParameters: queryParams,
+        options: Options(
+          headers: {
+            'Authorization': 'Token $token',
+            'Content-Type': 'application/json',
+          },
+        ),
+        cancelToken: _creatorVisionsCancelToken,
       );
+      
+      print('Creator visions response status: ${response.statusCode}');
 
       // Check if the response is successful
       if (response.statusCode == 200) {
-        try {
-          // Ensure that the response is a valid JSON
-          return jsonDecode(response.body);  // Return parsed JSON data
-        } catch (jsonError) {
-          print('Error parsing JSON response: $jsonError');
-          return {
-            'error': true,
-            'message': 'Error parsing JSON response',
-          };
-        }
+        return response.data;
       } else if (response.statusCode == 404) {
         return {
           'error': true,
           'message': 'Creator not found. Status code: 404',
         };
-      } else if (response.statusCode == 500) {
-        return {
-          'error': true,
-          'message': 'Internal server error. Status code: 500',
-        };
       } else {
         // Handle unsuccessful response
         return {
           'error': true,
-          'message': 'Failed to fetch visions for creator. Status code: ${response.statusCode}, Message: ${response.body}',
+          'message': 'Failed to fetch visions for creator. Status code: ${response.statusCode}',
         };
       }
+    } on DioException catch (e) {
+      // Handle Dio specific errors
+      return handleDioException(e, 'getVisionsByCreator');
     } catch (error) {
       // Catch and log any errors during the request
       print('Error fetching visions for creator $creatorId: $error');
@@ -585,21 +664,36 @@ class VisionService {
   Future<Map<String, dynamic>> searchVisions(String query,
       {String? interest, int page = 1}) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/search/?page=$page'),
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode({
+      // Cancel any previous search request
+      cancelSearchRequests();
+      
+      // Create a new cancel token for this request
+      _searchCancelToken = CancelToken();
+      
+      print('Starting search request for query: "$query", page: $page');
+      
+      final response = await _dio.post(
+        '$baseUrl/search/?page=$page',
+        data: jsonEncode({
           'search_text': query,
           if (interest != null) 'interest': interest,
         }),
+        options: Options(
+          headers: {
+            'Authorization': 'Token ${apiService.token}',
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+        ),
+        cancelToken: _searchCancelToken,
       );
-      return jsonDecode(response.body);
+      
+      print('Search request completed for query: "$query", page: $page');
+      return response.data;
+    } on DioException catch (e) {
+      return handleDioException(e, 'searchVisions');
     } catch (error) {
       print('Error searching visions: $error');
-      return {'error': true, 'message': 'Error searching visions'};
+      return {'error': true, 'message': 'Error searching visions: $error'};
     }
   }
 
@@ -711,12 +805,17 @@ class VisionService {
       double? priceCredits,
       VisionRequest? visionRequest}) async {
     try {
+      // Input sanitization for title and description
+      final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
+      final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
+      final sanitizedHashtags = hashtags.map((h) => InputSanitizer.sanitizeHashtag(h) ?? h).toList();
+
       // 1. Create vision metadata on your backend
       final payload = {
-        'title': title,
-        'description': description,
+        'title': sanitizedTitle,
+        'description': sanitizedDescription,
         'thumbnail': thumbnailPath,
-        'interests': hashtags.join(','),
+        'interests': sanitizedHashtags.join(','),
         'views': 0,
         'is_highlight': isHighlight,
         'aspect_ratio': aspectRatio,
@@ -759,7 +858,8 @@ class VisionService {
           'vision_key': visionKey,
           'url': googleDriveUrl,
           'auth_token': authToken,
-          'max_resolution': maxResolution  // Use passed maxResolution
+          'max_resolution': maxResolution,  // Use passed maxResolution
+          'is_vision_request': visionRequest != null,
         }),
         options: Options(
           headers: {
@@ -800,9 +900,14 @@ class VisionService {
       final request = http.MultipartRequest(
           "POST", Uri.parse('$baseUrl/create-live-vision-from-google-drive/'));
 
-      request.fields['title'] = title;
-      request.fields['description'] = description;
-      request.fields['interests'] = interests.join(',');
+      // Input sanitization for title and description
+      final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
+      final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
+      final sanitizedInterests = interests.map((i) => InputSanitizer.sanitizeHashtag(i) ?? i).toList();
+
+      request.fields['title'] = sanitizedTitle;
+      request.fields['description'] = sanitizedDescription;
+      request.fields['interests'] = sanitizedInterests.join(',');
       request.fields['google_drive_file_id'] = googleDriveFileInfo['id'];
       request.fields['google_drive_access_token'] =
           googleDriveFileInfo['accessToken'];
@@ -834,8 +939,17 @@ class VisionService {
     String? searchQuery,
     List<String> hashtags = const [],
     int page = 1,
+    bool clearExisting = true,
   }) async {
+    // Cancel any active request
+    cancelCreatorVisionsRequests();
+    
+    // Create a new token for this request
+    _creatorVisionsCancelToken = CancelToken();
+    
     try {
+      print('Getting filtered visions - creatorId: $creatorId, page: $page, search: "$searchQuery", clearExisting: $clearExisting');
+      
       // Create the request body
       final Map<String, dynamic> body = {
         'page': page,
@@ -847,28 +961,32 @@ class VisionService {
         if (hashtags.isNotEmpty) 'hashtags': hashtags,
       };
 
-      final uri = Uri.parse('$baseUrl/filtered-visions/$creatorId/');
-
-      final response = await http.post(
-        uri,
-        headers: {
-          'Authorization': 'Token ${apiService.token}',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(body),
+      // Make the POST request using Dio with cancel token
+      final response = await _dio.post(
+        '$baseUrl/filtered-visions/$creatorId/',
+        data: body,
+        options: Options(
+          headers: {
+            'Authorization': 'Token ${apiService.token}',
+            'Content-Type': 'application/json',
+          },
+        ),
+        cancelToken: _creatorVisionsCancelToken,
       );
 
       print('FilteredVisions Response status: ${response.statusCode}');
-      print('FilteredVisions Response body: ${response.body}');
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        return response.data;
       } else {
         return {
           'error': true,
           'message': 'Failed to fetch filtered visions. Status code: ${response.statusCode}',
         };
       }
+    } on DioException catch (e) {
+      // Handle Dio specific errors
+      return handleDioException(e, 'getFilteredVisions');
     } catch (error) {
       print('Error getting filtered visions: $error');
       return {'error': true, 'message': 'Error getting filtered visions: $error'};
@@ -923,6 +1041,7 @@ class VisionService {
   Future<Map<String, dynamic>> uploadInteractiveVisionNode(
     StoryNode node,
     String visionId,
+    VisionRequest? visionRequest,
     Function(double) onProgress,
     Function(String) onError
   ) async {
@@ -1014,6 +1133,7 @@ class VisionService {
           'url': s3Response.data['get_url'],
           'max_resolution': '2160p',
           'is_interactive_option': true,
+          'is_vision_request': visionRequest != null,
         }),
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
@@ -1081,6 +1201,10 @@ class VisionService {
     DateTime? deadline,
   }) async {
     try {
+      // Input sanitization for title and description
+      final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
+      final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
+
       final response = await http.post(
         Uri.parse('$baseUrl/vision-requests/create/'),
         headers: {
@@ -1089,8 +1213,8 @@ class VisionService {
         },
         body: jsonEncode({
           'creator_id': creatorId,
-          'title': title,
-          'description': description,
+          'title': sanitizedTitle,
+          'description': sanitizedDescription,
           if (budget != null) 'budget': budget,
           if (deadline != null) 'deadline': deadline.toIso8601String(),
         }),

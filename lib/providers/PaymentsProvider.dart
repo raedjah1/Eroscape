@@ -18,6 +18,8 @@ class PaymentsProvider with ChangeNotifier {
   String _monetizationStatus = 'inactive';
   bool _canAcceptPayments = false;
   int _creditBalance = 0;
+  int _topupBalance = 0;
+  DateTime? _topupExpiryDate;
   String? _currentSubscriptionTier;
   String? _pendingDowngradeTier;
   CustomerInfo? _customerInfo;
@@ -34,6 +36,8 @@ class PaymentsProvider with ChangeNotifier {
   String get monetizationStatus => _monetizationStatus;
   bool get canAcceptPayments => _canAcceptPayments;
   int get creditBalance => _creditBalance;
+  int get topupBalance => _topupBalance;
+  DateTime? get topupExpiryDate => _topupExpiryDate;
   String? get currentSubscriptionTier => _currentSubscriptionTier;
   String? get pendingDowngradeTier => _pendingDowngradeTier;
   CustomerInfo? get customerInfo => _customerInfo;
@@ -216,9 +220,18 @@ class PaymentsProvider with ChangeNotifier {
 
   Future<void> fetchCreditBalance() async {
     try {
-      final balance = await _paymentService.getCreditBalance();
-      print('Credit balance: $balance');
-      _creditBalance = balance;
+      final balanceData = await _paymentService.getCreditBalance();
+      print('Credit balance: $balanceData');
+      _creditBalance = balanceData['balance'];
+      _topupBalance = balanceData['topup_balance'];
+      
+      // Parse topup expiry date if available
+      if (balanceData['topup_expiry_date'] != null) {
+        _topupExpiryDate = DateTime.parse(balanceData['topup_expiry_date']);
+      } else {
+        _topupExpiryDate = null;
+      }
+      
       notifyListeners();
     } catch (e) {
       print('Error fetching credit balance: $e');
@@ -355,6 +368,7 @@ class PaymentsProvider with ChangeNotifier {
         creatorId: creatorId,
         commentText: commentText,
       );
+      
       await fetchCreditBalance(); // Refresh balance after sending tip
       notifyListeners();
       return tip;
@@ -463,6 +477,8 @@ class PaymentsProvider with ChangeNotifier {
     try {
       final response = await _paymentService.withdrawEarnings(amount);
       await fetchCreatorBalance(); // Refresh balance after withdrawal
+      
+      // Return all data from response, including dashboard_url if present
       return response;
     } catch (e) {
       if (kDebugMode) {
@@ -589,6 +605,22 @@ class PaymentsProvider with ChangeNotifier {
         'error_type': 'renewal_failed',
         'message': e.toString()
       };
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // Method to get the Stripe dashboard URL for creators
+  Future<Map<String, dynamic>> getStripeDashboardUrl() async {
+    _setLoading(true);
+    try {
+      final response = await _paymentService.getStripeDashboardUrl();
+      return response;
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error getting Stripe dashboard URL: $e');
+      }
+      rethrow;
     } finally {
       _setLoading(false);
     }

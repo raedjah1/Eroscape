@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/themes/app_fonts.dart';
 
 class DashboardAnalyticsCard extends StatelessWidget {
@@ -106,10 +107,23 @@ class DashboardAnalyticsItem extends StatelessWidget {
               fontFamily: AppFonts.gilroyMedium,
             ),
           ),
-          Text(
-            isCurrency ? value : value,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(color: theme.colorScheme.primary),
+          Row(
+            children: [
+              if (isCurrency)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: SvgPicture.asset(
+                    'assets/icons/pov_coin.svg',
+                    width: 16,
+                    height: 16,
+                  ),
+                ),
+              Text(
+                value,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(color: theme.colorScheme.primary),
+              ),
+            ],
           ),
         ],
       ),

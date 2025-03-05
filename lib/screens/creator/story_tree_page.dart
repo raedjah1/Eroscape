@@ -745,6 +745,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
             color: theme.colorScheme.onSurface,
           ),
           onPressed: () {
+            if(widget.existingStoryNodes == null && widget.draftVision?.storyNodes == null) {
             showDialog(
               context: context,
               builder: (BuildContext context) {
@@ -794,7 +795,10 @@ class _StoryTreePageState extends State<StoryTreePage> {
                   ],
                 );
               },
-            );
+              );
+            } else {
+              Navigator.of(context).pop();
+            }
           },
         ),
       ),
@@ -882,7 +886,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 Navigator.pop(context, storyNodes);
               } else {
                 // If creating a new story, proceed to upload form
-                Navigator.push(
+                Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
                       builder: (context) =>
@@ -991,7 +995,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                     ),
                   ),
                 ),
-              if (node.key!.value != 0)
+              if (node.key!.value != 0 && isVideo)
                 Positioned(
                   top: 8,
                   right: 8,
