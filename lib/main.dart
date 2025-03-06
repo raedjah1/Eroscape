@@ -45,7 +45,7 @@ Future<void> initPlatformState() async {
   
   PurchasesConfiguration? configuration;
   if (Platform.isAndroid) {
-    configuration = PurchasesConfiguration("goog_YourAndroidKeyHere");
+    configuration = PurchasesConfiguration("goog_tDyTyanzEQHPGppyjFHbqvwTmCC");
   } else if (Platform.isIOS) {
     configuration = PurchasesConfiguration("appl_MdmfGLIlLFcCpADTYoUdseZMhao");
   }
