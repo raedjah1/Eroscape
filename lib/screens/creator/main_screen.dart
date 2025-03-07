@@ -15,18 +15,19 @@ import 'package:pov/screens/creator/upload_vision.dart';
 import 'package:pov/screens/creator_screens/analytics_screen.dart';
 import 'package:pov/screens/creator_screens/dashboard_screen.dart';
 import 'package:pov/screens/creator_screens/my_calendar_screen.dart';
+import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
 import 'package:pov/screens/spectator_screens/activity_screen.dart';
 import 'package:pov/screens/spectator_screens/search_screen.dart';
-import 'package:pov/widgets/bottomsheets/create_bottomsheet.dart';
-import 'package:pov/widgets/bottomsheets/uploadqueue_bottomsheet.dart';
-import 'package:pov/widgets/navigation/creator_bottom_navigation_bar.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pov/widgets/navigation/top_navigation_bar.dart';
+import 'package:pov/screens/authentication_screens/login_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/services/vision_upload_queue_service.dart';
-import 'package:provider/provider.dart';
+import 'package:pov/widgets/bottomsheets/create_bottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/uploadqueue_bottomsheet.dart';
 import 'package:pov/widgets/common/keep_alive_wrapper.dart';
-import 'package:pov/screens/authentication_screens/login_screen.dart';
+import 'package:pov/widgets/navigation/creator_bottom_navigation_bar.dart';
+import 'package:pov/widgets/navigation/top_navigation_bar.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CreatorMainScreen extends StatefulWidget {
   const CreatorMainScreen({super.key});
@@ -48,6 +49,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
     _pageController = PageController(initialPage: _currentIndex);
     _fetchEncodingVisions();
     _startBanCheck();
+    _checkUsername();
   }
 
   void _startBanCheck() {
@@ -121,6 +123,24 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
 
     setState(() {
       _encodingVisions = encodingVisions;
+    });
+  }
+
+  void _checkUsername() {
+    // Using addPostFrameCallback to ensure context is available
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      final username = profileProvider.username;
+      
+      if (username != null && username.contains('@')) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => const UploadProfilePictureScreen(),
+          ),
+        );
+      }
     });
   }
 

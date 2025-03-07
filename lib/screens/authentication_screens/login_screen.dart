@@ -496,17 +496,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildSocialLoginButtons() {
     return Column(
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildGoogleButton(),
-              const SizedBox(width: 24),
-              _buildFacebookButton(),
-            ],
-          ),
-        ),
+        _buildGoogleButton(),
         const SizedBox(height: 12),
         _buildAppleButton(),
         const SizedBox(height: 24),
@@ -547,10 +537,10 @@ class _LoginScreenState extends State<LoginScreen> {
           borderRadius: BorderRadius.circular(8),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        minimumSize: const Size(160, 116),
+        minimumSize: const Size(double.infinity, 64),
       ),
       icon: Padding(
-        padding: const EdgeInsets.only(right: 24),
+        padding: const EdgeInsets.only(right: 12),
         child: Image.asset(
           'assets/images/google_icon.png',
           height: 48,
@@ -560,7 +550,7 @@ class _LoginScreenState extends State<LoginScreen> {
         'Google',
         style: TextStyle(
           fontFamily: AppFonts.gilroySemiBold,
-          fontSize: 28,
+          fontSize: 16,
           color: Colors.black,
         ),
       ),

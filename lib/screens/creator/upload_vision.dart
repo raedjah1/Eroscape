@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:camerawesome/pigeon.dart';
+import 'package:ffmpeg_kit_flutter_full/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_full/return_code.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camerawesome/camerawesome_plugin.dart';
@@ -37,10 +39,12 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
   final _uuid = const Uuid();
   Duration _recordingDuration = Duration.zero;
   Timer? _recordingTimer;
+  Timer? _autoStopTimer;
 
   @override
   void dispose() {
     _recordingTimer?.cancel();
+    _autoStopTimer?.cancel();
     super.dispose();
   }
 
@@ -72,6 +76,40 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
 
   Future<void> _pickVideoFromGallery() async {
     try {
+      // Show loading dialog after picking a video
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Loading video...',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+        
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.video,
         allowMultiple: false,
@@ -80,29 +118,49 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
         dialogTitle: 'Select a video',
       );
       
-      // Close loading dialog
-      if (mounted) {
-        Navigator.pop(context);
-      }
-      
       if (result != null && result.files.single.path != null) {
         final videoFile = File(result.files.single.path!);
         
         // Move file to documents directory
         final permanentPath = videoFile.path;
-        print('Permanent path: $permanentPath');
+        print('Permanent path: ' + permanentPath);
+        
+        // Check video duration if this is a highlight
+        if (widget.isHighlight) {
+          final videoInfo = await VideoPlayerController.file(videoFile);
+          await videoInfo.initialize();
+          final duration = videoInfo.value.duration;
+          await videoInfo.dispose();
+          
+          if (duration.inSeconds < 15 || duration.inSeconds > 180) {
+            if (mounted) {
+              Navigator.pop(context); // Close the loading dialog
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Highlights must be between 15 seconds and 3 minutes long'),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+            return;
+          }
+        }
         
         if (mounted) {
+          Navigator.pop(context); // Close the loading dialog
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => VisionUploadForm(
                 videoPath: permanentPath,
                 visionRequest: widget.visionRequest,
+                isHighlight: widget.isHighlight,
               ),
             ),
           );
         }
+      } else {
+        Navigator.pop(context); // Close the loading dialog
       }
     } catch (e) {
       // Close any open dialogs
@@ -161,6 +219,22 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
       }
       
       if (fileInfo != null && fileInfo['downloadUrl'] != null) {
+        // Check duration for highlights
+        if (widget.isHighlight && fileInfo['durationMillis'] != null) {
+          final durationInSeconds = (fileInfo['durationMillis'] as int) ~/ 1000;
+          if (durationInSeconds < 15 || durationInSeconds > 180) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Highlights must be between 15 seconds and 3 minutes long'),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+            return;
+          }
+        }
+        
         setState(() {});
         Navigator.push(
           context,
@@ -175,6 +249,7 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
               width: fileInfo['width'],
               height: fileInfo['height'],
               durationMillis: fileInfo['durationMillis'],
+              isHighlight: widget.isHighlight,
             ),
           ),
         );
@@ -203,6 +278,7 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
           builder: (context) => VisionUploadForm(
             videoPath: permanentPath,
             visionRequest: widget.visionRequest,
+            isHighlight: widget.isHighlight,
           ),
         ),
       );
@@ -228,7 +304,9 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
               isGoogleDrive: googleDriveFileInfo != null,
               googleDriveFileId: googleDriveFileInfo?['id'],
               authToken: googleDriveFileInfo?['auth_token'],
-              visionRequest: widget.visionRequest),
+              visionRequest: widget.visionRequest,
+              isHighlight: widget.isHighlight,
+            ),
         ),
       );
     }
@@ -255,11 +333,34 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                     quality: VideoRecordingQuality.highest,
                 ),
               ),
-              bottomActionsBuilder: (state) => AwesomeBottomActions(
-                state: state,
-                left: _isRecording ? null : Container(),
-                right: Container(),
-              ),
+              bottomActionsBuilder: (state) {
+                // Set up auto-stop timer for highlights when recording starts
+                if (widget.isHighlight) {
+                  state.when(
+                    onPreparingCamera: (_) {},
+                    onPhotoMode: (_) {},
+                    onVideoMode: (_) {},
+                    onVideoRecordingMode: (mode) {
+                      // Create a new timer for 3 minutes (180 seconds)
+                      _autoStopTimer ??= Timer(const Duration(seconds: 180), () async {
+                        await mode.stopRecording();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Highlight recording automatically stopped at 3 minutes.'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                        print("Highlight recording automatically stopped at 3 minutes.");
+                      });
+                    },
+                  );
+                }
+                return AwesomeBottomActions(
+                  state: state,
+                  left: _isRecording ? null : Container(),
+                  right: Container(),
+                );
+              },
               sensorConfig:
                   SensorConfig.single(sensor: Sensor.position(SensorPosition.back), aspectRatio: CameraAspectRatios.ratio_16_9),
               theme: AwesomeTheme(bottomActionsBackgroundColor: Colors.transparent),
@@ -279,6 +380,13 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                   print('Started recording video');
                 } else if (event.status == MediaCaptureStatus.success && event.isVideo) {
                   _recordingTimer?.cancel();
+                  
+                  if (_autoStopTimer != null) {
+                    _autoStopTimer?.cancel();
+                  }
+
+                  _autoStopTimer = null;
+                  
                   setState(() {
                     _isRecording = false;
                     _recordingDuration = Duration.zero;
@@ -295,15 +403,17 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                           print('Moved video to permanent path: $permanentPath');
                           if (mounted) {
                             // Get video duration
-                            final videoInfo = await VideoPlayerController.file(File(permanentPath));
+                            final videoInfo = VideoPlayerController.file(File(permanentPath));
                             await videoInfo.initialize();
                             final duration = videoInfo.value.duration;
                             await videoInfo.dispose();
 
-                            if (duration.inSeconds < 30) {
+                            int minDuration = widget.isHighlight ? 15 : 30;
+
+                            if (duration.inSeconds < minDuration) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Video must be at least 30 seconds long'),
+                                SnackBar(
+                                  content: Text('Video must be at least $minDuration seconds long'),
                                   backgroundColor: Colors.red,
                                 ),
                               );
@@ -395,8 +505,8 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                             color: Colors.black54,
-                            child: Text(
-                              'Highlights are typically limited to 30 seconds to 3 minutes',
+                            child: const Text(
+                              'Highlights are limited from 15 seconds to 3 minutes',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: Colors.white,
@@ -411,22 +521,6 @@ class _CreatorUploadVisionScreenState extends State<CreatorUploadVisionScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            if (!widget.isHighlight) ...[
-                              SquareIconTextButton(
-                                icon: SvgPicture.asset(
-                                    'assets/icons/creator/create_vision_interactive.svg'),
-                                text: 'Interactive',
-                                color: Theme.of(context).primaryColor,
-                                onPressed: () {
-                                  Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (context) => StoryTreePage(visionRequest: widget.visionRequest)),
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 24),
-                            ],
                             SquareIconTextButton(
                               icon: const Icon(Icons.photo_library),
                               text: 'Gallery',

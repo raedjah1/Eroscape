@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/models/hashtag.dart';
+import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:logging/logging.dart';
@@ -172,7 +173,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     
     // If the creator is already selected, do nothing
     if (_selectedCreatorId == creatorId) {
-      _logger.info('Creator $creatorId already selected, ignoring');
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => CreatorProfileScreen(
+            creator: _subscribedCreators.firstWhere((creator) => creator.pk == creatorId),
+          ),
+        ),
+      );
+
       return;
     }
     
@@ -213,7 +222,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.only(left: 16, right: 16, top: 16),
+              padding: EdgeInsets.only(left: 16, right: 16, top: 16, bottom: _subscribedCreators.isEmpty ? 16 : 0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

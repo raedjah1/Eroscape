@@ -40,6 +40,7 @@ class VisionUploadForm extends StatefulWidget {
   final String? width;
   final String? height;
   final String? durationMillis;
+  final bool isHighlight;
 
   const VisionUploadForm({
     super.key,
@@ -54,6 +55,7 @@ class VisionUploadForm extends StatefulWidget {
     this.width,
     this.height,
     this.durationMillis,
+    this.isHighlight = false,
   });
 
   @override
@@ -70,6 +72,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   String _selectedStereoMapping = 'Normal';
   String _selectedResolution = '2160p';
   String _selectedAccessType = 'free';
+  bool _isHighlight = false;
   File? _thumbnail;
   String? _thumbnailUrl;
   DateTime _eventDateTime = DateTime.now();
@@ -89,6 +92,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     } else if (widget.videoPath != null) {
       _generateAndSetDefaultThumbnail();
     }
+
+    _isHighlight = widget.isHighlight;
     
     // Pre-fill from vision request if it exists
     if (widget.visionRequest != null) {
@@ -182,6 +187,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
           _selectedStereoMapping = draft.stereoMapping;
           _selectedResolution = draft.maxResolution;
           _selectedAccessType = draft.accessType;
+          _isHighlight = draft.isHighlight;
+
           if (draft.thumbnailPath.isNotEmpty) {
             _thumbnail = File(draft.thumbnailPath);
           }
@@ -434,7 +441,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         description: _descriptionController.text,
         hashtags: _hashtags,
         isLive: false,
-        isHighlight: false,
+        isHighlight: _isHighlight,
         aspectRatio: _selectedAspectRatio,
         stereoMapping: _selectedStereoMapping,
         maxResolution: _selectedResolution,
@@ -465,7 +472,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                 child: const Text('OK'),
                 onPressed: () {
                   Navigator.of(context).pop(); // Close the dialog
-                  // Navigator.of(context).pop(); // Go back to previous screen
+                 // Navigator.of(context).pop(); // Go back to previous screen
                 },
               ),
             ],
@@ -490,7 +497,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         thumbnailPath: _thumbnail?.path ?? widget.thumbnailUrl ?? '',
         videoPath: widget.videoPath ?? '',
         hashtags: _hashtags,
-        isHighlight: false,
+        isHighlight: _isHighlight,
         aspectRatio: _selectedAspectRatio,
         stereoMapping: _selectedStereoMapping,
         maxResolution: _selectedResolution,
@@ -568,6 +575,59 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_isHighlight) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/nav_highlights.svg',
+                      colorFilter: ColorFilter.mode(
+                        Theme.of(context).colorScheme.primary,
+                        BlendMode.srcIn,
+                      ),
+                      width: 40,
+                      height: 40,
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Creating a Highlight',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontFamily: AppFonts.gilroyBold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Highlights are short clips that showcase your best moments!',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontFamily: AppFonts.gilroyMedium,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             Text(
               'Title',
               style: TextStyle(
@@ -1468,7 +1528,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                           ),
                           minimumSize: const Size(0, 64),
                         ),
-                        child: Text(ratio),
+                        child: Text(ratio == '16:9' ? 'Flat' : ratio),
                       ),
                     ),
                   ))

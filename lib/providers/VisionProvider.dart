@@ -161,13 +161,22 @@ class VisionProvider with ChangeNotifier {
 
   Future<List<Vision>> getRecommendedVisions({int page = 1}) async {
     _setLoading(true);
-    final result = await _visionService.getRecommendedVisions(page: page);
-    if (!result.containsKey('error')) {
-      _recommendedVisions[page] =
-          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    try {
+      final result = await _visionService.getRecommendedVisions(page: page);
+      if (!result.containsKey('error')) {
+        _recommendedVisions[page] =
+            (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+        
+        // Notify listeners that visions have been updated
+        notifyListeners();
+      }
+      return _recommendedVisions[page] ?? [];
+    } catch (e) {
+      print('Error fetching recommended visions: $e');
+      return _recommendedVisions[page] ?? [];
+    } finally {
+      _setLoading(false);
     }
-    _setLoading(false);
-    return _recommendedVisions[page] ?? [];
   }
 
   Future<List<Vision>> getVisionsByCreator(int creatorId, {
@@ -342,13 +351,22 @@ class VisionProvider with ChangeNotifier {
 
   Future<List<Vision>> getTrendingVisions({int page = 1}) async {
     _setLoading(true);
-    final result = await _visionService.getTrendingVisions(page: page);
-    if (!result.containsKey('error')) {
-      _trendingVisions[page] =
-          (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+    try {
+      final result = await _visionService.getTrendingVisions(page: page);
+      if (!result.containsKey('error')) {
+        _trendingVisions[page] =
+            (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
+            
+        // Notify listeners that visions have been updated
+        notifyListeners();
+      }
+      return _trendingVisions[page] ?? [];
+    } catch (e) {
+      print('Error fetching trending visions: $e');
+      return _trendingVisions[page] ?? [];
+    } finally {
+      _setLoading(false);
     }
-    _setLoading(false);
-    return _trendingVisions[page] ?? [];
   }
 
   Future<bool> endLiveVision(int visionPk) async {
@@ -1295,5 +1313,28 @@ class VisionProvider with ChangeNotifier {
   void _setSearchResults(List<Vision> visions) {
     _searchResults = visions;
     notifyListeners();
+  }
+
+  // Helper methods for pagination in WatchVisionScreen
+  int getHighestTrendingPage() {
+    if (_trendingVisions.isEmpty) return 1;
+    return _trendingVisions.keys.reduce((a, b) => a > b ? a : b);
+  }
+
+  int getHighestRecommendedPage() {
+    if (_recommendedVisions.isEmpty) return 1;
+    return _recommendedVisions.keys.reduce((a, b) => a > b ? a : b);
+  }
+
+  // Expose the trending and recommended visions maps more directly
+  List<Vision> getTrendingVisionsByPage(int page) => _trendingVisions[page] ?? [];
+  List<Vision> getRecommendedVisionsByPage(int page) => _recommendedVisions[page] ?? [];
+
+  List<Vision> getAllTrendingVisions() {
+    return _trendingVisions.values.expand((list) => list).toList();
+  }
+
+  List<Vision> getAllRecommendedVisions() {
+    return _recommendedVisions.values.expand((list) => list).toList();
   }
 }

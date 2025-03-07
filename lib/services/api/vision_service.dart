@@ -136,97 +136,154 @@ class VisionService {
       print('Metadata response: ${metadataResponse.data}');
 
       if (metadataResponse.statusCode != 200) {
-        onError('Failed to create vision metadata: ${metadataResponse.data}');
+        final errorMsg = 'Failed to create vision metadata: ${metadataResponse.data}';
+        onError(errorMsg);
+        // No need to notify backend here since vision creation failed
         return {'error': true, 'message': 'Failed to create vision metadata'};
       }
 
       final metadataResult = metadataResponse.data;
       final String visionKey = metadataResult['id'].toString();
+      final String downloadUrl = metadataResult['get_url'];
 
-      // 2. Upload the video file to S3
-      final Map<String, dynamic> s3Data = metadataResult['s3data'];
-      if (s3Data.containsKey('error')) {
-        return s3Data;
+      // 2. Upload the video file to Backblaze B2
+      final b2Data = metadataResult['b2data'];
+      if (b2Data == null) {
+        final errorMsg = 'Failed to get Backblaze B2 upload data';
+        onError(errorMsg);
+        _notifyBackendOfFailure(visionKey, errorMsg, videoPath);
+        return {'error': true, 'message': errorMsg};
       }
 
-      final formData = FormData();
-      formData.fields.addAll([
-        MapEntry('acl', s3Data['fields']['acl']),
-        MapEntry('key', s3Data['fields']['key']), 
-        MapEntry('x-amz-date', s3Data['fields']['x-amz-date']),
-        MapEntry('x-amz-credential', s3Data['fields']['x-amz-credential']),
-        MapEntry('x-amz-algorithm', s3Data['fields']['x-amz-algorithm']),
-        MapEntry('policy', s3Data['fields']['policy']),
-        MapEntry('x-amz-signature', s3Data['fields']['x-amz-signature'])
-      ]);
+      try {
+        // Read the file content
+        final File videoFile = File(videoPath);
+        final List<int> videoBytes = await videoFile.readAsBytes();
+        final contentLength = videoBytes.length;
 
-      final visionFile = await MultipartFile.fromFile(videoPath);
-      formData.files.add(MapEntry('file', visionFile));
+        // Create headers required for B2 upload
+        final Map<String, String> headers = {
+          'Authorization': b2Data['authorizationToken'],
+          'Content-Type': b2Data['contentType'],
+          'Content-Length': contentLength.toString(),
+          'X-Bz-File-Name': b2Data['fileName'],
+          'X-Bz-Content-Sha1': 'do_not_verify', // For larger files, we skip SHA1 verification
+        };
 
-      final uploadResponse = await dio.post(
-        s3Data['url'],
-        data: formData,
-        options: Options(
-          sendTimeout: const Duration(minutes: 30),
-        ),
-        onSendProgress: (int sent, int total) {
-          final progress = sent / total;
-          print('CurrentProgress: $progress');
-          onProgress(progress);
-        },
-      );
+        // Upload the file to B2
+        final uploadResponse = await dio.post(
+          b2Data['uploadUrl'],
+          data: Stream.fromIterable([videoBytes]),
+          options: Options(
+            headers: headers,
+            sendTimeout: const Duration(minutes: 30),
+            contentType: b2Data['contentType'],
+          ),
+          onSendProgress: (int sent, int total) {
+            final progress = sent / total;
+            print('CurrentProgress: $progress');
+            onProgress(progress);
+          },
+        );
 
-      if (uploadResponse.statusCode! >= 300) {
-        onError('Failed to upload video to S3: ${uploadResponse.statusMessage}');
+        if (uploadResponse.statusCode != 200) {
+          final errorMsg = 'Failed to upload video to Backblaze B2: ${uploadResponse.statusMessage}';
+          onError(errorMsg);
+          print('Upload response: ${uploadResponse.toString()}');
+          print('Upload response status code: ${uploadResponse.statusCode}');
+          _notifyBackendOfFailure(visionKey, errorMsg, downloadUrl);
+          return {'error': true, 'message': 'Failed to upload video to Backblaze B2'};
+        }
 
         print('Upload response: ${uploadResponse.toString()}');
         print('Upload response status code: ${uploadResponse.statusCode}');
+        print('B2 upload successful, file URL: ${metadataResult['get_url']}');
 
-        return {'error': true, 'message': 'Failed to upload video to S3'};
+        // 3. Send URL to backend for encoding
+        try {
+          final encodingResponse = await dio.post(
+            '$streamingEnvBaseUrl/api/upload',
+            data: jsonEncode({
+              'vision_key': visionKey,
+              'url': metadataResult['get_url'],
+              'max_resolution': maxResolution,  // Use maxResolution parameter
+              'is_vision_request': (visionRequest != null),
+            }),
+            options: Options(
+              headers: {
+                'Content-Type': 'application/json'
+              },
+            ),
+          );
+
+          print('Encoding response: ${encodingResponse.toString()}');
+          print('Encoding response status code: ${encodingResponse.statusCode}');
+
+          if (encodingResponse.statusCode != 200) {
+            final errorMsg = 'There was an error encoding the vision. Please try again';
+            onError(errorMsg);
+            _notifyBackendOfFailure(visionKey, errorMsg, downloadUrl);
+            return {
+              'error': true,
+              'message': errorMsg
+            };
+          }
+
+          final encodingResult = encodingResponse.data;
+          metadataResult['hls_url'] = encodingResult['hls_url'];
+
+          return metadataResult;
+        } catch (encodingError) {
+          final errorMsg = 'Error in encoding step: $encodingError';
+          print(errorMsg);
+          onError(errorMsg);
+          _notifyBackendOfFailure(visionKey, errorMsg, downloadUrl);
+          return {'error': true, 'message': errorMsg};
+        }
+      } catch (uploadError) {
+        final errorMsg = 'Error during B2 upload: $uploadError';
+        print(errorMsg);
+        onError(errorMsg);
+        _notifyBackendOfFailure(visionKey, errorMsg, videoPath);
+        return {'error': true, 'message': errorMsg};
       }
+    } catch (error) {
+      final errorMsg = 'Error uploading vision: $error';
+      print(errorMsg);
+      onError('There was an error uploading vision: $error');
+      // We can't notify the backend here because we don't have visionKey
+      return {'error': true, 'message': 'There was an error uploading vision'};
+    }
+  }
 
-      print('Upload response: ${uploadResponse.toString()}');
-      print('Upload response status code: ${uploadResponse.statusCode}');
-
-      print('Streaming env base url: $streamingEnvBaseUrl');
-      print('Streaming env base url: ${streamingEnvBaseUrl}/api/upload');
-      print('Metadata response: ${metadataResponse.data}');
-
-      // 3. Send URL to backend for encoding
-      final encodingResponse = await dio.post(
-        '$streamingEnvBaseUrl/api/upload',
-        data: jsonEncode({
-          'vision_key': visionKey,
-          'url': metadataResponse.data['get_url'],
-          'max_resolution': maxResolution,  // Use maxResolution parameter
-          'is_vision_request': (visionRequest != null),
-        }),
+  // Helper method to notify backend of upload failures
+  Future<void> _notifyBackendOfFailure(String visionId, String errorMsg, String originalUrl) async {
+    try {
+      final dio = Dio();
+      final uploadCompleteUrl = '$apiBaseUrl/visions/upload-complete/';
+      
+      final payload = {
+        'api_key': '8f4a9c2e7b6d1f3a5e0d9c8b7f2a1e6d',
+        'vision_id': visionId,
+        'success': false,
+        'error': errorMsg,
+        'original_url': originalUrl
+      };
+      
+      print('Notifying backend of upload failure: $payload');
+      
+      await dio.post(
+        uploadCompleteUrl,
+        data: payload,
         options: Options(
-          headers: {
-            'Content-Type': 'application/json'
-          },
+          headers: {'Content-Type': 'application/json'},
+          validateStatus: (status) => true, // Accept any status code
         ),
       );
-
-      print('Encoding response: ${encodingResponse.toString()}');
-      print('Encoding response status code: ${encodingResponse.statusCode}');
-
-      if (encodingResponse.statusCode != 200) {
-        onError('There was an error encoding the vision. Please try again');
-        return {
-          'error': true,
-          'message': 'There was an error encoding the vision. Please try again'
-        };
-      }
-
-      final encodingResult = encodingResponse.data;
-      metadataResult['hls_url'] = encodingResult['hls_url'];
-
-      return metadataResult;
-    } catch (error) {
-      print('Error uploading vision: $error');
-      onError('There was an error uploading vision: $error');
-      return {'error': true, 'message': 'There was an error uploading vision'};
+      
+      print('Backend notification sent successfully');
+    } catch (e) {
+      print('Failed to notify backend of upload failure: $e');
     }
   }
 
@@ -1048,14 +1105,16 @@ class VisionService {
     try {
       // Validate video URL
       if (node.videoUrl == null || node.videoUrl!.isEmpty) {
-        onError('No video URL provided for option');
-        return {'error': true, 'message': 'No video URL provided for option'};
+        final errorMsg = 'No video URL provided for option';
+        onError(errorMsg);
+        return {'error': true, 'message': errorMsg};
       }
 
       // Verify file exists if it's a local video
       if (node.isLocalVideo == true && !File(node.videoUrl!).existsSync()) {
-        onError('Video file not found: ${node.videoUrl}');
-        return {'error': true, 'message': 'Video file not found'};
+        final errorMsg = 'Video file not found: ${node.videoUrl}';
+        onError(errorMsg);
+        return {'error': true, 'message': errorMsg};
       }
 
       final dio = Dio();
@@ -1063,8 +1122,8 @@ class VisionService {
       dio.options.receiveTimeout = const Duration(seconds: 30);
       dio.options.sendTimeout = const Duration(minutes: 30);
 
-      // Get S3 upload URL for this option
-      final s3Response = await dio.get(
+      // Get B2 upload URL for this node
+      final b2Response = await dio.get(
         '$baseUrl/get-node-upload-url/$visionId/${node.id}/',
         options: Options(
           headers: {'Authorization': 'Token ${apiService.token}'},
@@ -1072,82 +1131,113 @@ class VisionService {
         ),
       );
 
-      print('s3Response: ${s3Response.data}');
+      print('b2Response: ${b2Response.data}');
 
-      if (s3Response.statusCode != 200) {
-        onError('Failed to get upload URL for option video: ${s3Response.data}');
-        return {'error': true, 'message': 'Failed to get upload URL for option'};
+      if (b2Response.statusCode != 200) {
+        final errorMsg = 'Failed to get upload URL for node video: ${b2Response.data}';
+        onError(errorMsg);
+        _notifyBackendOfFailure(visionId, errorMsg, node.videoUrl ?? 'unknown');
+        return {'error': true, 'message': 'Failed to get upload URL for node'};
       }
 
-      final Map<String, dynamic> s3Data = s3Response.data['s3data'];
-      final formData = FormData();
-      formData.fields.addAll([
-        MapEntry('acl', s3Data['fields']['acl']),
-        MapEntry('key', s3Data['fields']['key']),
-        MapEntry('x-amz-date', s3Data['fields']['x-amz-date']),
-        MapEntry('x-amz-credential', s3Data['fields']['x-amz-credential']),
-        MapEntry('x-amz-algorithm', s3Data['fields']['x-amz-algorithm']),
-        MapEntry('policy', s3Data['fields']['policy']),
-        MapEntry('x-amz-signature', s3Data['fields']['x-amz-signature']),
-      ]);
-
-      final optionFile = await MultipartFile.fromFile(node.videoUrl!);
-      formData.files.add(MapEntry('file', optionFile));
-
-      // Upload file
-      final uploadResponse = await dio.post(
-        s3Data['url'],
-        data: formData,
-        options: Options(sendTimeout: const Duration(minutes: 30)),
-        onSendProgress: (int sent, int total) {
-          final progress = sent / total;
-          onProgress(progress);
-        },
-      ).catchError((error) {
-        print('Error uploading option: $error');
-        print('Error uploading option data: ${error.response?.data.toString()}');
-        onError('Failed to upload option video to S3: ${error.toString()}');
-        return {'error': true, 'message': 'Failed to upload option video to S3'};
-      });
-
-      if (uploadResponse.statusCode! >= 300) {
-        onError('Failed to upload option video to S3: ${uploadResponse.statusMessage}');
-        return {'error': true, 'message': 'Failed to upload option video to S3'};
+      final b2Data = b2Response.data['b2data'];
+      if (b2Data == null) {
+        final errorMsg = 'Failed to get Backblaze B2 upload data';
+        onError(errorMsg);
+        _notifyBackendOfFailure(visionId, errorMsg, node.videoUrl ?? 'unknown');
+        return {'error': true, 'message': errorMsg};
       }
 
-      print('node pk: ${node.id}');
-      print(jsonEncode({
-        'vision_key': visionId,
-        'node_pk': node.id,
-        'url': s3Response.data['get_url'],
-        'max_resolution': '2160p',
-        'is_interactive_option': true,
-      }));
+      final String downloadUrl = b2Response.data['get_url'] ?? '';
 
-      // Now encode
-      final encodingResponse = await dio.post(
-        '$streamingEnvBaseUrl/api/upload',
-        data: jsonEncode({
-          'vision_key': visionId,
-          'node_pk': node.id,
-          'url': s3Response.data['get_url'],
-          'max_resolution': '2160p',
-          'is_interactive_option': true,
-          'is_vision_request': visionRequest != null,
-        }),
-        options: Options(headers: {'Content-Type': 'application/json'}),
-      );
+      // Read the file content
+      final File videoFile = File(node.videoUrl!);
+      final List<int> videoBytes = await videoFile.readAsBytes();
+      final contentLength = videoBytes.length;
 
-      if (encodingResponse.statusCode != 200) {
-        onError('Error encoding option video. Please try again');
-        return {'error': true, 'message': 'Error encoding option video'};
+      // Create headers required for B2 upload
+      final Map<String, String> headers = {
+        'Authorization': b2Data['authorizationToken'],
+        'Content-Type': b2Data['contentType'],
+        'Content-Length': contentLength.toString(),
+        'X-Bz-File-Name': b2Data['fileName'],
+        'X-Bz-Content-Sha1': 'do_not_verify', // For larger files, we skip SHA1 verification
+      };
+
+      // Upload file to B2
+      try {
+        final uploadResponse = await dio.post(
+          b2Data['uploadUrl'],
+          data: Stream.fromIterable([videoBytes]),
+          options: Options(
+            headers: headers,
+            sendTimeout: const Duration(minutes: 30),
+            contentType: b2Data['contentType'],
+          ),
+          onSendProgress: (int sent, int total) {
+            final progress = sent / total;
+            onProgress(progress);
+          },
+        );
+
+        if (uploadResponse.statusCode != 200) {
+          final errorMsg = 'Failed to upload node video to Backblaze B2: ${uploadResponse.statusMessage}';
+          onError(errorMsg);
+          print('Upload response: ${uploadResponse.toString()}');
+          print('Upload response status code: ${uploadResponse.statusCode}');
+          _notifyBackendOfFailure(visionId, errorMsg, node.videoUrl ?? 'unknown');
+          return {'error': true, 'message': errorMsg};
+        }
+
+        print('node pk: ${node.id}');
+        print('B2 upload successful, file URL: ${downloadUrl}');
+        
+        // Now encode
+        try {
+          final encodingResponse = await dio.post(
+            '$streamingEnvBaseUrl/api/upload',
+            data: jsonEncode({
+              'vision_key': visionId,
+              'node_pk': node.id,
+              'url': downloadUrl,
+              'max_resolution': '2160p',
+              'is_interactive_option': true,
+              'is_vision_request': visionRequest != null,
+            }),
+            options: Options(headers: {'Content-Type': 'application/json'}),
+          );
+
+          if (encodingResponse.statusCode != 200) {
+            final errorMsg = 'Error encoding node video. Please try again';
+            onError(errorMsg);
+            _notifyBackendOfFailure(visionId, errorMsg, downloadUrl);
+            return {'error': true, 'message': errorMsg};
+          }
+
+          return encodingResponse.data;
+        } catch (encodingError) {
+          final errorMsg = 'Error in encoding step: $encodingError';
+          print(errorMsg);
+          onError(errorMsg);
+          _notifyBackendOfFailure(visionId, errorMsg, downloadUrl);
+          return {'error': true, 'message': errorMsg};
+        }
+      } catch (uploadError) {
+        final errorMsg = 'Failed to upload node video to Backblaze B2: $uploadError';
+        print('Error uploading node: $uploadError');
+        onError(errorMsg);
+        _notifyBackendOfFailure(visionId, errorMsg, node.videoUrl ?? 'unknown');
+        return {'error': true, 'message': errorMsg};
       }
-
-      return encodingResponse.data;
     } catch (error) {
-      print('Error uploading the option video: $error');
-      onError('There was an error uploading the option video: $error');
-      return {'error': true, 'message': 'Error uploading the option video'};
+      final errorMsg = 'Error uploading the node video: $error';
+      print(errorMsg);
+      onError(errorMsg);
+      // If we don't have visionId, we can't notify the backend
+      if (visionId.isNotEmpty) {
+        _notifyBackendOfFailure(visionId, errorMsg, node.videoUrl ?? 'unknown');
+      }
+      return {'error': true, 'message': errorMsg};
     }
   }
 

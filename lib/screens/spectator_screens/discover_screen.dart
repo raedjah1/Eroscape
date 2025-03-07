@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/models/hashtag.dart';
+import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/widgets/creator/CreatorCard.dart';
@@ -249,19 +250,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     });
 
     try {
-      final response = await apiService.visionService.getTrendingVisions(
-        page: _currentPage,
-        interest: _selectedInterest,
-      );
+      // Use VisionProvider to get and store visions
+      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      final visions = await visionProvider.getTrendingVisions(page: _currentPage);
 
-      if (!response.containsKey('results')) {
-        throw Exception('Invalid response format or empty response.');
-      }
-
-      final List<dynamic> results = response['results'];
-      final bool hasNextPage = response['next'] != null;
-
-      if (results.isEmpty) {
+      if (visions.isEmpty) {
         if (_currentPage == 1 && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -286,17 +279,19 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       if (mounted) {
         setState(() {
           if (_currentPage == 1) {
-            _trendingVisions =
-                results.map((data) => Vision.fromJson(data)).toList();
+            _trendingVisions = visions;
           } else {
-            _trendingVisions.addAll(
-              results.map((data) => Vision.fromJson(data)).toList(),
-            );
+            // Add new visions, avoid duplicates
+            for (var vision in visions) {
+              if (!_trendingVisions.any((v) => v.pk == vision.pk)) {
+                _trendingVisions.add(vision);
+              }
+            }
           }
           _currentPage++;
           _isLoadingVisions = false;
           _isLoadingMoreVisions = false;
-          _hasMoreVisions = hasNextPage;
+          _hasMoreVisions = visions.isNotEmpty;
         });
       }
     } catch (error) {
@@ -495,6 +490,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                               builder: (context) => WatchVisionScreen(
                                 visions: _trendingVisions,
                                 enableRecommendations: true,
+                                isTrending: true,
                               ),
                             ),
                           );

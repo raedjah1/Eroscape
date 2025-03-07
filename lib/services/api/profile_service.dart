@@ -131,11 +131,12 @@ class ProfileService {
 
   Future<Map<String, dynamic>> getSpectator() async {
     try {
-      print("Token: ${apiService.token}");
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
 
       final request = await http.get(
         Uri.parse('$baseUrl/users/spectator-account/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {'Authorization': 'Token $token'},
       );
       final response = jsonDecode(request.body);
       apiService.username = response['data']['user'];
@@ -179,7 +180,7 @@ class ProfileService {
       final response = await http.post(
         Uri.parse('$baseUrl/users/search-interests/'),
         headers: {
-          'Authorization': 'Token 8e494faf98c3eb0e2f49104981c8f7316c398c76',
+          'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({'search_text': sanitizedQuery}),

@@ -5,6 +5,8 @@ import 'package:pov/screens/spectator_screens/watch_single_vision_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lottie/lottie.dart';
 import 'dart:async';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/VisionProvider.dart';
 
 class WatchVisionScreen extends StatefulWidget {
   final List<Vision> visions;
@@ -15,10 +17,12 @@ class WatchVisionScreen extends StatefulWidget {
   final String? authToken;
   final bool enableRecommendations;
   final bool isTesting;
+  final bool isTrending;
+  final bool isRecommended;
 
-  const WatchVisionScreen({
+  WatchVisionScreen({
     Key? key,
-    required this.visions,
+    required List<Vision> visions,
     this.initialIndex = 0,
     this.enableChat = true,
     this.showControls = true,
@@ -26,7 +30,9 @@ class WatchVisionScreen extends StatefulWidget {
     this.authToken,
     this.enableRecommendations = false,
     this.isTesting = false,
-  }) : super(key: key);
+    this.isTrending = false,
+    this.isRecommended = false,
+  }) : visions = List<Vision>.from(visions), super(key: key);
 
   @override
   _WatchVisionScreenState createState() => _WatchVisionScreenState();
@@ -40,6 +46,8 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
   Timer? _swipeOverlayTimer;
   bool _showSwipeOverlay = false;
   final Map<int, GlobalKey<WatchSingleVisionPageState>> _pageKeys = {};
+  bool _isLoadingMore = false;
+  int _currentPage = 1;
 
   // NEW: fullscreen state variable maintained in parent.
   bool _isFullscreen = false;
@@ -57,6 +65,13 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
     
     // Check if it's first time and show overlay
     _checkFirstTimeUser();
+    
+    // Initialize current page counter based on provider's data
+    if (widget.isTrending || widget.isRecommended) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _initializeCurrentPage();
+      });
+    }
   }
 
   Future<void> _checkFirstTimeUser() async {
@@ -139,6 +154,14 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
     // Cleanup distant pages
     _cleanupDistantPages(index);
 
+    // Check if we need to load more visions
+    // If we're 3 items away from the end of the list
+    if ((widget.isTrending || widget.isRecommended) && 
+        index >= widget.visions.length - 3 && 
+        !_isLoadingMore) {
+      _loadMoreVisions();
+    }
+
     _pageChangeTimer = Timer(const Duration(milliseconds: 300), () {
       if (mounted) {
         setState(() {
@@ -146,6 +169,64 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
         });
       }
     });
+  }
+
+  void _initializeCurrentPage() {
+    if (!mounted) return;
+    
+    final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+    int lastPageLoaded = 1;
+    
+    if (widget.isTrending) {
+      // Find the highest page number in trending visions
+      lastPageLoaded = visionProvider.getHighestTrendingPage();
+    } else if (widget.isRecommended) {
+      // Find the highest page number in recommended visions
+      lastPageLoaded = visionProvider.getHighestRecommendedPage();
+    }
+    
+    setState(() {
+      _currentPage = lastPageLoaded;
+    });
+  }
+  
+  Future<void> _loadMoreVisions() async {
+    if (_isLoadingMore || !mounted) return;
+    
+    setState(() {
+      _isLoadingMore = true;
+    });
+    
+    try {
+      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      List<Vision> newVisions = [];
+      
+      if (widget.isTrending) {
+        newVisions = await visionProvider.getTrendingVisions(page: _currentPage + 1);
+      } else if (widget.isRecommended) {
+        newVisions = await visionProvider.getRecommendedVisions(page: _currentPage + 1);
+      }
+      
+      if (newVisions.isNotEmpty && mounted) {
+        setState(() {
+          // Add new visions to our list, avoiding duplicates
+          for (var vision in newVisions) {
+            if (!widget.visions.any((v) => v.pk == vision.pk)) {
+              widget.visions.add(vision);
+            }
+          }
+          _currentPage += 1;
+        });
+      }
+    } catch (e) {
+      print('Error loading more visions: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+      }
+    }
   }
 
   @override
@@ -204,6 +285,22 @@ class _WatchVisionScreenState extends State<WatchVisionScreen> {
                       repeat: true,
                     ),
                   ),
+                ),
+              ),
+            ),
+          // Loading indicator when fetching more visions
+          if (_isLoadingMore)
+            Positioned(
+              bottom: 20,
+              right: 20,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               ),
             ),

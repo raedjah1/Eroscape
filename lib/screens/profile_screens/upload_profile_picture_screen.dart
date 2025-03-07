@@ -470,7 +470,7 @@ class _UploadProfilePictureScreenState
                             : (_currentProfilePic != null
                                     ? CachedNetworkImageProvider(_currentProfilePic!)
                                     : const AssetImage(
-                                        'assets/images/Creator.png'))
+                                        'assets/images/fox_logo.png'))
                                 as ImageProvider,
                       ),
                     ),

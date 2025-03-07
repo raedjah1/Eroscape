@@ -346,7 +346,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '(\$${provider.availableBalance.toStringAsFixed(2)})',
+                            '(\$${(provider.availableBalance / 10).toStringAsFixed(2)})',
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: theme.colorScheme.onSurface.withOpacity(0.7),
                               fontFamily: AppFonts.gilroyMedium,
@@ -389,7 +389,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                                           ),
                                           const SizedBox(height: 12),
                                           Text(
-                                            'Your pending balance will be available for withdrawal in 48 hours.',
+                                            'Your pending balance is subject to a 30-day holding period from when coins are received before becoming available for withdrawal.',
                                             style: theme.textTheme.bodyMedium?.copyWith(
                                               fontFamily: AppFonts.gilroyMedium,
                                             ),
@@ -416,7 +416,7 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                             },
                             child: Icon(
                               Icons.info_outline,
-                              size: 16,
+                              size: 20,
                               color: theme.colorScheme.onSurface.withOpacity(0.5),
                             ),
                           ),
@@ -435,19 +435,15 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                             '${(provider.pendingBalance).toStringAsFixed(0)}',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: provider.pendingBalance > 0 
-                                  ? theme.colorScheme.secondary 
-                                  : theme.colorScheme.onSurface.withOpacity(0.5),
+                              color: theme.colorScheme.onSurface,
                               fontFamily: AppFonts.gilroyMedium,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '(\$${provider.pendingBalance.toStringAsFixed(2)})',
+                            '(\$${(provider.pendingBalance / 10).toStringAsFixed(2)})',
                             style: theme.textTheme.titleSmall?.copyWith(
-                              color: provider.pendingBalance > 0 
-                                  ? theme.colorScheme.secondary.withOpacity(0.7)
-                                  : theme.colorScheme.onSurface.withOpacity(0.5),
+                              color: theme.colorScheme.onSurface.withOpacity(0.5),
                               fontFamily: AppFonts.gilroyMedium,
                             ),
                           ),
@@ -504,6 +500,22 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                         color: theme.colorScheme.onSurface.withOpacity(0.7),
                         fontFamily: AppFonts.gilroyMedium,
                       ),
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '\$',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       hintText: 'Enter amount to withdraw',
                       hintStyle: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.onSurface.withOpacity(0.5),
@@ -538,6 +550,77 @@ class _WithdrawEarningsScreenState extends State<WithdrawEarningsScreen>
                       FilteringTextInputFormatter.allow(
                           RegExp(r'^\d*\.?\d{0,2}')),
                     ],
+                    onChanged: (value) {
+                      // Force rebuild to update fee calculation
+                      setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  // Fee calculation widget
+                  AnimatedOpacity(
+                    opacity: _amountController.text.isNotEmpty ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.colorScheme.outline.withOpacity(0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Platform fee (20%):',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                  fontFamily: AppFonts.gilroyMedium,
+                                ),
+                              ),
+                              Text(
+                                () {
+                                  final amount = double.tryParse(_amountController.text) ?? 0;
+                                  return '-\$${(amount * 0.2).toStringAsFixed(2)}';
+                                }(),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: Colors.red.shade700,
+                                  fontFamily: AppFonts.gilroyMedium,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'You receive:',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                  fontFamily: AppFonts.gilroyBold,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                () {
+                                  final amount = double.tryParse(_amountController.text) ?? 0;
+                                  final finalAmount = amount * 0.8;
+                                  return '\$${finalAmount.toStringAsFixed(2)}';
+                                }(),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontFamily: AppFonts.gilroyBold,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton(

@@ -7,7 +7,6 @@ import 'package:pov/models/poll.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:pov/utils/standard_video_player.dart';
 import 'package:pov/utils/vr_video_player.dart';
-import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 import 'package:video_player/video_player.dart' as standard_player;
 import 'package:video_player_extra/video_player.dart' as vr_player;
 import 'package:pov/models/story_node.dart';
@@ -76,7 +75,7 @@ class ChoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.all(16),
-      color: Theme.of(context).colorScheme.surface,
+      color: Theme.of(context).colorScheme.surface.withOpacity(0.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -376,13 +375,6 @@ class _InteractiveVisionStoryPageState
     final duration = _currentController!.value.duration;
     if (duration <= Duration.zero) return;
 
-    if (_isEnded) {
-      if (position >= duration) {
-        _showEndDialog();
-      }
-      return;
-    }
-
     // Show choices 10s before end (changed from 15s)
     if (_internalNodes[_currentNodeIndex].options.length > 1 && !_showChoices) {
       final difference = duration - position;
@@ -434,7 +426,7 @@ class _InteractiveVisionStoryPageState
       _currentTimer?.cancel();
       
       // Remove marked indices in reverse order to maintain correct indices
-      _indicesToRemove.sort((a, b) => b.compareTo(a));  // Sort descending
+      _indicesToRemove.sort((a, b) => b.compareTo(a));
       for (final index in _indicesToRemove) {
         if (index < _playlist.length) {
           _playlist.removeAt(index);
@@ -442,7 +434,16 @@ class _InteractiveVisionStoryPageState
       }
       _indicesToRemove.clear();
       
-      _transitionToNextScene();
+      // Check if there is a next node
+      int nextNodeIndex = _findNextNodeIndex();
+      if (nextNodeIndex < 0 || nextNodeIndex >= _internalNodes.length) {
+        setState(() {
+          _isEnded = true;
+        });
+        // End overlay will display based on _isEnded
+      } else {
+        _transitionToNextScene();
+      }
     }
   }
 
@@ -513,12 +514,8 @@ class _InteractiveVisionStoryPageState
     if (_isDisposed || _isTransitioning) return;
 
     final nextNodeIndex = _findNextNodeIndex();
-    if (nextNodeIndex < 0 || nextNodeIndex >= _internalNodes.length) {
-      setState(() => _isEnded = true);
-      _showEndDialog();
-      return;
-    }
-
+    
+    // Assume nextNodeIndex is valid since _videoListener handles the end case
     setState(() {
       _isTransitioning = true;
       _showChoices = false;
@@ -565,7 +562,7 @@ class _InteractiveVisionStoryPageState
       _currentController!.play();
     } else {
       setState(() => _isEnded = true);
-      _showEndDialog();
+      // End overlay will display based on _isEnded
       setState(() => _isTransitioning = false);
       return;
     }
@@ -599,29 +596,48 @@ class _InteractiveVisionStoryPageState
     return vr_player.MediaFormat.STANDARD;
   }
 
-  /// Show final "end-of-story" dialog
-  Future<void> _showEndDialog() async {
-    if (_isDisposed || _isEnded == false) return;
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          'Interactive Vision Ended',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        content: const Text('You have reached the end of the interactive vision.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+  /// Restart the interactive story from the beginning
+  Future<void> _restartStory() async {
+    if (_isDisposed) return;
+    
+    // Clean up existing controllers
+    _oldController?.dispose();
+    _oldController = null;
+    _currentController?.dispose();
+    _currentController = null;
+    _nextController?.dispose();
+    _nextController = null;
+    
+    // Reset state variables
+    setState(() {
+      _currentNodeIndex = 0;
+      _selectedOptionIndex = 0;
+      _isEnded = false;
+      _isTransitioning = false;
+      _showChoices = false;
+      _timerProgress = 0.0;
+      _nextHasStartedPlaying = false;
+      _activePlayerIndex = 1;
+      _indicesToRemove.clear();
+      
+      // Reset story path
+      _storyPath.clear();
+      if (_internalNodes.isNotEmpty) {
+        _storyPath.add(_internalNodes.first);
+      }
+    });
+    
+    // Start with first node's audio
+    if (_internalNodes.isNotEmpty && _internalNodes[0].videoUrl.isNotEmpty) {
+      final audioSource = _internalNodes[0].isLocalVideo
+          ? AudioSource.file(_internalNodes[0].videoUrl)
+          : AudioSource.uri(Uri.parse(_internalNodes[0].videoUrl));
+      await _audioPlayer.setAudioSource(audioSource);
+      _audioPlayer.play();
+    }
+    
+    // Re-initialize the first video
+    await _initCurrentVideo();
   }
 
   /// Toggles the current player & audio
@@ -727,17 +743,9 @@ class _InteractiveVisionStoryPageState
 
   @override
   Widget build(BuildContext context) {
-    // If no more content and no end dialog shown, show fallback
-    if (_isEnded) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(
-          child: Text("No more content. Thanks for watching!"),
-        ),
-      );
-    }
-
-    final currentNode = _internalNodes[_currentNodeIndex];
+    // Get current node regardless of isEnded status
+    final currentNodeIndex = _currentNodeIndex < _internalNodes.length ? _currentNodeIndex : 0;
+    final currentNode = _internalNodes[currentNodeIndex];
     final dummyVision = _createDummyVision(currentNode);
 
     return Scaffold(
@@ -751,7 +759,7 @@ class _InteractiveVisionStoryPageState
           children: [
             // Two players in an IndexedStack: 0 => old, 1 => current
             GestureDetector(
-              onTap: _togglePlayPause,
+              onTap: _isEnded ? null : _togglePlayPause,
               child: IndexedStack(
                 index: _activePlayerIndex,
                 children: [
@@ -761,36 +769,112 @@ class _InteractiveVisionStoryPageState
               ),
             ),
 
-            // Vision Action Buttons
-            Positioned(
-              right: 16,
-              left: 16,
-              top: MediaQuery.of(context).size.height * 0.15,
-              child: VisionActionButtons(
-                vision: dummyVision,
-                isTesting: widget.isTesting,
-                onInfoPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(currentNode.question)),
-                  );
-                },
-                onSharePressed: () {
-                  // Implement share functionality
-                },
-                onPollPressed: () {
-                  if (currentNode.options.isNotEmpty && !_showChoices) {
-                    setState(() => _showChoices = true);
-                    _startChoiceTimer();
-                  }
-                },
-                onVRPressed: () {
-                  // Handle VR mode toggle
-                },
+            // End overlay if the story has ended
+            if (_isEnded)
+              Container(
+                color: Colors.black.withOpacity(0.85),
+                width: double.infinity,
+                height: double.infinity,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline,
+                      color: Colors.white,
+                      size: 70,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Interactive Vision Ended',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontFamily: 'GilroySemiBold',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'You have reached the end of the interactive vision.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Colors.white70,
+                        fontFamily: 'GilroyMedium',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 32),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 110,
+                          height: 110,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: _restartStory,
+                              child: const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.refresh,
+                                    color: Colors.white,
+                                    size: 36,
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Restart',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontFamily: 'GilroyMedium',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
+
+            // Vision Action Buttons (hide if ended)
+            if (!_isEnded)
+              Positioned(
+                right: 16,
+                left: 16,
+                top: MediaQuery.of(context).size.height * 0.15,
+                child: VisionActionButtons(
+                  vision: dummyVision,
+                  isTesting: widget.isTesting,
+                  onInfoPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(currentNode.question)),
+                    );
+                  },
+                  onSharePressed: () {
+                    // Implement share functionality
+                  },
+                  onPollPressed: () {
+                    if (currentNode.options.isNotEmpty && !_showChoices) {
+                      setState(() => _showChoices = true);
+                      _startChoiceTimer();
+                    }
+                  },
+                  onVRPressed: () {
+                    // Handle VR mode toggle
+                  },
+                ),
+              ),
 
             // If we have branching choices showing and the page is active:
-            if (_showChoices && !_isTransitioning && widget.isActive)
+            if (_showChoices && !_isTransitioning && widget.isActive && !_isEnded && currentNode.options.length > 1)
               Positioned(
                 left: 0,
                 right: 0,
@@ -815,21 +899,22 @@ class _InteractiveVisionStoryPageState
                 ),
               ),
 
-            // Back button
-            Positioned(
-              top: 40,
-              left: 16,
-              child: IconButton(
-                icon: Icon(
-                  Icons.arrow_back,
-                  color: Theme.of(context).colorScheme.onSurface,
+            // Back button (hide if ended)
+            if (!_isEnded)
+              Positioned(
+                top: 40,
+                left: 16,
+                child: IconButton(
+                  icon: Icon(
+                    Icons.arrow_back,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-                onPressed: () => Navigator.of(context).pop(),
               ),
-            ),
             
-            // Overlay pause icon when video is paused
-            if (_currentController != null && !_currentController!.value.isPlaying)
+            // Overlay pause icon when video is paused and not ended
+            if (_currentController != null && !_currentController!.value.isPlaying && !_isEnded)
               Center(
                 child: Container(
                   decoration: BoxDecoration(
@@ -845,7 +930,7 @@ class _InteractiveVisionStoryPageState
                 ),
               ),
             
-            // Small progress indicator at the bottom
+            // Small progress indicator at the bottom (hide if ended)
             if (_currentController != null && !_isEnded)
               Positioned(
                 left: 0,

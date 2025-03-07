@@ -52,7 +52,7 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
 
   String? _validateBudget(String? value) {
     if (value == null || value.isEmpty) {
-      return null; // Budget is optional
+      return 'Budget is required';
     }
     if (double.tryParse(value) == null) {
       return 'Please enter a valid amount';
@@ -347,7 +347,7 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Budget (Optional)',
+                'Budget',
                 style: TextStyle(
                   fontFamily: 'GilroyMedium',
                   fontSize: 16,
@@ -413,48 +413,57 @@ class _VisionRequestBottomSheetState extends State<VisionRequestBottomSheet> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Deadline (Optional)',
+                'Funds are only transferred when the creator accepts the request.',
                 style: TextStyle(
                   fontFamily: 'GilroyMedium',
-                  fontSize: 16,
-                  color: colorScheme.onSurface,
+                  fontSize: 14,
+                  color: Colors.white.withOpacity(0.7),
                 ),
+                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: () => _selectDeadline(context),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF343434),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 20,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _deadline != null
-                            ? DateFormat('MMM dd, yyyy HH:mm').format(_deadline!)
-                            : 'Select deadline',
-                        style: TextStyle(
-                          fontFamily: 'GilroyMedium',
-                          fontSize: 16,
-                          color: _deadline != null
-                              ? Colors.white
-                              : Colors.white.withOpacity(0.45),
-                        ),
-                      ),
-                      Icon(
-                        Icons.calendar_today,
-                        color: Colors.white.withOpacity(0.45),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              // Text(
+              //   'Deadline (Optional)',
+              //   style: TextStyle(
+              //     fontFamily: 'GilroyMedium',
+              //     fontSize: 16,
+              //     color: colorScheme.onSurface,
+              //   ),
+              // ),
+              // const SizedBox(height: 8),
+              // InkWell(
+              //   onTap: () => _selectDeadline(context),
+              //   child: Container(
+              //     decoration: BoxDecoration(
+              //       color: const Color(0xFF343434),
+              //       borderRadius: BorderRadius.circular(8),
+              //     ),
+              //     padding: const EdgeInsets.symmetric(
+              //       horizontal: 16,
+              //       vertical: 20,
+              //     ),
+              //     child: Row(
+              //       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              //       children: [
+              //         Text(
+              //           _deadline != null
+              //               ? DateFormat('MMM dd, yyyy HH:mm').format(_deadline!)
+              //               : 'Select deadline',
+              //           style: TextStyle(
+              //             fontFamily: 'GilroyMedium',
+              //             fontSize: 16,
+              //             color: _deadline != null
+              //                 ? Colors.white
+              //                 : Colors.white.withOpacity(0.45),
+              //           ),
+              //         ),
+              //         Icon(
+              //           Icons.calendar_today,
+              //           color: Colors.white.withOpacity(0.45),
+              //         ),
+              //       ],
+              //     ),
+              //   ),
+              // ),
               const SizedBox(height: 32),
               if (_submitError != null)
                 Container(

@@ -635,6 +635,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
             await _loadVisions(clearExisting: true);
           },
           child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
             controller: _scrollController,
             padding: const EdgeInsets.all(16),
             itemCount: visions.length + (_isLoading ? 1 : 0),

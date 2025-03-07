@@ -70,13 +70,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     children: [
+                      const SizedBox(height: 48),
                       CircleAvatar(
                         radius: 60,
                         backgroundImage:
                             profileProvider.profilePicUrl != null &&
                                     profileProvider.profilePicUrl!.isNotEmpty
                                 ? CachedNetworkImageProvider(profileProvider.profilePicUrl!)
-                                : const AssetImage('assets/images/Creator.png')
+                                : const AssetImage('assets/images/fox_logo.png')
                                     as ImageProvider,
                       ),
                       const SizedBox(height: 16),

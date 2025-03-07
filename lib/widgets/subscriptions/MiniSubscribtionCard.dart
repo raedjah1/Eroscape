@@ -181,12 +181,12 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                         print('Error loading profile image: $error');
                       },
                       child: widget.creator.profilePicUrl == null
-                          ? Image.asset('assets/images/Creator.png',
+                          ? Image.asset('assets/images/fox_logo.png',
                               fit: BoxFit.cover)
                           : null,
                     )
                   : ColorFiltered(
-                      colorFilter: ColorFilter.matrix([
+                      colorFilter: const ColorFilter.matrix([
                         0.5, 0.5, 0.5, 0, 0, // red
                         0.5, 0.5, 0.5, 0, 0, // green
                         0.5, 0.5, 0.5, 0, 0, // blue
@@ -200,7 +200,7 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
                           print('Error loading profile image: $error');
                         },
                         child: widget.creator.profilePicUrl == null
-                            ? Image.asset('assets/images/Creator.png',
+                            ? Image.asset('assets/images/fox_logo.png',
                                 fit: BoxFit.cover)
                             : null,
                       ),

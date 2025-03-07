@@ -115,11 +115,11 @@ class _CreatorCardState extends State<CreatorCard> {
                         width: double.infinity,
                         height: double.infinity,
                         child: Image.network(
-                          widget.creator.profilePicUrl ?? 'assets/images/Creator.png',
+                          widget.creator.profilePicUrl ?? 'assets/images/fox_logo.png',
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Image.asset(
-                              'assets/images/Creator.png',
+                              'assets/images/fox_logo.png',
                               fit: BoxFit.cover,
                             );
                           },

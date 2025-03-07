@@ -392,7 +392,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                           ),
                           child: Center(
                             child: Text(
-                              ratio,
+                              ratio == '16:9' ? 'Flat' : ratio,
                               style: TextStyle(
                                 color: _selectedAspectRatio == ratio
                                     ? theme.colorScheme.onPrimary
@@ -541,7 +541,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                                           ),
                                           child: Center(
                                             child: Text(
-                                              ratio,
+                                              ratio == '16:9' ? 'Flat' : ratio,
                                               style: TextStyle(
                                                 color: tempAspectRatio == ratio
                                                     ? theme.colorScheme.onPrimary

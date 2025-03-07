@@ -444,6 +444,21 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
+  Future<void> refreshUserProfile() async {
+    if(_profilePicUrl != null) {
+      return;
+    }
+
+    final userProfileData = await _profileService.getUserProfile();
+    if (!userProfileData.containsKey('error')) {
+      _username = userProfileData['username'];
+      _bio = userProfileData['bio'];
+      _profilePicUrl = userProfileData['profile_picture_url'];
+      _coverPicUrl = userProfileData['cover_picture_url'];
+      _isVerified = userProfileData['is_verified'];
+    }
+  }
+
   // Method to manually trigger a refresh of all data
   Future<void> refreshAllData() async {
     _setLoading(true);

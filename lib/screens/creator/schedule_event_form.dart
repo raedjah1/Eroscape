@@ -486,7 +486,7 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                             ),
                             minimumSize: const Size(0, 64),
                           ),
-                          child: Text(ratio),
+                          child: Text(ratio == '16:9' ? 'Flat' : ratio),
                         ),
                       ),
                     ))

@@ -141,6 +141,9 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final paymentsProvider = Provider.of<PaymentsProvider>(context, listen: false);
       paymentsProvider.refreshCreditBalance();
+
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      profileProvider.refreshUserProfile();
     } catch (e) {
       print('Error refreshing credit balance: $e');
     }
@@ -320,19 +323,11 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final response = await apiService.visionService.getRecommendedVisions(
-        page: _currentPage,
-        interest: _selectedInterest,
-      );
+      // Use VisionProvider to get and store visions
+      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      final visions = await visionProvider.getRecommendedVisions(page: _currentPage);
 
-      if (!response.containsKey('results')) {
-        throw Exception('Invalid response format or empty response.');
-      }
-
-      final List<dynamic> results = response['results'];
-      final bool hasNextPage = response['next'] != null;
-
-      if (results.isEmpty) {
+      if (visions.isEmpty) {
         if (_currentPage == 1 && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -356,14 +351,17 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         setState(() {
           if (_currentPage == 1) {
-            _recommendedVisions = results.map((data) => Vision.fromJson(data)).toList();
+            _recommendedVisions = visions;
           } else {
-            _recommendedVisions.addAll(
-              results.map((data) => Vision.fromJson(data)).toList(),
-            );
+            // Add new visions, avoid duplicates
+            for (var vision in visions) {
+              if (!_recommendedVisions.any((v) => v.pk == vision.pk)) {
+                _recommendedVisions.add(vision);
+              }
+            }
           }
           _currentPage++;
-          _hasMoreVisions = hasNextPage;
+          _hasMoreVisions = visions.isNotEmpty;
         });
       }
     } catch (error) {
@@ -699,6 +697,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               enableChat: true,
                               showControls: true,
                               isActive: true,
+                              isRecommended: true,
                             ),
                           ),
                         );
