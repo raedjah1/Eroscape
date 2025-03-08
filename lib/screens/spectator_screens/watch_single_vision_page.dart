@@ -688,6 +688,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
       await Provider.of<PaymentsProvider>(context, listen: false).sendTip(
         amount: amount,
         creatorId: vision.creator!.pk,
+        visionId: vision.pk,
         commentText: message,
       );
       final prefs = await SharedPreferences.getInstance();
@@ -927,6 +928,9 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
           });
           _initializeVideoPlayer();
         },
+        onClose: () {
+          Navigator.pop(context);
+        },
       );
     }
 
@@ -998,8 +1002,16 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
             _startInactivityTimer();
           }
         } else if (widget.showControls) {
-          setState(() => _controlsVisible = true);
-          _startInactivityTimer();
+          // For non-highlight mode with controls
+          if (_controlsVisible) {
+            // If controls are already visible, hide them immediately
+            setState(() => _controlsVisible = false);
+            _fadeController.forward();
+          } else {
+            // If controls are hidden, show them and start inactivity timer
+            setState(() => _controlsVisible = true);
+            _startInactivityTimer();
+          }
         }
       },
       child: Stack(

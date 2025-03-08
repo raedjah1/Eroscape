@@ -38,6 +38,7 @@ class PaymentService {
   Future<Tip> sendTip({
     required int amount,
     required int creatorId,
+    required int visionId,
     String? commentText,
   }) async {
     try {
@@ -50,6 +51,7 @@ class PaymentService {
         body: jsonEncode({
           'amount': amount,
           'creator_id': creatorId,
+          'vision_id': visionId,
           if (commentText != null) 'comment_text': (InputSanitizer.sanitizeText(commentText) ?? commentText),
         }),
       );

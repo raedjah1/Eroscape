@@ -31,6 +31,7 @@ import 'package:shimmer/shimmer.dart';
 import 'package:pov/widgets/promotions/promotion_card.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/widgets/promotions/shimmer_promotion_card.dart';
+import 'package:pov/widgets/bottomsheets/report_bottomsheet.dart';
 
 class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
   final TabBar tabBar;
@@ -591,6 +592,115 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       },
     );
   }
+  
+  Widget _buildReportButton() {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert),
+      tooltip: 'More options',
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      onSelected: (value) async {
+        if (value == 'report') {
+          // Open report bottom sheet
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (context) => ReportBottomSheet(
+              type: 'creator',
+              reportedUserId: widget.creator.pk,
+            ),
+          );
+        } else if (value == 'block') {
+          // Show confirmation dialog for blocking
+          final shouldBlock = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Block Creator'),
+              content: Text(
+                'Are you sure you want to block ${widget.creator.username}? You will no longer see their content and they won\'t be able to interact with you.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Block'),
+                ),
+              ],
+            ),
+          );
+          
+          if (shouldBlock == true && mounted) {
+            try {
+              final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+              final success = await profileProvider.blockUser(widget.creator.pk);
+              
+              if (!mounted) return;
+              
+              if (success) {
+                // Show success message and navigate back
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${widget.creator.username} has been blocked'),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+                Navigator.pop(context); // Return to previous screen
+              } else {
+                // Show error message
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Failed to block user. Please try again.'),
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                );
+              }
+            } catch (error) {
+              if (!mounted) return;
+              
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Error: ${error.toString()}'),
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                ),
+              );
+            }
+          }
+        }
+      },
+      itemBuilder: (context) => [
+        const PopupMenuItem<String>(
+          value: 'report',
+          child: Row(
+            children: [
+              Icon(Icons.flag_outlined),
+              SizedBox(width: 12),
+              Text('Report'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'block',
+          child: Row(
+            children: [
+              Icon(Icons.block),
+              SizedBox(width: 12),
+              Text('Block'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _buildPromotionBanner(BuildContext context) {
     return Consumer<SubscriptionProvider>(
@@ -682,7 +792,13 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       children: [
         Scaffold(
           appBar: CreatorAppBar(
-            notificationIcon: _buildNotificationBell(),
+            notificationIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildNotificationBell(),
+                _buildReportButton(),
+              ],
+            ),
           ),
           body: NestedScrollView(
             physics: const ClampingScrollPhysics(),

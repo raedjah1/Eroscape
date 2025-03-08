@@ -103,6 +103,19 @@ class VisionService {
       dio.options.receiveTimeout = const Duration(seconds: 30);
       dio.options.sendTimeout = const Duration(minutes: 30); // Longer timeout for upload
 
+
+      // Convert stereo mapping to match backend expected format
+      String convertedStereoMapping = stereoMapping.toLowerCase();
+      if (convertedStereoMapping == 'normal') {
+        convertedStereoMapping = 'normal';
+      } else if (convertedStereoMapping == 'side by side') {
+        convertedStereoMapping = 'sidebyside';
+      } else if (convertedStereoMapping == 'top bottom') {
+        convertedStereoMapping = 'topbottom';
+      }
+      
+      print('Converted stereo mapping: $convertedStereoMapping');
+
       FormData myFormData = FormData();
       myFormData.fields.add(MapEntry('title', sanitizedTitle));
       myFormData.fields.add(MapEntry('description', sanitizedDescription));
@@ -110,7 +123,7 @@ class VisionService {
       myFormData.fields.add(MapEntry('views', '0'));
       myFormData.fields.add(MapEntry('is_highlight', isHighlight.toString()));
       myFormData.fields.add(MapEntry('aspect_ratio', aspectRatio));
-      myFormData.fields.add(MapEntry('stereo_mapping', stereoMapping));
+      myFormData.fields.add(MapEntry('stereo_mapping', convertedStereoMapping));
       myFormData.fields.add(MapEntry('is_interactive', isInteractive ? 'true' : 'false'));
       myFormData.fields.add(MapEntry('access_type', accessType));
       if (priceCredits != null) {
@@ -297,6 +310,8 @@ class VisionService {
     double? priceCredits,
     VisionRequest? visionRequest,
     String? thumbnail,
+    String aspectRatio = '16:9',
+    String stereoMapping = 'normal',
   }) async {
     print('Creating interactive story with nodes: ${storyNodes.map((node) => 'StoryNode(id: ${node.id}, title: ${node.question}, options: ${node.options.map((opt) => 'StoryOption(text: ${opt.text}, nextNodeId: ${opt.nextNodeId}, pk: ${opt.pk})')})')}');
     try {
@@ -304,6 +319,16 @@ class VisionService {
       final sanitizedTitle = InputSanitizer.sanitizeText(title) ?? title;
       final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
       final sanitizedHashtags = hashtags.map((h) => InputSanitizer.sanitizeHashtag(h) ?? h).toList();
+
+      // Convert stereo mapping to match backend expected format
+      String convertedStereoMapping = stereoMapping.toLowerCase();
+      if (convertedStereoMapping == 'normal') {
+        convertedStereoMapping = 'normal';
+      } else if (convertedStereoMapping == 'side by side') {
+        convertedStereoMapping = 'sidebyside';
+      } else if (convertedStereoMapping == 'top bottom') {
+        convertedStereoMapping = 'topbottom';
+      }
 
       final dio = Dio();
       FormData formData = FormData();
@@ -313,6 +338,8 @@ class VisionService {
       // Encode the list of nodes as a JSON string
       formData.fields.add(MapEntry('nodes', jsonEncode(storyNodes.map((node) => node.toJson()).toList())));
       formData.fields.add(MapEntry('access_type', accessType));
+      formData.fields.add(MapEntry('aspect_ratio', aspectRatio));
+      formData.fields.add(MapEntry('stereo_mapping', convertedStereoMapping));
       if (priceCredits != null) {
         formData.fields.add(MapEntry('price_credits', priceCredits.toString()));
       }
@@ -473,7 +500,7 @@ class VisionService {
   }
 
   // URL: /visions-by-creator/{pk}/
-  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1, String interest = '', bool clearExisting = true}) async {
+  Future<Map<String, dynamic>> getVisionsByCreator(int creatorId, {int page = 1, String interest = '', bool clearExisting = true, bool isCreatorVisions = false}) async {
     // Cancel any active request
     cancelCreatorVisionsRequests();
     
@@ -498,6 +525,10 @@ class VisionService {
       
       if (interest.isNotEmpty) {
         queryParams['interest'] = interest;
+      }
+
+      if (isCreatorVisions) {
+        queryParams['is_creator_visions'] = 'true';
       }
       
       // Make the GET request using Dio with cancel token
@@ -867,6 +898,16 @@ class VisionService {
       final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
       final sanitizedHashtags = hashtags.map((h) => InputSanitizer.sanitizeHashtag(h) ?? h).toList();
 
+      print('Stereo mapping: $stereoMapping');
+
+      String convertedStereoMapping = stereoMapping.toLowerCase();
+      if (convertedStereoMapping == 'normal') {
+        convertedStereoMapping = 'normal';
+      } else if (convertedStereoMapping == 'side by side') {
+        convertedStereoMapping = 'sidebyside';
+      } else if (convertedStereoMapping == 'top bottom') {
+        convertedStereoMapping = 'topbottom';
+      }
       // 1. Create vision metadata on your backend
       final payload = {
         'title': sanitizedTitle,
@@ -876,7 +917,7 @@ class VisionService {
         'views': 0,
         'is_highlight': isHighlight,
         'aspect_ratio': aspectRatio,
-        'stereo_mapping': stereoMapping,
+        'stereo_mapping': convertedStereoMapping,
         'access_type': accessType,
         if (priceCredits != null) 'price_credits': priceCredits,
         if (visionRequest != null) 'vision_request_id': visionRequest.id,

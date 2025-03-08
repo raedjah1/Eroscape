@@ -51,6 +51,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   // Flag to track if there are more items to load
   bool _hasMoreItems = true;
   late final VisionProvider _visionProvider;
+  bool _visionProviderInitialized = false;
 
   // Check if debounce is running
   bool get isDebouncing => _isDebouncing;
@@ -67,7 +68,10 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _visionProvider = Provider.of<VisionProvider>(context, listen: false);
+    if (!_visionProviderInitialized) {
+      _visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      _visionProviderInitialized = true;
+    }
   }
 
   @override
@@ -168,6 +172,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           widget.creatorId,
           page: _currentPage,
           clearExisting: clearExisting,
+          isCreatorVisions: true,
         );
       }
       
@@ -407,7 +412,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           ),
           IconButton(
             icon: Icon(
-              Icons.drafts_outlined,
+              Icons.video_file_outlined,
               color: colorScheme.onSurface,
             ),
             onPressed: _showDraftsBottomSheet,

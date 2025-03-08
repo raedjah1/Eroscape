@@ -119,6 +119,7 @@ class VisionActionButtons extends StatelessWidget {
       var tip = await paymentsProvider.sendTip(
         amount: amount.toInt(),
         creatorId: vision.creator!.pk,
+        visionId: vision.pk,
         commentText: message,
       );
 

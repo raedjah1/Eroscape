@@ -182,7 +182,8 @@ class VisionProvider with ChangeNotifier {
   Future<List<Vision>> getVisionsByCreator(int creatorId, {
     int page = 1, 
     String interest = '', 
-    bool clearExisting = false
+    bool clearExisting = false,
+    bool isCreatorVisions = false
   }) async {
     _setLoading(true);
     _setError(null);
@@ -204,7 +205,7 @@ class VisionProvider with ChangeNotifier {
         notifyListeners();
       }
       
-      final result = await _visionService.getVisionsByCreator(creatorId, page: page, interest: interest);
+      final result = await _visionService.getVisionsByCreator(creatorId, page: page, interest: interest, isCreatorVisions: isCreatorVisions);
 
       print('VisionProvider: Result: $result');
       

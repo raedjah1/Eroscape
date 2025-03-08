@@ -359,6 +359,7 @@ class PaymentsProvider with ChangeNotifier {
   Future<Tip> sendTip({
     required int amount,
     required int creatorId,
+    required int visionId,
     String? commentText,
   }) async {
     _setLoading(true);
@@ -366,6 +367,7 @@ class PaymentsProvider with ChangeNotifier {
       final tip = await _paymentService.sendTip(
         amount: amount,
         creatorId: creatorId,
+        visionId: visionId,
         commentText: commentText,
       );
       

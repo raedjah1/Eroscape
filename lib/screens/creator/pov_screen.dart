@@ -384,6 +384,7 @@ class _CreatorPOVScreenState extends State<CreatorPOVScreen> {
                           var tip = await paymentsProvider.sendTip(
                             amount: amount.toInt(),
                             creatorId: _currentVision!.creator!.pk,
+                            visionId: _currentVision!.pk,
                             commentText: message,
                           );
                           

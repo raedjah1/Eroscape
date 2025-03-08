@@ -432,6 +432,7 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       }
 
       debugPrint('Uploading vision with thumbnail: ${_thumbnail?.path}');
+      debugPrint('Uploading vision with stereomapping: ${_selectedStereoMapping}');
 
       final task = VisionUploadTask(
         id: DateTime.now().millisecondsSinceEpoch.toString(),

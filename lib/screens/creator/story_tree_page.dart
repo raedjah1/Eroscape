@@ -175,7 +175,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                   videoThumbnails[nodeId] = thumbnailPath;
                   print('Generated thumbnail for node $nodeId');
                 });
-              }
+                }
             } catch (e) {
               print('Error generating thumbnail for node $nodeId: $e');
             }
@@ -886,7 +886,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 Navigator.pop(context, storyNodes);
               } else {
                 // If creating a new story, proceed to upload form
-                Navigator.pushReplacement(
+                Navigator.push(
                   context,
                   MaterialPageRoute(
                       builder: (context) =>
@@ -915,6 +915,16 @@ class _StoryTreePageState extends State<StoryTreePage> {
     bool isVideo = isVideoNode[node.key!.value] ?? false;
     String optionText = _getNodeOption(node);
     bool hasChildren = graph.edges.any((edge) => edge.source == node);
+    
+    // Check if this is a video node without branches (no children or just one "plus node" child)
+    List<Node> childNodes = graph.edges
+        .where((edge) => edge.source == node)
+        .map((e) => e.destination)
+        .toList();
+        
+    bool shouldShowBranchButton = isVideo && 
+        (childNodes.isEmpty || 
+        (childNodes.length == 1 && !(isVideoNode[childNodes[0].key!.value] ?? false)));
 
     return GestureDetector(
       onLongPress: () {
@@ -977,7 +987,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
                 ),
               if (optionText != '')
                 Positioned(
-                  bottom: 8,
+                  top: 8,
                   left: 8,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1015,6 +1025,41 @@ class _StoryTreePageState extends State<StoryTreePage> {
                     ),
                   ),
                 ),
+              // Add a branch button indicator for video nodes without branches
+              if (shouldShowBranchButton)
+                Positioned(
+                  bottom: 8,
+                  right: 8,
+                  child: GestureDetector(
+                    onTap: () => _createBranch(node),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.9),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.call_split,
+                            color: theme.colorScheme.onPrimary,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Make Branch',
+                            style: TextStyle(
+                              color: theme.colorScheme.onPrimary,
+                              fontSize: 12,
+                              fontFamily: AppFonts.gilroyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -1038,7 +1083,7 @@ class _StoryTreePageState extends State<StoryTreePage> {
       final parentNode = parentEdges.first.source;
       final siblingEdges =
           graph.edges.where((edge) => edge.source == parentNode);
-      return 'Option ${siblingEdges.toList().indexWhere((edge) => edge.destination == node) + 1}';
+      return '${siblingEdges.toList().indexWhere((edge) => edge.destination == node) + 1}';
     }
     return '';
   }

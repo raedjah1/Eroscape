@@ -128,7 +128,12 @@ class UploadQueueBottomSheet extends StatelessWidget {
           ),
         ),
         title: Text(task.title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontFamily: AppFonts.gilroyMedium)), 
-        subtitle: Text('${task.title.length > 20 ? '${task.title.substring(0, 20)}...' : task.title} • ${task.status.toString().split('.').last}', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontFamily: AppFonts.gilroyLight)),
+        subtitle: Text(
+          task.status == UploadTaskStatus.failed 
+              ? '${task.title.length > 20 ? '${task.title.substring(0, 20)}...' : task.title} • Failed'
+              : task.title.length > 20 ? '${task.title.substring(0, 20)}...' : task.title,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontFamily: AppFonts.gilroyLight)
+        ),
         trailing: task.status == UploadTaskStatus.failed
             ? IconButton(
                 icon: const Icon(Icons.refresh),

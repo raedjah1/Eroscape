@@ -14,8 +14,11 @@ class CreatorAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       elevation: 0,
       actions: [
-        if (notificationIcon != null) notificationIcon!,
-        const SizedBox(width: 8),
+        if (notificationIcon != null) 
+          Container(
+            padding: const EdgeInsets.only(right: 8),
+            child: notificationIcon!,
+          ),
       ],
     );
   }

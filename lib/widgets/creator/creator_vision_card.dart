@@ -137,7 +137,7 @@ class CreatorVisionCard extends StatelessWidget {
                           SvgPicture.asset('assets/icons/pov_coin.svg', width: 16, height: 16),
                           const SizedBox(width: 4),
                           Text(
-                            '${vision.likes.toStringAsFixed(2)} received',
+                            '${vision.tipsReceived?.toStringAsFixed(2) ?? '0.00'} received',
                             style: textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.primary,
                               fontWeight: FontWeight.bold,

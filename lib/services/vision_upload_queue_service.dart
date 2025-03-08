@@ -222,6 +222,7 @@ class VisionUploadQueueService extends ChangeNotifier {
     }
 
     try {
+      print('Uploading task with stereomapping: ${task.stereoMapping}');
       Map<String, dynamic> result = await _visionService.uploadVision(
         task.videoFile!.path,
         task.thumbnailFile!.path,
@@ -290,6 +291,8 @@ class VisionUploadQueueService extends ChangeNotifier {
         priceCredits: task.priceCredits,
         visionRequest: task.visionRequest,
         thumbnail: task.thumbnailFile?.path,
+        aspectRatio: task.aspectRatio,
+        stereoMapping: task.stereoMapping,
       );
 
       if (mainVisionResult['error'] == true) {

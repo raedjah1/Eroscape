@@ -55,7 +55,7 @@ class DraftsBottomSheet extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.drafts_outlined,
+                          Icons.video_file_outlined,
                           size: 48,
                           color: colorScheme.onSurface.withOpacity(0.5),
                         ),
