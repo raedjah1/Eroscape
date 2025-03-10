@@ -386,6 +386,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    // For social sign-ups from the register screen, always mark as first login
+    if (!response.containsKey('is_first_login')) {
+      response['is_first_login'] = true;
+    }
+    
     await _handleAuthSuccess(response);
   }
 

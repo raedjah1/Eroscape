@@ -215,13 +215,19 @@ class AuthService {
         apiService.notifyListeners();
         
         // Check if this is a first login
-        // If the API doesn't provide this flag, determine based on username
+        // If the API doesn't provide this flag, determine based on username or new_user flag
         if (!responseData.containsKey('is_first_login')) {
           final String? responseUsername = responseData['username'];
-          final bool isFirstLogin = responseUsername == null || 
+          final bool isNewUser = responseData['new_user'] == true;
+          final bool hasEmailAsUsername = responseUsername != null && responseUsername.contains('@');
+          final bool isFirstLogin = isNewUser || 
+                                   responseUsername == null || 
                                    responseUsername.isEmpty || 
-                                   responseUsername.contains('@');
+                                   hasEmailAsUsername;
           responseData['is_first_login'] = isFirstLogin;
+          
+          // For debugging
+          print("Is first login: $isFirstLogin (new_user: $isNewUser, username: $responseUsername)");
         }
         
         return responseData;

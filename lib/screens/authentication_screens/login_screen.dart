@@ -107,6 +107,9 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    print("Social login successful, checking if first login...");
+    print("is_first_login flag: ${response['is_first_login']}");
+    
     await _handleAuthSuccess(response);
   }
 
@@ -141,6 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _hideLoadingDialog();
 
           if (isFirstLogin) {
+            print("First login detected, navigating to profile setup");
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
@@ -215,7 +219,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _loginGoogle(String token) async {
     _showLoadingDialog();
+    print("Starting Google sign-in process...");
     final response = await _authService.signInGoogle(token);
+    print("Google sign-in response: ${response.toString()}");
     if (!mounted) return;
     _hideLoadingDialog();
     await _handleSocialLogin(response);
@@ -231,7 +237,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _loginApple(String token) async {
     _showLoadingDialog();
+    print("Starting Apple sign-in process...");
     final response = await _authService.signInApple(token);
+    print("Apple sign-in response: ${response.toString()}");
     if (!mounted) return;
     _hideLoadingDialog();
     await _handleSocialLogin(response);
