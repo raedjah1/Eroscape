@@ -88,101 +88,196 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           // Space for profile picture overflow
                           const SizedBox(height: 50),
                           
-                          // Username
-                          Text(
-                            profileProvider.username ?? 'User',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          
-                          // Reduced spacing between username and credits
-                          const SizedBox(height: 8),
-                          
-                          // Show credits display in both creator and spectator modes
-                          Consumer<PaymentsProvider>(
-                            builder: (context, paymentsProvider, _) => Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                SvgPicture.asset(
-                                  'assets/icons/pov_coin.svg',
-                                  width: 18,
-                                  height: 18,
+                          // Username with verified badge if applicable
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                profileProvider.username ?? 'User',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.3,
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  paymentsProvider.creditBalance.toString(),
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                    fontWeight: FontWeight.bold,
+                              ),
+                              if (profileProvider.isVerified ?? false)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 4),
+                                  child: Icon(
+                                    Icons.verified,
+                                    color: theme.colorScheme.primary,
+                                    size: 20,
                                   ),
                                 ),
-                                TextButton(
-                                  onPressed: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => const POVCreditsStoreScreen(),
+                            ],
+                          ),
+                          
+                          // Bio text if available
+                          if (profileProvider.bio != null && profileProvider.bio!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8, bottom: 12),
+                              child: Text(
+                                profileProvider.bio!,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                  fontWeight: FontWeight.w400,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          
+                          // Credits display
+                          Consumer<PaymentsProvider>(
+                            builder: (context, paymentsProvider, _) => Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    theme.colorScheme.primary.withOpacity(0.1),
+                                    theme.colorScheme.primary.withOpacity(0.05),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: theme.colorScheme.primary.withOpacity(0.2),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          theme.colorScheme.primary,
+                                          theme.colorScheme.primary.withOpacity(0.8),
+                                        ],
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: theme.colorScheme.primary.withOpacity(0.3),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Center(
+                                      child: SvgPicture.asset(
+                                        'assets/icons/pov_coin.svg',
+                                        width: 14,
+                                        height: 14,
+                                        colorFilter: const ColorFilter.mode(
+                                          Colors.white,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    paymentsProvider.creditBalance.toString(),
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      color: theme.colorScheme.onSurface,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
-                                  child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
-                                    color: theme.colorScheme.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),),
-                                ),
-                              ],
+                                  const SizedBox(width: 4),
+                                  TextButton(
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const POVCreditsStoreScreen(),
+                                      ),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: Text(
+                                      'Get More',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.primary,
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           
-                          // Reduced spacing before mode switch button
-                          const SizedBox(height: 16),
-                          Consumer<ProfileProvider>(
-                            builder: (context, profileProvider, _) {
-                              final isCreatorMode = profileProvider.isCreatorMode;
-                              return _buildProfileOption(
-                                theme,
-                                isCreatorMode
-                                    ? Icons.visibility_rounded
-                                    : Icons.create_rounded,
-                                isCreatorMode
-                                    ? 'Switch to Spectator Mode'
-                                    : 'Switch to Creator Mode',
-                                () async {
-                                  try {
-                                    profileProvider.toggleCreatorMode();
-                                    final prefs =
-                                        await SharedPreferences.getInstance();
-                                    prefs.setString('user_mode',
-                                        !isCreatorMode ? 'creator' : 'spectator');
-
-                                    if (!mounted) return;
-
-                                    Navigator.of(context).pushAndRemoveUntil(
-                                      MaterialPageRoute(
-                                        builder: (context) => !isCreatorMode
-                                            ? const CreatorMainScreen()
-                                            : HomeScreen(),
+                          // Mode switch button
+                          Padding(
+                            padding: const EdgeInsets.only(top: 20),
+                            child: Consumer<ProfileProvider>(
+                              builder: (context, profileProvider, _) {
+                                final isCreatorMode = profileProvider.isCreatorMode;
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: theme.colorScheme.primary.withOpacity(0.15),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
                                       ),
-                                      (Route<dynamic> route) => false,
-                                    );
-                                  } catch (e) {
-                                    if (!mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                          content:
-                                              Text('Failed to switch mode: $e')),
-                                    );
-                                  }
-                                },
-                                isPrimary: true,
-                              );
-                            },
+                                    ],
+                                  ),
+                                  child: _buildProfileOption(
+                                    theme,
+                                    isCreatorMode
+                                        ? Icons.visibility_rounded
+                                        : Icons.create_rounded,
+                                    isCreatorMode
+                                        ? 'Switch to Spectator Mode'
+                                        : 'Switch to Creator Mode',
+                                    () async {
+                                      try {
+                                        profileProvider.toggleCreatorMode();
+                                        final prefs =
+                                            await SharedPreferences.getInstance();
+                                        prefs.setString('user_mode',
+                                            !isCreatorMode ? 'creator' : 'spectator');
+
+                                        if (!mounted) return;
+
+                                        Navigator.of(context).pushAndRemoveUntil(
+                                          MaterialPageRoute(
+                                            builder: (context) => !isCreatorMode
+                                                ? const CreatorMainScreen()
+                                                : HomeScreen(),
+                                          ),
+                                          (Route<dynamic> route) => false,
+                                        );
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                              content:
+                                                  Text('Failed to switch mode: $e')),
+                                        );
+                                      }
+                                    },
+                                    isPrimary: true,
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -397,14 +492,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               end: Alignment.bottomCenter,
               colors: profileProvider.coverPicUrl != null && profileProvider.coverPicUrl!.isNotEmpty
                   ? [
-                      primaryColorLight.withOpacity(0.8),
+                      theme.colorScheme.primary.withOpacity(0.8),
                       theme.colorScheme.surface,
                     ]
                   : [
-                      primaryColorLight.withOpacity(0.8),
+                      theme.colorScheme.primary.withOpacity(0.7),
                       theme.colorScheme.surface,
                     ],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Stack(
             fit: StackFit.expand,
@@ -412,7 +514,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // Cover Image with Gradient Overlay
               if (profileProvider.coverPicUrl != null && profileProvider.coverPicUrl!.isNotEmpty)
                 Opacity(
-                  opacity: 0.7, // Subtle banner visibility
+                  opacity: 0.85, // Slightly increased banner visibility
                   child: CachedNetworkImage(
                     imageUrl: profileProvider.coverPicUrl!,
                     fit: BoxFit.cover,
@@ -427,26 +529,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      theme.colorScheme.surface.withOpacity(0.9),
+                      theme.colorScheme.surface.withOpacity(0.95),
                     ],
-                    stops: const [0.5, 1.0],
+                    stops: const [0.6, 1.0],
                   ),
                 ),
               ),
-              // Decorative streaks/patterns (optional)
+              // Decorative pattern overlay
               Positioned(
                 bottom: 0,
                 left: 0,
                 right: 0,
                 child: Container(
-                  height: 60,
+                  height: 80,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
                         Colors.transparent,
-                        primaryColorLight.withOpacity(0.2),
+                        theme.colorScheme.primary.withOpacity(0.15),
                         Colors.transparent,
                       ],
                     ),
@@ -481,7 +583,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       decoration: BoxDecoration(
                         color: _isBannerLoading 
                             ? theme.colorScheme.primary.withOpacity(0.4)
-                            : theme.colorScheme.primary.withOpacity(0.8),
+                            : theme.colorScheme.primary.withOpacity(0.9),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
@@ -527,34 +629,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: theme.colorScheme.surface.withOpacity(0.7),
-                    width: 1.5,
+                    color: theme.colorScheme.surface,
+                    width: 3,
                   ),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      theme.colorScheme.surface.withOpacity(0.4),
-                      theme.colorScheme.surface.withOpacity(0.1),
+                      theme.colorScheme.surface,
+                      theme.colorScheme.surface,
                     ],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.12),
+                      color: Colors.black.withOpacity(0.15),
                       blurRadius: 10,
-                      spreadRadius: 0.5,
+                      spreadRadius: 0,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
                 child: Container(
-                  padding: const EdgeInsets.all(1), // Minimal padding for subtle glow effect
+                  padding: const EdgeInsets.all(0), // No padding for cleaner look
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        primaryColorLight.withOpacity(0.15),
+                        theme.colorScheme.primary.withOpacity(0.05),
                         Colors.transparent,
                       ],
                     ),
@@ -979,31 +1082,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     final color =
         isPrimary ? theme.colorScheme.primary : theme.colorScheme.onSurface;
-    final backgroundColor = isPrimary ? theme.colorScheme.surface : null;
+    final backgroundColor = isPrimary 
+        ? theme.colorScheme.primary.withOpacity(0.08) 
+        : theme.colorScheme.surface;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: isPrimary 
+            ? [
+                BoxShadow(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
+      ),
       child: ListTile(
-        leading: Icon(icon, color: color),
+        leading: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: isPrimary 
+                ? theme.colorScheme.primary.withOpacity(0.1)
+                : theme.colorScheme.onSurface.withOpacity(0.05),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: color, size: 20),
+        ),
         title: Text(
           title,
           style: theme.textTheme.bodyLarge?.copyWith(
             color: color,
-            fontWeight: isPrimary ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isPrimary ? FontWeight.bold : FontWeight.w500,
+            letterSpacing: 0.2,
           ),
         ),
         trailing: Icon(
           Icons.arrow_forward_ios_rounded,
-          color: color,
+          color: color.withOpacity(0.7),
           size: 16,
         ),
         onTap: onTap,
         tileColor: backgroundColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: isPrimary ? BorderSide(color: color) : BorderSide.none,
+          side: isPrimary 
+              ? BorderSide(color: theme.colorScheme.primary.withOpacity(0.3))
+              : BorderSide.none,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
     );
   }
