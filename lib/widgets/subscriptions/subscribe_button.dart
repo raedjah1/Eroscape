@@ -43,12 +43,13 @@ class _SubscribeButtonState extends State<SubscribeButton> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to check subscription: $error'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        // Comment out non-critical error message
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(
+        //     content: Text('Failed to check subscription: $error'),
+        //     backgroundColor: Theme.of(context).colorScheme.error,
+        //   ),
+        // );
       }
     } finally {
       if (mounted) {
@@ -72,12 +73,13 @@ class _SubscribeButtonState extends State<SubscribeButton> {
         final success = await subscriptionProvider.unsubscribe(widget.creatorId);
         if (success['success'] && mounted) {
           // The lastSubscriptionChangeTime is already updated in the unsubscribe method
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Successfully unsubscribed'),
-              backgroundColor: Theme.of(context).colorScheme.primary,
-            ),
-          );
+          // Comment out success message - UI already shows "Subscribed" button state
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   SnackBar(
+          //     content: const Text('Successfully unsubscribed'),
+          //     backgroundColor: Theme.of(context).colorScheme.primary,
+          //   ),
+          // );
         } else if (!success['success'] && mounted) {
           // Revert optimistic update on failure
           setState(() {
@@ -90,12 +92,13 @@ class _SubscribeButtonState extends State<SubscribeButton> {
         
         // The lastSubscriptionChangeTime is already updated in the subscribe method
         if (success && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Successfully subscribed to free plan'),
-              backgroundColor: Theme.of(context).colorScheme.primary,
-            ),
-          );
+          // Comment out success message - UI already shows "Subscribed" button state
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   SnackBar(
+          //     content: const Text('Successfully subscribed to free plan'),
+          //     backgroundColor: Theme.of(context).colorScheme.primary,
+          //   ),
+          // );
         } else if (!success && mounted) {
           // Revert optimistic update on failure
           setState(() {
@@ -110,6 +113,7 @@ class _SubscribeButtonState extends State<SubscribeButton> {
       });
 
       if (mounted) {
+        // Keep error message as it's important for user feedback
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

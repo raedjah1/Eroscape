@@ -112,9 +112,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     } catch (e) {
       _logger.severe('Error loading initial data: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load initial data')),
-        );
+        // Comment out non-critical error message
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   const SnackBar(content: Text('Failed to load initial data')),
+        // );
       }
     }
   }
@@ -164,9 +165,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     } catch (e) {
       _logger.warning('Error fetching popular creators: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load popular creators')),
-        );
+        // Comment out non-critical error message
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   const SnackBar(content: Text('Failed to load popular creators')),
+        // );
       }
     }
   }
@@ -188,9 +190,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         setState(() {
           _isLoadingHashtags = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load interests')),
-        );
+        // Comment out non-critical error message
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   const SnackBar(content: Text('Failed to load interests')),
+        // );
       }
     }
   }
@@ -782,9 +785,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           _isLoadingMore = false;
         });
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load subscribed creators: ${e.toString()}')),
-        );
+        // Comment out non-critical error message
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text('Failed to load subscribed creators: ${e.toString()}')),
+        // );
       }
     }
   }
@@ -824,9 +828,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           _creatorVisions[creatorId] = [];
         });
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not load visions: ${response['message']}')),
-        );
+        // Comment out non-critical error message
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text('Could not load visions: ${response['message']}')),
+        // );
         return;
       }
       
@@ -866,9 +871,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           _hasLoadedVisions[creatorId] = true;
         });
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load visions: ${e.toString()}')),
-        );
+        // Comment out non-critical error message
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text('Failed to load visions: ${e.toString()}')),
+        // );
       }
     }
   }

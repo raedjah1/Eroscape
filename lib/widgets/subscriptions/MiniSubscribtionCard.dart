@@ -76,16 +76,18 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
         await subscriptionProvider.fetchSubscriptions();
 
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Successfully subscribed!'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          // Comment out success message - UI will update automatically
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   const SnackBar(
+          //     content: Text('Successfully subscribed!'),
+          //     backgroundColor: Colors.green,
+          //   ),
+          // );
         }
       }
     } catch (e) {
       if (context.mounted) {
+        // Keep error message as it's important for user feedback
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Subscription failed: ${e.toString()}'),
@@ -119,15 +121,17 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
       widget.onUnsubscribe();
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Successfully unsubscribed'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        // Comment out success message - UI will update automatically
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   const SnackBar(
+        //     content: Text('Successfully unsubscribed'),
+        //     backgroundColor: Colors.green,
+        //   ),
+        // );
       }
     } catch (e) {
       if (context.mounted) {
+        // Keep error message as it's important for user feedback
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to unsubscribe: ${e.toString()}'),

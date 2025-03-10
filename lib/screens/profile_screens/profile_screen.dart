@@ -723,7 +723,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       duration: Duration(seconds: 1),
     );
     
-    ScaffoldMessenger.of(context).showSnackBar(loadingSnackBar);
+    // Comment out non-critical loading message
+    // ScaffoldMessenger.of(context).showSnackBar(loadingSnackBar);
     
     try {
       final ImagePicker picker = ImagePicker();
@@ -757,7 +758,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           duration: Duration(seconds: 30),
         );
         
-        ScaffoldMessenger.of(context).showSnackBar(uploadingSnackBar);
+        // Comment out non-critical processing message
+        // ScaffoldMessenger.of(context).showSnackBar(uploadingSnackBar);
         
         // Set loading state
         setState(() {
@@ -773,14 +775,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         
         // Compress the image if it's too large
         if (fileSizeInMB > 1.0) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Image is ${fileSizeInMB.toStringAsFixed(1)} MB. Compressing...'),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 2),
-            )
-          );
+          // Comment out non-critical compression message
+          // ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   SnackBar(
+          //     content: Text('Image is ${fileSizeInMB.toStringAsFixed(1)} MB. Compressing...'),
+          //     backgroundColor: Colors.orange,
+          //     duration: Duration(seconds: 2),
+          //   )
+          // );
           
           // Compress the image
           final File? compressedFile = await _compressImage(imageFile);
@@ -788,38 +791,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (compressedFile != null) {
             imageFile = compressedFile;
           } else {
-            // If compression fails, show a warning but continue with the original file
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Image compression failed. Trying with original file...'),
-                backgroundColor: Colors.orange,
-                duration: Duration(seconds: 2),
-              )
-            );
+            // Comment out non-critical compression failure message
+            // ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            // ScaffoldMessenger.of(context).showSnackBar(
+            //   SnackBar(
+            //     content: Text('Image compression failed. Trying with original file...'),
+            //     backgroundColor: Colors.orange,
+            //     duration: Duration(seconds: 2),
+            //   )
+            // );
           }
           
           // Show uploading indicator again
           await Future.delayed(Duration(seconds: 2));
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  ),
-                  SizedBox(width: 16),
-                  Text('Uploading banner...'),
-                ],
-              ),
-              duration: Duration(seconds: 30),
-            )
-          );
+          // Comment out non-critical uploading message
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   SnackBar(
+          //     content: Row(
+          //       children: [
+          //         SizedBox(
+          //           width: 20,
+          //           height: 20,
+          //           child: CircularProgressIndicator(
+          //             strokeWidth: 2,
+          //             color: Colors.white,
+          //           ),
+          //         ),
+          //         SizedBox(width: 16),
+          //         Text('Uploading banner...'),
+          //       ],
+          //     ),
+          //     duration: Duration(seconds: 30),
+          //   )
+          // );
         }
         
         // Update the user details with the new image
@@ -837,6 +841,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Refresh the profile data to get the updated image URLs
           await profileProvider.refreshAllData();
           
+          // Keep success message as it's important for user feedback
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Banner updated successfully'),
@@ -844,6 +849,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             )
           );
         } else {
+          // Keep error message as it's important for user feedback
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Failed to update banner. The image may be too large.'),
@@ -859,6 +865,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Check if the error is related to file size
       final String errorMsg = e.toString();
       if (errorMsg.contains('413') || errorMsg.contains('Too Large')) {
+        // Keep error message as it's important for user feedback
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('The image file is too large. Please choose a smaller image or try again with a lower resolution.'),
@@ -867,6 +874,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           )
         );
       } else {
+        // Keep error message as it's important for user feedback
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
@@ -904,7 +912,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       duration: Duration(seconds: 30),
     );
     
-    ScaffoldMessenger.of(context).showSnackBar(loadingSnackBar);
+    // Comment out non-critical loading message
+    // ScaffoldMessenger.of(context).showSnackBar(loadingSnackBar);
     
     // Set loading state
     setState(() {
@@ -927,6 +936,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Refresh the profile data to get the updated image URLs
         await profileProvider.refreshAllData();
         
+        // Keep success message as it's important for user feedback
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Banner removed successfully'),
@@ -934,6 +944,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           )
         );
       } else {
+        // Keep error message as it's important for user feedback
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to remove banner. Please try again.'),
@@ -945,6 +956,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Dismiss any existing snackbars
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       
+      // Keep error message as it's important for user feedback
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: ${e.toString()}'),

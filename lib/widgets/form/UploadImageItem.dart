@@ -116,30 +116,33 @@ class _UploadImageItemState extends State<UploadImageItem> {
       if (pickedFile != null) {
         File imageFile = File(pickedFile.path);
         
+        // Check file size
         final int fileSize = await imageFile.length();
         final double fileSizeInMB = fileSize / (1024 * 1024);
         
         if (fileSizeInMB > 1.0) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Image is ${fileSizeInMB.toStringAsFixed(1)} MB. Compressing...'),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 2),
-            )
-          );
+          // Comment out non-critical compression message
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   SnackBar(
+          //     content: Text('Image is ${fileSizeInMB.toStringAsFixed(1)} MB. Compressing...'),
+          //     backgroundColor: Colors.orange,
+          //     duration: Duration(seconds: 2),
+          //   )
+          // );
           
           final File? compressedFile = await _compressImage(imageFile);
           
           if (compressedFile != null) {
             imageFile = compressedFile;
           } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Image compression failed. Using original file...'),
-                backgroundColor: Colors.orange,
-                duration: Duration(seconds: 2),
-              )
-            );
+            // Comment out non-critical compression failure message
+            // ScaffoldMessenger.of(context).showSnackBar(
+            //   SnackBar(
+            //     content: Text('Image compression failed. Using original file...'),
+            //     backgroundColor: Colors.orange,
+            //     duration: Duration(seconds: 2),
+            //   )
+            // );
           }
         }
         
@@ -158,6 +161,7 @@ class _UploadImageItemState extends State<UploadImageItem> {
       }
     } catch (e) {
       print('Error picking image: $e');
+      // Keep error message as it's important for user feedback
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error selecting image: $e'),
