@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/models/hashtag.dart';
+import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
@@ -52,6 +53,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   String? _selectedInterest;
   int? _selectedCreatorId;
   late ScrollController _scrollController;
+  
+  // Add a variable to track the last time we checked for subscription changes
+  DateTime? _lastCheckedSubscriptionTime;
 
   @override
   void initState() {
@@ -65,6 +69,30 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       _loadInitialData();
     });
   }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    
+    // Check if the subscription provider has changed since our last check
+    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+    final currentChangeTime = subscriptionProvider.lastSubscriptionChangeTime;
+    
+    _logger.info('didChangeDependencies called, checking subscription changes');
+    _logger.info('Last checked: $_lastCheckedSubscriptionTime, Current change time: $currentChangeTime');
+    
+    // If this is our first check or the subscription data has changed since our last check
+    if (_lastCheckedSubscriptionTime == null || 
+        _lastCheckedSubscriptionTime!.isBefore(currentChangeTime)) {
+      _logger.info('Subscription changes detected, refreshing data');
+      
+      // Refresh the subscriptions data
+      _onRefresh();
+      
+      // Update our last checked time
+      _lastCheckedSubscriptionTime = currentChangeTime;
+    }
+  }
 
   Future<void> _loadInitialData() async {
     _logger.info('Loading initial data');
@@ -76,6 +104,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       await _fetchSubscribedCreators();
       await _fetchUserInterests();
       _logger.info('Initial data loaded successfully');
+      
+      // Update the last checked time after loading initial data
+      final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+      _lastCheckedSubscriptionTime = subscriptionProvider.lastSubscriptionChangeTime;
+      _logger.info('Set initial last checked subscription time: $_lastCheckedSubscriptionTime');
     } catch (e) {
       _logger.severe('Error loading initial data: $e');
       if (mounted) {
@@ -110,6 +143,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     });
 
     await _loadInitialData();
+    
+    // Update the last checked time after refreshing
+    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+    _lastCheckedSubscriptionTime = subscriptionProvider.lastSubscriptionChangeTime;
+    _logger.info('Updated last checked subscription time: $_lastCheckedSubscriptionTime');
   }
 
   Future<void> _fetchPopularCreators() async {
@@ -207,6 +245,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    
+    // Listen to the SubscriptionProvider for changes
+    Provider.of<SubscriptionProvider>(context);
     
     // Log the current state for debugging
     _logger.info('Building UI with state: isLoading=$_isLoading, selectedCreatorId=$_selectedCreatorId');
@@ -323,6 +364,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                         creator: _popularCreators[index],
                         onSubscribe: () {
                           // Handle subscribe action
+                          _logger.info('Subscribed to: ${_popularCreators[index].username}');
+                          // Refresh the data after subscribing
+                          _onRefresh();
                         });
                   },
                   childCount:
@@ -585,6 +629,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               isSelected: _selectedCreatorId == creator.pk,
               onUnsubscribe: () {
                 _logger.info('Unsubscribed from: ${creator.username}');
+                // Refresh the data after unsubscribing
+                _onRefresh();
               },
               onTap: _onCreatorSelected,
             ),

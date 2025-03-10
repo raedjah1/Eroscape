@@ -29,6 +29,9 @@ class SubscriptionProvider with ChangeNotifier {
   final SubscriptionsService _subscriptionsService;
   final Map<int, DateTime?> _subscriptionEndDates = {};
   final Map<int, bool> _reminderStatus = {};
+  
+  // Add a timestamp that changes whenever subscriptions change
+  DateTime _lastSubscriptionChangeTime = DateTime.now();
 
   SubscriptionProvider(this._subscriptionsService);
 
@@ -50,6 +53,9 @@ class SubscriptionProvider with ChangeNotifier {
   String? get error => _error;
   bool get hasMoreSubscribedCreators => _hasMoreSubscribedCreators;
   int get currentPage => _currentPage;
+  
+  // Getter for the last subscription change time
+  DateTime get lastSubscriptionChangeTime => _lastSubscriptionChangeTime;
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -87,6 +93,10 @@ class SubscriptionProvider with ChangeNotifier {
 
       _subscriptionStatus[creatorId] = true;
       _subscriptionTypes[creatorId] = type;
+      
+      // Update the timestamp when subscription changes
+      _lastSubscriptionChangeTime = DateTime.now();
+      
       await fetchSubscriptions();
       return true;
     } on SubscriptionError catch (e) {
@@ -252,6 +262,9 @@ class SubscriptionProvider with ChangeNotifier {
       } else {
         _subscriptionEndDates.remove(creatorId);
       }
+      
+      // Update the timestamp when subscription changes
+      _lastSubscriptionChangeTime = DateTime.now();
       
       notifyListeners();
       return {

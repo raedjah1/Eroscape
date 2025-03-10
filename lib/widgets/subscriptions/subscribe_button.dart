@@ -71,6 +71,7 @@ class _SubscribeButtonState extends State<SubscribeButton> {
       if (isSubscribed) {
         final success = await subscriptionProvider.unsubscribe(widget.creatorId);
         if (success['success'] && mounted) {
+          // The lastSubscriptionChangeTime is already updated in the unsubscribe method
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text('Successfully unsubscribed'),
@@ -86,7 +87,8 @@ class _SubscribeButtonState extends State<SubscribeButton> {
       } else {
         final success = await subscriptionProvider.subscribe(
             widget.creatorId, SubscriptionType.free);
-
+        
+        // The lastSubscriptionChangeTime is already updated in the subscribe method
         if (success && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

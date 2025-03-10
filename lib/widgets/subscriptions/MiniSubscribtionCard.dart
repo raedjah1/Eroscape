@@ -101,22 +101,21 @@ class _MiniSubscriptionCardState extends State<MiniSubscriptionCard> {
   }
 
   Future<void> _handleUnsubscribe(BuildContext context) async {
-    final subscriptionService =
-        Provider.of<SubscriptionsService>(context, listen: false);
     final subscriptionProvider =
         Provider.of<SubscriptionProvider>(context, listen: false);
 
     setState(() => _isLoading = true);
 
     try {
-      final response = await subscriptionService.unsubscribe(widget.creator.pk);
+      // Use the SubscriptionProvider's unsubscribe method directly
+      // This will update the lastSubscriptionChangeTime
+      final result = await subscriptionProvider.unsubscribe(widget.creator.pk);
 
-      if (response['error'] == true) {
-        throw Exception(response['message']);
+      if (!result['success']) {
+        throw Exception(result['error'] ?? 'Failed to unsubscribe');
       }
 
-      // Update UI state
-      await subscriptionProvider.fetchSubscriptions();
+      // Call the onUnsubscribe callback
       widget.onUnsubscribe();
 
       if (context.mounted) {

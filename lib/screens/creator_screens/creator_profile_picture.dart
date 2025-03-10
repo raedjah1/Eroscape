@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:pov/themes/constants.dart';
 
 class CreatorProfilePicture extends StatelessWidget {
   final String? profileImageUrl;
@@ -8,7 +9,7 @@ class CreatorProfilePicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
 
     return Positioned(
       bottom: -50,
@@ -17,31 +18,45 @@ class CreatorProfilePicture extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: Colors.white.withValues(),
-            width: 4,
+            color: theme.colorScheme.surface.withOpacity(0.7),
+            width: 1.5,
+          ),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              theme.colorScheme.surface.withOpacity(0.4),
+              theme.colorScheme.surface.withOpacity(0.1),
+            ],
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(),
-              blurRadius: 15,
-              spreadRadius: 2,
+              color: Colors.black.withOpacity(0.12),
+              blurRadius: 10,
+              spreadRadius: 0.5,
             ),
           ],
         ),
-        child: CircleAvatar(
-          radius: 50,
-          backgroundColor: Colors.transparent,
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              image: DecorationImage(
-                image: profileImageUrl != null && profileImageUrl!.isNotEmpty
-                    ? CachedNetworkImageProvider(profileImageUrl!)
-                    : const AssetImage('assets/images/default_avatar.png')
-                        as ImageProvider,
-                fit: BoxFit.cover,
-              ),
+        child: Container(
+          padding: const EdgeInsets.all(1), // Minimal padding for subtle glow effect
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                primaryColorLight.withOpacity(0.15),
+                Colors.transparent,
+              ],
             ),
+          ),
+          child: CircleAvatar(
+            radius: 50,
+            backgroundColor: theme.colorScheme.surface.withOpacity(0.5),
+            backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty
+                ? CachedNetworkImageProvider(profileImageUrl!)
+                : const AssetImage('assets/images/default_avatar.png')
+                    as ImageProvider,
           ),
         ),
       ),

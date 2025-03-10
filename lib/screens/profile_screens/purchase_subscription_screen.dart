@@ -23,6 +23,7 @@ class _PurchasesAndSubscriptionsScreenState
     extends State<PurchasesAndSubscriptionsScreen> {
   bool _isLoading = true;
   late ScrollController _scrollController;
+  DateTime? _lastCheckedSubscriptionTime;
 
   @override
   void initState() {
@@ -32,6 +33,19 @@ class _PurchasesAndSubscriptionsScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadSubscriptions();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+    final currentChangeTime = subscriptionProvider.lastSubscriptionChangeTime;
+    
+    if (_lastCheckedSubscriptionTime == null || 
+        _lastCheckedSubscriptionTime!.isBefore(currentChangeTime)) {
+      _loadSubscriptions();
+      _lastCheckedSubscriptionTime = currentChangeTime;
+    }
   }
 
   void _onScroll() {
@@ -51,6 +65,9 @@ class _PurchasesAndSubscriptionsScreenState
     final subscriptionProvider =
         Provider.of<SubscriptionProvider>(context, listen: false);
     await subscriptionProvider.refreshSubscribedCreators();
+    
+    // Update the last checked time
+    _lastCheckedSubscriptionTime = subscriptionProvider.lastSubscriptionChangeTime;
     
     if (mounted) {
       setState(() {
