@@ -213,6 +213,17 @@ class AuthService {
 
         await apiService.profileService.getSpectator();
         apiService.notifyListeners();
+        
+        // Check if this is a first login
+        // If the API doesn't provide this flag, determine based on username
+        if (!responseData.containsKey('is_first_login')) {
+          final String? responseUsername = responseData['username'];
+          final bool isFirstLogin = responseUsername == null || 
+                                   responseUsername.isEmpty || 
+                                   responseUsername.contains('@');
+          responseData['is_first_login'] = isFirstLogin;
+        }
+        
         return responseData;
       } else {
         return {

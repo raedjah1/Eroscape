@@ -120,6 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
         final String token = response['token'];
         final String? username = response['username'];
+        final bool isFirstLogin = response['is_first_login'] ?? false;
         final apiService =
             Provider.of<APIIntegrationService>(context, listen: false);
         final prefs = await SharedPreferences.getInstance();
@@ -139,7 +140,14 @@ class _LoginScreenState extends State<LoginScreen> {
           if (!mounted) return;
           _hideLoadingDialog();
 
-          if (profileProvider.interests.isEmpty) {
+          if (isFirstLogin) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UploadProfilePictureScreen(),
+              ),
+            );
+          } else if (profileProvider.interests.isEmpty) {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(

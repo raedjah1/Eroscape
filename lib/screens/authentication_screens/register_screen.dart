@@ -393,6 +393,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _showLoadingDialog();
     final String token = response['token'];
     final String? username = response['username'];
+    final bool isFirstLogin = response['is_first_login'] ?? true; // Default to true for register
     final apiService =
         Provider.of<APIIntegrationService>(context, listen: false);
     final prefs = await SharedPreferences.getInstance();
@@ -410,33 +411,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!mounted) return;
     _hideLoadingDialog();
 
-    if (profileProvider.interests.isEmpty) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-            builder: (context) => HashtagScreen(apiService: apiService)),
-      );
-    } else if (username == null || username.contains('@')) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
-      );
-    } else {
-      final prefs = await SharedPreferences.getInstance();
-      final userMode = prefs.getString('user_mode');
-
-      if (userMode == 'creator') {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatorMainScreen()),
-        );
-      } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => HomeScreen()),
-        );
-      }
-    }
+    // For new registrations, always go to profile setup first
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+    );
   }
 
   void _showLoadingDialog() {

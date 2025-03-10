@@ -573,6 +573,52 @@ class _UploadProfilePictureScreenState
                             ),
                     ),
                   ),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: _isUploading
+                      ? null
+                      : () {
+                          showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: const Text('Skip Profile Setup?'),
+                                content: const Text(
+                                    'You can complete your profile later, but having a username and profile picture helps others recognize you.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                      final apiService =
+                                          Provider.of<APIIntegrationService>(context, listen: false);
+                                      Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (context) => HashtagScreen(apiService: apiService)),
+                                      );
+                                    },
+                                    child: const Text('Skip for now'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                  child: Text(
+                    'Skip for now',
+                    style: TextStyle(
+                      fontFamily: 'GilroyMedium',
+                      fontSize: 16,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
