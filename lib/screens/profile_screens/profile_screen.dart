@@ -4,6 +4,7 @@ import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/authentication_screens/login_screen.dart';
 import 'package:pov/screens/creator/main_screen.dart';
 import 'package:pov/screens/creator_screens/analytics_screen.dart';
+import 'package:pov/screens/profile_screens/edit_profile_screen.dart';
 import 'package:pov/screens/profile_screens/get_support_screen.dart';
 import 'package:pov/screens/profile_screens/ppv_collection_screen.dart';
 import 'package:pov/screens/profile_screens/privacy_policy_screen.dart';
@@ -25,6 +26,11 @@ import 'package:pov/screens/creator_screens/withdraw_earnings_screen.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as path;
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -35,6 +41,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  bool _isBannerLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -445,6 +453,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
+              
+              // Loading overlay for banner
+              if (_isBannerLoading)
+                Container(
+                  color: Colors.black.withOpacity(0.5),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+              
+              // Banner Edit Button
+              Positioned(
+                bottom: 10,
+                right: 10,
+                child: Tooltip(
+                  message: 'Edit Profile',
+                  child: GestureDetector(
+                    onTap: _isBannerLoading ? null : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const EditProfileScreen()),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _isBannerLoading 
+                            ? theme.colorScheme.primary.withOpacity(0.4)
+                            : theme.colorScheme.primary.withOpacity(0.8),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: _isBannerLoading
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.edit,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -452,56 +516,446 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Profile Picture
         Positioned(
           bottom: -60,
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: theme.colorScheme.surface.withOpacity(0.7),
-                width: 1.5,
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.colorScheme.surface.withOpacity(0.4),
-                  theme.colorScheme.surface.withOpacity(0.1),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.12),
-                  blurRadius: 10,
-                  spreadRadius: 0.5,
-                ),
-              ],
+          child: GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const EditProfileScreen()),
             ),
-            child: Container(
-              padding: const EdgeInsets.all(1), // Minimal padding for subtle glow effect
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    primaryColorLight.withOpacity(0.15),
-                    Colors.transparent,
+            child: Tooltip(
+              message: 'Edit Profile',
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: theme.colorScheme.surface.withOpacity(0.7),
+                    width: 1.5,
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      theme.colorScheme.surface.withOpacity(0.4),
+                      theme.colorScheme.surface.withOpacity(0.1),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.12),
+                      blurRadius: 10,
+                      spreadRadius: 0.5,
+                    ),
                   ],
                 ),
-              ),
-              child: CircleAvatar(
-                radius: 60,
-                backgroundColor: theme.colorScheme.surface.withOpacity(0.5),
-                backgroundImage: profileProvider.profilePicUrl != null &&
-                        profileProvider.profilePicUrl!.isNotEmpty
-                    ? CachedNetworkImageProvider(profileProvider.profilePicUrl!)
-                    : const AssetImage('assets/images/fox_logo.png')
-                        as ImageProvider,
+                child: Container(
+                  padding: const EdgeInsets.all(1), // Minimal padding for subtle glow effect
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        primaryColorLight.withOpacity(0.15),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 60,
+                    backgroundColor: theme.colorScheme.surface.withOpacity(0.5),
+                    backgroundImage: profileProvider.profilePicUrl != null &&
+                            profileProvider.profilePicUrl!.isNotEmpty
+                        ? CachedNetworkImageProvider(profileProvider.profilePicUrl!)
+                        : const AssetImage('assets/images/fox_logo.png')
+                            as ImageProvider,
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ],
     );
+  }
+
+  // Method to show image picker options
+  void _showImagePickerOptions(BuildContext context, bool isBanner) {
+    final theme = Theme.of(context);
+    
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Update Banner Image',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close, color: theme.colorScheme.onSurface),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.photo_library, color: theme.colorScheme.primary),
+                title: Text('Choose from Gallery'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(context, ImageSource.gallery, true);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.camera_alt, color: theme.colorScheme.primary),
+                title: Text('Take a Photo'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(context, ImageSource.camera, true);
+                },
+              ),
+              if (Provider.of<ProfileProvider>(context, listen: false).coverPicUrl?.isNotEmpty ?? false)
+                ListTile(
+                  leading: Icon(Icons.delete, color: theme.colorScheme.error),
+                  title: Text('Remove Current Banner'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _removeImage(context, true);
+                  },
+                ),
+              SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+  
+  // Method to compress an image file
+  Future<File?> _compressImage(File file) async {
+    try {
+      // Get file extension
+      final fileExt = path.extension(file.path).toLowerCase();
+      
+      // Get temp directory
+      final tempDir = await getTemporaryDirectory();
+      final targetPath = path.join(tempDir.path, 
+          'compressed_${DateTime.now().millisecondsSinceEpoch}$fileExt');
+      
+      // Determine compression settings for banner
+      int quality = 60; // More aggressive for banner
+      int minWidth = 800;
+      int minHeight = 400;
+      
+      // Check file size and adjust compression if needed
+      final fileSize = await file.length();
+      final fileSizeInMB = fileSize / (1024 * 1024);
+      
+      // If file is very large, compress more aggressively
+      if (fileSizeInMB > 4.0) {
+        quality = 40;
+        minWidth = 600;
+        minHeight = 300;
+      } else if (fileSizeInMB > 2.0) {
+        quality = 50;
+        minWidth = 700;
+        minHeight = 350;
+      }
+      
+      // Compress the image
+      final result = await FlutterImageCompress.compressAndGetFile(
+        file.path,
+        targetPath,
+        quality: quality,
+        minWidth: minWidth,
+        minHeight: minHeight,
+      );
+      
+      if (result != null) {
+        // Check the compressed file size
+        final compressedSize = await result.length();
+        final compressedSizeInMB = compressedSize / (1024 * 1024);
+        print('Original size: ${fileSizeInMB.toStringAsFixed(2)} MB, Compressed size: ${compressedSizeInMB.toStringAsFixed(2)} MB');
+        
+        return File(result.path);
+      }
+      return null;
+    } catch (e) {
+      print('Error compressing image: $e');
+      return null;
+    }
+  }
+
+  // Method to pick and upload an image
+  Future<void> _pickImage(BuildContext context, ImageSource source, bool isBanner) async {
+    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    
+    // Show loading indicator
+    final loadingSnackBar = SnackBar(
+      content: Row(
+        children: [
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(width: 16),
+          Text('Selecting image...'),
+        ],
+      ),
+      duration: Duration(seconds: 1),
+    );
+    
+    ScaffoldMessenger.of(context).showSnackBar(loadingSnackBar);
+    
+    try {
+      final ImagePicker picker = ImagePicker();
+      
+      // Use compression settings for banner
+      final XFile? pickedImage = await picker.pickImage(
+        source: source,
+        // Banner images need more aggressive compression since they're larger
+        maxWidth: 800,
+        maxHeight: 400,
+        imageQuality: 70, // Lower quality for banner to reduce size
+      );
+      
+      if (pickedImage != null) {
+        // Show uploading indicator
+        final uploadingSnackBar = SnackBar(
+          content: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              ),
+              SizedBox(width: 16),
+              Text('Processing banner...'),
+            ],
+          ),
+          duration: Duration(seconds: 30),
+        );
+        
+        ScaffoldMessenger.of(context).showSnackBar(uploadingSnackBar);
+        
+        // Set loading state
+        setState(() {
+          _isBannerLoading = true;
+        });
+        
+        // Convert XFile to File
+        File imageFile = File(pickedImage.path);
+        
+        // Check file size
+        final int fileSize = await imageFile.length();
+        final double fileSizeInMB = fileSize / (1024 * 1024);
+        
+        // Compress the image if it's too large
+        if (fileSizeInMB > 1.0) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Image is ${fileSizeInMB.toStringAsFixed(1)} MB. Compressing...'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 2),
+            )
+          );
+          
+          // Compress the image
+          final File? compressedFile = await _compressImage(imageFile);
+          
+          if (compressedFile != null) {
+            imageFile = compressedFile;
+          } else {
+            // If compression fails, show a warning but continue with the original file
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Image compression failed. Trying with original file...'),
+                backgroundColor: Colors.orange,
+                duration: Duration(seconds: 2),
+              )
+            );
+          }
+          
+          // Show uploading indicator again
+          await Future.delayed(Duration(seconds: 2));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(width: 16),
+                  Text('Uploading banner...'),
+                ],
+              ),
+              duration: Duration(seconds: 30),
+            )
+          );
+        }
+        
+        // Update the user details with the new image
+        final success = await profileProvider.updateUserDetails(
+          profileProvider.username ?? 'User',
+          profileProvider.bio ?? '',
+          null,
+          imageFile,
+        );
+        
+        // Dismiss the uploading snackbar
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        
+        if (success) {
+          // Refresh the profile data to get the updated image URLs
+          await profileProvider.refreshAllData();
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Banner updated successfully'),
+              backgroundColor: Colors.green,
+            )
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to update banner. The image may be too large.'),
+              backgroundColor: Colors.red,
+            )
+          );
+        }
+      }
+    } catch (e) {
+      // Dismiss any existing snackbars
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      
+      // Check if the error is related to file size
+      final String errorMsg = e.toString();
+      if (errorMsg.contains('413') || errorMsg.contains('Too Large')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('The image file is too large. Please choose a smaller image or try again with a lower resolution.'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 5),
+          )
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          )
+        );
+      }
+    } finally {
+      setState(() {
+        _isBannerLoading = false;
+      });
+    }
+  }
+
+  // Method to remove the current image
+  Future<void> _removeImage(BuildContext context, bool isBanner) async {
+    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    
+    // Show loading indicator
+    final loadingSnackBar = SnackBar(
+      content: Row(
+        children: [
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(width: 16),
+          Text('Removing banner...'),
+        ],
+      ),
+      duration: Duration(seconds: 30),
+    );
+    
+    ScaffoldMessenger.of(context).showSnackBar(loadingSnackBar);
+    
+    // Set loading state
+    setState(() {
+      _isBannerLoading = true;
+    });
+    
+    try {
+      // Update user details with null for the image to remove it
+      final success = await profileProvider.updateUserDetails(
+        profileProvider.username ?? 'User',
+        profileProvider.bio ?? '',
+        null,
+        null,
+      );
+      
+      // Dismiss the loading snackbar
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      
+      if (success) {
+        // Refresh the profile data to get the updated image URLs
+        await profileProvider.refreshAllData();
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Banner removed successfully'),
+            backgroundColor: Colors.green,
+          )
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to remove banner. Please try again.'),
+            backgroundColor: Colors.red,
+          )
+        );
+      }
+    } catch (e) {
+      // Dismiss any existing snackbars
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        )
+      );
+    } finally {
+      setState(() {
+        _isBannerLoading = false;
+      });
+    }
   }
 
   Widget _buildProfileOption(

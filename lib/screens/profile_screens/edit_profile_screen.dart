@@ -21,6 +21,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _isUsernameAvailable = true;
   bool _isCheckingUsername = false;
   bool _isLoading = false;
+  bool _isInitializing = true;
   String? _apnsToken;
 
   @override
@@ -29,6 +30,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _initializeData();
       await _getAPNSToken();
+      setState(() {
+        _isInitializing = false;
+      });
     });
   }
 
@@ -206,7 +210,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         ),
       ),
-      body: SafeArea(
+      body: _isInitializing
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text(
+                    'Loading profile data...',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontFamily: 'GilroyMedium',
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
@@ -221,6 +242,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     _profilePicture = image;
                   });
                 },
+                isBanner: false,
               ),
               const SizedBox(height: 24),
               UploadImageItem(
@@ -232,6 +254,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     _profileBanner = image;
                   });
                 },
+                isBanner: true,
               ),
               const SizedBox(height: 24),
               _buildUsernameField(),
@@ -280,24 +303,42 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                         content: Text(
-                                            'Profile updated successfully')),
+                                            'Profile updated successfully'),
+                                        backgroundColor: Colors.green,
+                                    ),
                                   );
                                   Navigator.pop(context);
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                         content:
-                                            Text('Failed to update profile')),
+                                            Text('Failed to update profile'),
+                                        backgroundColor: Colors.red,
+                                    ),
                                   );
                                 }
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content:
-                                          Text('Error updating profile: $e')),
-                                );
+                                // Check if the error is related to file size
+                                final String errorMsg = e.toString();
+                                if (errorMsg.contains('413') || errorMsg.contains('Too Large')) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('The image file is too large. Please choose a smaller image or try again with a lower resolution.'),
+                                      backgroundColor: Colors.red,
+                                      duration: Duration(seconds: 5),
+                                    )
+                                  );
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content:
+                                            Text('Error updating profile: $e'),
+                                        backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
                               }
                             } finally {
                               if (mounted) {
@@ -321,10 +362,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                   ),
                   child: _isLoading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(color: Colors.white),
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(color: Colors.white),
+                            ),
+                            SizedBox(width: 12),
+                            Text(
+                              'Saving...',
+                              style: TextStyle(
+                                fontFamily: 'GilroyBold',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         )
                       : const Text(
                           'Save Changes',

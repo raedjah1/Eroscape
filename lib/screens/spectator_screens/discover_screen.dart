@@ -448,7 +448,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Trending Visions',
+                        'Trending',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),

@@ -60,6 +60,9 @@ dependencies:
   email_validator: ^3.0.0
   dio: ^5.5.0+1
   permission_handler: ^11.3.1
+  flutter_image_compress: ^2.1.0
+  path_provider: ^2.1.2
+  path: ^1.8.3
   camerawesome:
     git:
       url: https://github.com/mnm967/CamerAwesome

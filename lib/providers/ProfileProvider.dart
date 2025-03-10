@@ -585,7 +585,7 @@ class ProfileProvider with ChangeNotifier {
     try {
       final result = await _profileService.updateUserDetails(
           username, bio, profilePicture, profileBanner);
-      if (!result.containsKey('error')) {
+      if (result is Map && !result.containsKey('error')) {
         // Update local state
         _username = username;
         _bio = bio;

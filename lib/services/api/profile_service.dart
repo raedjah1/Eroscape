@@ -824,7 +824,7 @@ class ProfileService {
     }
   }
 
-  Future updateUserDetails(String username, String bio, File? profilePicture, File? profileBanner) async {
+  Future<Map<String, dynamic>> updateUserDetails(String username, String bio, File? profilePicture, File? profileBanner) async {
     try {
       var request = http.MultipartRequest(
         'PUT',
@@ -853,7 +853,8 @@ class ProfileService {
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
-        throw Exception('Failed to update user details');
+        print('Failed to update user details: ${response.statusCode} - ${response.body}');
+        return {'error': true, 'message': 'Failed to update user details'};
       }
     } catch (e) {
       print('Error updating user details: $e');
