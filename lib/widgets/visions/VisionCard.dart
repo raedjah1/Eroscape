@@ -326,6 +326,47 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                               opacity: _fadeAnimation,
                               child: VideoPlayer(_controller!),
                             ),
+                          
+                          // Duration indicator at bottom right
+                          Positioned(
+                            bottom: 8,
+                            right: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.7),
+                                borderRadius: BorderRadius.circular(4),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.2),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.schedule,
+                                    color: Colors.white,
+                                    size: 12,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    vision.duration > 0 
+                                      ? _formatDuration(vision.duration)
+                                      : 'Loading...',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -411,14 +452,22 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                       ],
                     ),
                   ),
+                  // View counter at top left
                   Positioned(
                     top: 8,
                     left: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.black54,
+                        color: Colors.black.withOpacity(0.7),
                         borderRadius: BorderRadius.circular(4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
                       ),
                       child: Row(
                         children: [
@@ -430,6 +479,7 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -452,17 +502,23 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (widget.showFullDetails && vision.creator != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '${_formatViews(vision.views)} views • ${_getTimeAgo(vision.createdAt)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.7),
-                        ),
-                      ),
                       const SizedBox(height: 8),
-                      CreatorInfoItem(
-                        creator: vision.creator!,
-                        isHost: false,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: CreatorInfoItem(
+                              creator: vision.creator!,
+                              isHost: false,
+                            ),
+                          ),
+                          if (widget.showFullDetails)
+                            Text(
+                              _getTimeAgo(vision.createdAt),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurface.withOpacity(0.7),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ],
@@ -499,5 +555,16 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
     } else {
       return 'Just now';
     }
+  }
+
+  String _formatDuration(int seconds) {
+    final Duration duration = Duration(seconds: seconds);
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    String twoDigitMinutes = twoDigits(duration.inMinutes.remainder(60));
+    String twoDigitSeconds = twoDigits(duration.inSeconds.remainder(60));
+    if (duration.inHours > 0) {
+      return '${duration.inHours}:$twoDigitMinutes:$twoDigitSeconds';
+    }
+    return '$twoDigitMinutes:$twoDigitSeconds';
   }
 }

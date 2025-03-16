@@ -30,6 +30,7 @@ class Vision {
   final double? ppvPrice;
   final double? tipsReceived;
   final int tipCount;
+  final int duration;
 
   Vision({
     required this.pk,
@@ -59,6 +60,7 @@ class Vision {
     this.ppvPrice,
     this.tipsReceived,
     this.tipCount = 0,
+    this.duration = 0,
   });
 
   factory Vision.fromJson(Map<String, dynamic> json) {
@@ -100,6 +102,7 @@ class Vision {
       ppvPrice: json['ppv_price'] != null ? double.parse(json['ppv_price'].toString()) : null,
       tipsReceived: json['tips_received'] != null ? double.parse(json['tips_received'].toString()) : null,
       tipCount: json['tip_count'] ?? 0,
+      duration: json['duration'] != null ? int.parse(json['duration'].toString()) : 0,
     );
   }
 
@@ -132,6 +135,7 @@ class Vision {
       'ppv_price': ppvPrice,
       'tips_received': tipsReceived,
       'tip_count': tipCount,
+      'duration': duration,
     };
   }
 
@@ -155,7 +159,8 @@ class Vision {
       accessType: $accessType,
       ppvPrice: $ppvPrice,
       tipsReceived: $tipsReceived,
-      tipCount: $tipCount
+      tipCount: $tipCount,
+      duration: $duration
     }''';
   }
 }

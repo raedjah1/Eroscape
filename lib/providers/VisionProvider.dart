@@ -1253,6 +1253,42 @@ class VisionProvider with ChangeNotifier {
     }
   }
 
+  // Increments the view count for a vision locally
+  void incrementViewCount(int visionPk) {
+    _updateVisionInLists(visionPk, (vision) {
+      return Vision(
+        pk: vision.pk,
+        title: vision.title,
+        thumbnail: vision.thumbnail,
+        creator: vision.creator,
+        views: vision.views + 1, // Increment the view count
+        url: vision.url,
+        likes: vision.likes,
+        live: vision.live,
+        aspectRatio: vision.aspectRatio,
+        stereoMapping: vision.stereoMapping,
+        description: vision.description,
+        status: vision.status,
+        isLocked: vision.isLocked,
+        isLiked: vision.isLiked,
+        createdAt: vision.createdAt,
+        isInteractive: vision.isInteractive,
+        isHighlight: vision.isHighlight,
+        storyNodes: vision.storyNodes,
+        interests: vision.interests,
+        watchedAt: DateTime.now(), // Update the watched time
+        commentCount: vision.commentCount,
+        cameraType: vision.cameraType,
+        quality: vision.quality,
+        accessType: vision.accessType,
+        ppvPrice: vision.ppvPrice,
+        tipsReceived: vision.tipsReceived,
+        tipCount: vision.tipCount,
+        duration: vision.duration,
+      );
+    });
+  }
+
   Future<List<Vision>> getCreatorTopPOVs(int creatorId, {int limit = 10}) async {
     print('VisionProvider.getCreatorTopPOVs: Starting for creator $creatorId');
     _setLoading(true);

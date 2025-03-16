@@ -1,12 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:image_cropper/image_cropper.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'dart:io';
 import 'dart:async';
+import 'package:pov/widgets/form/UploadImageItem.dart';
 
 class UploadProfilePictureScreen extends StatefulWidget {
   const UploadProfilePictureScreen({super.key});
@@ -19,11 +18,9 @@ class UploadProfilePictureScreen extends StatefulWidget {
 class _UploadProfilePictureScreenState
     extends State<UploadProfilePictureScreen> {
   bool _isUploading = false;
-  bool _isPickingImage = false;
-  String? _selectedImagePath;
+  File? _profilePicture;
   String? _currentProfilePic;
   APIIntegrationService? apiService;
-  final _imagePicker = ImagePicker();
   DateTime? _selectedDate;
   String? _selectedGender;
   final Map<String, String> _genderOptions = {
@@ -62,99 +59,6 @@ class _UploadProfilePictureScreenState
       }
     } else {
       print('APIIntegrationService is not initialized.');
-    }
-  }
-
-  Future<bool> _validateImage(File imageFile) async {
-    // Check file size
-    final size = await imageFile.length();
-    if (size > maxImageSize) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image size should be less than 5MB')),
-        );
-      }
-      return false;
-    }
-
-    // Check file type
-    final extension = imageFile.path.split('.').last.toLowerCase();
-    if (!allowedImageTypes.contains(extension)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Only JPG and PNG images are allowed')),
-        );
-      }
-      return false;
-    }
-
-    return true;
-  }
-
-  Future<void> _pickImage() async {
-    // Prevent multiple simultaneous picks
-    if (_isPickingImage) {
-      return;
-    }
-
-    try {
-      setState(() {
-        _isPickingImage = true;
-      });
-
-      final XFile? pickedFile = await _imagePicker
-          .pickImage(
-        source: ImageSource.gallery,
-      )
-          .timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw TimeoutException('Image picking timed out');
-        },
-      );
-
-      if (pickedFile != null && mounted) {
-        // Validate image before cropping
-        final File imageFile = File(pickedFile.path);
-        if (!await _validateImage(imageFile)) {
-          return;
-        }
-
-        final CroppedFile? croppedFile = await ImageCropper().cropImage(
-          sourcePath: pickedFile.path,
-          aspectRatio: const CropAspectRatio(ratioX: 1.0, ratioY: 1.0),
-          uiSettings: [
-            AndroidUiSettings(
-              toolbarTitle: 'Crop Image',
-              toolbarColor: Theme.of(context).primaryColor,
-              toolbarWidgetColor: Colors.white,
-              initAspectRatio: CropAspectRatioPreset.original,
-              lockAspectRatio: true,
-            ),
-            IOSUiSettings(
-              title: 'Crop Image',
-            ),
-          ],
-        );
-
-        if (croppedFile != null && mounted) {
-          setState(() {
-            _selectedImagePath = croppedFile.path;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to pick image: ${e.toString()}')),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isPickingImage = false;
-        });
-      }
     }
   }
 
@@ -334,8 +238,8 @@ class _UploadProfilePictureScreenState
             padding: const EdgeInsets.only(top: 8, left: 16),
             child: Text(
               _getUsernameErrorMessage(),
-              style: const TextStyle(
-                color: Colors.red,
+              style: TextStyle(
+                color: _isUsernameAvailable ? Colors.green : Colors.red,
                 fontSize: 12,
               ),
             ),
@@ -347,17 +251,16 @@ class _UploadProfilePictureScreenState
   Widget _buildSuffixIcon() {
     if (_isCheckingUsername) {
       return const SizedBox(
-        height: 8.0,
-        width: 8.0,
-        child: Center(
-            child: CircularProgressIndicator(
+        height: 20,
+        width: 20,
+        child: CircularProgressIndicator(
           strokeWidth: 2.0,
-        )),
+        ),
       );
     } else if (_isUsernameAvailable) {
-      return const Icon(Icons.check_circle, color: Colors.green, size: 28);
+      return const Icon(Icons.check_circle, color: Colors.green, size: 20);
     } else {
-      return const Icon(Icons.cancel, color: Colors.red, size: 28);
+      return const Icon(Icons.cancel, color: Colors.red, size: 20);
     }
   }
 
@@ -374,7 +277,7 @@ class _UploadProfilePictureScreenState
   }
 
   Future<void> _uploadUserDetails(String username) async {
-    if (_selectedImagePath != null || _currentProfilePic != null) {
+    if (_profilePicture != null || _currentProfilePic != null) {
       setState(() {
         _isUploading = true;
       });
@@ -384,7 +287,7 @@ class _UploadProfilePictureScreenState
             Provider.of<APIIntegrationService>(context, listen: false);
 
         await apiService.profileService
-            .updateProfilePicAndUsername(_selectedImagePath, username, _selectedDate, _selectedGender ?? 'O');
+            .updateProfilePicAndUsername(_profilePicture?.path, username, _selectedDate, _selectedGender ?? 'O');
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -400,9 +303,21 @@ class _UploadProfilePictureScreenState
         }
       } catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error updating profile details: $error')),
-          );
+          // Check if the error is related to file size
+          final String errorMsg = error.toString();
+          if (errorMsg.contains('413') || errorMsg.contains('Too Large')) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('The image file is too large. Please choose a smaller image or try again with a lower resolution.'),
+                backgroundColor: Colors.red,
+                duration: Duration(seconds: 5),
+              )
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error updating profile details: $error')),
+            );
+          }
         }
       } finally {
         if (mounted) {
@@ -438,69 +353,16 @@ class _UploadProfilePictureScreenState
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 30),
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 200,
-                      height: 200,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            theme.colorScheme.primary.withOpacity(0.3),
-                            theme.colorScheme.secondary.withOpacity(0.3),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 20,
-                            spreadRadius: 5,
-                          ),
-                        ],
-                      ),
-                      child: CircleAvatar(
-                        radius: 80,
-                        backgroundColor: Colors.grey[200],
-                        backgroundImage: _selectedImagePath != null
-                            ? FileImage(File(_selectedImagePath!))
-                            : (_currentProfilePic != null
-                                    ? CachedNetworkImageProvider(_currentProfilePic!)
-                                    : const AssetImage(
-                                        'assets/images/fox_logo.png'))
-                                as ImageProvider,
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 10,
-                      right: 10,
-                      child: GestureDetector(
-                        onTap: (_isUploading || _isPickingImage)
-                            ? null
-                            : _pickImage,
-                        child: CircleAvatar(
-                          radius: 28,
-                          backgroundColor: theme.colorScheme.primary,
-                          child: const Icon(
-                            Icons.camera_alt,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  "Choose Your Profile Pic",
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                UploadImageItem(
+                  label: "Choose Your Profile Pic",
+                  defaultThumbnailUrl: _currentProfilePic,
+                  onImageSelected: (File? image, String? _) {
+                    print('Profile Picture Selected: ${image?.path}');
+                    setState(() {
+                      _profilePicture = image;
+                    });
+                  },
+                  isBanner: false,
                 ),
                 const SizedBox(height: 40),
                 if (_isUploading)
@@ -526,7 +388,7 @@ class _UploadProfilePictureScreenState
                 _buildGenderDropdown(),
                 const SizedBox(height: 40),
                 if (_getUsernameErrorMessage() == '' &&
-                    ((_selectedImagePath != null && _selectedImagePath != '') ||
+                    ((_profilePicture != null) ||
                         _currentProfilePic != null) &&
                     _isUsernameAvailable &&
                     !_isCheckingUsername)
@@ -534,9 +396,7 @@ class _UploadProfilePictureScreenState
                     width: double.infinity,
                     height: 64,
                     child: ElevatedButton(
-                      onPressed: (_isUploading &&
-                              _isUsernameAvailable &&
-                              !_isCheckingUsername)
+                      onPressed: (_isUploading)
                           ? null
                           : () {
                               _uploadUserDetails(_usernameController.text);
@@ -551,16 +411,25 @@ class _UploadProfilePictureScreenState
                         elevation: 4,
                       ),
                       child: _isUploading
-                          ? const SizedBox(
-                              width: 12,
-                              height: 12,
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white),
-                                  strokeWidth: 2,
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(color: Colors.white),
                                 ),
-                              ),
+                                SizedBox(width: 12),
+                                Text(
+                                  'Saving...',
+                                  style: TextStyle(
+                                    fontFamily: 'GilroyBold',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
                             )
                           : const Text(
                               'Let\'s Go!',

@@ -444,11 +444,14 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
       if (!mounted) return;
       if (isPlaying && !_viewCounted) {
         try {
-          final success = await Provider.of<VisionProvider>(context, listen: false)
-              .addView(widget.vision.pk);
+          final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+          final success = await visionProvider.addView(widget.vision.pk);
           if (success) {
             setState(() => _viewCounted = true);
             debugPrint('View counted for vision ${widget.vision.pk}');
+            
+            // Also update the view count in the UI
+            visionProvider.incrementViewCount(widget.vision.pk);
           }
         } catch (e) {
           debugPrint('Error counting view: $e');

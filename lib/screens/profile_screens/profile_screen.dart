@@ -31,6 +31,7 @@ import 'dart:io';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
+import 'package:pov/providers/SubscriptionProvider.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -52,6 +53,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!profileProvider.isInitialized) {
         profileProvider.refreshAllData();
       }
+      
+      // Fetch subscribed creators to ensure accurate following count
+      final subscriptionProvider = 
+          Provider.of<SubscriptionProvider>(context, listen: false);
+      subscriptionProvider.refreshSubscribedCreators();
     });
   }
 
@@ -127,6 +133,98 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            
+                          // Subscriber/Following counts - Instagram style
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                // Following count
+                                Consumer<SubscriptionProvider>(
+                                  builder: (context, subscriptionProvider, _) {
+                                    return GestureDetector(
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => const PurchasesAndSubscriptionsScreen(),
+                                          ),
+                                        );
+                                      },
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            '${subscriptionProvider.subscribedCreators.length}',
+                                            style: theme.textTheme.titleLarge?.copyWith(
+                                              color: theme.colorScheme.onSurface,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Following',
+                                            style: theme.textTheme.bodyMedium?.copyWith(
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                                
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                                  child: Container(
+                                    height: 30,
+                                    width: 1,
+                                    color: theme.colorScheme.onSurface.withOpacity(0.1),
+                                  ),
+                                ),
+                                
+                                // Subscribers count
+                                GestureDetector(
+                                  onTap: () {
+                                    // TODO: Navigate to subscribers list
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Coming soon: View subscribers'),
+                                        duration: Duration(seconds: 2),
+                                      ),
+                                    );
+                                  },
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        profileProvider.creator != null
+                                          ? '${profileProvider.creator!.subscribers}'
+                                          : '0',
+                                        style: theme.textTheme.titleLarge?.copyWith(
+                                          color: theme.colorScheme.onSurface,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Subscribers',
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          
+                          // Subtle divider
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
+                            child: Divider(
+                              color: theme.colorScheme.onSurface.withOpacity(0.05),
+                              thickness: 1,
+                            ),
+                          ),
                           
                           // Credits display
                           Consumer<PaymentsProvider>(
@@ -195,57 +293,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           
                           // Mode switch button
                           Padding(
-                            padding: const EdgeInsets.only(top: 20),
+                            padding: const EdgeInsets.only(top: 24, bottom: 8),
                             child: Consumer<ProfileProvider>(
                               builder: (context, profileProvider, _) {
                                 final isCreatorMode = profileProvider.isCreatorMode;
-                                return Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: theme.colorScheme.primary.withOpacity(0.15),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
+                                return GestureDetector(
+                                  onTap: () async {
+                                    try {
+                                      profileProvider.toggleCreatorMode();
+                                      final prefs =
+                                          await SharedPreferences.getInstance();
+                                      prefs.setString('user_mode',
+                                          !isCreatorMode ? 'creator' : 'spectator');
+
+                                      if (!mounted) return;
+
+                                      Navigator.of(context).pushAndRemoveUntil(
+                                        MaterialPageRoute(
+                                          builder: (context) => !isCreatorMode
+                                              ? const CreatorMainScreen()
+                                              : HomeScreen(),
+                                        ),
+                                        (Route<dynamic> route) => false,
+                                      );
+                                    } catch (e) {
+                                      if (!mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                            content:
+                                                Text('Failed to switch mode: $e')),
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.surface,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: theme.colorScheme.onSurface.withOpacity(0.05),
+                                        width: 1,
                                       ),
-                                    ],
-                                  ),
-                                  child: _buildProfileOption(
-                                    theme,
-                                    isCreatorMode
-                                        ? Icons.visibility_rounded
-                                        : Icons.create_rounded,
-                                    isCreatorMode
-                                        ? 'Switch to Spectator Mode'
-                                        : 'Switch to Creator Mode',
-                                    () async {
-                                      try {
-                                        profileProvider.toggleCreatorMode();
-                                        final prefs =
-                                            await SharedPreferences.getInstance();
-                                        prefs.setString('user_mode',
-                                            !isCreatorMode ? 'creator' : 'spectator');
-
-                                        if (!mounted) return;
-
-                                        Navigator.of(context).pushAndRemoveUntil(
-                                          MaterialPageRoute(
-                                            builder: (context) => !isCreatorMode
-                                                ? const CreatorMainScreen()
-                                                : HomeScreen(),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          isCreatorMode
+                                              ? Icons.visibility_rounded
+                                              : Icons.create_rounded,
+                                          size: 16,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          isCreatorMode
+                                              ? 'Switch to Spectator Mode'
+                                              : 'Switch to Creator Mode',
+                                          style: theme.textTheme.bodyMedium?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                            fontWeight: FontWeight.w500,
                                           ),
-                                          (Route<dynamic> route) => false,
-                                        );
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                              content:
-                                                  Text('Failed to switch mode: $e')),
-                                        );
-                                      }
-                                    },
-                                    isPrimary: true,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 );
                               },

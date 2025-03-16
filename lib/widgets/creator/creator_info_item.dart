@@ -42,47 +42,58 @@ class CreatorInfoItem extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  creator.username ?? '',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontFamily: AppFonts.gilroyBold,
-                    fontSize: 14,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      creator.username ?? '',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontFamily: AppFonts.gilroyBold,
+                        fontSize: 14,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                if (creator.isVerified)
-                  Icon(Icons.verified,
-                      color: theme.colorScheme.primary, size: 14),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset(
-                  'assets/icons/user.svg',
-                  color: theme.colorScheme.onSurface,
-                  width: 12,
-                  height: 12,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${creator.subscribers.numeral()} Subscriber${creator.subscribers != 1 ? 's' : ''}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  const SizedBox(width: 4),
+                  if (creator.isVerified)
+                    Icon(Icons.verified,
+                        color: theme.colorScheme.primary, size: 14),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SvgPicture.asset(
+                    'assets/icons/user.svg',
                     color: theme.colorScheme.onSurface,
-                    fontSize: 12,
+                    width: 12,
+                    height: 12,
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      '${creator.subscribers.numeral()} Subscriber${creator.subscribers != 1 ? 's' : ''}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ],
     );
