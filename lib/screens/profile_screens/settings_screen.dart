@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:pov/screens/profile_screens/edit_profile_screen.dart';
+import 'package:pov/screens/profile_screens/language_settings_screen.dart';
 import 'package:pov/screens/profile_screens/notification_settings.dart';
 import 'package:pov/screens/profile_screens/security_privacy_screen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/LanguageProvider.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -10,6 +15,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final languageProvider = Provider.of<LanguageProvider>(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -21,8 +27,8 @@ class SettingsScreen extends StatelessWidget {
             Navigator.pop(context);
           },
         ),
-        title: Text(
-          'Settings',
+        title: LocalizedText(
+          AppStrings.settings,
           style: theme.textTheme.titleLarge?.copyWith(
             color: colorScheme.onSurface,
             fontWeight: FontWeight.bold,
@@ -35,7 +41,7 @@ class SettingsScreen extends StatelessWidget {
           _buildSettingsOption(
             context,
             Icons.person_outline,
-            'Edit Profile',
+            AppStrings.editProfile,
             () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -45,7 +51,7 @@ class SettingsScreen extends StatelessWidget {
           _buildSettingsOption(
             context,
             Icons.notifications_none_outlined,
-            'Notifications',
+            AppStrings.notifications,
             () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -55,12 +61,24 @@ class SettingsScreen extends StatelessWidget {
           _buildSettingsOption(
             context,
             Icons.security_outlined,
-            'Security & Privacy',
+            AppStrings.securityAndPrivacy,
             () => Navigator.push(
               context,
               MaterialPageRoute(
                   builder: (context) => const SecurityPrivacyScreen()),
             ),
+          ),
+          _buildSettingsOption(
+            context,
+            Icons.language_outlined,
+            AppStrings.language,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const LanguageSettingsScreen(),
+              ),
+            ),
+            subtitle: languageProvider.getCurrentLanguageName(),
           ),
         ],
       ),
@@ -68,19 +86,32 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Widget _buildSettingsOption(
-      BuildContext context, IconData icon, String title, VoidCallback onTap) {
+    BuildContext context,
+    IconData icon,
+    String title,
+    VoidCallback onTap, {
+    String? subtitle,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListTile(
         leading: Icon(icon, color: colorScheme.onSurface),
-        title: Text(
+        title: LocalizedText(
           title,
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: colorScheme.onSurface,
               ),
         ),
+        subtitle: subtitle != null
+            ? Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurface.withOpacity(0.6),
+                    ),
+              )
+            : null,
         trailing: Icon(
           Icons.arrow_forward_ios_rounded,
           color: colorScheme.onSurface,

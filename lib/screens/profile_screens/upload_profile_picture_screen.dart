@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/screens/authentication_screens/HashTagScreen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'dart:io';
@@ -103,7 +105,7 @@ class _UploadProfilePictureScreenState
             Text(
               _selectedDate != null
                   ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
-                  : 'Select Date of Birth',
+                  : AppStrings.selectDateOfBirth,
               style: TextStyle(
                 fontFamily: 'GilroyMedium',
                 fontSize: 16,
@@ -139,17 +141,17 @@ class _UploadProfilePictureScreenState
         fontFamily: 'GilroyMedium',
       ),
       dropdownColor: const Color(0xFF343434),
-      hint: const Text(
-        'Select gender',
-        style: TextStyle(
+      hint: LocalizedText(
+        AppStrings.selectGender,
+        style: const TextStyle(
           color: Colors.white54,
           fontFamily: 'GilroyMedium',
         ),
       ),
-      items: const [
-        DropdownMenuItem(value: 'M', child: Text('Male')),
-        DropdownMenuItem(value: 'F', child: Text('Female')),
-        DropdownMenuItem(value: 'O', child: Text('Other')),
+      items: [
+        DropdownMenuItem(value: 'M', child: LocalizedText(AppStrings.male)),
+        DropdownMenuItem(value: 'F', child: LocalizedText(AppStrings.female)),
+        DropdownMenuItem(value: 'O', child: LocalizedText(AppStrings.other)),
       ],
       onChanged: (value) {
         setState(() {
@@ -188,7 +190,7 @@ class _UploadProfilePictureScreenState
         _isCheckingUsername = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error checking username availability: $error')),
+        SnackBar(content: Text('${AppStrings.errorCheckingUsername}: $error')),
       );
     }
   }
@@ -215,7 +217,7 @@ class _UploadProfilePictureScreenState
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               border: InputBorder.none,
-              hintText: 'Pick a Username',
+              hintText: AppStrings.pickUsername,
               hintStyle: TextStyle(
                 fontFamily: 'GilroyMedium',
                 fontSize: 16,
@@ -291,8 +293,8 @@ class _UploadProfilePictureScreenState
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('Profile details updated successfully!')),
+            SnackBar(
+                content: LocalizedText(AppStrings.profileDetailsUpdated)),
           );
 
           Navigator.pushReplacement(
@@ -308,14 +310,14 @@ class _UploadProfilePictureScreenState
           if (errorMsg.contains('413') || errorMsg.contains('Too Large')) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('The image file is too large. Please choose a smaller image or try again with a lower resolution.'),
+                content: LocalizedText(AppStrings.imageTooLarge),
                 backgroundColor: Colors.red,
                 duration: Duration(seconds: 5),
               )
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Error updating profile details: $error')),
+              SnackBar(content: Text('${AppStrings.errorUpdatingProfile}: $error')),
             );
           }
         }
@@ -344,8 +346,8 @@ class _UploadProfilePictureScreenState
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  "Set Up Your Profile",
+                LocalizedText(
+                  AppStrings.setUpProfile,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.normal,
@@ -354,7 +356,7 @@ class _UploadProfilePictureScreenState
                 ),
                 const SizedBox(height: 30),
                 UploadImageItem(
-                  label: "Choose Your Profile Pic",
+                  label: AppStrings.chooseProfilePic,
                   defaultThumbnailUrl: _currentProfilePic,
                   onImageSelected: (File? image, String? _) {
                     print('Profile Picture Selected: ${image?.path}');
@@ -373,8 +375,8 @@ class _UploadProfilePictureScreenState
                             theme.colorScheme.primary),
                       ),
                       const SizedBox(height: 10),
-                      Text(
-                        'Uploading...',
+                      LocalizedText(
+                        AppStrings.saving,
                         style: theme.textTheme.bodyMedium
                             ?.copyWith(color: theme.colorScheme.onSurface),
                       ),
@@ -420,8 +422,8 @@ class _UploadProfilePictureScreenState
                                   child: CircularProgressIndicator(color: Colors.white),
                                 ),
                                 SizedBox(width: 12),
-                                Text(
-                                  'Saving...',
+                                LocalizedText(
+                                  AppStrings.saving,
                                   style: TextStyle(
                                     fontFamily: 'GilroyBold',
                                     fontSize: 16,
@@ -431,8 +433,8 @@ class _UploadProfilePictureScreenState
                                 ),
                               ],
                             )
-                          : const Text(
-                              'Let\'s Go!',
+                          : LocalizedText(
+                              AppStrings.letsGo,
                               style: TextStyle(
                                 fontFamily: 'GilroyBold',
                                 fontSize: 16,
@@ -451,15 +453,15 @@ class _UploadProfilePictureScreenState
                             context: context,
                             builder: (BuildContext context) {
                               return AlertDialog(
-                                title: const Text('Skip Profile Setup?'),
-                                content: const Text(
-                                    'You can complete your profile later, but having a username and profile picture helps others recognize you.'),
+                                title: LocalizedText(AppStrings.skipProfileSetup),
+                                content: LocalizedText(
+                                    AppStrings.skipProfileSetupMessage),
                                 actions: [
                                   TextButton(
                                     onPressed: () {
                                       Navigator.of(context).pop();
                                     },
-                                    child: const Text('Cancel'),
+                                    child: LocalizedText(AppStrings.cancel),
                                   ),
                                   TextButton(
                                     onPressed: () {
@@ -472,15 +474,15 @@ class _UploadProfilePictureScreenState
                                             builder: (context) => HashtagScreen(apiService: apiService)),
                                       );
                                     },
-                                    child: const Text('Skip for now'),
+                                    child: LocalizedText(AppStrings.skipForNow),
                                   ),
                                 ],
                               );
                             },
                           );
                         },
-                  child: Text(
-                    'Skip for now',
+                  child: LocalizedText(
+                    AppStrings.skipForNow,
                     style: TextStyle(
                       fontFamily: 'GilroyMedium',
                       fontSize: 16,

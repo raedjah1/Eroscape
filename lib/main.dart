@@ -1,8 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/providers/EventProvider.dart';
+import 'package:pov/providers/LanguageProvider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
@@ -18,6 +20,7 @@ import 'package:pov/services/api/profile_service.dart';
 import 'package:pov/services/api/subscriptions_service.dart';
 import 'package:pov/services/api/vision_service.dart';
 import 'package:pov/services/vision_upload_queue_service.dart';
+import 'package:pov/utils/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upgrader/upgrader.dart';
@@ -125,6 +128,7 @@ void main() async {
                 create: (_) => SubscriptionProvider(subscriptionService)),
             ChangeNotifierProvider(
                 create: (_) => VisionProvider(visionService)),
+            ChangeNotifierProvider(create: (_) => LanguageProvider()),
           ],
           child: const MyApp(),
         ),
@@ -133,19 +137,48 @@ void main() async {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'POV App',
-      theme: lightTheme, // Apply light theme
-      darkTheme: darkTheme, // Apply dark theme
-      themeMode: ThemeMode.system, // Use system theme mode
-      home: UpgradeAlert(
-          child: const InitialScreen(),
-      ),
+    return Consumer<LanguageProvider>(
+      builder: (context, languageProvider, _) {
+        return MaterialApp(
+          title: 'POV App',
+          theme: lightTheme, // Apply light theme
+          darkTheme: darkTheme, // Apply dark theme
+          themeMode: ThemeMode.system, // Use system theme mode
+          locale: languageProvider.currentLocale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Stack(
+            children: [
+              UpgradeAlert(
+                child: InitialScreen(),
+              ),
+              // Show loading indicator when changing language
+              if (languageProvider.isLoading)
+                Container(
+                  color: Colors.black54,
+                  child: const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
     );
   }
 }
@@ -181,7 +214,7 @@ class _InitialScreenState extends State<InitialScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isFirstTime) {
-      return const WelcomePage();
+      return WelcomePage();
     } else {
       return FutureBuilder<SharedPreferences>(
         future: SharedPreferences.getInstance(),
@@ -203,16 +236,16 @@ class _InitialScreenState extends State<InitialScreen> {
                         final prefs = snapshot.data!;
                         final userMode = prefs.getString('user_mode');
                         return userMode == 'creator'
-                            ? const CreatorMainScreen()
-                            : const HomeScreen();
+                            ? CreatorMainScreen()
+                            : HomeScreen();
                       }
                       return const CircularProgressIndicator();
                     });
               } else {
-                return const UploadProfilePictureScreen();
+                return UploadProfilePictureScreen();
               }
             } else {
-              return const LoginScreen();
+              return LoginScreen();
             }
           }
 

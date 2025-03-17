@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -39,35 +41,35 @@ class BottomNavBar extends StatelessWidget {
                 context,
                 index: 0,
                 icon: Icons.home,
-                label: "Home",
+                label: AppStrings.home,
               ),
               const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 1,
                 icon: Icons.search,
-                label: "Discover",
+                label: AppStrings.discover,
               ),
               const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 2,
                 svgIcon: 'assets/icons/nav_highlights.svg',
-                label: "Highlights",
+                label: AppStrings.highlights,
               ),
               const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 3,
                 icon: Icons.subscriptions,
-                label: "Subscriptions",
+                label: AppStrings.subscriptions,
               ),
               const SizedBox(width: 16),
               _buildNavItem(
                 context,
                 index: 4,
                 icon: Icons.event,
-                label: "Events",
+                label: AppStrings.events,
               ),
             ],
           ),
@@ -112,7 +114,7 @@ class BottomNavBar extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 4),
-          Text(
+          LocalizedText(
             label,
             style: TextStyle(
               color: isSelected

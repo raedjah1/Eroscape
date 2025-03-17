@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   google_fonts: ^6.2.1
   fluttertoast: ^8.2.2
   provider: ^6.0.3
@@ -157,6 +159,7 @@ flutter:
     - assets/videos/onboarding_3.mp4
     - assets/images/video_preview_phone.svg
     - assets/images/fox_logo.png
+    - assets/lang/
     
     #Icons
     - assets/icons/creator/add_user.svg

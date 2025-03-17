@@ -7,6 +7,7 @@ import '../../models/hashtag.dart';
 import '../../services/api/api_integration_service.dart';
 import '../../services/api/profile_service.dart';
 import '../../utils/input_sanitizer.dart';
+import '../../utils/app_strings.dart';
 
 class ChooseInterestsScreen extends StatefulWidget {
   const ChooseInterestsScreen({super.key});

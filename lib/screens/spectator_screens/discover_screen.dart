@@ -13,6 +13,8 @@ import 'package:pov/widgets/visions/ShimmerVisionCard.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/widgets/hashtag/HashtagButton.dart';
 import '../../models/visions.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -138,7 +140,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           _isLoadingHashtags = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load interests')),
+          SnackBar(content: LocalizedText(AppStrings.failedToLoadInterests)),
         );
       }
     }
@@ -162,7 +164,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           _isLoadingInterests = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load popular interests')),
+          SnackBar(content: LocalizedText(AppStrings.failedToLoadPopularInterests)),
         );
       }
     }
@@ -188,14 +190,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         if (_creatorsPage == 1 && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              content: LocalizedText(AppStrings.noPopularCreators),
               backgroundColor: Theme.of(context).colorScheme.secondary,
-              content: Row(
-                children: [
-                  const Icon(Icons.person, color: Colors.white),
-                  const SizedBox(width: 8),
-                  const Text('No popular creators found'),
-                ],
-              ),
             ),
           );
         }
@@ -228,14 +224,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            content: LocalizedText(AppStrings.failedToLoadCreators),
             backgroundColor: Theme.of(context).colorScheme.error,
-            content: Row(
-              children: [
-                const Icon(Icons.error, color: Colors.white),
-                const SizedBox(width: 8),
-                const Text('Failed to load creators'),
-              ],
-            ),
           ),
         );
       }
@@ -258,14 +248,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         if (_currentPage == 1 && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              content: LocalizedText(AppStrings.noTrendingVisions),
               backgroundColor: Theme.of(context).colorScheme.secondary,
-              content: Row(
-                children: [
-                  const Icon(Icons.remove_red_eye, color: Colors.white),
-                  const SizedBox(width: 8),
-                  const Text('No trending visions found'),
-                ],
-              ),
             ),
           );
         }
@@ -303,14 +287,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            content: LocalizedText(AppStrings.failedToLoadVisions),
             backgroundColor: Theme.of(context).colorScheme.error,
-            content: Row(
-              children: [
-                const Icon(Icons.error, color: Colors.white),
-                const SizedBox(width: 8),
-                const Text('Failed to load visions'),
-              ],
-            ),
           ),
         );
       }
@@ -365,8 +343,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Popular Hashtags',
+                      LocalizedText(
+                        AppStrings.popularHashtags,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -417,8 +395,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Popular Creators',
+                      LocalizedText(
+                        AppStrings.popularCreators,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -447,8 +425,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Trending',
+                      LocalizedText(
+                        AppStrings.trending,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),

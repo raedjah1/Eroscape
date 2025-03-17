@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+import 'package:pov/utils/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class LanguageProvider extends ChangeNotifier {
+  static const String _prefsLanguageCode = 'language_code';
+  String _currentLanguageCode = 'en';
+  bool _isLoading = false;
+  
+  String get currentLanguageCode => _currentLanguageCode;
+  Locale get currentLocale => Locale(_currentLanguageCode);
+  bool get isLoading => _isLoading;
+  
+  LanguageProvider() {
+    _loadSavedLanguage();
+  }
+  
+  Future<void> _loadSavedLanguage() async {
+    _isLoading = true;
+    notifyListeners();
+    
+    try {
+      final locale = await AppLocalizations.getLocale();
+      _currentLanguageCode = locale.languageCode;
+    } catch (e) {
+      print('Error loading saved language: $e');
+      _currentLanguageCode = 'en';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+  
+  Future<void> setLanguage(String languageCode) async {
+    if (_currentLanguageCode == languageCode) return;
+    
+    _isLoading = true;
+    notifyListeners();
+    
+    try {
+      _currentLanguageCode = languageCode;
+      await AppLocalizations.setLocale(languageCode);
+      
+      // Save to shared preferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsLanguageCode, languageCode);
+      
+      // Force reload of localizations
+      await _forceReloadLocalizations();
+    } catch (e) {
+      print('Error setting language: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+  
+  // Force reload of localizations
+  Future<void> _forceReloadLocalizations() async {
+    // This is a workaround to force the app to reload localizations
+    // The delay allows the locale change to propagate
+    await Future.delayed(const Duration(milliseconds: 100));
+  }
+  
+  // Get the display name of the current language
+  String getCurrentLanguageName() {
+    switch (_currentLanguageCode) {
+      case 'en': return 'English';
+      case 'es': return 'Español';
+      case 'fr': return 'Français';
+      case 'de': return 'Deutsch';
+      case 'ja': return '日本語';
+      case 'zh': return '中文';
+      case 'ar': return 'العربية';
+      case 'pt': return 'Português';
+      case 'ru': return 'Русский';
+      case 'hi': return 'हिन्दी';
+      case 'ko': return '한국어';
+      case 'wo': return 'Wolof';
+      default: return 'English';
+    }
+  }
+} 

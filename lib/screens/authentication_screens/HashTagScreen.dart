@@ -7,6 +7,8 @@ import 'package:pov/widgets/hashtag/HashtagButton.dart';
 import 'package:pov/widgets/network/NetworkErrorWidget.dart';
 import '../../models/hashtag.dart';
 import '../../services/api/api_integration_service.dart';
+import '../../utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class HashtagScreen extends StatefulWidget {
   final APIIntegrationService apiService;
@@ -214,8 +216,8 @@ class _HashtagScreenState extends State<HashtagScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Popular Hashtags',
+        LocalizedText(
+          AppStrings.popularHashtags,
           style: theme.textTheme.titleMedium?.copyWith(
             color: theme.colorScheme.onSurface,
             fontWeight: FontWeight.bold,

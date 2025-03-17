@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:pov/screens/spectator_screens/search_screen.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/widgets/common/keep_alive_wrapper.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/widgets/navigation/bottom_navigation_bar.dart';
 import 'package:pov/widgets/navigation/top_navigation_bar.dart';
@@ -34,6 +35,11 @@ import 'dart:async';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/screens/authentication_screens/login_screen.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
+import '../../utils/app_strings.dart';
+import '../../widgets/bottomsheets/create_bottomsheet.dart';
+import '../../screens/creator/upload_vision.dart';
+import '../../screens/creator/story_tree_page.dart';
+import '../../screens/creator/schedule_event_form.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -84,6 +90,54 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _showCreateBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
+      builder: (BuildContext context) {
+        return SingleChildScrollView(
+          child: CreateBottomSheet(
+            onCreateVision: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CreatorUploadVisionScreen(),
+                ),
+              );
+            },
+            onCreateInteractiveVision: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const StoryTreePage(),
+                ),
+              );
+            },
+            onCreateEvent: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ScheduleEventForm(),
+                ),
+              );
+            },
+            onCreateLive: () {
+              Navigator.pop(context);
+              // Handle live creation
+            },
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -127,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Failed to initialize notifications'),
+              content: LocalizedText(AppStrings.failedToInitializeNotifications),
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
           );
@@ -200,11 +254,11 @@ class _HomeScreenState extends State<HomeScreen> {
             context: context,
             builder: (BuildContext context) {
               return AlertDialog(
-                title: const Text('Error'),
-                content: const Text('Something Went Wrong. Please check your internet connection and try again.'),
+                title: LocalizedText(AppStrings.error),
+                content: LocalizedText(AppStrings.checkInternetConnection),
                 actions: <Widget>[
                   TextButton(
-                    child: const Text('OK'),
+                    child: LocalizedText(AppStrings.ok),
                     onPressed: () {
                       Navigator.of(context).pop();
                       Navigator.of(context).pushReplacement(
@@ -263,7 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     const Icon(Icons.event, color: Colors.white),
                     const SizedBox(width: 8),
-                    const Text('No recommended events found'),
+                    LocalizedText(AppStrings.noRecommendedEvents),
                   ],
                 ),
                 backgroundColor: Theme.of(context).colorScheme.secondary,
@@ -299,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Icon(Icons.error, color: Colors.white),
                 const SizedBox(width: 8),
-                const Text('Failed to load events'),
+                LocalizedText(AppStrings.failedToLoadEvents),
               ],
             ),
             backgroundColor: Theme.of(context).colorScheme.error,
@@ -335,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const Icon(Icons.remove_red_eye, color: Colors.white),
                   const SizedBox(width: 8),
-                  const Text('No recommended visions found'),
+                  LocalizedText(AppStrings.noRecommendedVisions),
                 ],
               ),
               backgroundColor: Theme.of(context).colorScheme.secondary,
@@ -373,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Icon(Icons.error, color: Colors.white),
                 const SizedBox(width: 8),
-                const Text('Failed to load visions'),
+                LocalizedText(AppStrings.failedToLoadVisions),
               ],
             ),
             backgroundColor: Theme.of(context).colorScheme.error,
@@ -449,17 +503,17 @@ class _HomeScreenState extends State<HomeScreen> {
           return WillPopScope(
             onWillPop: () async => false,
             child: AlertDialog(
-              title: const Text('Account Banned'),
+              title: LocalizedText(AppStrings.accountBanned),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                      'Reason: ${banDetails?['reason'] ?? 'No reason provided'}'),
+                      '${AppStrings.reason}: ${banDetails?['reason'] ?? AppStrings.noReasonProvided}'),
                   if (banDetails?['banned_until'] != null)
-                    Text('Banned until: ${banDetails?['banned_until']}'),
+                    Text('${AppStrings.bannedUntil}: ${banDetails?['banned_until']}'),
                   if (banDetails?['is_permanent'] == true)
-                    const Text('This is a permanent ban'),
+                    LocalizedText(AppStrings.permanentBan),
                 ],
               ),
               actions: [
@@ -479,7 +533,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     }
                   },
-                  child: const Text('OK'),
+                  child: LocalizedText(AppStrings.ok),
                 ),
               ],
             ),
@@ -499,6 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
               : TopNavigationBar(
                   title: _pageTitles[_currentIndex],
                   onSearchTap: _openSearch,
+                  onUploadTap: _showCreateBottomSheet,
                   onNotificationsTap: () {
                     Navigator.push(
                       context,
@@ -609,8 +664,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Recommended Events',
+                        LocalizedText(
+                          AppStrings.recommendedEvents,
                           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -652,8 +707,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Recommended Visions',
+                        LocalizedText(
+                          AppStrings.recommendedVisions,
                           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),

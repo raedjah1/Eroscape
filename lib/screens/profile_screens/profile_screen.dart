@@ -35,7 +35,11 @@ import 'package:pov/providers/SubscriptionProvider.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
-  const ProfileScreen({super.key, this.showBackButton = false});
+  
+  const ProfileScreen({
+    super.key,
+    this.showBackButton = false,
+  });
 
   @override
   _ProfileScreenState createState() => _ProfileScreenState();
@@ -390,7 +394,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (context) => const SettingsScreen()),
+                          builder: (context) => SettingsScreen(),
+                        ),
                       ),
                     ),
                     Consumer<ProfileProvider>(

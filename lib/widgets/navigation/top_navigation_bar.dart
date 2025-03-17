@@ -8,6 +8,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final VoidCallback onSearchTap;
   final VoidCallback onNotificationsTap;
+  final VoidCallback? onUploadTap;
   final String? profileImageUrl;
   final bool showBackButton;
 
@@ -16,6 +17,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     required this.onSearchTap,
     required this.onNotificationsTap,
+    this.onUploadTap,
     this.profileImageUrl,
     this.showBackButton = false,
   });
@@ -56,6 +58,13 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
           onPressed: onSearchTap, // Correctly linked to open search overlay
           tooltip: 'Search',
         ),
+        // Upload button (plus sign)
+        if (onUploadTap != null)
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: onUploadTap,
+            tooltip: 'Create',
+          ),
         // Notifications button with badge count
         // Stack(
         //   children: [
