@@ -4,6 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:pov/models/comment.dart';
 import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/widgets/comments/CommentRepliesModal.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/models/creator.dart';
+import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 
 class CommentItem extends StatefulWidget {
   final Comment comment;
@@ -27,6 +31,19 @@ class CommentItem extends StatefulWidget {
 
 class _CommentItemState extends State<CommentItem> {
   bool _showReplies = false;
+  final TextEditingController _editController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _editController.text = widget.comment.text;
+  }
+
+  @override
+  void dispose() {
+    _editController.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(CommentItem oldWidget) {
@@ -36,6 +53,10 @@ class _CommentItemState extends State<CommentItem> {
       setState(() {
         _showReplies = true;
       });
+    }
+    // Update edit controller if comment text changed
+    if (widget.comment.text != oldWidget.comment.text) {
+      _editController.text = widget.comment.text;
     }
   }
 
@@ -58,8 +79,120 @@ class _CommentItemState extends State<CommentItem> {
     }
   }
 
+  void _showOptionsMenu(BuildContext context) {
+    final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+    final isCurrentUser = widget.comment.user.username == commentProvider.commentService.apiService.username;
+
+    if (!isCurrentUser) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.edit),
+                title: Text(AppStrings.editComment),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showEditDialog(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete, color: Colors.red),
+                title: Text(AppStrings.deleteComment, style: const TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDeleteConfirmation(context);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showEditDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(AppStrings.editComment),
+          content: TextField(
+            controller: _editController,
+            decoration: InputDecoration(
+              hintText: AppStrings.editCommentHint,
+            ),
+            maxLines: 3,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppStrings.cancel),
+            ),
+            TextButton(
+              onPressed: () async {
+                final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+                final success = await commentProvider.editComment(widget.comment, _editController.text);
+                
+                Navigator.pop(context);
+                
+                if (!success) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(AppStrings.failedToEditComment),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              child: Text(AppStrings.save),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(AppStrings.deleteComment),
+          content: Text(AppStrings.deleteCommentConfirmation),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppStrings.cancel),
+            ),
+            TextButton(
+              onPressed: () {
+                final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+                commentProvider.deleteComment(widget.comment);
+                Navigator.pop(context);
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: Text(AppStrings.delete),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+    final isCurrentUser = widget.comment.user.username == commentProvider.commentService.apiService.username;
+
     return Column(
       key: widget.itemKey,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,10 +207,87 @@ class _CommentItemState extends State<CommentItem> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundImage: CachedNetworkImageProvider(widget.comment.user.profilePicUrl ?? ''),
-                backgroundColor: Colors.grey.withOpacity(0.1),
+              GestureDetector(
+                onTap: () async {
+                  // Navigate to creator profile when profile picture is clicked
+                  final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                  
+                  // Show loading indicator
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Loading creator profile...'),
+                      duration: Duration(seconds: 1),
+                    ),
+                  );
+                  
+                  try {
+                    // Search for the creator by username
+                    final creators = await profileProvider.searchCreators(widget.comment.user.username);
+                    
+                    if (creators.isNotEmpty) {
+                      // Find the creator that matches the user ID
+                      final creator = creators.firstWhere(
+                        (c) => c.username == widget.comment.user.username,
+                        orElse: () => Creator(
+                          pk: widget.comment.user.pk,
+                          username: widget.comment.user.username,
+                          profilePicUrl: widget.comment.user.profilePicUrl,
+                          isVerified: widget.comment.user.isVerified,
+                          subscriptionPrice: 0.0,
+                          subscribers: 0,
+                        ),
+                      );
+                      
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CreatorProfileScreen(
+                            creator: creator,
+                          ),
+                        ),
+                      );
+                    } else {
+                      // If no creator found, use the basic info we have
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CreatorProfileScreen(
+                            creator: Creator(
+                              pk: widget.comment.user.pk,
+                              username: widget.comment.user.username,
+                              profilePicUrl: widget.comment.user.profilePicUrl,
+                              isVerified: widget.comment.user.isVerified,
+                              subscriptionPrice: 0.0,
+                              subscribers: 0,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    // If there's an error, use the basic info we have
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CreatorProfileScreen(
+                          creator: Creator(
+                            pk: widget.comment.user.pk,
+                            username: widget.comment.user.username,
+                            profilePicUrl: widget.comment.user.profilePicUrl,
+                            isVerified: widget.comment.user.isVerified,
+                            subscriptionPrice: 0.0,
+                            subscribers: 0,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                },
+                child: CircleAvatar(
+                  radius: 16,
+                  backgroundImage: CachedNetworkImageProvider(widget.comment.user.profilePicUrl ?? ''),
+                  backgroundColor: Colors.grey.withOpacity(0.1),
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -86,11 +296,88 @@ class _CommentItemState extends State<CommentItem> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          widget.comment.user.username,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                        GestureDetector(
+                          onTap: () async {
+                            // Navigate to creator profile when username is clicked
+                            final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+                            
+                            // Show loading indicator
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Loading creator profile...'),
+                                duration: Duration(seconds: 1),
+                              ),
+                            );
+                            
+                            try {
+                              // Search for the creator by username
+                              final creators = await profileProvider.searchCreators(widget.comment.user.username);
+                              
+                              if (creators.isNotEmpty) {
+                                // Find the creator that matches the user ID
+                                final creator = creators.firstWhere(
+                                  (c) => c.username == widget.comment.user.username,
+                                  orElse: () => Creator(
+                                    pk: widget.comment.user.pk,
+                                    username: widget.comment.user.username,
+                                    profilePicUrl: widget.comment.user.profilePicUrl,
+                                    isVerified: widget.comment.user.isVerified,
+                                    subscriptionPrice: 0.0,
+                                    subscribers: 0,
+                                  ),
+                                );
+                                
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => CreatorProfileScreen(
+                                      creator: creator,
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                // If no creator found, use the basic info we have
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => CreatorProfileScreen(
+                                      creator: Creator(
+                                        pk: widget.comment.user.pk,
+                                        username: widget.comment.user.username,
+                                        profilePicUrl: widget.comment.user.profilePicUrl,
+                                        isVerified: widget.comment.user.isVerified,
+                                        subscriptionPrice: 0.0,
+                                        subscribers: 0,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              // If there's an error, use the basic info we have
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => CreatorProfileScreen(
+                                    creator: Creator(
+                                      pk: widget.comment.user.pk,
+                                      username: widget.comment.user.username,
+                                      profilePicUrl: widget.comment.user.profilePicUrl,
+                                      isVerified: widget.comment.user.isVerified,
+                                      subscriptionPrice: 0.0,
+                                      subscribers: 0,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          child: Text(
+                            widget.comment.user.username,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         if (widget.comment.user.isVerified)
@@ -205,16 +492,29 @@ class _CommentItemState extends State<CommentItem> {
               ),
               Column(
                 children: [
-                  IconButton(
-                    icon: Icon(
-                      widget.comment.isLiked ? Icons.favorite : Icons.favorite_border,
-                      color: widget.comment.isLiked ? const Color(0xFF9ccc65) : Colors.white54,
-                      size: 20,
-                    ),
-                    onPressed: () {
-                      final commentProvider = Provider.of<CommentProvider>(context, listen: false);
-                      commentProvider.likeOrDislikeComment(widget.comment);
-                    },
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          widget.comment.isLiked ? Icons.favorite : Icons.favorite_border,
+                          color: widget.comment.isLiked ? const Color(0xFF9ccc65) : Colors.white54,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+                          commentProvider.likeOrDislikeComment(widget.comment);
+                        },
+                      ),
+                      if (isCurrentUser)
+                        IconButton(
+                          icon: const Icon(
+                            Icons.more_vert,
+                            color: Colors.white54,
+                            size: 20,
+                          ),
+                          onPressed: () => _showOptionsMenu(context),
+                        ),
+                    ],
                   ),
                   Text(
                     widget.comment.likesCount.toString(),

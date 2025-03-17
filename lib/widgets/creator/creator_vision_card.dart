@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:pov/models/visions.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pov/screens/spectator_screens/watch_single_vision_page.dart';
+import 'package:provider/provider.dart';
+import 'package:pov/providers/VisionProvider.dart';
 
 class CreatorVisionCard extends StatelessWidget {
   final Vision vision;
@@ -14,6 +16,50 @@ class CreatorVisionCard extends StatelessWidget {
   });
 
   bool get _canWatch => vision.status == 'live' || vision.status == 'vod';
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete POV'),
+          content: const Text('Are you sure you want to delete this POV? This action cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+                Navigator.pop(context);
+                
+                final success = await visionProvider.deleteVision(vision);
+                
+                if (!success) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to delete POV. Please try again.'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('POV deleted successfully.'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,143 +90,189 @@ class CreatorVisionCard extends StatelessWidget {
       },
       child: Opacity(
         opacity: _canWatch ? 1.0 : 0.8,  // Slightly dim non-watchable content
-        child: Container(
-          height: 120,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
+        child: Stack(
+          children: [
+            Container(
+              height: 120,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
-                    child: SizedBox(
-                      width: 120,
-                      height: double.infinity,
-                      child: vision.thumbnail.startsWith('http')
-                        ? CachedNetworkImage(
-                            imageUrl: vision.thumbnail,
-                            fit: BoxFit.cover,
-                            errorWidget: (context, url, error) {
-                              debugPrint('Error loading thumbnail: $error');
-                              return Container(
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
+                        child: SizedBox(
+                          width: 120,
+                          height: double.infinity,
+                          child: vision.thumbnail.startsWith('http')
+                            ? CachedNetworkImage(
+                                imageUrl: vision.thumbnail,
+                                fit: BoxFit.cover,
+                                errorWidget: (context, url, error) {
+                                  debugPrint('Error loading thumbnail: $error');
+                                  return Container(
+                                    color: theme.colorScheme.surface.withOpacity(0.5),
+                                    child: Icon(
+                                      Icons.image_not_supported,
+                                      color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                      size: 32,
+                                    ),
+                                  );
+                                },
+                              )
+                            : Container(
                                 color: theme.colorScheme.surface.withOpacity(0.5),
                                 child: Icon(
                                   Icons.image_not_supported,
                                   color: theme.colorScheme.onSurface.withOpacity(0.5),
                                   size: 32,
                                 ),
-                              );
-                            },
-                          )
-                        : Container(
-                            color: theme.colorScheme.surface.withOpacity(0.5),
-                            child: Icon(
-                              Icons.image_not_supported,
-                              color: theme.colorScheme.onSurface.withOpacity(0.5),
-                              size: 32,
+                              ),
+                        ),
+                      ),
+                      // Show play indicator only for watchable content
+                      if (_canWatch)
+                        Positioned.fill(
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.5),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.play_arrow,
+                                color: Colors.white,
+                                size: 24,
+                              ),
                             ),
                           ),
+                        ),
+                    ],
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  vision.title,
+                                  style: textTheme.titleSmall?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  size: 20,
+                                  color: Colors.red,
+                                ),
+                                onPressed: vision.isDeleting ? null : () => _showDeleteConfirmation(context),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                splashRadius: 20,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          _buildStatusChip(context, vision.status),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${NumberFormat.compact().format(vision.views)} views • ${_formatDate(vision.createdAt)}',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            ),
+                          ),
+                          const Spacer(),
+                          Row(
+                            children: [
+                              SvgPicture.asset('assets/icons/pov_coin.svg', width: 16, height: 16),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${vision.tipsReceived?.toStringAsFixed(2) ?? '0.00'} received',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.favorite,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${NumberFormat.compact().format(vision.likes)} likes',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Icon(
+                                Icons.comment,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${NumberFormat.compact().format(vision.commentCount)} comments',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  // Show play indicator only for watchable content
-                  if (_canWatch)
-                    Positioned.fill(
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.5),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.play_arrow,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        vision.title,
-                        style: textTheme.titleSmall?.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.bold,
+            ),
+            if (vision.isDeleting)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.7),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Deleting...',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: Colors.white,
+                          ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      _buildStatusChip(context, vision.status),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${NumberFormat.compact().format(vision.views)} views • ${_formatDate(vision.createdAt)}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.6),
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          SvgPicture.asset('assets/icons/pov_coin.svg', width: 16, height: 16),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${vision.tipsReceived?.toStringAsFixed(2) ?? '0.00'} received',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.favorite,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${NumberFormat.compact().format(vision.likes)} likes',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Icon(
-                            Icons.comment,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${NumberFormat.compact().format(vision.commentCount)} comments',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );

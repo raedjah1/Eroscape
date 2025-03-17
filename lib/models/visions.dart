@@ -31,6 +31,7 @@ class Vision {
   final double? tipsReceived;
   final int tipCount;
   final int duration;
+  bool isDeleting = false;
 
   Vision({
     required this.pk,
@@ -61,6 +62,7 @@ class Vision {
     this.tipsReceived,
     this.tipCount = 0,
     this.duration = 0,
+    this.isDeleting = false,
   });
 
   factory Vision.fromJson(Map<String, dynamic> json) {
@@ -103,6 +105,7 @@ class Vision {
       tipsReceived: json['tips_received'] != null ? double.parse(json['tips_received'].toString()) : null,
       tipCount: json['tip_count'] ?? 0,
       duration: json['duration'] != null ? int.parse(json['duration'].toString()) : 0,
+      isDeleting: json['is_deleting'] ?? false,
     );
   }
 
@@ -136,6 +139,7 @@ class Vision {
       'tips_received': tipsReceived,
       'tip_count': tipCount,
       'duration': duration,
+      'is_deleting': isDeleting,
     };
   }
 

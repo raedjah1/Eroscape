@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pov/models/comment.dart';
 import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import 'package:pov/utils/app_strings.dart';
 
 import '../../providers/CommentProvider.dart';
 
@@ -26,11 +27,143 @@ class CommentWidget extends StatefulWidget {
 }
 
 class _CommentWidgetState extends State<CommentWidget> {
+  final TextEditingController _editController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _editController.text = widget.comment.text;
+  }
+
+  @override
+  void dispose() {
+    _editController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(CommentWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.comment.text != oldWidget.comment.text) {
+      _editController.text = widget.comment.text;
+    }
+  }
+
+  void _showOptionsMenu(BuildContext context) {
+    final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+    final isCurrentUser = widget.comment.user.username == commentProvider.commentService.apiService.username;
+
+    if (!isCurrentUser) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.edit),
+                title: Text(AppStrings.editComment),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showEditDialog(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete, color: Colors.red),
+                title: Text(AppStrings.deleteComment, style: const TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDeleteConfirmation(context);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showEditDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(AppStrings.editComment),
+          content: TextField(
+            controller: _editController,
+            decoration: InputDecoration(
+              hintText: AppStrings.editCommentHint,
+            ),
+            maxLines: 3,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppStrings.cancel),
+            ),
+            TextButton(
+              onPressed: () async {
+                final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+                final success = await commentProvider.editComment(widget.comment, _editController.text);
+                
+                Navigator.pop(context);
+                
+                if (!success) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(AppStrings.failedToEditComment),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              child: Text(AppStrings.save),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(AppStrings.deleteComment),
+          content: Text(AppStrings.deleteCommentConfirmation),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppStrings.cancel),
+            ),
+            TextButton(
+              onPressed: () {
+                final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+                commentProvider.deleteComment(widget.comment);
+                Navigator.pop(context);
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: Text(AppStrings.delete),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final commentProvider = context.read<CommentProvider>();
     final spectator = commentProvider.commentService.apiService.spectator;
     bool liked = spectator?.likedComments.contains(widget.comment.pk!) ?? false;
+    final isCurrentUser = widget.comment.user.username == commentProvider.commentService.apiService.username;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -81,6 +214,13 @@ class _CommentWidgetState extends State<CommentWidget> {
                           style: const TextStyle(
                             fontSize: 14,
                             color: Colors.white,
+                            fontFamilyFallback: [
+                              'Apple Color Emoji', 
+                              'Segoe UI Emoji', 
+                              'Noto Color Emoji', 
+                              'Android Emoji', 
+                              'EmojiSymbols'
+                            ],
                           ),
                           overflow: TextOverflow.ellipsis,
                           maxLines: 3,
@@ -102,22 +242,17 @@ class _CommentWidgetState extends State<CommentWidget> {
                             ),
                           ),
                           const SizedBox(width: 5),
-                          (widget.comment.user.username ==
-                              commentProvider.commentService
-                                  .apiService.username)
-                              ? GestureDetector(
-                            onTap: () async {
-                              await value.deleteComment(widget.comment);
-                            },
-                            child: const Text(
-                              'Delete',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.red,
+                          if (isCurrentUser)
+                            GestureDetector(
+                              onTap: () => _showOptionsMenu(context),
+                              child: Text(
+                                'Options',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
                               ),
                             ),
-                          )
-                              : Container(),
                         ],
                       ),
                     ],
@@ -147,6 +282,17 @@ class _CommentWidgetState extends State<CommentWidget> {
                             color: Colors.white,
                           ),
                         ),
+                        if (isCurrentUser)
+                          IconButton(
+                            icon: const Icon(
+                              Icons.more_vert,
+                              color: Colors.white54,
+                              size: 20,
+                            ),
+                            onPressed: () => _showOptionsMenu(context),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
                       ],
                     ),
                   ),

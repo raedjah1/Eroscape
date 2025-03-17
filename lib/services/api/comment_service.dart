@@ -190,4 +190,28 @@ class CommentService {
       return {'error': true, 'message': error.toString()};
     }
   }
+
+  Future<Map<String, dynamic>> editComment(int commentId, String text) async {
+    try {
+      final sanitizedText = InputSanitizer.sanitizeText(text) ?? text;
+      final response = await http.patch(
+        Uri.parse('$baseUrl/visions/comments/$commentId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({
+          'text': sanitizedText,
+        }),
+      );
+      
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        return {'error': true, 'message': 'Failed to edit comment'};
+      }
+    } catch (error) {
+      return {'error': true, 'message': error.toString()};
+    }
+  }
 }

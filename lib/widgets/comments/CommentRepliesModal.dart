@@ -4,6 +4,8 @@ import 'package:pov/models/comment.dart';
 import 'package:pov/models/user.dart';
 import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/widgets/comments/CommentItem.dart';
+import 'package:pov/models/creator.dart';
+import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 
 class CommentRepliesModal extends StatefulWidget {
   final Comment parentComment;
@@ -165,6 +167,7 @@ class _CommentRepliesModalState extends State<CommentRepliesModal> {
                       _commentController.text = '@${widget.parentComment.user.username} ';
                       FocusScope.of(context).requestFocus(FocusNode());
                     },
+                    onTipPressed: widget.onTipPressed,
                   ),
                 ),
 
@@ -275,6 +278,7 @@ class _CommentRepliesModalState extends State<CommentRepliesModal> {
                             comment: reply,
                             itemKey: index == 0 && !_isPostingComment ? _newCommentKey : null,
                             isReply: true,
+                            onTipPressed: widget.onTipPressed,
                           );
                         },
                       );

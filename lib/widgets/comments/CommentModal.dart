@@ -13,6 +13,7 @@ import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/widgets/comments/CommentItem.dart';
 import 'package:pov/utils/text_styles.dart';
 import 'package:pov/widgets/detector/delayed_gesture_detector.dart';
+import 'package:pov/utils/app_strings.dart';
 
 class CommentModal extends StatefulWidget {
   final int visionId;
@@ -126,7 +127,7 @@ class _CommentModalState extends State<CommentModal> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to post comment: ${e.toString()}')),
+          SnackBar(content: Text('${AppStrings.somethingWentWrong}: ${e.toString()}')),
         );
       }
     } finally {
@@ -178,7 +179,7 @@ class _CommentModalState extends State<CommentModal> {
               Padding(
                 padding: const EdgeInsets.only(top: 16, bottom: 16),
                 child: Text(
-                  'Comments',
+                  AppStrings.comments,
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: theme.colorScheme.onSurface,
                     fontFamily: 'GilroyBold',
@@ -208,14 +209,14 @@ class _CommentModalState extends State<CommentModal> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'Failed to load comments',
+                              AppStrings.failedToLoadComments,
                               style: TextStyle(
                                   color: theme.colorScheme.onSurface
                                       .withOpacity(0.6)),
                             ),
                             TextButton(
                               onPressed: _loadComments,
-                              child: Text('Retry',
+                              child: Text(AppStrings.tryAgain,
                                   style: TextStyle(
                                       color: theme.colorScheme.primary)),
                             ),
@@ -255,7 +256,7 @@ class _CommentModalState extends State<CommentModal> {
                     if (allComments.isEmpty) {
                       return Center(
                         child: Text(
-                          'No comments yet',
+                          AppStrings.noCommentsYet,
                           style: TextStyle(
                             color: theme.colorScheme.onSurface.withOpacity(0.6),
                             fontSize: 16,
@@ -374,8 +375,8 @@ class _CommentModalState extends State<CommentModal> {
                         textCapitalization: TextCapitalization.sentences,
                         decoration: InputDecoration(
                           hintText: _replyingTo != null
-                              ? 'Reply to ${_replyingTo!.user.username}'
-                              : 'Add a comment...',
+                              ? '${AppStrings.replyTo} ${_replyingTo!.user.username}'
+                              : AppStrings.addComment,
                           hintStyle: TextStyle(
                             color: theme.colorScheme.onSurface.withOpacity(0.6),
                           ),

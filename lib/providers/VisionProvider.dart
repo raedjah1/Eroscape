@@ -668,6 +668,64 @@ class VisionProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> deleteVision(Vision vision) async {
+    try {
+      // Find the vision in all lists
+      _updateVisionInLists(vision.pk, (v) {
+        v.isDeleting = true;
+        return v;
+      });
+      notifyListeners();
+
+      final response = await _visionService.deleteVision(vision.pk);
+      
+      if (response.containsKey('error')) {
+        // Revert the isDeleting flag if there was an error
+        _updateVisionInLists(vision.pk, (v) {
+          v.isDeleting = false;
+          return v;
+        });
+        notifyListeners();
+        return false;
+      }
+      
+      // Remove the vision from all lists
+      void removeFromMap(Map<int, List<Vision>> map) {
+        map.forEach((key, list) {
+          list.removeWhere((v) => v.pk == vision.pk);
+        });
+      }
+
+      removeFromMap(_recommendedVisions);
+      removeFromMap(_trendingVisions);
+      removeFromMap(_subscriptionVisions);
+      removeFromMap(_ppvVisions);
+      removeFromMap(_creatorTopPOVs);
+      
+      // Remove from creator visions
+      _creatorVisions.forEach((creatorId, pageMap) {
+        removeFromMap(pageMap);
+      });
+      
+      // Remove from interest visions
+      _interestVisions.forEach((interest, pageMap) {
+        removeFromMap(pageMap);
+      });
+      
+      notifyListeners();
+      return true;
+    } catch (e) {
+      print('Error deleting vision: $e');
+      // Revert the isDeleting flag if there was an error
+      _updateVisionInLists(vision.pk, (v) {
+        v.isDeleting = false;
+        return v;
+      });
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<List<Vision>> getFilteredVisions({
     required int creatorId,
     DateTime? startDate,

@@ -171,6 +171,93 @@ class CommentProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> editComment(Comment comment, String newText) async {
+    // Store the old text in case we need to revert
+    final oldText = comment.text;
+    final commentIndex = comments.indexOf(comment);
+    
+    // Create a new comment with updated text
+    final updatedComment = comment.copyWith(text: newText);
+    
+    // Replace the old comment with the updated one
+    if (commentIndex != -1) {
+      comments[commentIndex] = updatedComment;
+    }
+    
+    // Also update in replies if it exists there
+    for (var commentId in replies.keys) {
+      final replyIndex = replies[commentId]?.indexOf(comment) ?? -1;
+      if (replyIndex != -1) {
+        replies[commentId]![replyIndex] = updatedComment;
+      }
+    }
+    
+    // Also update in paginated replies if it exists there
+    for (var commentId in paginatedReplies.keys) {
+      final replyIndex = paginatedReplies[commentId]?.indexOf(comment) ?? -1;
+      if (replyIndex != -1) {
+        paginatedReplies[commentId]![replyIndex] = updatedComment;
+      }
+    }
+    
+    notifyListeners();
+
+    try {
+      final response = await commentService.editComment(comment.pk!, newText);
+      
+      if (response.containsKey('error')) {
+        // Revert changes if the request failed
+        if (commentIndex != -1) {
+          comments[commentIndex] = comment;
+        }
+        
+        // Revert in replies if it exists there
+        for (var commentId in replies.keys) {
+          final replyIndex = replies[commentId]?.indexOf(updatedComment) ?? -1;
+          if (replyIndex != -1) {
+            replies[commentId]![replyIndex] = comment;
+          }
+        }
+        
+        // Revert in paginated replies if it exists there
+        for (var commentId in paginatedReplies.keys) {
+          final replyIndex = paginatedReplies[commentId]?.indexOf(updatedComment) ?? -1;
+          if (replyIndex != -1) {
+            paginatedReplies[commentId]![replyIndex] = comment;
+          }
+        }
+        
+        notifyListeners();
+        return false;
+      }
+      return true;
+    } catch (e) {
+      // Revert changes on error
+      if (commentIndex != -1) {
+        comments[commentIndex] = comment;
+      }
+      
+      // Revert in replies if it exists there
+      for (var commentId in replies.keys) {
+        final replyIndex = replies[commentId]?.indexOf(updatedComment) ?? -1;
+        if (replyIndex != -1) {
+          replies[commentId]![replyIndex] = comment;
+        }
+      }
+      
+      // Revert in paginated replies if it exists there
+      for (var commentId in paginatedReplies.keys) {
+        final replyIndex = paginatedReplies[commentId]?.indexOf(updatedComment) ?? -1;
+        if (replyIndex != -1) {
+          paginatedReplies[commentId]![replyIndex] = comment;
+        }
+      }
+      
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> getRepliesPaginated(int commentId) async {
     loadingPaginatedReplies[commentId] = true;
     notifyListeners();

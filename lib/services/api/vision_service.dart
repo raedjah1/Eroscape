@@ -1731,4 +1731,25 @@ class VisionService {
       };
     }
   }
+
+  // Add a method to delete a vision
+  Future<Map<String, dynamic>> deleteVision(int visionId) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/$visionId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+      );
+      
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        return {'success': true};
+      } else {
+        return {'error': true, 'message': 'Failed to delete vision'};
+      }
+    } catch (error) {
+      return {'error': true, 'message': error.toString()};
+    }
+  }
 }

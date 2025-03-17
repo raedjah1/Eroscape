@@ -56,6 +56,17 @@ class AppStrings {
   static const String loading = "Loading...";
   static const String popularHashtags = "Popular Hashtags";
   static const String popularCreators = "Popular Creators";
+  static const String editComment = "Edit Comment";
+  static const String deleteComment = "Delete Comment";
+  static const String editCommentHint = "Edit your comment...";
+  static const String deleteCommentConfirmation = "Are you sure you want to delete this comment?";
+  static const String failedToEditComment = "Failed to edit comment. Please try again.";
+  static const String failedToLoadComments = "Failed to load comments";
+  static const String deletePOV = "Delete POV";
+  static const String deletePOVConfirmation = "Are you sure you want to delete this POV? This action cannot be undone.";
+  static const String failedToDeletePOV = "Failed to delete POV. Please try again.";
+  static const String povDeletedSuccessfully = "POV deleted successfully.";
+  static const String deleting = "Deleting...";
   
   // Vision Creation
   static const String title = "Title";
