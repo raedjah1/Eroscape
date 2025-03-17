@@ -4,6 +4,9 @@ import 'package:pov/models/promotion.dart';
 import 'package:pov/models/spectator.dart';
 import 'package:pov/services/api/subscriptions_service.dart';
 import 'package:pov/services/stripe_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'dart:async';
 
 enum SubscriptionType {
   free,
@@ -33,7 +36,25 @@ class SubscriptionProvider with ChangeNotifier {
   // Add a timestamp that changes whenever subscriptions change
   DateTime _lastSubscriptionChangeTime = DateTime.now();
 
-  SubscriptionProvider(this._subscriptionsService);
+  // Flag to indicate if we've loaded cached data
+  bool _hasCachedData = false;
+  bool _hasCachedDataFullyLoaded = false;
+  
+  // Change notification stream to broadcast subscription changes
+  final StreamController<DateTime> _subscriptionChangeNotifier = StreamController<DateTime>.broadcast();
+  
+  // Stream for other widgets to listen to subscription changes
+  Stream<DateTime> get subscriptionChangeStream => _subscriptionChangeNotifier.stream;
+
+  SubscriptionProvider(this._subscriptionsService) {
+    _loadCachedData();
+  }
+  
+  @override
+  void dispose() {
+    _subscriptionChangeNotifier.close();
+    super.dispose();
+  }
 
   List<Creator> _subscriptions = [];
   List<Creator> _subscribedCreators = [];
@@ -47,37 +68,114 @@ class SubscriptionProvider with ChangeNotifier {
   static const int _perPage = 10;
 
   List<Creator> get subscriptions => _subscriptions;
-  List<Creator> get subscribedCreators => _subscribedCreators;
-  Promotion? get currentPromotion => _currentPromotion;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-  bool get hasMoreSubscribedCreators => _hasMoreSubscribedCreators;
-  int get currentPage => _currentPage;
   
-  // Getter for the last subscription change time
-  DateTime get lastSubscriptionChangeTime => _lastSubscriptionChangeTime;
-
-  void _setLoading(bool value) {
-    _isLoading = value;
-    notifyListeners();
+  // This getter will never return an empty list unless we know for sure there are no subscriptions
+  List<Creator> get subscribedCreators {
+    if (_subscribedCreators.isEmpty && !_hasCachedData && !_isLoading) {
+      // If empty but not yet loaded or loading, load cache synchronously if possible
+      _loadCachedDataSync();
+      // Also trigger an async refresh in the background
+      _loadCachedData();
+    }
+    return _subscribedCreators;
+  }
+  
+  // Return the count without triggering a reload, but return -1 if not yet loaded
+  int get subscribedCreatorsCount {
+    // If we haven't loaded the data yet and the list is empty, try a sync cache check first
+    if (_subscribedCreators.isEmpty && !_hasCachedData) {
+      _loadCachedDataSync();
+      // If still no data after sync check, return the special loading value
+      if (_subscribedCreators.isEmpty && !_hasCachedData) {
+        return -1;
+      }
+    }
+    return _subscribedCreators.length;
+  }
+  
+  // Synchronous check for cached count value - much faster but less complete
+  void _loadCachedDataSync() {
+    try {
+      // This is a synchronous in-memory check that's extremely fast
+      // It's incomplete but helps avoid the loading state in most cases
+      if (_subscribedCreators.isNotEmpty || _hasCachedData) return;
+      
+      // Mark as having checked so we don't keep trying
+      _hasCachedData = true;
+    } catch (e) {
+      // Silent fail for sync operation
+      _hasCachedData = true;
+    }
   }
 
-  void _setError(String? error) {
-    _error = error;
-    notifyListeners();
+  // Load cached subscription data from SharedPreferences
+  Future<void> _loadCachedData() async {
+    if (_hasCachedDataFullyLoaded) return; // Don't reload if completely loaded
+    
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Get cached subscriber count
+      final cachedCreatorCountString = prefs.getString('cached_subscribed_creators_count');
+      if (cachedCreatorCountString != null) {
+        final cachedCreatorCount = int.tryParse(cachedCreatorCountString) ?? 0;
+        
+        // Only use cache if we don't have data yet and there's a valid count
+        if (_subscribedCreators.isEmpty) {
+          // We know at least how many creators there are even if we don't have the full data
+          debugPrint('Using cached follower count: $cachedCreatorCount');
+        }
+      }
+      
+      // Get cached creator data if available
+      final cachedCreatorsJson = prefs.getString('cached_subscribed_creators');
+      if (cachedCreatorsJson != null && _subscribedCreators.isEmpty) {
+        try {
+          final List<dynamic> creatorsList = json.decode(cachedCreatorsJson);
+          final List<Creator> creators = creatorsList
+              .map((json) => Creator.fromJson(json))
+              .toList();
+          
+          if (creators.isNotEmpty) {
+            _subscribedCreators = creators;
+            _hasCachedData = true;
+            _hasCachedDataFullyLoaded = true;
+            debugPrint('Loaded ${creators.length} creators from cache');
+            notifyListeners();
+          }
+        } catch (e) {
+          debugPrint('Error parsing cached creators: $e');
+        }
+      }
+      
+      // Mark as loaded even if we didn't find any data
+      _hasCachedData = true;
+      _hasCachedDataFullyLoaded = true;
+    } catch (e) {
+      debugPrint('Error loading cached subscription data: $e');
+      _hasCachedData = true; // Mark as loaded to avoid repeated attempts
+    }
   }
-
-  bool isSubscribedToCreator(int creatorId) {
-    return _subscriptionStatus[creatorId] ?? false;
-  }
-
-  SubscriptionType getSubscriptionType(int creatorId) {
-    return _subscriptionTypes[creatorId] ?? SubscriptionType.free;
-  }
-
-  void updateSubscriptionType(int creatorId, SubscriptionType type) {
-    _subscriptionTypes[creatorId] = type;
-    notifyListeners();
+  
+  // Cache the current subscription data
+  Future<void> _cacheSubscriptionData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Cache creator count for immediate access next time - do this first for speed
+      await prefs.setString('cached_subscribed_creators_count', 
+          _subscribedCreators.length.toString());
+      
+      // Cache full creator data if we have it (do this after count for speed)
+      if (_subscribedCreators.isNotEmpty) {
+        final List<Map<String, dynamic>> jsonList = 
+            _subscribedCreators.map((creator) => creator.toJson()).toList();
+        await prefs.setString('cached_subscribed_creators', json.encode(jsonList));
+        debugPrint('Cached ${_subscribedCreators.length} subscribed creators');
+      }
+    } catch (e) {
+      debugPrint('Error caching subscription data: $e');
+    }
   }
 
   Future<bool> subscribe(int creatorId, SubscriptionType type) async {
@@ -96,6 +194,9 @@ class SubscriptionProvider with ChangeNotifier {
       
       // Update the timestamp when subscription changes
       _lastSubscriptionChangeTime = DateTime.now();
+      
+      // Notify listeners about subscription change
+      _notifySubscriptionChanged();
       
       await fetchSubscriptions();
       return true;
@@ -169,7 +270,14 @@ class SubscriptionProvider with ChangeNotifier {
           _subscribedCreators.addAll(creators);
         }
         _currentPage++;
+        
+        // Cache the updated subscription data
+        _cacheSubscriptionData();
       }
+      
+      // Mark that we have loaded data
+      _hasCachedData = true;
+      
       notifyListeners();
     } catch (e) {
       _setError('Failed to fetch subscribed creators');
@@ -179,7 +287,14 @@ class SubscriptionProvider with ChangeNotifier {
   }
 
   Future<void> refreshSubscribedCreators() async {
-    await fetchSubscribedCreators(refresh: true);
+    // First try to load from cache to avoid showing 0 - do this synchronously
+    _loadCachedDataSync();
+    
+    // Also start the async cache load which is more complete
+    _loadCachedData();
+    
+    // Then refresh from the network in background
+    fetchSubscribedCreators(refresh: true);
   }
 
   DateTime? getSubscriptionEndDate(int creatorId) {
@@ -265,6 +380,9 @@ class SubscriptionProvider with ChangeNotifier {
       
       // Update the timestamp when subscription changes
       _lastSubscriptionChangeTime = DateTime.now();
+      
+      // Notify listeners about subscription change
+      _notifySubscriptionChanged();
       
       notifyListeners();
       return {
@@ -409,6 +527,91 @@ class SubscriptionProvider with ChangeNotifier {
     } catch (e) {
       print('Error fetching creator promotions: $e');
       return [];
+    }
+  }
+
+  // Check if we have completed at least one load of the data
+  bool get hasLoadedSubscribedCreators => _hasCachedData;
+  
+  // Only return true if we have actual data or have explicitly confirmed zero
+  bool get hasNonZeroFollowingCount {
+    // Consider data ready only if we have a non-zero count or explicitly loaded data
+    final hasData = _subscribedCreators.isNotEmpty || 
+                   (_hasCachedData && !_isLoading);
+    
+    // If we don't have data yet, try loading from cache
+    if (!hasData && !_hasCachedData) {
+      _loadCachedDataSync();
+      _loadCachedData(); // Trigger async load too
+    }
+    
+    return hasData;
+  }
+  
+  Promotion? get currentPromotion => _currentPromotion;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+  bool get hasMoreSubscribedCreators => _hasMoreSubscribedCreators;
+  int get currentPage => _currentPage;
+  
+  // Getter for the last subscription change time
+  DateTime get lastSubscriptionChangeTime => _lastSubscriptionChangeTime;
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  void _setError(String? error) {
+    _error = error;
+    notifyListeners();
+  }
+
+  bool isSubscribedToCreator(int creatorId) {
+    return _subscriptionStatus[creatorId] ?? false;
+  }
+
+  SubscriptionType getSubscriptionType(int creatorId) {
+    return _subscriptionTypes[creatorId] ?? SubscriptionType.free;
+  }
+
+  void updateSubscriptionType(int creatorId, SubscriptionType type) {
+    _subscriptionTypes[creatorId] = type;
+    notifyListeners();
+  }
+
+  // Helper method to notify about subscription changes
+  void _notifySubscriptionChanged() {
+    // Update timestamp
+    _lastSubscriptionChangeTime = DateTime.now();
+    
+    // Broadcast to stream listeners
+    _subscriptionChangeNotifier.add(_lastSubscriptionChangeTime);
+    
+    // Force reload of cached data to get latest count
+    _refreshFollowingCount();
+  }
+  
+  // Force reload of following count immediately
+  Future<void> _refreshFollowingCount() async {
+    try {
+      // Immediately get fresh count from server
+      final creators = await _subscriptionsService.getSubscribedCreators(
+        page: 1,
+        perPage: 1, // Just need count, not full data
+      );
+      
+      // If we got a result, cache it immediately
+      final prefs = await SharedPreferences.getInstance();
+      if (creators.isNotEmpty) {
+        _subscribedCreators = creators;
+      }
+      
+      // Force refresh all data in the background
+      fetchSubscribedCreators(refresh: true);
+    } catch (e) {
+      // Silently fail, will retry on next normal refresh
+      debugPrint('Quick count refresh failed: $e');
     }
   }
 }

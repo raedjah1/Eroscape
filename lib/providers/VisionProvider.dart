@@ -1347,6 +1347,59 @@ class VisionProvider with ChangeNotifier {
     });
   }
 
+  // Updates the duration for a vision locally and persists it to the server
+  // This ensures other users don't need to recalculate it
+  void updateVisionDuration(int visionPk, int durationInSeconds) {
+    debugPrint('Updating vision $visionPk duration to $durationInSeconds seconds');
+    
+    // Update the duration in all local lists immediately
+    _updateVisionInLists(visionPk, (vision) {
+      return Vision(
+        pk: vision.pk,
+        title: vision.title,
+        thumbnail: vision.thumbnail,
+        creator: vision.creator,
+        views: vision.views,
+        url: vision.url,
+        likes: vision.likes,
+        live: vision.live,
+        aspectRatio: vision.aspectRatio,
+        stereoMapping: vision.stereoMapping,
+        description: vision.description,
+        status: vision.status,
+        isLocked: vision.isLocked,
+        isLiked: vision.isLiked,
+        createdAt: vision.createdAt,
+        isInteractive: vision.isInteractive,
+        isHighlight: vision.isHighlight,
+        storyNodes: vision.storyNodes,
+        interests: vision.interests,
+        watchedAt: vision.watchedAt,
+        commentCount: vision.commentCount,
+        cameraType: vision.cameraType,
+        quality: vision.quality,
+        accessType: vision.accessType,
+        ppvPrice: vision.ppvPrice,
+        tipsReceived: vision.tipsReceived,
+        tipCount: vision.tipCount,
+        duration: durationInSeconds,
+      );
+    });
+    
+    // Also send the duration to the backend to persist it permanently
+    // This ensures all other users will get the duration immediately
+    debugPrint('Persisting duration to server for vision $visionPk');
+    _visionService.updateVisionDuration(visionPk, durationInSeconds).then((success) {
+      if (success) {
+        debugPrint('✅ Successfully persisted vision duration to server for vision $visionPk');
+      } else {
+        debugPrint('❌ Failed to persist vision duration to server for vision $visionPk - will retry on next view');
+      }
+    }).catchError((error) {
+      debugPrint('❌ Error persisting vision duration for vision $visionPk: $error');
+    });
+  }
+
   Future<List<Vision>> getCreatorTopPOVs(int creatorId, {int limit = 10}) async {
     print('VisionProvider.getCreatorTopPOVs: Starting for creator $creatorId');
     _setLoading(true);

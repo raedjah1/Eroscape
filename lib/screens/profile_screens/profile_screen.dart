@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/authentication_screens/login_screen.dart';
 import 'package:pov/screens/creator/main_screen.dart';
@@ -34,6 +35,7 @@ import 'package:path/path.dart' as path;
 import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
+import 'package:shimmer/shimmer.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -49,22 +51,50 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _isBannerLoading = false;
+  StreamSubscription? _subscriptionChangeListener;
 
   @override
   void initState() {
     super.initState();
+    
+    // Immediately initialize providers and trigger data loading
+    _initializeData();
+    
+    // Setup subscription change listener that works across screens
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final profileProvider =
-          Provider.of<ProfileProvider>(context, listen: false);
-      if (!profileProvider.isInitialized) {
-        profileProvider.refreshAllData();
-      }
-      
-      // Fetch subscribed creators to ensure accurate following count
-      final subscriptionProvider = 
-          Provider.of<SubscriptionProvider>(context, listen: false);
-      subscriptionProvider.refreshSubscribedCreators();
+      final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+      _subscriptionChangeListener = subscriptionProvider.subscriptionChangeStream.listen((_) {
+        // When a subscription changes anywhere in the app, force refresh count
+        if (mounted) {
+          // This will update the UI because we're just forcing a refresh of cached value
+          subscriptionProvider.refreshSubscribedCreators();
+          setState(() {}); // Ensure UI updates
+        }
+      });
     });
+  }
+  
+  @override
+  void dispose() {
+    // Cancel stream subscription to prevent memory leaks
+    _subscriptionChangeListener?.cancel();
+    super.dispose();
+  }
+  
+  Future<void> _initializeData() async {
+    // Get providers synchronously to ensure they're initialized
+    final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+    final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+    
+    // If not initialized, trigger immediate refresh
+    if (!profileProvider.isInitialized) {
+      profileProvider.refreshAllData();
+    }
+    
+    // Force immediate loading of cached subscription data
+    if (subscriptionProvider.subscribedCreatorsCount == -1) {
+      subscriptionProvider.refreshSubscribedCreators();
+    }
   }
 
   @override
@@ -149,6 +179,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 // Following count
                                 Consumer<SubscriptionProvider>(
                                   builder: (context, subscriptionProvider, _) {
+                                    final followingCount = subscriptionProvider.subscribedCreatorsCount;
+                                    final isLoading = subscriptionProvider.isLoading;
+                                    // Consider it first load if count is the special -1 value (not loaded yet)
+                                    final isFirstLoad = followingCount == -1 || !subscriptionProvider.hasLoadedSubscribedCreators;
+                                    
                                     return GestureDetector(
                                       onTap: () {
                                         Navigator.push(
@@ -160,12 +195,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       },
                                       child: Column(
                                         children: [
-                                          Text(
-                                            '${subscriptionProvider.subscribedCreators.length}',
-                                            style: theme.textTheme.titleLarge?.copyWith(
-                                              color: theme.colorScheme.onSurface,
-                                              fontWeight: FontWeight.bold,
-                                            ),
+                                          AnimatedSwitcher(
+                                            duration: const Duration(milliseconds: 200),
+                                            switchInCurve: Curves.easeOut,
+                                            switchOutCurve: Curves.easeIn,
+                                            transitionBuilder: (Widget child, Animation<double> animation) {
+                                              return FadeTransition(
+                                                opacity: animation,
+                                                child: child,
+                                              );
+                                            },
+                                            child: isFirstLoad
+                                                ? Container(
+                                                    key: const ValueKey('loading'),
+                                                    width: 40,
+                                                    height: 30,
+                                                    padding: const EdgeInsets.only(top: 4),
+                                                    child: Shimmer.fromColors(
+                                                      period: const Duration(milliseconds: 400),
+                                                      baseColor: theme.colorScheme.onSurface.withOpacity(0.05),
+                                                      highlightColor: theme.colorScheme.onSurface.withOpacity(0.15),
+                                                      child: Container(
+                                                        decoration: BoxDecoration(
+                                                          color: theme.colorScheme.onSurface.withOpacity(0.1),
+                                                          borderRadius: BorderRadius.circular(4),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  )
+                                                : Text(
+                                                    '${followingCount < 0 ? 0 : followingCount}',
+                                                    key: const ValueKey('data'),
+                                                    style: theme.textTheme.titleLarge?.copyWith(
+                                                      color: theme.colorScheme.onSurface,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
                                           ),
                                           Text(
                                             'Following',
@@ -188,36 +253,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                                 
-                                // Subscribers count
-                                GestureDetector(
-                                  onTap: () {
-                                    // TODO: Navigate to subscribers list
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Coming soon: View subscribers'),
-                                        duration: Duration(seconds: 2),
+                                // Subscribers count - Only listen to ProfileProvider for this part
+                                Consumer<ProfileProvider>(
+                                  builder: (context, profileProvider, _) {
+                                    final isFirstLoad = !profileProvider.hasSubscriberCount;
+                                    
+                                    return GestureDetector(
+                                      onTap: () {
+                                        // TODO: Navigate to subscribers list
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Coming soon: View subscribers'),
+                                            duration: Duration(seconds: 2),
+                                          ),
+                                        );
+                                      },
+                                      child: Column(
+                                        children: [
+                                          AnimatedSwitcher(
+                                            duration: const Duration(milliseconds: 200),
+                                            switchInCurve: Curves.easeOut,
+                                            switchOutCurve: Curves.easeIn,
+                                            transitionBuilder: (Widget child, Animation<double> animation) {
+                                              return FadeTransition(
+                                                opacity: animation,
+                                                child: child,
+                                              );
+                                            },
+                                            child: isFirstLoad
+                                                ? Container(
+                                                    key: const ValueKey('loading'),
+                                                    width: 40, 
+                                                    height: 30,
+                                                    padding: const EdgeInsets.only(top: 4),
+                                                    child: Shimmer.fromColors(
+                                                      period: const Duration(milliseconds: 400),
+                                                      baseColor: theme.colorScheme.onSurface.withOpacity(0.05),
+                                                      highlightColor: theme.colorScheme.onSurface.withOpacity(0.15),
+                                                      child: Container(
+                                                        decoration: BoxDecoration(
+                                                          color: theme.colorScheme.onSurface.withOpacity(0.1),
+                                                          borderRadius: BorderRadius.circular(4),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  )
+                                                : Text(
+                                                    '${profileProvider.subscriberCount}',
+                                                    key: const ValueKey('data'),
+                                                    style: theme.textTheme.titleLarge?.copyWith(
+                                                      color: theme.colorScheme.onSurface,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
+                                          ),
+                                          Text(
+                                            'Subscribers',
+                                            style: theme.textTheme.bodyMedium?.copyWith(
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     );
                                   },
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        profileProvider.creator != null
-                                          ? '${profileProvider.creator!.subscribers}'
-                                          : '0',
-                                        style: theme.textTheme.titleLarge?.copyWith(
-                                          color: theme.colorScheme.onSurface,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Subscribers',
-                                        style: theme.textTheme.bodyMedium?.copyWith(
-                                          color: theme.colorScheme.primary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                                 ),
                               ],
                             ),

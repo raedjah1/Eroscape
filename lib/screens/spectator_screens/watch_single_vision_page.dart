@@ -283,6 +283,23 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
             await controller.dispose();
             return;
           }
+          
+          // Check if vision has a duration already
+          if (widget.vision.duration == 0) {
+            // No duration set yet - extract it once and persist it for all users
+            final videoDuration = controller.value.duration.inSeconds;
+            if (videoDuration > 0) {
+              debugPrint('🔄 Vision ${widget.vision.pk} has no duration set (showing as Loading...). Setting to $videoDuration seconds');
+              // Get the VisionProvider to update the duration
+              final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+              visionProvider.updateVisionDuration(widget.vision.pk, videoDuration);
+              debugPrint('✅ Persisted permanent duration for vision ${widget.vision.pk}');
+            }
+          } else {
+            // Duration already set, no need to recalculate
+            debugPrint('✓ Vision ${widget.vision.pk} already has duration: ${widget.vision.duration} seconds');
+          }
+          
           setState(() {
             _standardController = controller;
             _hasVideoError = false;
@@ -343,6 +360,23 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
             await controller.dispose();
             return;
           }
+          
+          // Check if vision has a duration already
+          if (widget.vision.duration == 0) {
+            // No duration set yet - extract it once and persist it for all users
+            final videoDuration = controller.value.duration.inSeconds;
+            if (videoDuration > 0) {
+              debugPrint('🔄 Vision ${widget.vision.pk} has no duration set (showing as Loading...). Setting to $videoDuration seconds');
+              // Get the VisionProvider to update the duration
+              final visionProvider = Provider.of<VisionProvider>(context, listen: false);
+              visionProvider.updateVisionDuration(widget.vision.pk, videoDuration);
+              debugPrint('✅ Persisted permanent duration for vision ${widget.vision.pk}');
+            }
+          } else {
+            // Duration already set, no need to recalculate
+            debugPrint('✓ Vision ${widget.vision.pk} already has duration: ${widget.vision.duration} seconds');
+          }
+          
           setState(() {
             _vrController = controller;
             _hasVideoError = false;

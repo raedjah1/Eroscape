@@ -44,6 +44,12 @@ class ProfileProvider with ChangeNotifier {
   bool _notifyRecommendedVisions = true;
   bool _notifyCommentReplies = false;
   bool _notifyVisionActivity = false;
+  
+  // Flag to indicate if we've loaded cached creator data
+  bool _hasLoadedCreatorCache = false;
+  
+  // Cached subscriber count value to prevent showing 0
+  int? _cachedSubscriberCount;
 
   // Getters for notification settings
   bool get notifySubscriptions => _notifySubscriptions;
@@ -59,7 +65,45 @@ class ProfileProvider with ChangeNotifier {
   bool? get isVerified => _isVerified;
 
   Spectator? get spectator => _spectator;
-  Creator? get creator => _creator;
+  
+  // Modified getter to use cached values when appropriate
+  Creator? get creator {
+    if (_creator == null && !_hasLoadedCreatorCache) {
+      // Load cached creator data if available
+      _loadCachedCreatorData();
+    }
+    return _creator;
+  }
+  
+  // Get subscriber count, falling back to cached value if needed
+  int get subscriberCount {
+    if (_creator != null) {
+      // Use live data if available and cache it
+      _cachedSubscriberCount = _creator!.subscribers;
+      return _creator!.subscribers;
+    } else if (_cachedSubscriberCount != null) {
+      // Fall back to cached data
+      return _cachedSubscriberCount!;
+    }
+    // Return 0 if we have no data at all
+    return 0;
+  }
+  
+  // Check if subscriber count is ready to display
+  bool get hasSubscriberCount {
+    // Consider data ready only if we have a non-zero count or explicitly loaded data
+    final hasData = (_creator != null && _creator!.subscribers > 0) || 
+                    (_cachedSubscriberCount != null && _cachedSubscriberCount! > 0) || 
+                    (_hasLoadedCreatorCache && !_isLoading);
+    
+    // If we don't have data yet, try loading from cache
+    if (!hasData && !_hasLoadedCreatorCache) {
+      _loadCachedCreatorData();
+    }
+    
+    return hasData;
+  }
+  
   List<HashTag> get interests => _interests;
   List<UserBadge> get badges => _badges;
   bool get isLoading => _isLoading;
@@ -70,31 +114,170 @@ class ProfileProvider with ChangeNotifier {
   List<Vision> get watchHistory => _watchHistory;
   bool get isCreatorMode => _creator != null;
 
-  Future<void> toggleCreatorMode() async {
+  // Helper methods
+  void _setLoading(bool loading) {
+    _isLoading = loading;
+    notifyListeners();
+  }
+
+  // Cache the current creator data
+  Future<void> _cacheCreatorData() async {
+    if (_creator == null) return;
+    
     try {
-      if (isCreatorMode) {
-        // Switch to spectator mode
-        _creator = null;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user_mode', 'spectator');
-        await loadSpectator(); // Ensure spectator data is loaded
-        notifyListeners();
-      } else {
-        // Attempt to switch to creator mode
-        final success = await loadCreatorAccount();
-        if (!success) {
-          throw Exception('Failed to load creator account');
-        }
-      }
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Cache subscriber count for immediate access
+      await prefs.setInt('cached_subscriber_count', _creator!.subscribers);
+      
+      // Cache full creator data
+      final creatorJson = _creator!.toJson();
+      await prefs.setString('cached_creator_data', json.encode(creatorJson));
+      debugPrint('Cached creator data with ${_creator!.subscribers} subscribers');
     } catch (e) {
-      print('Error toggling creator mode: $e');
-      rethrow; // Allow UI layer to handle the error
+      debugPrint('Error caching creator data: $e');
+    }
+  }
+  
+  // Load cached creator data
+  Future<void> _loadCachedCreatorData() async {
+    if (_hasLoadedCreatorCache) return;
+    
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Load cached subscriber count
+      _cachedSubscriberCount = prefs.getInt('cached_subscriber_count');
+      
+      // Load full creator data if available
+      final cachedCreatorJson = prefs.getString('cached_creator_data');
+      if (cachedCreatorJson != null && _creator == null) {
+        try {
+          final creatorMap = json.decode(cachedCreatorJson);
+          _creator = Creator.fromJson(creatorMap);
+          debugPrint('Loaded creator from cache with ${_creator!.subscribers} subscribers');
+          notifyListeners();
+        } catch (e) {
+          debugPrint('Error parsing cached creator data: $e');
+        }
+      } else if (_cachedSubscriberCount != null) {
+        debugPrint('Using cached subscriber count: $_cachedSubscriberCount');
+      }
+      
+      _hasLoadedCreatorCache = true;
+    } catch (e) {
+      debugPrint('Error loading cached creator data: $e');
+      _hasLoadedCreatorCache = true;
     }
   }
 
-  void _setLoading(bool value) {
-    _isLoading = value;
-    notifyListeners();
+  Future<void> _initializeData() async {
+    if (_isInitialized) return;
+    
+    // First load any cached data
+    await _loadCachedCreatorData();
+    
+    _setLoading(true);
+
+    try {
+      final userProfileData = await _profileService.getUserProfile();
+      
+      if (!userProfileData.containsKey('error')) {
+        debugPrint('User profile data: $userProfileData');
+        _id = userProfileData['id'];
+        _username = userProfileData['username'];
+        _bio = userProfileData['bio'];
+        _profilePicUrl = userProfileData['profile_picture_url'];
+        _coverPicUrl = userProfileData['cover_picture_url'];
+        _isVerified = userProfileData['is_verified'];
+
+        await _updateSharedPreferences();
+
+        final prefs = await SharedPreferences.getInstance();
+        final userMode = prefs.getString('user_mode');
+
+        if (userProfileData['is_creator'] || userMode == 'creator') {
+          await loadCreator();
+        } else {
+          await loadSpectator();
+        }
+
+        await Future.wait([
+          loadInterests(),
+          loadBadges(),
+          _loadBlockedUsers(),
+          _updateUserCountry(),
+          _loadNotificationSettings(),
+        ]);
+
+        notifyListeners();
+      } else {
+        debugPrint('Error loading user profile: ${userProfileData['message']}');
+      }
+    } catch (e) {
+      debugPrint('Error during initialization: $e');
+    } finally {
+      _isInitialized = true;
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> refreshAllData() async {
+    // Try to load from cache first before making any network requests
+    await _loadCachedCreatorData();
+    
+    _setLoading(true);
+    try {
+      // First load the user profile data
+      final userProfileData = await _profileService.getUserProfile();
+      
+      if (!userProfileData.containsKey('error')) {
+        // Store the user profile data
+        _username = userProfileData['username'];
+        _bio = userProfileData['bio'];
+        _profilePicUrl = userProfileData['profile_picture_url'];
+        _coverPicUrl = userProfileData['cover_picture_url'];
+        _isVerified = userProfileData['is_verified'];
+
+        // Update SharedPreferences
+        await _updateSharedPreferences();
+
+        // Get the user mode from SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        final userMode = prefs.getString('user_mode');
+
+        // Update the provider state based on user profile or stored mode
+        if (userProfileData['is_creator'] || userMode == 'creator') {
+          await loadCreator();
+        } else {
+          await loadSpectator();
+        }
+
+        // Load supporting data
+        await Future.wait([
+          loadInterests(),
+          loadBadges(),
+          _loadBlockedUsers(),
+        ]);
+
+        // Cache updated data
+        _cacheCreatorData();
+
+        notifyListeners();
+        
+        return true;
+      } else {
+        debugPrint('Error loading user profile: ${userProfileData['message']}');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Error during refresh: $e');
+      return false;
+    } finally {
+      _isLoading = false;
+      _isInitialized = true;
+      notifyListeners();
+    }
   }
 
   Future<void> _updateSharedPreferences() async {
@@ -116,52 +299,6 @@ class ProfileProvider with ChangeNotifier {
       }
     } catch (e) {
       print('Error updating SharedPreferences: $e');
-    }
-  }
-
-  Future<void> _initializeData() async {
-    _setLoading(true);
-
-    try {
-      final userProfileData = await _profileService.getUserProfile();
-      
-      if (!userProfileData.containsKey('error')) {
-        print('User profile data: ${userProfileData}');
-        _id = userProfileData['id'];
-        _username = userProfileData['username'];
-        _bio = userProfileData['bio'];
-        _profilePicUrl = userProfileData['profile_picture_url'];
-        _coverPicUrl = userProfileData['cover_picture_url'];
-        _isVerified = userProfileData['is_verified'];
-
-        await _updateSharedPreferences();
-
-        final prefs = await SharedPreferences.getInstance();
-        final userMode = prefs.getString('user_mode');
-
-        if (userProfileData['is_creator'] || userMode == 'creator') {
-          await loadCreatorAccount();
-        } else {
-          await loadSpectator();
-        }
-
-        await Future.wait([
-          loadInterests(),
-          loadBadges(),
-          _loadBlockedUsers(),
-          _updateUserCountry(),
-          _loadNotificationSettings(),
-        ]);
-
-        notifyListeners();
-      } else {
-        print('Error loading user profile: ${userProfileData['message']}');
-      }
-    } catch (e) {
-      print('Error during initialization: $e');
-    } finally {
-      _isInitialized = true;
-      _setLoading(false);
     }
   }
 
@@ -243,22 +380,25 @@ class ProfileProvider with ChangeNotifier {
     return false;
   }
 
-  Future<bool> loadCreatorAccount() async {
+  Future<bool> loadCreator() async {
     try {
       final result = await _profileService.getCreatorAccount();
-      if (!result.containsKey('error')) {
-        _creator = Creator.fromJson(result['data']);
-        // Save the creator mode to SharedPreferences
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user_mode', 'creator');
-        notifyListeners();
-        return true;
-      } else {
-        print('Error loading creator account: ${result['message']}');
-        return false;
+      if (result.containsKey('data')) {
+        final data = result['data'];
+        if (data is Map<String, dynamic>) {
+          _creator = Creator.fromJson(data);
+          
+          // Cache updated creator data
+          _cacheCreatorData();
+          
+          notifyListeners();
+          return true;
+        }
       }
+      print('Error loading creator: Invalid response format');
+      return false;
     } catch (e) {
-      print('Error loading creator account: $e');
+      print('Exception while loading creator: $e');
       return false;
     }
   }
@@ -459,54 +599,6 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  // Method to manually trigger a refresh of all data
-  Future<void> refreshAllData() async {
-    _setLoading(true);
-    try {
-      // First load the user profile data
-      final userProfileData = await _profileService.getUserProfile();
-      
-      if (!userProfileData.containsKey('error')) {
-        // Store the user profile data
-        _username = userProfileData['username'];
-        _bio = userProfileData['bio'];
-        _profilePicUrl = userProfileData['profile_picture_url'];
-        _coverPicUrl = userProfileData['cover_picture_url'];
-        _isVerified = userProfileData['is_verified'];
-
-        // Update SharedPreferences
-        await _updateSharedPreferences();
-
-        // Get the user mode from SharedPreferences
-        final prefs = await SharedPreferences.getInstance();
-        final userMode = prefs.getString('user_mode');
-
-        // Update the provider state based on user profile or stored mode
-        if (userProfileData['is_creator'] || userMode == 'creator') {
-          await loadCreatorAccount();
-        } else {
-          await loadSpectator();
-        }
-
-        // Load supporting data
-        await Future.wait([
-          loadInterests(),
-          loadBadges(),
-          _loadBlockedUsers(),
-        ]);
-
-        notifyListeners();
-      } else {
-        print('Error loading user profile: ${userProfileData['message']}');
-      }
-    } catch (e) {
-      print('Error during refresh: $e');
-      rethrow;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
   Future<void> loadActivities() async {
     try {
       _activities = await _profileService.getActivities();
@@ -604,7 +696,7 @@ class ProfileProvider with ChangeNotifier {
         final userMode = prefs.getString('user_mode');
         
         if (userMode == 'creator' || isCreatorMode) {
-          await loadCreatorAccount();
+          await loadCreator();
         } else {
           await loadSpectator();
         }
@@ -989,5 +1081,51 @@ class ProfileProvider with ChangeNotifier {
   void updateCreatorLocally(Creator updatedCreator) {
     _creator = updatedCreator;
     notifyListeners();
+  }
+
+  Future<void> toggleCreatorMode() async {
+    try {
+      if (isCreatorMode) {
+        // Switch to spectator mode
+        _creator = null;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_mode', 'spectator');
+        await loadSpectator(); // Ensure spectator data is loaded
+        notifyListeners();
+      } else {
+        // Attempt to switch to creator mode
+        final success = await loadCreatorAccount();
+        if (!success) {
+          throw Exception('Failed to load creator account');
+        }
+      }
+    } catch (e) {
+      print('Error toggling creator mode: $e');
+      rethrow; // Allow UI layer to handle the error
+    }
+  }
+
+  Future<bool> loadCreatorAccount() async {
+    try {
+      final result = await _profileService.getCreatorAccount();
+      if (!result.containsKey('error')) {
+        _creator = Creator.fromJson(result['data']);
+        // Save the creator mode to SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_mode', 'creator');
+        
+        // Cache the updated creator data
+        _cacheCreatorData();
+        
+        notifyListeners();
+        return true;
+      } else {
+        print('Error loading creator account: ${result['message']}');
+        return false;
+      }
+    } catch (e) {
+      print('Error loading creator account: $e');
+      return false;
+    }
   }
 }

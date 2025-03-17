@@ -14,6 +14,7 @@ import 'package:dio/dio.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:pov/utils/input_sanitizer.dart';
+import 'package:video_player/video_player.dart';
 
 class VisionService {
   final APIIntegrationService apiService;
@@ -96,6 +97,19 @@ class VisionService {
       final sanitizedDescription = InputSanitizer.sanitizeText(description) ?? description;
       final sanitizedHashtags = hashtags.map((h) => InputSanitizer.sanitizeHashtag(h) ?? h).toList();
 
+      // Extract video duration before uploading
+      int videoDurationInSeconds = 0;
+      try {
+        final tempVideoPlayerController = VideoPlayerController.file(File(videoPath));
+        await tempVideoPlayerController.initialize();
+        videoDurationInSeconds = tempVideoPlayerController.value.duration.inSeconds;
+        debugPrint('Extracted video duration: $videoDurationInSeconds seconds');
+        await tempVideoPlayerController.dispose();
+      } catch (e) {
+        debugPrint('Error extracting video duration: $e');
+        // Continue with upload even if duration extraction fails
+      }
+
       // 1. Create vision metadata on your backend using multipart form data so that the thumbnail file is uploaded
       final dio = Dio();
       // Add timeout settings
@@ -126,6 +140,13 @@ class VisionService {
       myFormData.fields.add(MapEntry('stereo_mapping', convertedStereoMapping));
       myFormData.fields.add(MapEntry('is_interactive', isInteractive ? 'true' : 'false'));
       myFormData.fields.add(MapEntry('access_type', accessType));
+      
+      // Add video duration if successfully extracted
+      if (videoDurationInSeconds > 0) {
+        myFormData.fields.add(MapEntry('duration', videoDurationInSeconds.toString()));
+        debugPrint('Added duration to vision data: $videoDurationInSeconds seconds');
+      }
+      
       if (priceCredits != null) {
         myFormData.fields.add(MapEntry('price_credits', priceCredits.toString()));
       }
@@ -1110,6 +1131,34 @@ class VisionService {
     } catch (error) {
       print('Error adding view: $error');
       return {'error': true, 'message': 'Error adding view: $error'};
+    }
+  }
+
+  // Update video duration on the server for persistence
+  Future<bool> updateVisionDuration(int visionPk, int durationInSeconds) async {
+    try {
+      final url = '$baseUrl/$visionPk/update-duration/';
+      debugPrint('Sending duration update to: $url');
+      
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: {'duration': durationInSeconds.toString()},
+      );
+      
+      if (response.statusCode == 200) {
+        debugPrint('Server responded with success for duration update of vision $visionPk');
+        return true;
+      } else {
+        debugPrint('Server error updating duration: Status ${response.statusCode}, Body: ${response.body}');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Error updating vision duration on the server: $e');
+      return false;
     }
   }
 
