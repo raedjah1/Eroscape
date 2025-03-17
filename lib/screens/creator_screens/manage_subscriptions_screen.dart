@@ -433,12 +433,28 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurface,
                 fontFamily: AppFonts.gilroyMedium,
+                height: 1.3,
+                fontFamilyFallback: [
+                  'Apple Color Emoji', 
+                  'Segoe UI Emoji', 
+                  'Noto Color Emoji', 
+                  'Android Emoji', 
+                  'EmojiSymbols'
+                ],
               ),
+              keyboardType: TextInputType.text,
               decoration: InputDecoration(
-                hintText: 'Search Subscribers',
-                hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.5),
-                  fontFamily: AppFonts.gilroyMedium,
+                hintText: 'Search subscribers',
+                hintStyle: TextStyle(
+                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  fontFamily: AppFonts.gilroyRegular,
+                  fontFamilyFallback: [
+                    'Apple Color Emoji', 
+                    'Segoe UI Emoji', 
+                    'Noto Color Emoji', 
+                    'Android Emoji', 
+                    'EmojiSymbols'
+                  ],
                 ),
                 prefixIcon: Icon(
                   Icons.search,

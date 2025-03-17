@@ -247,8 +247,32 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
                   controller: _hashtagController,
                   focusNode: _focusNode,
                   onChanged: _onSearchChanged,
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontFamily: 'GilroyRegular',
+                    height: 1.3,
+                    fontFamilyFallback: [
+                      'Apple Color Emoji', 
+                      'Segoe UI Emoji', 
+                      'Noto Color Emoji', 
+                      'Android Emoji', 
+                      'EmojiSymbols'
+                    ],
+                  ),
+                  keyboardType: TextInputType.text,
                   decoration: InputDecoration(
                     hintText: 'Search Hashtags',
+                    hintStyle: TextStyle(
+                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                      fontFamily: 'GilroyRegular',
+                      fontFamilyFallback: [
+                        'Apple Color Emoji', 
+                        'Segoe UI Emoji', 
+                        'Noto Color Emoji', 
+                        'Android Emoji', 
+                        'EmojiSymbols'
+                      ],
+                    ),
                     filled: true,
                     fillColor: theme.colorScheme.surface,
                     border: OutlineInputBorder(

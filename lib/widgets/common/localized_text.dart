@@ -47,22 +47,23 @@ class LocalizedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Get the current language code to force rebuild when language changes
-    final languageProvider = Provider.of<LanguageProvider>(context);
-    final currentLanguageCode = languageProvider.currentLanguageCode;
-    
-    final localizations = AppLocalizations.of(context);
-    final translatedText = localizations?.translate(textKey) ?? textKey;
-    
-    // Use a key based on the language code to force rebuild
-    return Text(
-      translatedText,
-      key: ValueKey('$textKey-$currentLanguageCode'),
-      style: style,
-      textAlign: textAlign,
-      overflow: overflow,
-      maxLines: maxLines,
-      softWrap: softWrap,
+    return Consumer<LanguageProvider>(
+      builder: (context, languageProvider, _) {
+        final localizations = AppLocalizations.of(context);
+        final translatedText = localizations?.translate(textKey) ?? textKey;
+        
+        // Use a unique key that includes both the text key and language code
+        // This forces a rebuild when either changes
+        return Text(
+          translatedText,
+          key: ValueKey('$textKey-${languageProvider.currentLanguageCode}'),
+          style: style,
+          textAlign: textAlign,
+          overflow: overflow,
+          maxLines: maxLines,
+          softWrap: softWrap,
+        );
+      },
     );
   }
 } 

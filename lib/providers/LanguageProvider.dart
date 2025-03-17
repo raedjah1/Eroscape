@@ -37,29 +37,42 @@ class LanguageProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     
+    SharedPreferences prefs;
     try {
+      prefs = await SharedPreferences.getInstance();
+    } catch (e) {
+      print('Error getting SharedPreferences: $e');
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+    
+    try {
+      // Update the current language code first
       _currentLanguageCode = languageCode;
-      await AppLocalizations.setLocale(languageCode);
+      
+      // Clear the cache to force reload of language files
+      AppLocalizations.clearCache();
       
       // Save to shared preferences
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefsLanguageCode, languageCode);
       
-      // Force reload of localizations
-      await _forceReloadLocalizations();
+      // Set the locale in AppLocalizations
+      await AppLocalizations.setLocale(languageCode);
+      
+      // Force a rebuild after a short delay to ensure the locale change is processed
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      // Notify listeners twice - once immediately after the change and once after the delay
+      notifyListeners();
     } catch (e) {
       print('Error setting language: $e');
+      // Revert to previous language code on error
+      _currentLanguageCode = await prefs.getString(_prefsLanguageCode) ?? 'en';
     } finally {
       _isLoading = false;
       notifyListeners();
     }
-  }
-  
-  // Force reload of localizations
-  Future<void> _forceReloadLocalizations() async {
-    // This is a workaround to force the app to reload localizations
-    // The delay allows the locale change to propagate
-    await Future.delayed(const Duration(milliseconds: 100));
   }
   
   // Get the display name of the current language

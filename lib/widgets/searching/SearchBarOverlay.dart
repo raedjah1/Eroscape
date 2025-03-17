@@ -19,9 +19,34 @@ class SearchBarOverlay extends StatelessWidget {
         ),
         title: TextField(
           autofocus: true,  // Focus on search bar automatically
-          style: TextStyle(fontSize: 18, color: theme.colorScheme.onSurface),
-          decoration: const InputDecoration(
+          style: TextStyle(
+            fontSize: 18, 
+            color: theme.colorScheme.onSurface,
+            fontFamily: 'GilroyRegular',
+            height: 1.3,
+            fontFamilyFallback: [
+              'Apple Color Emoji', 
+              'Segoe UI Emoji', 
+              'Noto Color Emoji', 
+              'Android Emoji', 
+              'EmojiSymbols'
+            ],
+          ),
+          // Enable emoji keyboard support
+          keyboardType: TextInputType.text,
+          decoration: InputDecoration(
             hintText: 'Search...',
+            hintStyle: TextStyle(
+              color: theme.colorScheme.onSurface.withOpacity(0.6),
+              fontFamily: 'GilroyRegular',
+              fontFamilyFallback: [
+                'Apple Color Emoji', 
+                'Segoe UI Emoji', 
+                'Noto Color Emoji', 
+                'Android Emoji', 
+                'EmojiSymbols'
+              ],
+            ),
             border: InputBorder.none,
           ),
         ),

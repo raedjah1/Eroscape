@@ -41,6 +41,12 @@ class _SearchScreenState extends State<SearchScreen> {
   int _activeRequestId = 0;
   late APIIntegrationService apiService;
   final ScrollController _scrollController = ScrollController();
+  
+  // Store provider references
+  late VisionProvider _visionProvider;
+  late EventProvider _eventProvider;
+  late ProfileProvider _profileProvider;
+  bool _providersInitialized = false;
 
   // Trending data
   final Map<String, List<String>> _trendingItems = {
@@ -66,6 +72,17 @@ class _SearchScreenState extends State<SearchScreen> {
     _scrollController.addListener(_onScroll);
     // Trigger initial search with empty query
     _performSearch('');
+  }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_providersInitialized) {
+      _visionProvider = Provider.of<VisionProvider>(context, listen: false);
+      _eventProvider = Provider.of<EventProvider>(context, listen: false);
+      _profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      _providersInitialized = true;
+    }
   }
 
   Future<void> _loadRecentSearches() async {
@@ -194,11 +211,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _executeSearch(String query, bool loadMore, int requestId) async {
     switch (_selectedTab) {
       case 'POVs':
-        final visionProvider = Provider.of<VisionProvider>(context, listen: false);
         // Cancel any ongoing search requests at the network level
-        visionProvider.cancelSearchRequests();
+        _visionProvider.cancelSearchRequests();
         
-        final results = await visionProvider.searchVisions(
+        final results = await _visionProvider.searchVisions(
           query, 
           page: loadMore ? _page : 1,
           clearExisting: !loadMore
@@ -218,14 +234,13 @@ class _SearchScreenState extends State<SearchScreen> {
               print('UI: Adding ${newUniqueVisions.length} unique visions (filtered out ${results.length - newUniqueVisions.length} duplicates)');
               _visions.addAll(newUniqueVisions);
             }
-            _hasMore = visionProvider.searchHasMorePages;
+            _hasMore = _visionProvider.searchHasMorePages;
           });
         }
         break;
 
       case 'Events':
-        final eventProvider = Provider.of<EventProvider>(context, listen: false);
-        final results = await eventProvider.searchEvents(query);
+        final results = await _eventProvider.searchEvents(query);
         
         // Only process if this is still the current request
         if (requestId == _activeRequestId && mounted) {
@@ -244,8 +259,7 @@ class _SearchScreenState extends State<SearchScreen> {
         break;
 
       case 'Creators':
-        final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-        final results = await profileProvider.searchCreators(query);
+        final results = await _profileProvider.searchCreators(query);
         
         // Only process if this is still the current request
         if (requestId == _activeRequestId && mounted) {
@@ -632,9 +646,8 @@ class _SearchScreenState extends State<SearchScreen> {
     _scrollController.dispose();
     
     // Cancel any ongoing network requests when component is disposed
-    if (_selectedTab == 'POVs') {
-      final visionProvider = Provider.of<VisionProvider>(context, listen: false);
-      visionProvider.cancelSearchRequests();
+    if (_selectedTab == 'POVs' && _providersInitialized) {
+      _visionProvider.cancelSearchRequests();
     }
     
     super.dispose();

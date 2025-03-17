@@ -345,11 +345,33 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
           Expanded(
             child: TextField(
               controller: _searchController,
-              style: TextStyle(color: colorScheme.onSurface),
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontFamily: 'GilroyRegular',
+                height: 1.3,
+                fontFamilyFallback: [
+                  'Apple Color Emoji', 
+                  'Segoe UI Emoji', 
+                  'Noto Color Emoji', 
+                  'Android Emoji', 
+                  'EmojiSymbols'
+                ],
+              ),
+              // Enable emoji keyboard support
+              keyboardType: TextInputType.text,
               decoration: InputDecoration(
                 hintText: 'Search your POVs',
-                hintStyle:
-                    TextStyle(color: colorScheme.onSurface.withOpacity(0.6)),
+                hintStyle: TextStyle(
+                  color: colorScheme.onSurface.withOpacity(0.6),
+                  fontFamily: 'GilroyRegular',
+                  fontFamilyFallback: [
+                    'Apple Color Emoji', 
+                    'Segoe UI Emoji', 
+                    'Noto Color Emoji', 
+                    'Android Emoji', 
+                    'EmojiSymbols'
+                  ],
+                ),
                 prefixIcon: Icon(Icons.search, color: colorScheme.onSurface),
                 suffixIcon: isDebouncing
                     ? Padding(

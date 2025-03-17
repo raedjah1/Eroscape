@@ -137,5 +137,12 @@
   "female": "Weiblich",
   "other": "Andere",
   "saving": "Wird gespeichert...",
-  "setUpProfile": "Richte dein Profil ein"
+  "setUpProfile": "Richte dein Profil ein",
+  "connectVR": "VR verbinden",
+  "manageSubscriptions": "Abonnements verwalten",
+  "withdrawEarnings": "Einnahmen auszahlen",
+  "purchasesAndSubscriptions": "Käufe und Abonnements",
+  "ppvCollection": "PPV-Sammlung",
+  "watchHistory": "Wiedergabeverlauf",
+  "chooseInterests": "Interessen auswählen"
 } 

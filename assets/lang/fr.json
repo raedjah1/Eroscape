@@ -90,5 +90,12 @@
   "privacyPolicy": "Politique de Confidentialité",
   "termsOfService": "Conditions d'Utilisation",
   "about": "À propos",
-  "version": "Version"
+  "version": "Version",
+  "connectVR": "Connecter VR",
+  "manageSubscriptions": "Gérer les abonnements",
+  "withdrawEarnings": "Retirer les gains",
+  "purchasesAndSubscriptions": "Achats et abonnements",
+  "ppvCollection": "Collection PPV",
+  "watchHistory": "Historique de visionnage",
+  "chooseInterests": "Choisir les centres d'intérêt"
 } 

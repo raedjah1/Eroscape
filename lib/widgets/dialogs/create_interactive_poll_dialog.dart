@@ -57,10 +57,31 @@ class _CreateInteractivePollDialogState extends State<CreateInteractivePollDialo
               ),
               TextField(
                 controller: _questionController,
-                style: textTheme.bodyLarge,
+                style: textTheme.bodyLarge?.copyWith(
+                  fontFamily: 'GilroyRegular',
+                  height: 1.3,
+                  fontFamilyFallback: [
+                    'Apple Color Emoji', 
+                    'Segoe UI Emoji', 
+                    'Noto Color Emoji', 
+                    'Android Emoji', 
+                    'EmojiSymbols'
+                  ],
+                ),
+                keyboardType: TextInputType.text,
                 decoration: InputDecoration(
                   hintText: 'Type your Prompt',
-                  hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
+                  hintStyle: textTheme.bodyLarge?.copyWith(
+                    color: Colors.grey,
+                    fontFamily: 'GilroyRegular',
+                    fontFamilyFallback: [
+                      'Apple Color Emoji', 
+                      'Segoe UI Emoji', 
+                      'Noto Color Emoji', 
+                      'Android Emoji', 
+                      'EmojiSymbols'
+                    ],
+                  ),
                   filled: true,
                   fillColor:
                       Theme.of(context).colorScheme.secondary.withOpacity(0.1),

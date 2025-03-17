@@ -25,7 +25,7 @@ class GeneralTextFormField extends StatefulWidget {
     this.color,
     this.hashtags,
     this.onHashtagEntered,
-    this.keyboardType, // Add this line
+    this.keyboardType = TextInputType.text, // Set default to TextInputType.text
   });
 
   final TextEditingController TextController;
@@ -40,7 +40,7 @@ class GeneralTextFormField extends StatefulWidget {
   final Color? color;
   final List<String>? hashtags;
   final Function(String)? onHashtagEntered;
-  final TextInputType? keyboardType; // Add this line
+  final TextInputType keyboardType;
 
   @override
   State<GeneralTextFormField> createState() => _GeneralTextFormFieldState();
@@ -90,10 +90,19 @@ class _GeneralTextFormFieldState extends State<GeneralTextFormField> {
           fontSize: 16,
           color: Colors.white,
           fontWeight: FontWeight.w300,
+          fontFamily: 'GilroyRegular',
+          height: 1.3,
+          fontFamilyFallback: [
+            'Apple Color Emoji', 
+            'Segoe UI Emoji', 
+            'Noto Color Emoji', 
+            'Android Emoji', 
+            'EmojiSymbols'
+          ],
         ),
         maxLines: widget.maxLines,
         maxLength: widget.maxLength,
-        keyboardType: widget.keyboardType, // Add this line
+        keyboardType: widget.keyboardType,
         decoration: InputDecoration(
           prefixIcon: widget.addHashtagPrefixWidgets
               ? Padding(
@@ -140,6 +149,14 @@ class _GeneralTextFormFieldState extends State<GeneralTextFormField> {
             fontSize: 16,
             color: Colors.white.withOpacity(0.45),
             fontWeight: FontWeight.w300,
+            fontFamily: 'GilroyRegular',
+            fontFamilyFallback: [
+              'Apple Color Emoji', 
+              'Segoe UI Emoji', 
+              'Noto Color Emoji', 
+              'Android Emoji', 
+              'EmojiSymbols'
+            ],
           ),
           counterText: '', // Hide the built-in counter
         ),

@@ -355,7 +355,23 @@ class _CommentModalState extends State<CommentModal> {
                         controller: _commentController,
                         onChanged: (text) =>
                             setState(() => _isComposing = text.isNotEmpty),
-                        style: TextStyle(color: theme.colorScheme.onSurface),
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontFamily: 'GilroyRegular',
+                          height: 1.3,
+                          // Add font fallbacks for emoji support
+                          fontFamilyFallback: [
+                            'Apple Color Emoji', 
+                            'Segoe UI Emoji', 
+                            'Noto Color Emoji', 
+                            'Android Emoji', 
+                            'EmojiSymbols'
+                          ],
+                        ),
+                        // Enable emoji keyboard support
+                        keyboardType: TextInputType.multiline,
+                        maxLines: null,
+                        textCapitalization: TextCapitalization.sentences,
                         decoration: InputDecoration(
                           hintText: _replyingTo != null
                               ? 'Reply to ${_replyingTo!.user.username}'

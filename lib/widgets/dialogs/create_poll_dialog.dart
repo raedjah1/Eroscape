@@ -49,10 +49,31 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
             ),
             TextField(
               controller: _questionController,
-              style: textTheme.bodyLarge,
+              style: textTheme.bodyLarge?.copyWith(
+                fontFamily: 'GilroyRegular',
+                height: 1.3,
+                fontFamilyFallback: [
+                  'Apple Color Emoji', 
+                  'Segoe UI Emoji', 
+                  'Noto Color Emoji', 
+                  'Android Emoji', 
+                  'EmojiSymbols'
+                ],
+              ),
+              keyboardType: TextInputType.text,
               decoration: InputDecoration(
                 hintText: 'Type your Question',
-                hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
+                hintStyle: textTheme.bodyLarge?.copyWith(
+                  color: Colors.grey,
+                  fontFamily: 'GilroyRegular',
+                  fontFamilyFallback: [
+                    'Apple Color Emoji', 
+                    'Segoe UI Emoji', 
+                    'Noto Color Emoji', 
+                    'Android Emoji', 
+                    'EmojiSymbols'
+                  ],
+                ),
                 filled: true,
                 fillColor: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
                 border: OutlineInputBorder(
@@ -95,10 +116,31 @@ class _CreatePollDialogState extends State<CreatePollDialog> {
       padding: const EdgeInsets.only(bottom: 8),
       child: TextField(
         controller: _optionControllers[index],
-        style: textTheme.bodyLarge,
+        style: textTheme.bodyLarge?.copyWith(
+          fontFamily: 'GilroyRegular',
+          height: 1.3,
+          fontFamilyFallback: [
+            'Apple Color Emoji', 
+            'Segoe UI Emoji', 
+            'Noto Color Emoji', 
+            'Android Emoji', 
+            'EmojiSymbols'
+          ],
+        ),
+        keyboardType: TextInputType.text,
         decoration: InputDecoration(
           hintText: index > 1 ? 'Option ${index + 1} (Optional)' : 'Option ${index + 1}',
-          hintStyle: textTheme.bodyLarge?.copyWith(color: Colors.grey),
+          hintStyle: textTheme.bodyLarge?.copyWith(
+            color: Colors.grey,
+            fontFamily: 'GilroyRegular',
+            fontFamilyFallback: [
+              'Apple Color Emoji', 
+              'Segoe UI Emoji', 
+              'Noto Color Emoji', 
+              'Android Emoji', 
+              'EmojiSymbols'
+            ],
+          ),
           filled: true,
           fillColor: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
           border: OutlineInputBorder(

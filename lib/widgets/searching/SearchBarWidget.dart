@@ -111,12 +111,30 @@ class _SearchBarWidgetState extends State<SearchBarWidget>
                         onChanged: _onSearchChanged,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurface.withOpacity(0.8),
+                          fontFamily: 'GilroyRegular',
+                          height: 1.3,
+                          fontFamilyFallback: [
+                            'Apple Color Emoji', 
+                            'Segoe UI Emoji', 
+                            'Noto Color Emoji', 
+                            'Android Emoji', 
+                            'EmojiSymbols'
+                          ],
                         ),
+                        keyboardType: TextInputType.text,
                         cursorColor: theme.colorScheme.primary,
                         decoration: InputDecoration(
                           hintText: widget.hintText,
                           hintStyle: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurface.withOpacity(0.5),
+                            fontFamily: 'GilroyRegular',
+                            fontFamilyFallback: [
+                              'Apple Color Emoji', 
+                              'Segoe UI Emoji', 
+                              'Noto Color Emoji', 
+                              'Android Emoji', 
+                              'EmojiSymbols'
+                            ],
                           ),
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(

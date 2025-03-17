@@ -90,5 +90,12 @@
   "privacyPolicy": "隐私政策",
   "termsOfService": "服务条款",
   "about": "关于",
-  "version": "版本"
+  "version": "版本",
+  "connectVR": "连接VR",
+  "manageSubscriptions": "管理订阅",
+  "withdrawEarnings": "提取收益",
+  "purchasesAndSubscriptions": "购买和订阅",
+  "ppvCollection": "PPV收藏",
+  "watchHistory": "观看历史",
+  "chooseInterests": "选择兴趣"
 } 

@@ -29,7 +29,15 @@ class AppLocalizations {
       }
       
       // Load the language JSON file from the "lang" folder
-      String jsonString = await rootBundle.loadString('assets/lang/${locale.languageCode}.json');
+      String jsonString;
+      try {
+        jsonString = await rootBundle.loadString('assets/lang/${locale.languageCode}.json');
+      } catch (e) {
+        print('Error loading language file for ${locale.languageCode}: $e');
+        // If the language file doesn't exist, fall back to English
+        jsonString = await rootBundle.loadString('assets/lang/en.json');
+      }
+      
       Map<String, dynamic> jsonMap = json.decode(jsonString);
 
       _localizedStrings = jsonMap.map((key, value) {
@@ -41,7 +49,7 @@ class AppLocalizations {
 
       return true;
     } catch (e) {
-      print('Error loading language file: $e');
+      print('Error in AppLocalizations.load(): $e');
       // If there's an error, fall back to English
       try {
         String jsonString = await rootBundle.loadString('assets/lang/en.json');

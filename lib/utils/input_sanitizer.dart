@@ -45,12 +45,33 @@ class InputSanitizer {
       return null;
     }
 
-    // Trim whitespace and normalize spaces
-    String sanitized = text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    // Trim whitespace but preserve emojis and special characters
+    String sanitized = text.trim();
+    
+    // Only normalize multiple consecutive spaces (not all whitespace)
+    // This preserves newlines, tabs, and other whitespace that might be important
+    sanitized = sanitized.replaceAll(RegExp(r' {2,}'), ' ');
 
     // Check length
     if (sanitized.length > maxLength) {
-      sanitized = sanitized.substring(0, maxLength);
+      // Be careful with substring as it might cut an emoji in half
+      // Count code units to ensure we don't break emoji characters
+      int endIndex = 0;
+      int codeUnitCount = 0;
+      
+      for (int i = 0; i < sanitized.length; i++) {
+        final char = sanitized[i];
+        // Count code units (emoji characters can be multiple code units)
+        codeUnitCount += char.codeUnits.length;
+        
+        if (codeUnitCount > maxLength) {
+          break;
+        }
+        
+        endIndex = i + 1;
+      }
+      
+      sanitized = sanitized.substring(0, endIndex);
     }
 
     return sanitized;

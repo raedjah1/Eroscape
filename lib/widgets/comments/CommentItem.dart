@@ -120,7 +120,17 @@ class _CommentItemState extends State<CommentItem> {
                         widget.comment.text,
                         style: const TextStyle(
                           color: Colors.white70,
+                          fontFamily: 'GilroyRegular',
+                          height: 1.3,
+                          fontFamilyFallback: [
+                            'Apple Color Emoji', 
+                            'Segoe UI Emoji', 
+                            'Noto Color Emoji', 
+                            'Android Emoji', 
+                            'EmojiSymbols'
+                          ],
                         ),
+                        textWidthBasis: TextWidthBasis.longestLine,
                       ),
                     ),
                     if (!widget.isReply)

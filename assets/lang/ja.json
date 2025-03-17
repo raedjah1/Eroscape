@@ -90,5 +90,12 @@
   "privacyPolicy": "プライバシーポリシー",
   "termsOfService": "利用規約",
   "about": "について",
-  "version": "バージョン"
+  "version": "バージョン",
+  "connectVR": "VRに接続",
+  "manageSubscriptions": "サブスクリプション管理",
+  "withdrawEarnings": "収益を引き出す",
+  "purchasesAndSubscriptions": "購入とサブスクリプション",
+  "ppvCollection": "PPVコレクション",
+  "watchHistory": "視聴履歴",
+  "chooseInterests": "興味を選択"
 } 

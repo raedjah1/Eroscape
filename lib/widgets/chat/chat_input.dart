@@ -55,10 +55,32 @@ class _ChatInputState extends State<ChatInput> {
                 });
               },
               onSubmitted: _handleSubmitted,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'GilroyRegular',
+                height: 1.3,
+                fontFamilyFallback: [
+                  'Apple Color Emoji', 
+                  'Segoe UI Emoji', 
+                  'Noto Color Emoji', 
+                  'Android Emoji', 
+                  'EmojiSymbols'
+                ],
+              ),
+              keyboardType: TextInputType.text,
+              decoration: InputDecoration(
                 hintText: 'Type to chat...',
-                hintStyle: TextStyle(color: Colors.white54),
+                hintStyle: TextStyle(
+                  color: Colors.white54,
+                  fontFamily: 'GilroyRegular',
+                  fontFamilyFallback: [
+                    'Apple Color Emoji', 
+                    'Segoe UI Emoji', 
+                    'Noto Color Emoji', 
+                    'Android Emoji', 
+                    'EmojiSymbols'
+                  ],
+                ),
                 border: InputBorder.none,
               ),
             ),

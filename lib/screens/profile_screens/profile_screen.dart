@@ -32,6 +32,8 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:pov/providers/SubscriptionProvider.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -351,10 +353,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           color: theme.colorScheme.primary,
                                         ),
                                         const SizedBox(width: 8),
-                                        Text(
+                                        LocalizedText(
                                           isCreatorMode
-                                              ? 'Switch to Spectator Mode'
-                                              : 'Switch to Creator Mode',
+                                              ? AppStrings.switchToSpectatorMode
+                                              : AppStrings.switchToCreatorMode,
                                           style: theme.textTheme.bodyMedium?.copyWith(
                                             color: theme.colorScheme.primary,
                                             fontWeight: FontWeight.w500,
@@ -380,7 +382,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileOption(
                       theme,
                       Icons.videogame_asset_rounded,
-                      'Connect VR',
+                      AppStrings.connectVR,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -406,7 +408,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _buildProfileOption(
                                 theme,
                                 Icons.people_outline,
-                                'Manage Subscriptions',
+                                AppStrings.manageSubscriptions,
                                 () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -418,7 +420,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _buildProfileOption(
                                 theme,
                                 Icons.account_balance_wallet,
-                                'Withdraw Earnings',
+                                AppStrings.withdrawEarnings,
                                 () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -435,7 +437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _buildProfileOption(
                                 theme,
                                 Icons.subscriptions_rounded,
-                                'Purchases and subscriptions',
+                                AppStrings.purchasesAndSubscriptions,
                                 () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -447,7 +449,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _buildProfileOption(
                                 theme,
                                 Icons.video_library_rounded,
-                                'PPV Collection',
+                                AppStrings.ppvCollection,
                                 () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -459,7 +461,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _buildProfileOption(
                                 theme,
                                 Icons.history_rounded,
-                                'Watch history',
+                                AppStrings.watchHistory,
                                 () => Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -475,7 +477,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileOption(
                       theme,
                       Icons.privacy_tip_rounded,
-                      'Privacy Policy',
+                      AppStrings.privacyPolicy,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -486,7 +488,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileOption(
                       theme,
                       Icons.rule_rounded,
-                      'Terms of Use',
+                      AppStrings.termsOfService,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -497,7 +499,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileOption(
                       theme,
                       Icons.support_rounded,
-                      'Get Support',
+                      AppStrings.support,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -508,7 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileOption(
                       theme,
                       Icons.interests,
-                      'Choose Interests',
+                      AppStrings.chooseInterests,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(

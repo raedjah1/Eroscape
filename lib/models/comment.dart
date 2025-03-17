@@ -30,7 +30,7 @@ class Comment {
       pk: json['pk'],
       user: User.fromJson(json['user']),
       vision: json['vision'],
-      text: json['text'],
+      text: json['text'] ?? '',
       createdAt: DateTime.parse(json['created_at']),
       likesCount: json['likesCount'] ?? 0,
       isLiked: json['isLikedByUser'] ?? false,

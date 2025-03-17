@@ -152,4 +152,13 @@ class AppStrings {
   static const String other = "Other";
   static const String saving = "Saving...";
   static const String setUpProfile = "Set Up Your Profile";
+
+  // Profile Screen Options
+  static const String connectVR = "Connect VR";
+  static const String manageSubscriptions = "Manage Subscriptions";
+  static const String withdrawEarnings = "Withdraw Earnings";
+  static const String purchasesAndSubscriptions = "Purchases and subscriptions";
+  static const String ppvCollection = "PPV Collection";
+  static const String watchHistory = "Watch history";
+  static const String chooseInterests = "Choose Interests";
 } 

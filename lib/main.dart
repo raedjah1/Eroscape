@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:pov/providers/CommentProvider.dart';
@@ -151,23 +152,41 @@ class _MyAppState extends State<MyApp> {
       builder: (context, languageProvider, _) {
         return MaterialApp(
           title: 'POV App',
-          theme: lightTheme, // Apply light theme
-          darkTheme: darkTheme, // Apply dark theme
-          themeMode: ThemeMode.system, // Use system theme mode
+          theme: lightTheme,
+          darkTheme: darkTheme,
+          themeMode: ThemeMode.system,
           locale: languageProvider.currentLocale,
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const [
+          localizationsDelegates: [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
+            // Add fallback delegate for unsupported locales
+            FallbackLocalizationDelegate(),
+            FallbackCupertinoLocalizationsDelegate(),
           ],
+          // Add localization resolution callback
+          localeResolutionCallback: (locale, supportedLocales) {
+            if (locale == null) {
+              return supportedLocales.first;
+            }
+            
+            // Check if the current locale is supported
+            for (var supportedLocale in supportedLocales) {
+              if (supportedLocale.languageCode == locale.languageCode) {
+                return supportedLocale;
+              }
+            }
+            
+            // If the locale is not supported, use English as fallback
+            return const Locale('en', '');
+          },
           home: Stack(
             children: [
               UpgradeAlert(
                 child: InitialScreen(),
               ),
-              // Show loading indicator when changing language
               if (languageProvider.isLoading)
                 Container(
                   color: Colors.black54,
@@ -254,4 +273,34 @@ class _InitialScreenState extends State<InitialScreen> {
       );
     }
   }
+}
+
+// Add FallbackLocalizationDelegate
+class FallbackLocalizationDelegate extends LocalizationsDelegate<MaterialLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async {
+    // Use English as fallback for unsupported locales
+    return const DefaultMaterialLocalizations();
+  }
+
+  @override
+  bool shouldReload(FallbackLocalizationDelegate old) => false;
+}
+
+// Add FallbackCupertinoLocalizationsDelegate for Cupertino widgets
+class FallbackCupertinoLocalizationsDelegate extends LocalizationsDelegate<CupertinoLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) async {
+    // Use English as fallback for unsupported locales
+    return DefaultCupertinoLocalizations();
+  }
+
+  @override
+  bool shouldReload(FallbackCupertinoLocalizationsDelegate old) => false;
 }
