@@ -58,123 +58,119 @@ class VisionControls extends StatelessWidget {
             ? const Duration(minutes: 15) // 15 minutes for live streams
             : value.duration;
 
-        return Container(
-          color: Colors.black54,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Play controls row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Progress bar and time
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
                 children: [
-                  // Back 10 seconds
-                  SquareIconTextButton(
-                    icon: const Icon(Icons.replay_10_outlined, color: Colors.white, size: 32),
-                    text: '10',
-                    onPressed: () {
-                      if (!isAudioBuffering) {
-                        _seekTo(position - const Duration(seconds: 10));
-                      }
-                    },
-                    size: 60,
+                  // Time indicators
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isLive ? '-${_formatDuration(duration - position)}' : _formatDuration(position),
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                      Text(
+                        isLive ? 'LIVE' : _formatDuration(duration),
+                        style: TextStyle(
+                          color: isLive ? Colors.red : Colors.white,
+                          fontSize: 12,
+                          fontWeight: isLive ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 48),
+                  const SizedBox(height: 4),
+                  // Playback progress slider
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 2,
+                      thumbColor: Colors.white,
+                      activeTrackColor: isLive ? Colors.red : Colors.white,
+                      inactiveTrackColor: Colors.white.withOpacity(0.3),
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
+                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
+                    ),
+                    child: Slider(
+                      value: (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
+                      min: 0.0,
+                      max: 1.0,
+                      onChanged: (value) {
+                        // Just update UI during drag, don't seek
+                        if (controller is standard_player.VideoPlayerController) {
+                          (controller as standard_player.VideoPlayerController)
+                              .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
+                        } else if (controller is vr_player.VideoPlayerController) {
+                          (controller as vr_player.VideoPlayerController)
+                              .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
+                        }
+                      },
+                      onChangeEnd: isAudioBuffering ? null : (value) {
+                        final newPosition = value * duration.inMilliseconds;
+                        _seekTo(Duration(milliseconds: newPosition.round()));
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
 
-                  // Play/Pause button
-                  SquareIconTextButton(
+            // Play controls row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Back 10 seconds
+                IconButton(
+                  icon: const Icon(Icons.replay_10_outlined, color: Colors.white, size: 24),
+                  onPressed: () {
+                    if (!isAudioBuffering) {
+                      _seekTo(position - const Duration(seconds: 10));
+                    }
+                  },
+                ),
+                const SizedBox(width: 16),
+
+                // Play/Pause button
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
                     icon: Icon(
                       isAudioBuffering ? Icons.hourglass_empty : 
                       value.isPlaying ? Icons.pause : Icons.play_arrow,
                       color: Colors.white,
-                      size: 40,
+                      size: 28,
                     ),
-                    text: isAudioBuffering ? 'Buffering' : 
-                          value.isPlaying ? 'Pause' : 'Play',
                     onPressed: () {
                       if (!isAudioBuffering) {
                         onPlayPause();
                       }
                     },
-                    size: 72,
-                    color: const Color(0x33FFFFFF),
                   ),
-                  const SizedBox(width: 48),
-
-                  // Forward 10 seconds
-                  SquareIconTextButton(
-                    icon: const Icon(Icons.forward_10_outlined, color: Colors.white, size: 32),
-                    text: '10',
-                    onPressed: () {
-                      if (!isAudioBuffering) {
-                        _seekTo(position + const Duration(seconds: 10));
-                      }
-                    },
-                    size: 60,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-
-              // Progress bar and time
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    // Playback progress slider
-                    SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        trackHeight: 4,
-                        thumbColor: Colors.white,
-                        activeTrackColor: isLive ? Colors.red : Colors.white,
-                        inactiveTrackColor: Colors.white.withOpacity(0.3),
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                      ),
-                      child: Slider(
-                        value: (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
-                        min: 0.0,
-                        max: 1.0,
-                        onChanged: (value) {
-                          // Just update UI during drag, don't seek
-                          if (controller is standard_player.VideoPlayerController) {
-                            (controller as standard_player.VideoPlayerController)
-                                .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
-                          } else if (controller is vr_player.VideoPlayerController) {
-                            (controller as vr_player.VideoPlayerController)
-                                .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
-                          }
-                        },
-                        onChangeEnd: isAudioBuffering ? null : (value) {
-                          final newPosition = value * duration.inMilliseconds;
-                          _seekTo(Duration(milliseconds: newPosition.round()));
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // Time indicators
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          isLive ? '-${_formatDuration(duration - position)}' : _formatDuration(position),
-                          style: const TextStyle(color: Colors.white, fontSize: 14),
-                        ),
-                        Text(
-                          isLive ? 'LIVE' : _formatDuration(duration),
-                          style: TextStyle(
-                            color: isLive ? Colors.red : Colors.white,
-                            fontSize: 14,
-                            fontWeight: isLive ? FontWeight.bold : FontWeight.normal,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 16),
+
+                // Forward 10 seconds
+                IconButton(
+                  icon: const Icon(Icons.forward_10_outlined, color: Colors.white, size: 24),
+                  onPressed: () {
+                    if (!isAudioBuffering) {
+                      _seekTo(position + const Duration(seconds: 10));
+                    }
+                  },
+                ),
+              ],
+            ),
+          ],
         );
       },
     );

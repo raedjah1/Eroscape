@@ -1083,75 +1083,88 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                     Positioned(
                       left: 0,
                       right: 0,
-                      bottom: MediaQuery.of(context).size.height * 0.15,
-                      child: widget.isCreator && _isSelectingRange
-                          ? CreatorVisionControls(
-                              controller: isStandardVideo ? _standardController! : _vrController!,
-                              onClose: () => Navigator.pop(context),
-                              onPlayPause: () {
-                                if (isStandardVideo && _standardController != null) {
-                                  setState(() {
-                                    if (_standardController!.value.isPlaying) {
-                                      _standardController!.pause();
-                                    } else {
-                                      _standardController!.play();
-                                    }
-                                  });
-                                } else if (!isStandardVideo && _vrController != null) {
-                                  setState(() {
-                                    if (_vrController!.value.isPlaying) {
-                                      _vrController!.pause();
-                                    } else {
-                                      _vrController!.play();
-                                    }
-                                  });
-                                }
-                              },
-                              onRangeSelected: (start, end) {
-                                setState(() {
-                                  _startTime = start;
-                                  _endTime = end;
-                                });
-                              },
-                              initialRange: RangeValues(
-                                _startTime.inSeconds.toDouble(),
-                                _endTime.inSeconds.toDouble(),
+                      bottom: 0,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Description directly above controls
+                          if (!_isChatOverlayVisible && !widget.isCreator)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 16, right: 48, bottom: 4),
+                              child: VisionDescription(
+                                vision: vision,
+                                onTap: () => _showVisionDescriptionBottomSheet(vision),
                               ),
-                            )
-                          : VisionControls(
-                              controller: isStandardVideo ? _standardController! : _vrController!,
-                              onClose: () => Navigator.pop(context),
-                              isLive: vision.live,
-                              onPlayPause: () {
-                                if (isStandardVideo && _standardController != null) {
-                                  setState(() {
-                                    if (_standardController!.value.isPlaying) {
-                                      _standardController!.pause();
-                                    } else {
-                                      _standardController!.play();
-                                    }
-                                  });
-                                } else if (!isStandardVideo && _vrController != null) {
-                                  setState(() {
-                                    if (_vrController!.value.isPlaying) {
-                                      _vrController!.pause();
-                                    } else {
-                                      _vrController!.play();
-                                    }
-                                  });
-                                }
-                              },
                             ),
-                    ),
-                  // Description overlay
-                  if (!_isChatOverlayVisible && !widget.isCreator)
-                    Positioned(
-                      left: 16,
-                      right: 48,
-                      bottom: 32,
-                      child: VisionDescription(
-                        vision: vision,
-                        onTap: () => _showVisionDescriptionBottomSheet(vision),
+                          // Modern, sleek controls without gradient background
+                          Padding(
+                            padding: EdgeInsets.only(
+                              bottom: MediaQuery.of(context).padding.bottom + 8,
+                              top: 0,
+                              left: 16,
+                              right: 16,
+                            ),
+                            child: widget.isCreator && _isSelectingRange
+                                ? CreatorVisionControls(
+                                    controller: isStandardVideo ? _standardController! : _vrController!,
+                                    onClose: () => Navigator.pop(context),
+                                    onPlayPause: () {
+                                      if (isStandardVideo && _standardController != null) {
+                                        setState(() {
+                                          if (_standardController!.value.isPlaying) {
+                                            _standardController!.pause();
+                                          } else {
+                                            _standardController!.play();
+                                          }
+                                        });
+                                      } else if (!isStandardVideo && _vrController != null) {
+                                        setState(() {
+                                          if (_vrController!.value.isPlaying) {
+                                            _vrController!.pause();
+                                          } else {
+                                            _vrController!.play();
+                                          }
+                                        });
+                                      }
+                                    },
+                                    onRangeSelected: (start, end) {
+                                      setState(() {
+                                        _startTime = start;
+                                        _endTime = end;
+                                      });
+                                    },
+                                    initialRange: RangeValues(
+                                      _startTime.inSeconds.toDouble(),
+                                      _endTime.inSeconds.toDouble(),
+                                    ),
+                                  )
+                                : VisionControls(
+                                    controller: isStandardVideo ? _standardController! : _vrController!,
+                                    onClose: () => Navigator.pop(context),
+                                    isLive: vision.live,
+                                    onPlayPause: () {
+                                      if (isStandardVideo && _standardController != null) {
+                                        setState(() {
+                                          if (_standardController!.value.isPlaying) {
+                                            _standardController!.pause();
+                                          } else {
+                                            _standardController!.play();
+                                          }
+                                        });
+                                      } else if (!isStandardVideo && _vrController != null) {
+                                        setState(() {
+                                          if (_vrController!.value.isPlaying) {
+                                            _vrController!.pause();
+                                          } else {
+                                            _vrController!.play();
+                                          }
+                                        });
+                                      }
+                                    },
+                                  ),
+                          ),
+                        ],
                       ),
                     ),
                   // Creator controls
