@@ -89,21 +89,21 @@ class AppStrings {
   static const String subscriptionPlans = "Subscription Plans";
   
   // Errors and Alerts
-  static const String error = "Error";
-  static const String success = "Success";
-  static const String cancel = "Cancel";
-  static const String confirm = "Confirm";
-  static const String delete = "Delete";
-  static const String save = "Save";
-  static const String tryAgain = "Try Again";
+  static const String error = "error";
+  static const String success = "success";
+  static const String cancel = "cancel";
+  static const String confirm = "confirm";
+  static const String delete = "delete";
+  static const String save = "save";
+  static const String tryAgain = "tryAgain";
   static const String somethingWentWrong = "Something went wrong";
   static const String noInternetConnection = "No internet connection";
-  static const String accountBanned = "Account Banned";
-  static const String ok = "OK";
-  static const String reason = "Reason";
-  static const String bannedUntil = "Banned until";
-  static const String permanentBan = "This is a permanent ban";
-  static const String noReasonProvided = "No reason provided";
+  static const String accountBanned = "accountBanned";
+  static const String ok = "ok";
+  static const String reason = "reason";
+  static const String bannedUntil = "bannedUntil";
+  static const String permanentBan = "permanentBan";
+  static const String noReasonProvided = "noReasonProvided";
   static const String failedToInitializeNotifications = "Failed to initialize notifications";
   static const String checkInternetConnection = "Something Went Wrong. Please check your internet connection and try again.";
   static const String profileDetailsUpdated = "Profile details updated successfully!";
@@ -131,20 +131,41 @@ class AppStrings {
   static const String secondsAgo = "seconds ago";
   
   // Recommendations
-  static const String recommendedVisions = "Recommended Visions";
-  static const String recommendedEvents = "Recommended Events";
-  static const String noRecommendedVisions = "No recommended visions found";
-  static const String noRecommendedEvents = "No recommended events found";
-  static const String failedToLoadVisions = "Failed to load visions";
-  static const String failedToLoadEvents = "Failed to load events";
-  static const String failedToLoadInterests = "Failed to load interests";
-  static const String failedToLoadPopularInterests = "Failed to load popular interests";
-  static const String noPopularCreators = "No popular creators found";
-  static const String failedToLoadCreators = "Failed to load creators";
-  static const String noTrendingVisions = "No trending visions found";
+  static const String recommendedVisions = "recommendedVisions";
+  static const String recommendedEvents = "recommendedEvents";
+  static const String noRecommendedVisions = "noRecommendedVisions";
+  static const String noRecommendedEvents = "noRecommendedEvents";
+  static const String failedToLoadVisions = "failedToLoadVisions";
+  static const String failedToLoadEvents = "failedToLoadEvents";
+  static const String failedToLoadInterests = "failedToLoadInterests";
+  static const String failedToLoadInterestsMessage = "failedToLoadInterestsMessage";
+  static const String failedToLoadPopularInterests = "failedToLoadPopularInterests";
+  static const String noPopularCreators = "noPopularCreators";
+  static const String noPopularEvents = "noPopularEvents";
+  static const String popularEvents = "popularEvents";
+  static const String failedToLoadCreators = "failedToLoadCreators";
+  static const String noTrendingVisions = "noTrendingVisions";
+  
+  // Subscription Screen
+  static const String subscribedCreators = "subscribedCreators";
+  static const String trendingCreators = "trendingCreators";
+  static const String discoverCreators = "discoverCreators";
+  static const String notSubscribedYet = "notSubscribedYet";
+  static const String checkOutTrending = "checkOutTrending";
+  static const String noVisionsAvailable = "noVisionsAvailable";
+  static const String creatorHasntPosted = "creatorHasntPosted";
+  
+  // Discover Screen
+  static const String popularInterests = "popularInterests";
+  
+  // Navigation
+  static const String searchTip = "searchTip";
+  static const String createTip = "createTip";
+  static const String profileTip = "profileTip";
+  static const String notificationsTip = "notificationsTip";
   
   // Misc
-  static const String search = "Search";
+  static const String search = "search";
   static const String notifications = "Notifications";
   static const String support = "Support";
   static const String privacyPolicy = "Privacy Policy";

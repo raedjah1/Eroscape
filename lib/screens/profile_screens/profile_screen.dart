@@ -672,81 +672,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
       clipBehavior: Clip.none,
       alignment: Alignment.center,
       children: [
-        // Banner Background
+        // Banner Background - Clean with no effects
         Container(
           height: 180,
           width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: profileProvider.coverPicUrl != null && profileProvider.coverPicUrl!.isNotEmpty
-                  ? [
-                      theme.colorScheme.primary.withOpacity(0.8),
-                      theme.colorScheme.surface,
-                    ]
-                  : [
-                      theme.colorScheme.primary.withOpacity(0.7),
-                      theme.colorScheme.surface,
-                    ],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
+          color: theme.colorScheme.surface, // Fallback color
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Cover Image with Gradient Overlay
+              // Cover Image - Clean with no overlay
               if (profileProvider.coverPicUrl != null && profileProvider.coverPicUrl!.isNotEmpty)
-                Opacity(
-                  opacity: 0.85, // Slightly increased banner visibility
-                  child: CachedNetworkImage(
-                    imageUrl: profileProvider.coverPicUrl!,
-                    fit: BoxFit.cover,
-                    errorWidget: (context, url, error) => Container(),
+                CachedNetworkImage(
+                  imageUrl: profileProvider.coverPicUrl!,
+                  fit: BoxFit.cover,
+                  errorWidget: (context, url, error) => Container(
+                    color: theme.colorScheme.surface,
                   ),
                 ),
-              // Gradient Overlay for better text visibility
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      theme.colorScheme.surface.withOpacity(0.95),
-                    ],
-                    stops: const [0.6, 1.0],
-                  ),
-                ),
-              ),
-              // Decorative pattern overlay
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: 80,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.transparent,
-                        theme.colorScheme.primary.withOpacity(0.15),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               
-              // Loading overlay for banner
+              // Loading overlay for banner (keep this for UX)
               if (_isBannerLoading)
                 Container(
                   color: Colors.black.withOpacity(0.5),
@@ -773,15 +717,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       decoration: BoxDecoration(
                         color: _isBannerLoading 
                             ? theme.colorScheme.primary.withOpacity(0.4)
-                            : theme.colorScheme.primary.withOpacity(0.9),
+                            : theme.colorScheme.primary,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
                       ),
                       child: _isBannerLoading
                           ? SizedBox(
@@ -805,7 +742,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         
-        // Profile Picture
+        // Profile Picture - Keep subtle styling for separation
         Positioned(
           bottom: -60,
           child: GestureDetector(
@@ -820,47 +757,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: theme.colorScheme.surface,
-                    width: 3,
+                    width: 4,
                   ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      theme.colorScheme.surface,
-                      theme.colorScheme.surface,
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
-                      blurRadius: 10,
-                      spreadRadius: 0,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
-                child: Container(
-                  padding: const EdgeInsets.all(0), // No padding for cleaner look
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        theme.colorScheme.primary.withOpacity(0.05),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                  child: CircleAvatar(
-                    radius: 60,
-                    backgroundColor: theme.colorScheme.surface.withOpacity(0.5),
-                    backgroundImage: profileProvider.profilePicUrl != null &&
-                            profileProvider.profilePicUrl!.isNotEmpty
-                        ? CachedNetworkImageProvider(profileProvider.profilePicUrl!)
-                        : const AssetImage('assets/images/fox_logo.png')
-                            as ImageProvider,
-                  ),
+                child: CircleAvatar(
+                  radius: 60,
+                  backgroundColor: theme.colorScheme.surface,
+                  backgroundImage: profileProvider.profilePicUrl != null &&
+                          profileProvider.profilePicUrl!.isNotEmpty
+                      ? CachedNetworkImageProvider(profileProvider.profilePicUrl!)
+                      : const AssetImage('assets/images/fox_logo.png')
+                          as ImageProvider,
                 ),
               ),
             ),

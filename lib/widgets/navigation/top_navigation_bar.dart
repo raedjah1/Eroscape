@@ -2,6 +2,9 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/screens/profile_screens/profile_screen.dart'; // Import the ProfileScreen
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
+import 'package:pov/utils/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
@@ -25,6 +28,8 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context);
+    
     return AppBar(
       leading: showBackButton
           ? IconButton(
@@ -37,7 +42,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 4,
       shadowColor: Colors.black.withOpacity(0.1),
       title: Text(
-        title,
+        localizations?.translate(title) ?? title,
         style: theme.textTheme.headlineMedium?.copyWith(
           color: theme.colorScheme.onSurface,
           fontWeight: FontWeight.bold,
@@ -55,15 +60,15 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
         // Search button
         IconButton(
           icon: const Icon(Icons.search),
-          onPressed: onSearchTap, // Correctly linked to open search overlay
-          tooltip: 'Search',
+          onPressed: onSearchTap,
+          tooltip: localizations?.translate(AppStrings.searchTip) ?? AppStrings.searchTip,
         ),
         // Upload button (plus sign)
         if (onUploadTap != null)
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: onUploadTap,
-            tooltip: 'Create',
+            tooltip: localizations?.translate(AppStrings.createTip) ?? AppStrings.createTip,
           ),
         // Notifications button with badge count
         // Stack(
@@ -71,7 +76,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
         //     IconButton(
         //       icon: const Icon(Icons.notifications),
         //       onPressed: onNotificationsTap,
-        //       tooltip: 'Notifications',
+        //       tooltip: localizations?.translate(AppStrings.notificationsTip) ?? AppStrings.notificationsTip,
         //     ),
         //     Positioned(
         //       right: 11,
@@ -117,7 +122,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             );
           },
-          tooltip: 'Profile',
+          tooltip: localizations?.translate(AppStrings.profileTip) ?? AppStrings.profileTip,
         ),
       ],
       iconTheme: IconThemeData(

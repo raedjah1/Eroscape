@@ -20,6 +20,8 @@ import '../../widgets/creator/CreatorCard.dart';
 import '../../widgets/creator/ShimmerCreatorCard.dart';
 import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
 import '../spectator_screens/watch_vision_screen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 // Initialize logger
 void _initializeLogger() {
@@ -270,8 +272,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    _subscribedCreators.isEmpty ? 'Trending Creators' : 'Subscribed Creators',
+                  LocalizedText(
+                    _subscribedCreators.isEmpty ? AppStrings.trendingCreators : AppStrings.subscribedCreators,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -329,15 +331,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                         color: theme.colorScheme.primary,
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        'Discover Amazing Creators!',
+                      LocalizedText(
+                        AppStrings.discoverCreators,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        'You are not subscribed to any creators yet. Check out these trending creators!',
+                      LocalizedText(
+                        AppStrings.notSubscribedYet,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurface.withOpacity(0.7),
@@ -479,8 +481,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                                         .withOpacity(0.7),
                                   ),
                                   const SizedBox(height: 12),
-                                  Text(
-                                    'No Visions Available',
+                                  LocalizedText(
+                                    AppStrings.noVisionsAvailable,
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium
@@ -492,8 +494,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                                         ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(
-                                    '${creator.username ?? "This creator"} hasn\'t posted any visions yet.',
+                                  LocalizedText(
+                                    AppStrings.creatorHasntPosted,
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context)
                                         .textTheme

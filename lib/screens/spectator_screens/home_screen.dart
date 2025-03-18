@@ -66,11 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
   late PageController _pageController;
   Timer? _banCheckTimer;
   final List<String> _pageTitles = [
-    'Home',
-    'Discover',
-    'Highlights',
-    'Subscriptions',
-    'Events'
+    AppStrings.home,
+    AppStrings.discover,
+    AppStrings.highlights,
+    AppStrings.subscriptions,
+    AppStrings.events
   ];
   bool _hasMoreEvents = true;
   bool _hasMoreVisions = true;
@@ -284,8 +284,8 @@ class _HomeScreenState extends State<HomeScreen> {
       print('Error fetching user interests: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to load interests. Please try again later.'),
+          SnackBar(
+            content: LocalizedText(AppStrings.failedToLoadInterestsMessage),
           ),
         );
       }
@@ -508,10 +508,33 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                      '${AppStrings.reason}: ${banDetails?['reason'] ?? AppStrings.noReasonProvided}'),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LocalizedText(
+                        '${AppStrings.reason}: ',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      Expanded(
+                        child: LocalizedText(
+                          banDetails?['reason'] ?? AppStrings.noReasonProvided,
+                        ),
+                      ),
+                    ],
+                  ),
                   if (banDetails?['banned_until'] != null)
-                    Text('${AppStrings.bannedUntil}: ${banDetails?['banned_until']}'),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LocalizedText(
+                          '${AppStrings.bannedUntil}: ',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Expanded(
+                          child: Text(banDetails?['banned_until'] ?? ''),
+                        ),
+                      ],
+                    ),
                   if (banDetails?['is_permanent'] == true)
                     LocalizedText(AppStrings.permanentBan),
                 ],

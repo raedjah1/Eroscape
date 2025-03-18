@@ -34,6 +34,7 @@ class LanguageProvider extends ChangeNotifier {
   Future<void> setLanguage(String languageCode) async {
     if (_currentLanguageCode == languageCode) return;
     
+    print('Changing language from $_currentLanguageCode to $languageCode');
     _isLoading = true;
     notifyListeners();
     
@@ -48,11 +49,12 @@ class LanguageProvider extends ChangeNotifier {
     }
     
     try {
-      // Update the current language code first
-      _currentLanguageCode = languageCode;
-      
       // Clear the cache to force reload of language files
+      print('Clearing AppLocalizations cache before language change');
       AppLocalizations.clearCache();
+      
+      // Update the current language code
+      _currentLanguageCode = languageCode;
       
       // Save to shared preferences
       await prefs.setString(_prefsLanguageCode, languageCode);
@@ -60,11 +62,13 @@ class LanguageProvider extends ChangeNotifier {
       // Set the locale in AppLocalizations
       await AppLocalizations.setLocale(languageCode);
       
-      // Force a rebuild after a short delay to ensure the locale change is processed
-      await Future.delayed(const Duration(milliseconds: 100));
-      
-      // Notify listeners twice - once immediately after the change and once after the delay
+      // Force a rebuild immediately
       notifyListeners();
+      
+      // Force a rebuild after a short delay to ensure the locale change is processed
+      await Future.delayed(const Duration(milliseconds: 300));
+      
+      print('Language changed successfully to $languageCode');
     } catch (e) {
       print('Error setting language: $e');
       // Revert to previous language code on error

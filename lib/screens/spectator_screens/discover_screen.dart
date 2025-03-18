@@ -15,6 +15,8 @@ import 'package:pov/widgets/hashtag/HashtagButton.dart';
 import '../../models/visions.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
+import 'package:pov/widgets/common/forced_localized_text.dart';
+import 'package:pov/utils/app_localizations.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -47,6 +49,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   late ScrollController _creatorsScrollController;
   bool _showHashtags = true;
   late APIIntegrationService apiService;
+  bool _hasRefreshedCache = false;
 
   @override
   void initState() {
@@ -57,6 +60,21 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     _creatorsScrollController.addListener(_onCreatorsScroll);
     apiService = Provider.of<APIIntegrationService>(context, listen: false);
     _initializeData();
+    
+    // Add debug code to check translations
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final localizations = AppLocalizations.of(context);
+      if (localizations != null) {
+        // Check problem keys specifically
+        localizations.checkKeys([
+          AppStrings.popularHashtags,
+          AppStrings.popularCreators,
+          AppStrings.trending,
+          AppStrings.discover,
+          AppStrings.home
+        ]);
+      }
+    });
   }
 
   void _initializeData() {
@@ -324,6 +342,17 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context);
+
+    // Force clear the cache once when building to ensure fresh translations
+    if (!_hasRefreshedCache) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AppLocalizations.clearCache();
+        setState(() {
+          _hasRefreshedCache = true;
+        });
+      });
+    }
 
     return RefreshIndicator(
       color: theme.colorScheme.primary,
@@ -343,7 +372,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      LocalizedText(
+                      ForcedLocalizedText(
                         AppStrings.popularHashtags,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -395,7 +424,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      LocalizedText(
+                      ForcedLocalizedText(
                         AppStrings.popularCreators,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -425,7 +454,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      LocalizedText(
+                      ForcedLocalizedText(
                         AppStrings.trending,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,

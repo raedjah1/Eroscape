@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:pov/models/event.dart';
 import 'package:pov/models/hashtag.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 import 'package:pov/widgets/events/EventCard.dart';
 import 'package:pov/widgets/events/FullEventCard.dart';
 import 'package:pov/widgets/events/ShimmerEventCard.dart';
@@ -9,6 +11,7 @@ import 'package:pov/widgets/events/ShimmerFullEventCard.dart';
 import 'package:pov/widgets/hashtag/HomeHashtagButton.dart';
 import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
 import 'package:provider/provider.dart';
+import 'package:pov/utils/app_localizations.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -137,7 +140,10 @@ class _EventsScreenState extends State<EventsScreen> {
                   children: [
                     const Icon(Icons.event, color: Colors.white),
                     const SizedBox(width: 8),
-                    const Text('No popular events found'),
+                    LocalizedText(
+                      AppStrings.noPopularEvents,
+                      style: const TextStyle(color: Colors.white),
+                    ),
                   ],
                 ),
               ),
@@ -204,7 +210,10 @@ class _EventsScreenState extends State<EventsScreen> {
                   children: [
                     const Icon(Icons.event_note, color: Colors.white),
                     const SizedBox(width: 8),
-                    const Text('No recommended events found'),
+                    LocalizedText(
+                      AppStrings.noRecommendedEvents,
+                      style: const TextStyle(color: Colors.white),
+                    ),
                   ],
                 ),
               ),
@@ -248,10 +257,23 @@ class _EventsScreenState extends State<EventsScreen> {
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        backgroundColor: Theme.of(context).colorScheme.error,
+        content: Row(
+          children: [
+            const Icon(Icons.error_outline, color: Colors.white),
+            const SizedBox(width: 8),
+            LocalizedText(
+              message == 'Failed to load recommended events' 
+                  ? AppStrings.failedToLoadEvents 
+                  : message,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ],
+        ),
         action: SnackBarAction(
-          label: 'Retry',
+          label: AppLocalizations.of(context)?.translate(AppStrings.tryAgain) ?? 'Retry',
           onPressed: _onRefresh,
+          textColor: Colors.white,
         ),
       ),
     );
@@ -333,8 +355,8 @@ class _EventsScreenState extends State<EventsScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Popular Events',
+                      LocalizedText(
+                        AppStrings.popularEvents,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -366,8 +388,8 @@ class _EventsScreenState extends State<EventsScreen> {
                             )
                           : _popularEvents.isEmpty
                               ? Center(
-                                  child: Text(
-                                    'No popular events found',
+                                  child: LocalizedText(
+                                    AppStrings.noPopularEvents,
                                     style: theme.textTheme.bodyLarge,
                                   ),
                                 )
@@ -383,8 +405,8 @@ class _EventsScreenState extends State<EventsScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-              child: Text(
-                'Recommendations For Me',
+              child: LocalizedText(
+                AppStrings.recommendedEvents,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -410,8 +432,8 @@ class _EventsScreenState extends State<EventsScreen> {
                         child: Center(
                           child: Padding(
                             padding: const EdgeInsets.all(32.0),
-                            child: Text(
-                              'No recommended events found',
+                            child: LocalizedText(
+                              AppStrings.noRecommendedEvents,
                               style: Theme.of(context).textTheme.bodyLarge,
                             ),
                           ),

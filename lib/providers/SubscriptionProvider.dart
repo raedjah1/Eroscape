@@ -43,6 +43,10 @@ class SubscriptionProvider with ChangeNotifier {
   // Change notification stream to broadcast subscription changes
   final StreamController<DateTime> _subscriptionChangeNotifier = StreamController<DateTime>.broadcast();
   
+  // Throttling mechanism to prevent duplicate notifications
+  DateTime? _lastNotificationTime;
+  bool _isProcessingNotification = false;
+  
   // Stream for other widgets to listen to subscription changes
   Stream<DateTime> get subscriptionChangeStream => _subscriptionChangeNotifier.stream;
 
@@ -582,14 +586,37 @@ class SubscriptionProvider with ChangeNotifier {
 
   // Helper method to notify about subscription changes
   void _notifySubscriptionChanged() {
+    // Throttle notifications to prevent duplicates
+    final now = DateTime.now();
+    if (_isProcessingNotification) {
+      // Skip if already processing a notification
+      return;
+    }
+    
+    if (_lastNotificationTime != null) {
+      final difference = now.difference(_lastNotificationTime!);
+      if (difference.inMilliseconds < 500) {
+        // Skip if less than 500ms since last notification
+        debugPrint('Throttling notification - too soon after previous one');
+        return;
+      }
+    }
+    
+    // Set flag to prevent parallel processing
+    _isProcessingNotification = true;
+    
     // Update timestamp
-    _lastSubscriptionChangeTime = DateTime.now();
+    _lastSubscriptionChangeTime = now;
+    _lastNotificationTime = now;
     
     // Broadcast to stream listeners
     _subscriptionChangeNotifier.add(_lastSubscriptionChangeTime);
     
     // Force reload of cached data to get latest count
-    _refreshFollowingCount();
+    _refreshFollowingCount().then((_) {
+      // Release the processing lock after operation is complete
+      _isProcessingNotification = false;
+    });
   }
   
   // Force reload of following count immediately

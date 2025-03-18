@@ -111,6 +111,10 @@ void main() async {
       final subscriptionService = SubscriptionsService(apiService);
       final visionService = VisionService(apiService);
 
+      // Clear the AppLocalizations cache to ensure translations are freshly loaded
+      AppLocalizations.clearCache();
+      print('App initialized: Cleared translation cache to ensure fresh translations');
+
       runApp(
         MultiProvider(
           providers: [
@@ -147,9 +151,19 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   @override
+  void initState() {
+    super.initState();
+    
+    // Print the loaded languages for debugging
+    print('Supported locales: ${AppLocalizations.supportedLocales.map((l) => l.languageCode).join(', ')}');
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Consumer<LanguageProvider>(
       builder: (context, languageProvider, _) {
+        print('Building app with language: ${languageProvider.currentLanguageCode}');
+        
         return MaterialApp(
           title: 'POV App',
           theme: lightTheme,

@@ -1,9 +1,9 @@
 {
   "home": "Inicio",
-  "discover": "Descubrir",
+  "discover": "Explorar",
   "highlights": "Destacados",
-  "calendar": "Calendario",
-  "subscriptions": "Suscripciones",
+  "calendar": "Agenda",
+  "subscriptions": "Mis Subs",
   "events": "Eventos",
   
   "creatorMode": "Modo Creador",
@@ -47,6 +47,8 @@
   "replyTo": "Responder a",
   "noCommentsYet": "Aún no hay comentarios",
   "loading": "Cargando...",
+  "popularHashtags": "Hashtags Populares",
+  "popularCreators": "Creadores Populares",
   
   "title": "Título",
   "description": "Descripción",
@@ -81,8 +83,8 @@
   "yesterday": "Ayer",
   "daysAgo": "días atrás",
   "hoursAgo": "horas atrás",
-  "minutesAgo": "minutos atrás",
-  "secondsAgo": "segundos atrás",
+  "minutesAgo": "minutos",
+  "secondsAgo": "segundos",
   
   "search": "Buscar",
   "notifications": "Notificaciones",
@@ -97,5 +99,34 @@
   "purchasesAndSubscriptions": "Compras y suscripciones",
   "ppvCollection": "Colección PPV",
   "watchHistory": "Historial de visualización",
-  "chooseInterests": "Elegir intereses"
+  "chooseInterests": "Elegir intereses",
+  "recommendedVisions": "Visiones Recomendadas",
+  "recommendedEvents": "Eventos Recomendados",
+  "noRecommendedVisions": "No se encontraron visiones recomendadas",
+  "noRecommendedEvents": "No se encontraron eventos recomendados",
+  "noPopularEvents": "No se encontraron eventos populares",
+  "popularEvents": "Eventos Populares",
+  "failedToLoadVisions": "Error al cargar las visiones",
+  "failedToLoadEvents": "Error al cargar los eventos",
+  "failedToLoadInterests": "Error al cargar los intereses",
+  "failedToLoadInterestsMessage": "Error al cargar los intereses. Por favor intente más tarde.",
+  "failedToLoadPopularInterests": "Error al cargar los intereses populares",
+  "noPopularCreators": "No se encontraron creadores populares",
+  "failedToLoadCreators": "Error al cargar los creadores",
+  "noTrendingVisions": "No se encontraron visiones en tendencia",
+  
+  "subscribedCreators": "Creadores Suscritos",
+  "trendingCreators": "Creadores Populares",
+  "discoverCreators": "¡Descubre Creadores!",
+  "notSubscribedYet": "No estás suscrito. ¡Mira estos creadores!",
+  "checkOutTrending": "¡Mira estos creadores populares!",
+  "noVisionsAvailable": "Sin Visiones",
+  "creatorHasntPosted": "Este creador no ha publicado.",
+  
+  "popularInterests": "Intereses Populares",
+  
+  "searchTip": "Buscar",
+  "createTip": "Crear",
+  "profileTip": "Perfil",
+  "notificationsTip": "Avisos"
 } 
