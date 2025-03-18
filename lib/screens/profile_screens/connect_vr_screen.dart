@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class ConnectVRScreen extends StatefulWidget {
   const ConnectVRScreen({super.key});
@@ -53,7 +55,7 @@ class _ConnectVRScreenState extends State<ConnectVRScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Connect VR'),
+        title: LocalizedText(AppStrings.connectVR),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),

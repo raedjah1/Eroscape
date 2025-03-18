@@ -7,6 +7,8 @@ import 'package:pov/screens/profile_screens/two_factor_authentication.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class SecurityPrivacyScreen extends StatelessWidget {
   const SecurityPrivacyScreen({super.key});
@@ -24,8 +26,8 @@ class SecurityPrivacyScreen extends StatelessWidget {
           icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          'Security & Privacy',
+        title: LocalizedText(
+          AppStrings.securityAndPrivacy,
           style: TextStyle(
             color: theme.colorScheme.onSurface,
             fontFamily: AppFonts.gilroyBold,
@@ -51,7 +53,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
               //       MaterialPageRoute(
               //           builder: (context) => const TwoFactorAuthScreen()));
               // }),
-              _buildOptionTile(context, 'Privacy Policy', () {
+              _buildOptionTile(context, AppStrings.privacyPolicy, () {
                 Navigator.push(
                     context,
                     MaterialPageRoute(

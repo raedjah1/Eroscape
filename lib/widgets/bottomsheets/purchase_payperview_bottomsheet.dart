@@ -6,6 +6,8 @@ import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class PurchasePayPerViewBottomSheet extends StatefulWidget {
   final Vision vision;
@@ -101,10 +103,13 @@ class _PurchasePayPerViewBottomSheetState extends State<PurchasePayPerViewBottom
                     ),
                   );
                 },
-                child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                ),),
+                child: LocalizedText(
+                  AppStrings.getMore,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ],
           ),

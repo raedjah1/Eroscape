@@ -8,6 +8,8 @@ import 'package:pov/widgets/creator/creator_event_card.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
 import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class MyCalendarScreen extends StatefulWidget {
   const MyCalendarScreen({super.key});
@@ -312,8 +314,8 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
                                                           ),
                                                         ),
                                                         const SizedBox(height: 12),
-                                                        Text(
-                                                          'Hosted By:',
+                                                        LocalizedText(
+                                                          AppStrings.hostedBy,
                                                           style: TextStyle(
                                                             color: theme.colorScheme.onSurface.withOpacity(0.6),
                                                             fontSize: 12,

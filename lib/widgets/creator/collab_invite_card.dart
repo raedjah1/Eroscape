@@ -5,6 +5,8 @@ import 'package:numeral/numeral.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/themes/constants.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class CollabInviteCard extends StatelessWidget {
   final String imageUrl;
@@ -82,8 +84,8 @@ class CollabInviteCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      'Hosted By:',
+                    LocalizedText(
+                      AppStrings.hostedBy,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontFamily: AppFonts.gilroyMedium,
                           ),

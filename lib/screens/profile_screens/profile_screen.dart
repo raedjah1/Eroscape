@@ -232,8 +232,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                     ),
                                                   ),
                                           ),
-                                          Text(
-                                            'Following',
+                                          LocalizedText(
+                                            AppStrings.following,
                                             style: theme.textTheme.bodyMedium?.copyWith(
                                               color: theme.colorScheme.primary,
                                             ),
@@ -263,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         // TODO: Navigate to subscribers list
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
-                                            content: Text('Coming soon: View subscribers'),
+                                            content: LocalizedText(AppStrings.comingSoonViewSubscribers),
                                             duration: Duration(seconds: 2),
                                           ),
                                         );
@@ -307,8 +307,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                     ),
                                                   ),
                                           ),
-                                          Text(
-                                            'Subscribers',
+                                          LocalizedText(
+                                            AppStrings.subscribers,
                                             style: theme.textTheme.bodyMedium?.copyWith(
                                               color: theme.colorScheme.primary,
                                             ),
@@ -382,8 +382,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       minimumSize: Size.zero,
                                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                    child: Text(
-                                      'Get More',
+                                    child: LocalizedText(
+                                      AppStrings.getMore,
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color: theme.colorScheme.primary,
                                         fontWeight: FontWeight.w500,
@@ -491,7 +491,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildProfileOption(
                       theme,
                       Icons.settings_rounded,
-                      'Settings',
+                      AppStrings.settings,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -648,8 +648,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: Text(
-                        'Log Out',
+                      child: LocalizedText(
+                        AppStrings.logOut,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onErrorContainer,
                           fontWeight: FontWeight.bold,
@@ -706,7 +706,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 bottom: 10,
                 right: 10,
                 child: Tooltip(
-                  message: 'Edit Profile',
+                  message: AppStrings.editProfile,
                   child: GestureDetector(
                     onTap: _isBannerLoading ? null : () => Navigator.push(
                       context,
@@ -751,7 +751,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               MaterialPageRoute(builder: (context) => const EditProfileScreen()),
             ),
             child: Tooltip(
-              message: 'Edit Profile',
+              message: AppStrings.editProfile,
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -797,8 +797,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        'Update Banner Image',
+                      child: LocalizedText(
+                        AppStrings.updateBannerImage,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -814,7 +814,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.photo_library, color: theme.colorScheme.primary),
-                title: Text('Choose from Gallery'),
+                title: LocalizedText(AppStrings.chooseFromGallery),
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(context, ImageSource.gallery, true);
@@ -822,7 +822,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               ListTile(
                 leading: Icon(Icons.camera_alt, color: theme.colorScheme.primary),
-                title: Text('Take a Photo'),
+                title: LocalizedText(AppStrings.takeAPhoto),
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(context, ImageSource.camera, true);
@@ -831,7 +831,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (Provider.of<ProfileProvider>(context, listen: false).coverPicUrl?.isNotEmpty ?? false)
                 ListTile(
                   leading: Icon(Icons.delete, color: theme.colorScheme.error),
-                  title: Text('Remove Current Banner'),
+                  title: LocalizedText(AppStrings.removeCurrentBanner),
                   onTap: () {
                     Navigator.pop(context);
                     _removeImage(context, true);
@@ -917,7 +917,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           SizedBox(width: 16),
-          Text('Selecting image...'),
+          LocalizedText(AppStrings.selectingImage),
         ],
       ),
       duration: Duration(seconds: 1),
@@ -1044,17 +1044,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Keep success message as it's important for user feedback
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Banner updated successfully'),
+              content: LocalizedText(AppStrings.bannerUpdatedSuccess),
               backgroundColor: Colors.green,
-            )
+            ),
           );
         } else {
           // Keep error message as it's important for user feedback
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Failed to update banner. The image may be too large.'),
+              content: LocalizedText(AppStrings.bannerUpdateFailed),
               backgroundColor: Colors.red,
-            )
+            ),
           );
         }
       }
@@ -1208,7 +1208,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           child: Icon(icon, color: color, size: 20),
         ),
-        title: Text(
+        title: LocalizedText(
           title,
           style: theme.textTheme.bodyLarge?.copyWith(
             color: color,

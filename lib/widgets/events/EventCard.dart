@@ -5,6 +5,8 @@ import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class EventCard extends StatefulWidget {
   final Event event;
@@ -297,8 +299,8 @@ class _EventCardState extends State<EventCard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Hosted by:',
+                              LocalizedText(
+                                AppStrings.hostedBy,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color:
                                       theme.colorScheme.onSurface.withValues(),

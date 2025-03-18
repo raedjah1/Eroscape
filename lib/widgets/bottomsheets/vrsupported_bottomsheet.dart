@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class VRSupportedBottomSheet extends StatelessWidget {
   final VoidCallback onConnectVR;
@@ -31,16 +33,16 @@ class VRSupportedBottomSheet extends StatelessWidget {
             height: 96,
           ),
           const SizedBox(height: 16),
-          Text(
-            'VR SUPPORTED POV',
+          LocalizedText(
+            AppStrings.vrSupportedPOV,
             style: theme.textTheme.titleLarge?.copyWith(
               color: theme.colorScheme.onSurface,
               fontFamily: 'GilroyBold',
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'Do you want to play this POV in VR?',
+          LocalizedText(
+            AppStrings.playInVR,
             style: theme.textTheme.bodyLarge?.copyWith(
               color: theme.colorScheme.onSurface.withOpacity(0.7),
             ),
@@ -50,7 +52,7 @@ class VRSupportedBottomSheet extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildButton(
-                  text: 'CONNECT VR',
+                  text: AppStrings.connectVR,
                   onPressed: onConnectVR,
                   backgroundColor: theme.colorScheme.primary,
                   theme: theme,
@@ -88,7 +90,7 @@ class VRSupportedBottomSheet extends StatelessWidget {
           color: backgroundColor,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Text(
+        child: LocalizedText(
           text,
           textAlign: TextAlign.center,
           style: theme.textTheme.labelLarge?.copyWith(

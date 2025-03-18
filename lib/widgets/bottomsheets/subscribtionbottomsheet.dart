@@ -8,6 +8,8 @@ import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:pov/widgets/promotions/promotion_card.dart';
 import 'package:pov/widgets/subscriptions/shimmer_subscription_bottom_sheet.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class SubscriptionBottomSheet extends StatefulWidget {
   final int creditCost;
@@ -389,8 +391,8 @@ class _SubscriptionBottomSheetState extends State<SubscriptionBottomSheet> {
               builder: (context) => const POVCreditsStoreScreen(),
             ),
           ),
-          child: Text(
-            'Get More',
+          child: LocalizedText(
+            AppStrings.getMore,
             style: theme.textTheme.titleMedium?.copyWith(
               color: theme.colorScheme.primary,
               fontWeight: FontWeight.bold,

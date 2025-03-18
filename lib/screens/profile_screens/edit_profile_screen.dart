@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/form/UploadImageItem.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -111,8 +113,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Username',
+        LocalizedText(
+          AppStrings.username,
           style: TextStyle(
             color: theme.colorScheme.onSurface,
             fontFamily: 'GilroyMedium',
@@ -132,7 +134,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               border: InputBorder.none,
-              hintText: 'Pick a Username',
+              hintText: AppStrings.pickAUsername,
               hintStyle: TextStyle(
                 fontFamily: 'GilroyMedium',
                 fontSize: 16,
@@ -184,11 +186,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String _getUsernameErrorMessage() {
     if (_usernameController.text.length < 4 ||
         _usernameController.text.length > 25) {
-      return 'Username should be between 4 - 25 characters';
+      return AppStrings.usernameLengthInvalid;
     } else if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(_usernameController.text)) {
-      return 'Username can only consist of letters, numbers and underscore';
+      return AppStrings.usernameInvalid;
     } else if (!_isUsernameAvailable) {
-      return 'Username is taken';
+      return AppStrings.usernameTaken;
     }
     return '';
   }
@@ -202,8 +204,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          'Edit Profile',
+        title: LocalizedText(
+          AppStrings.editProfile,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
             fontFamily: 'GilroyBold',
@@ -217,8 +219,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 children: [
                   CircularProgressIndicator(),
                   SizedBox(height: 16),
-                  Text(
-                    'Loading profile data...',
+                  LocalizedText(
+                    AppStrings.loadingProfileData,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurface,
                       fontFamily: 'GilroyMedium',
@@ -234,7 +236,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               UploadImageItem(
-                label: 'Profile Picture',
+                label: AppStrings.profilePicture,
                 defaultThumbnailUrl: profileProvider.profilePicUrl,
                 onImageSelected: (File? image, String? _) {
                   print('Profile Picture Selected: ${image?.path}');
@@ -246,7 +248,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 24),
               UploadImageItem(
-                label: 'Profile Banner',
+                label: AppStrings.profileBanner,
                 defaultThumbnailUrl: profileProvider.coverPicUrl,
                 onImageSelected: (File? image, String? _) {
                   print('Profile Banner Selected: ${image?.path}');
@@ -259,8 +261,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 24),
               _buildUsernameField(),
               const SizedBox(height: 24),
-              Text(
-                'Bio',
+              LocalizedText(
+                AppStrings.bio,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
                   fontFamily: 'GilroyMedium',
@@ -269,7 +271,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 8),
               GeneralTextFormField(
                 TextController: _bioController,
-                hintText: 'Change your bio',
+                hintText: AppStrings.changeYourBio,
                 radius: 8,
                 maxLines: 3,
                 maxLength: 250,
@@ -371,8 +373,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               child: CircularProgressIndicator(color: Colors.white),
                             ),
                             SizedBox(width: 12),
-                            Text(
-                              'Saving...',
+                            LocalizedText(
+                              AppStrings.saving,
                               style: TextStyle(
                                 fontFamily: 'GilroyBold',
                                 fontSize: 16,
@@ -382,9 +384,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                           ],
                         )
-                      : const Text(
-                          'Save Changes',
-                          style: TextStyle(
+                      : LocalizedText(
+                          AppStrings.saveChanges,
+                          style: const TextStyle(
                             fontFamily: 'GilroyBold',
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -408,9 +410,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Delete Account',
-                    style: TextStyle(
+                  child: LocalizedText(
+                    AppStrings.deleteAccount,
+                    style: const TextStyle(
                       fontFamily: 'GilroyBold',
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

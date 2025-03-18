@@ -4,6 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class TipBottomSheet extends StatefulWidget {
   final Function(String message, int amount) onSendTip;
@@ -113,10 +115,13 @@ class _TipBottomSheetState extends State<TipBottomSheet> {
                       ),
                     );
                   },
-                  child: Text('Get More', style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),),
+                  child: LocalizedText(
+                    AppStrings.getMore,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ],
             ),

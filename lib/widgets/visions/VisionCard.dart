@@ -382,12 +382,26 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.blue,
-                              borderRadius: BorderRadius.circular(4),
+                              gradient: LinearGradient(
+                                colors: [
+                                  const Color(0xFF9747FF), // Purple
+                                  const Color(0xFF673AB7), // Deep Purple
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.2),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
-                            child: const Text(
-                              'VR',
-                              style: TextStyle(
+                            child: Text(
+                              vision.aspectRatio == 'VR180' ? '180' : '360',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -412,8 +426,6 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                               ),
                             ),
                           ),
-                        if (vision.live)
-                          const SizedBox(width: 8),
                         if (vision.isLocked)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

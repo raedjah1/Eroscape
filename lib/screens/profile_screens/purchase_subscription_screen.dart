@@ -10,6 +10,8 @@ import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 import 'package:pov/widgets/subscriptions/ShimmerSubscriptionCard.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class PurchasesAndSubscriptionsScreen extends StatefulWidget {
   const PurchasesAndSubscriptionsScreen({super.key});
@@ -243,14 +245,14 @@ class _PurchasesAndSubscriptionsScreenState
               borderRadius: BorderRadius.circular(12),
                 ),
           ),
-          child: const Text(
-            'Get More Credits',
-                        style: TextStyle(
-                          color: Colors.white,
+          child: LocalizedText(
+            AppStrings.getMoreCredits,
+            style: const TextStyle(
+              color: Colors.white,
               fontFamily: AppFonts.gilroyBold,
-                          fontSize: 16,
-                        ),
-                      ),
+              fontSize: 16,
+            ),
+          ),
               ),
             ],
     );

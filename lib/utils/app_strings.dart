@@ -19,6 +19,11 @@ class AppStrings {
   static const String library = "Library";
   static const String createVision = "Create Vision";
   
+  // VR Support
+  static const String vrSupportedPOV = "VR SUPPORTED POV";
+  static const String playInVR = "Do you want to play this POV in VR?";
+  static const String getMoreCredits = "Get More Credits";
+  
   // Profile
   static const String profile = "Profile";
   static const String followers = "Followers";
@@ -193,4 +198,36 @@ class AppStrings {
   static const String ppvCollection = "PPV Collection";
   static const String watchHistory = "Watch history";
   static const String chooseInterests = "Choose Interests";
+
+  // Profile Image Management
+  static const String updateBannerImage = "Update Banner Image";
+  static const String chooseFromGallery = "Choose from Gallery";
+  static const String takeAPhoto = "Take a Photo";
+  static const String removeCurrentBanner = "Remove Current Banner";
+  static const String bannerUpdatedSuccess = "Banner updated successfully";
+  static const String bannerUpdateFailed = "Failed to update banner. The image may be too large.";
+  static const String loadingProfileData = "Loading profile data...";
+  static const String selectingImage = "Selecting image...";
+  
+  // Profile and Edit Profile Screen
+  static const String logOut = "Log Out";
+  static const String bio = "Bio";
+  static const String username = "Username";
+  static const String profilePicture = "Profile Picture";
+  static const String profileBanner = "Profile Banner";
+  static const String changeYourBio = "Change your bio";
+  static const String pickAUsername = "Pick a Username";
+  static const String saveChanges = "Save Changes";
+  static const String deleteAccount = "Delete Account";
+  static const String getMore = "Get More";
+  static const String comingSoonViewSubscribers = "Coming soon: View subscribers";
+  
+  // Form validation messages
+  static const String usernameTaken = "Username is taken";
+  static const String usernameInvalid = "Username can only consist of letters, numbers and underscore";
+  static const String usernameLengthInvalid = "Username should be between 4 - 25 characters";
+  static const String pleaseEnterValidUsername = "Please enter a valid username";
+  
+  // Event and Vision Cards
+  static const String hostedBy = "Hosted By:";
 } 

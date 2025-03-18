@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'package:pov/providers/EventProvider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final Event event;
@@ -268,8 +270,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 24),
-                  Text(
-                    'Hosted By:',
+                  LocalizedText(
+                    AppStrings.hostedBy,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),
