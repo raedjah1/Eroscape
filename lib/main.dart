@@ -38,6 +38,7 @@ import 'package:pov/models/story_option.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'dart:io' show Platform;
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'screens/profile_screens/first_time_profile_screen.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -275,7 +276,12 @@ class _InitialScreenState extends State<InitialScreen> {
                       return const CircularProgressIndicator();
                     });
               } else {
-                return UploadProfilePictureScreen();
+                // Instead of going to UploadProfilePictureScreen, 
+                // use FirstTimeProfileScreen that allows skipping
+                final userMode = prefs.getString('user_mode');
+                return FirstTimeProfileScreen(
+                  isCreatorMode: userMode == 'creator',
+                );
               }
             } else {
               return LoginScreen();

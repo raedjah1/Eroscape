@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:pov/utils/fade_page_route.dart';
 import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
-import 'experiences_feature_page.dart';
+import 'selection_page.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -81,9 +81,9 @@ class WelcomePage extends StatelessWidget {
     return CustomBounceableButton(
       text: 'Get Started!',
       onTap: () {
-        Navigator.push(
+        Navigator.pushReplacement(
           context,
-          FadePageRoute(const ExperiencesFeaturePage()),
+          FadePageRoute(const SelectionPage()),
         );
       },
       backgroundColor: colorScheme.primary,

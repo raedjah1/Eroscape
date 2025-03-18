@@ -230,4 +230,13 @@ class AppStrings {
   
   // Event and Vision Cards
   static const String hostedBy = "Hosted By:";
+  
+  // FirstTimeProfileScreen
+  static const String setupYourProfile = "Setup Your Profile";
+  static const String saveAndContinue = "Save & Continue";
+  static const String enterYourBio = "Enter your bio (optional)";
+  static const String profileUpdated = "Profile updated successfully!";
+  static const String youCanUpdateProfileLater = "You can always update your profile later from the profile settings.";
+  static const String dateOfBirth = "Date of Birth";
+  static const String gender = "Gender";
 } 

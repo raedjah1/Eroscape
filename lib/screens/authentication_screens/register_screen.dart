@@ -20,6 +20,7 @@ import 'login_screen.dart';
 import 'package:email_validator/email_validator.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:pov/screens/profile_screens/email_verification.dart';
+import 'package:pov/screens/profile_screens/first_time_profile_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -151,7 +152,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           // Navigate to profile setup
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+            MaterialPageRoute(
+              builder: (context) => FirstTimeProfileScreen(
+                isCreatorMode: false, // Default to spectator mode for new users
+              ),
+            ),
           );
         }
       }
@@ -419,7 +424,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // For new registrations, always go to profile setup first
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => UploadProfilePictureScreen()),
+      MaterialPageRoute(
+        builder: (context) => FirstTimeProfileScreen(
+          isCreatorMode: false, // Default to spectator mode for new users
+        ),
+      ),
     );
   }
 

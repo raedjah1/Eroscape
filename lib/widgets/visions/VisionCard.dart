@@ -383,10 +383,15 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [
-                                  const Color(0xFF9747FF), // Purple
-                                  const Color(0xFF673AB7), // Deep Purple
-                                ],
+                                colors: vision.aspectRatio == 'VR180' 
+                                  ? [
+                                    const Color(0xFF2196F3), // Modern blue
+                                    const Color(0xFF0D47A1), // Deeper blue
+                                  ]
+                                  : [
+                                    const Color(0xFF009688), // Teal
+                                    const Color(0xFF00695C), // Deeper teal
+                                  ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),

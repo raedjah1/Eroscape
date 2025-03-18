@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:pov/screens/authentication_screens/forgotpassword_screen.dart';
 import 'package:pov/widgets/network/NetworkErrorWidget.dart';
+import 'package:pov/screens/profile_screens/first_time_profile_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -145,10 +146,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
           if (isFirstLogin) {
             print("First login detected, navigating to profile setup");
+            final userMode = prefs.getString('user_mode');
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => UploadProfilePictureScreen(),
+                builder: (context) => FirstTimeProfileScreen(
+                  isCreatorMode: userMode == 'creator',
+                ),
               ),
             );
           } else if (profileProvider.interests.isEmpty) {
@@ -159,10 +163,13 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             );
           } else if (username == null || username.contains('@')) {
+            final userMode = prefs.getString('user_mode');
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => UploadProfilePictureScreen(),
+                builder: (context) => FirstTimeProfileScreen(
+                  isCreatorMode: userMode == 'creator',
+                ),
               ),
             );
           } else {
