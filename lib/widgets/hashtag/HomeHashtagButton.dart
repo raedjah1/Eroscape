@@ -40,8 +40,9 @@ class _HomeHashtagButtonState extends State<HomeHashtagButton> with TickerProvid
   late AnimationController _wiggleController;
   late Animation<double> _wiggleAnimation;
 
-  // Tooltip controller and timer
+  // Overlay entries for tooltip and tap-outside-to-cancel
   OverlayEntry? _tooltipOverlay;
+  OverlayEntry? _tapOutsideOverlay;
   Timer? _tooltipTimer;
 
   @override
@@ -82,6 +83,7 @@ class _HomeHashtagButtonState extends State<HomeHashtagButton> with TickerProvid
     _wiggleController.dispose();
     _hideTooltip();
     _tooltipTimer?.cancel();
+    _removeTapOutsideOverlay();
     super.dispose();
   }
 
@@ -104,11 +106,86 @@ class _HomeHashtagButtonState extends State<HomeHashtagButton> with TickerProvid
       if (_showDeleteButton) {
         // For continuous wiggling, repeat the animation
         _wiggleController.repeat();
+        // Add overlay to capture taps outside
+        _addTapOutsideOverlay();
       } else {
         _wiggleController.stop();
         _wiggleController.reset();
+        _removeTapOutsideOverlay();
       }
     });
+  }
+
+  void _addTapOutsideOverlay() {
+    if (_tapOutsideOverlay != null) {
+      return;
+    }
+
+    // Get the current overlay state
+    final OverlayState? overlayState = Overlay.of(context);
+    if (overlayState == null) return;
+
+    // Get the RenderBox of the current widget
+    final RenderBox renderBox = context.findRenderObject() as RenderBox;
+    final position = renderBox.localToGlobal(Offset.zero);
+    final size = renderBox.size;
+
+    // Create a full-screen overlay with a transparent GestureDetector
+    // that will detect taps outside the button area
+    _tapOutsideOverlay = OverlayEntry(
+      builder: (context) {
+        return Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () {
+              // Check if tap is outside the button area
+              _exitDeleteMode();
+            },
+            child: Stack(
+              children: [
+                // Transparent layer for tap detection
+                Container(
+                  color: Colors.transparent,
+                ),
+                
+                // Create an invisible shield over the button to prevent
+                // the above GestureDetector from capturing taps on the button itself
+                Positioned(
+                  top: position.dy - 14, // Adjust to cover the X button too
+                  left: position.dx - 2,
+                  width: size.width + 24, // Make slightly larger to cover X button
+                  height: size.height + 28, // Add space for cancel button
+                  child: IgnorePointer(
+                    child: Container(
+                      color: Colors.transparent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    // Insert the overlay
+    overlayState.insert(_tapOutsideOverlay!);
+  }
+
+  void _removeTapOutsideOverlay() {
+    _tapOutsideOverlay?.remove();
+    _tapOutsideOverlay = null;
+  }
+
+  void _exitDeleteMode() {
+    if (_showDeleteButton) {
+      setState(() {
+        _showDeleteButton = false;
+        _wiggleController.stop();
+        _wiggleController.reset();
+      });
+      _removeTapOutsideOverlay();
+    }
   }
 
   void _showMinimumInterestsTooltip() {
@@ -175,7 +252,10 @@ class _HomeHashtagButtonState extends State<HomeHashtagButton> with TickerProvid
         widget.isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
 
     return GestureDetector(
-      onTap: _showDeleteButton ? null : widget.onPressed,
+      onTap: _showDeleteButton ? () {
+        // If in delete mode, tapping on the hashtag just cancels delete mode
+        _exitDeleteMode();
+      } : widget.onPressed,
       onLongPress: _toggleDeleteMode,
       child: Stack(
         clipBehavior: Clip.none,
@@ -230,11 +310,7 @@ class _HomeHashtagButtonState extends State<HomeHashtagButton> with TickerProvid
               child: GestureDetector(
                 onTap: () {
                   widget.onDelete?.call(widget.hashtag);
-                  setState(() {
-                    _showDeleteButton = false;
-                    _wiggleController.stop();
-                    _wiggleController.reset();
-                  });
+                  _exitDeleteMode();
                 },
                 child: Container(
                   width: 22,
@@ -272,9 +348,9 @@ class _HomeHashtagButtonState extends State<HomeHashtagButton> with TickerProvid
               right: 0,
               left: 0,
               child: GestureDetector(
-                onTap: _toggleDeleteMode,
+                onTap: _exitDeleteMode,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
