@@ -227,6 +227,7 @@ class AppStrings {
   static const String usernameInvalid = "Username can only consist of letters, numbers and underscore";
   static const String usernameLengthInvalid = "Username should be between 4 - 25 characters";
   static const String pleaseEnterValidUsername = "Please enter a valid username";
+  static const String pleaseSelectProfilePicture = "Please select a profile picture";
   
   // Event and Vision Cards
   static const String hostedBy = "Hosted By:";
