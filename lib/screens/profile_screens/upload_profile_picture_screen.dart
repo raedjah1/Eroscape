@@ -145,7 +145,7 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       LocalizedText(
                         AppStrings.dateOfBirth,
@@ -183,8 +183,8 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
                   // Year picker
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+          children: [
+            Text(
                         'Year',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -210,9 +210,9 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
                                 value: maxYear - index,
                                 child: Text(
                                   (maxYear - index).toString(),
-                                  style: TextStyle(
+              style: TextStyle(
                                     color: theme.colorScheme.onSurface,
-                                    fontSize: 16,
+                fontSize: 16,
                                   ),
                                 ),
                               ),
@@ -321,7 +321,7 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
                                 ),
                               ),
                             ),
-                            onChanged: (value) {
+      onChanged: (value) {
                               if (value != null) {
                                 setModalState(() {
                                   updateDate(day: value);
@@ -378,16 +378,16 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
       final isAvailable = await _apiService.profileService.checkUsernameAvailability(username);
 
       if (mounted) {
-        setState(() {
-          _isUsernameAvailable = isAvailable;
-          _isCheckingUsername = false;
-        });
+      setState(() {
+        _isUsernameAvailable = isAvailable;
+        _isCheckingUsername = false;
+      });
       }
     } catch (error) {
       if (mounted) {
-        setState(() {
-          _isUsernameAvailable = false;
-          _isCheckingUsername = false;
+      setState(() {
+        _isUsernameAvailable = false;
+        _isCheckingUsername = false;
           _errorMessage = 'Failed to check username: $error';
         });
       }
@@ -672,7 +672,7 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
         ),
       );
     }
-    
+
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
@@ -686,13 +686,13 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
                 // Header
                 Center(
                   child: LocalizedText(
-                    AppStrings.setUpProfile,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.normal,
-                    ),
-                    textAlign: TextAlign.center,
+                  AppStrings.setUpProfile,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.normal,
                   ),
+                  textAlign: TextAlign.center,
+                ),
                 ),
                 const SizedBox(height: 24),
                 
@@ -735,97 +735,97 @@ class _UploadProfilePictureScreenState extends State<UploadProfilePictureScreen>
                 const SizedBox(height: 36),
                 
                 // Submit button
-                SizedBox(
-                  width: double.infinity,
+                  SizedBox(
+                    width: double.infinity,
                   height: 56,
-                  child: ElevatedButton(
+                    child: ElevatedButton(
                     onPressed: _canProceed() ? _uploadUserDetails : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
                       disabledBackgroundColor: theme.colorScheme.primary.withOpacity(0.5),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shadowColor: Colors.black.withOpacity(0.25),
+                        elevation: 4,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shadowColor: Colors.black.withOpacity(0.25),
-                      elevation: 4,
-                    ),
                     child: _isLoading
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(color: Colors.white),
-                              ),
-                              SizedBox(width: 12),
-                              LocalizedText(
-                                AppStrings.saving,
-                                style: TextStyle(
-                                  fontFamily: 'GilroyBold',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(color: Colors.white),
                                 ),
+                                SizedBox(width: 12),
+                                LocalizedText(
+                                  AppStrings.saving,
+                                  style: TextStyle(
+                                    fontFamily: 'GilroyBold',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : LocalizedText(
+                              AppStrings.letsGo,
+                              style: TextStyle(
+                                fontFamily: 'GilroyBold',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
                               ),
-                            ],
-                          )
-                        : LocalizedText(
-                            AppStrings.letsGo,
-                            style: TextStyle(
-                              fontFamily: 'GilroyBold',
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
                             ),
-                          ),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 16),
                 
                 // Skip button
                 Center(
                   child: TextButton(
                     onPressed: _isLoading
-                        ? null
-                        : () {
-                            showDialog(
-                              context: context,
-                              builder: (BuildContext context) {
-                                return AlertDialog(
-                                  title: LocalizedText(AppStrings.skipProfileSetup),
-                                  content: LocalizedText(
-                                      AppStrings.skipProfileSetupMessage),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () {
-                                        Navigator.of(context).pop();
-                                      },
-                                      child: LocalizedText(AppStrings.cancel),
-                                    ),
-                                    TextButton(
-                                      onPressed: () {
-                                        Navigator.of(context).pop();
-                                        Navigator.pushReplacement(
-                                          context,
-                                          MaterialPageRoute(
+                      ? null
+                      : () {
+                          showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: LocalizedText(AppStrings.skipProfileSetup),
+                                content: LocalizedText(
+                                    AppStrings.skipProfileSetupMessage),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: LocalizedText(AppStrings.cancel),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                      Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
                                               builder: (context) => HashtagScreen(apiService: _apiService)),
-                                        );
-                                      },
-                                      child: LocalizedText(AppStrings.skipForNow),
-                                    ),
-                                  ],
-                                );
-                              },
-                            );
-                          },
-                    child: LocalizedText(
-                      AppStrings.skipForNow,
-                      style: TextStyle(
-                        fontFamily: 'GilroyMedium',
-                        fontSize: 16,
-                        color: theme.colorScheme.primary,
+                                      );
+                                    },
+                                    child: LocalizedText(AppStrings.skipForNow),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                  child: LocalizedText(
+                    AppStrings.skipForNow,
+                    style: TextStyle(
+                      fontFamily: 'GilroyMedium',
+                      fontSize: 16,
+                      color: theme.colorScheme.primary,
                       ),
                     ),
                   ),

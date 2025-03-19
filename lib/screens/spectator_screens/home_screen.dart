@@ -310,20 +310,6 @@ class _HomeScreenState extends State<HomeScreen> {
         final bool hasNextPage = response['next'] != null;
 
         if (results.isEmpty) {
-          if (_eventsPage == 1 && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Row(
-                  children: [
-                    const Icon(Icons.event, color: Colors.white),
-                    const SizedBox(width: 8),
-                    LocalizedText(AppStrings.noRecommendedEvents),
-                  ],
-                ),
-                backgroundColor: Theme.of(context).colorScheme.secondary,
-              ),
-            );
-          }
           setState(() {
             _hasMoreEvents = false;
           });
@@ -382,20 +368,6 @@ class _HomeScreenState extends State<HomeScreen> {
       final visions = await visionProvider.getRecommendedVisions(page: _currentPage);
 
       if (visions.isEmpty) {
-        if (_currentPage == 1 && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.remove_red_eye, color: Colors.white),
-                  const SizedBox(width: 8),
-                  LocalizedText(AppStrings.noRecommendedVisions),
-                ],
-              ),
-              backgroundColor: Theme.of(context).colorScheme.secondary,
-            ),
-          );
-        }
         setState(() {
           _hasMoreVisions = false;
         });
@@ -709,19 +681,68 @@ class _HomeScreenState extends State<HomeScreen> {
                         }
                         return true;
                       },
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _recommendedEvents.length + (_isLoadingMoreEvents ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == _recommendedEvents.length) {
-                            return const ShimmerEventCard();
-                          }
-                          return EventCard(
-                            event: _recommendedEvents[index],
-                          );
-                        },
-                      ),
+                      child: _recommendedEvents.isEmpty && !_isLoadingMoreEvents
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.event_busy,
+                                    size: 48,
+                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  RichText(
+                                    textAlign: TextAlign.center,
+                                    text: TextSpan(
+                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                      children: [
+                                        const TextSpan(text: 'No events found '),
+                                        if (_selectedInterest != null) ...[
+                                          const TextSpan(text: 'for '),
+                                          TextSpan(
+                                            text: '#$_selectedInterest',
+                                            style: TextStyle(
+                                              color: Theme.of(context).colorScheme.primary,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                                    child: LocalizedText(
+                                      _selectedInterest != null
+                                          ? 'Try a different hashtag or check back later'
+                                          : 'Check back later for upcoming events',
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              itemCount: _recommendedEvents.length + (_isLoadingMoreEvents ? 1 : 0),
+                              itemBuilder: (context, index) {
+                                if (index == _recommendedEvents.length) {
+                                  return const ShimmerEventCard();
+                                }
+                                return EventCard(
+                                  event: _recommendedEvents[index],
+                                );
+                              },
+                            ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -745,46 +766,100 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    if (index == _recommendedVisions.length) {
-                      return _isLoadingMoreVisions
-                          ? const ShimmerVisionCard()
-                          : const SizedBox.shrink();
-                    }
-                    return VisionCard(
-                      vision: _recommendedVisions[index],
-                      onPressed: () {
-                        // Move selected vision to top of list
-                        final selectedVision = _recommendedVisions[index];
-                        if(selectedVision.isInteractive) {
-                          print(jsonEncode(selectedVision.storyNodes));
-                        }
-
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => WatchVisionScreen(
-                              visions: [
-                                _recommendedVisions[index],
-                                ..._recommendedVisions.sublist(0, index),
-                                ..._recommendedVisions.sublist(index + 1),
-                              ],
-                              initialIndex: 0, // Start with the selected vision (now at index 0)
-                              enableChat: true,
-                              showControls: true,
-                              isActive: true,
-                              isRecommended: true,
-                            ),
+              sliver: _recommendedVisions.isEmpty && !_isLoadingMoreVisions
+                  ? SliverToBoxAdapter(
+                      child: Container(
+                        height: 300,
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.videocam_off,
+                                size: 48,
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                              ),
+                              const SizedBox(height: 16),
+                              RichText(
+                                textAlign: TextAlign.center,
+                                text: TextSpan(
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                  children: [
+                                    const TextSpan(text: 'No visions found '),
+                                    if (_selectedInterest != null) ...[
+                                      const TextSpan(text: 'for '),
+                                      TextSpan(
+                                        text: '#$_selectedInterest',
+                                        style: TextStyle(
+                                          color: Theme.of(context).colorScheme.primary,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                                child: LocalizedText(
+                                  _selectedInterest != null
+                                      ? 'Try a different hashtag or check back later'
+                                      : 'Check back later for new content',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                      ),
+                                ),
+                              ),
+                            ],
                           ),
-                        );
-                      },
-                    );
-                  },
-                  childCount: _recommendedVisions.length + (_isLoadingMoreVisions ? 1 : 0),
-                ),
-              ),
+                        ),
+                      ),
+                    )
+                  : SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          if (index == _recommendedVisions.length) {
+                            return _isLoadingMoreVisions
+                                ? const ShimmerVisionCard()
+                                : const SizedBox.shrink();
+                          }
+                          return VisionCard(
+                            vision: _recommendedVisions[index],
+                            onPressed: () {
+                              // Move selected vision to top of list
+                              final selectedVision = _recommendedVisions[index];
+                              if(selectedVision.isInteractive) {
+                                print(jsonEncode(selectedVision.storyNodes));
+                              }
+
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => WatchVisionScreen(
+                                    visions: [
+                                      _recommendedVisions[index],
+                                      ..._recommendedVisions.sublist(0, index),
+                                      ..._recommendedVisions.sublist(index + 1),
+                                    ],
+                                    initialIndex: 0, // Start with the selected vision (now at index 0)
+                                    enableChat: true,
+                                    showControls: true,
+                                    isActive: true,
+                                    isRecommended: true,
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                        childCount: _recommendedVisions.length + (_isLoadingMoreVisions ? 1 : 0),
+                      ),
+                    ),
             ),
           ],
         ),
@@ -868,5 +943,63 @@ class _HomeScreenState extends State<HomeScreen> {
     _scrollController.dispose();
     _banCheckTimer?.cancel();
     super.dispose();
+  }
+
+  // Helper method to create empty state UI for any section
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String message,
+    String? hashtag,
+    String? secondaryMessage,
+  }) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 48,
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+          ),
+          const SizedBox(height: 16),
+          RichText(
+            textAlign: TextAlign.center,
+            text: TextSpan(
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    fontWeight: FontWeight.w500,
+                  ),
+              children: [
+                TextSpan(text: '$message '),
+                if (hashtag != null) ...[
+                  const TextSpan(text: 'for '),
+                  TextSpan(
+                    text: '#$hashtag',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0),
+            child: Text(
+              secondaryMessage ?? 
+                  (hashtag != null
+                      ? 'Try a different hashtag or check back later'
+                      : 'Check back later for new content'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
