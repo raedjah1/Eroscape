@@ -22,7 +22,7 @@ import 'package:pov/widgets/bottomsheets/share_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/tip_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/visiondescription_bottomsheet.dart';
 import 'package:pov/widgets/bottomsheets/vrsupported_bottomsheet.dart';
-import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:pov/widgets/buttons/SquareIconTextButton.dart';
 import 'package:pov/widgets/buttons/GenericButton.dart';
 import 'package:pov/widgets/chat/chat_modal.dart';
 import 'package:pov/widgets/chat/chat_overlay.dart';

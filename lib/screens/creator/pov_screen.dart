@@ -19,7 +19,7 @@ import 'package:pov/models/poll.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/themes/app_fonts.dart';
-import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:pov/widgets/buttons/SquareIconTextButton.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
 import 'package:pov/widgets/form/UploadImageItem.dart';
 import 'package:haishin_kit/rtmp_connection.dart';

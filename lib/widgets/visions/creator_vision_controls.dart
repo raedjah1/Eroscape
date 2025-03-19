@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart' as standard_player;
 import 'package:video_player_extra/video_player.dart' as vr_player;
-import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:pov/widgets/buttons/SquareIconTextButton.dart';
 
 class CreatorVisionControls extends StatelessWidget {
   final dynamic controller; // Can be either standard or VR controller
