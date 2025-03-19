@@ -90,7 +90,7 @@ class VisionControls extends StatelessWidget {
                     data: SliderTheme.of(context).copyWith(
                       trackHeight: 2,
                       thumbColor: Colors.white,
-                      activeTrackColor: isLive ? Colors.red : Colors.white,
+                      activeTrackColor: isLive ? Colors.red : Theme.of(context).colorScheme.primary,
                       inactiveTrackColor: Colors.white.withOpacity(0.3),
                       thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
                       overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),

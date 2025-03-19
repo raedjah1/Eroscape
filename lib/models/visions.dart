@@ -10,6 +10,7 @@ class Vision {
   final int views;
   final String url;
   final int likes;
+  final int dislikes;
   final bool live;
   final String? aspectRatio;
   final String? stereoMapping;
@@ -17,6 +18,7 @@ class Vision {
   final String status;
   bool isLocked = false;
   final bool isLiked;
+  final bool isDisliked;
   final DateTime createdAt;
   final bool isInteractive;
   final bool isHighlight;
@@ -41,6 +43,7 @@ class Vision {
     required this.views,
     required this.url,
     required this.likes,
+    this.dislikes = 0,
     required this.live,
     this.aspectRatio,
     this.stereoMapping,
@@ -48,6 +51,7 @@ class Vision {
     required this.status,
     required this.isLocked,
     required this.isLiked,
+    this.isDisliked = false,
     required this.createdAt,
     this.isInteractive = false,
     this.isHighlight = false,
@@ -80,6 +84,7 @@ class Vision {
       views: json['views'] ?? 0,
       url: json['url'] ?? '',
       likes: json['likes'] ?? 0,
+      dislikes: json['dislikes'] ?? 0,
       live: json['live'] ?? false,
       aspectRatio: json['aspect_ratio'],
       stereoMapping: json['stereo_mapping'],
@@ -87,6 +92,7 @@ class Vision {
       status: json['status'] ?? '',
       isLocked: json['is_locked'] ?? false,
       isLiked: json['is_liked'] ?? false,
+      isDisliked: json['is_disliked'] ?? false,
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
       isInteractive: json['is_interactive'] ?? false,
       isHighlight: json['is_highlight'] ?? false,
@@ -118,6 +124,7 @@ class Vision {
       'views': views,
       'url': url,
       'likes': likes,
+      'dislikes': dislikes,
       'live': live,
       'aspect_ratio': aspectRatio,
       'stereo_mapping': stereoMapping,
@@ -125,6 +132,7 @@ class Vision {
       'status': status,
       'is_locked': isLocked,
       'is_liked': isLiked,
+      'is_disliked': isDisliked,
       'created_at': createdAt.toIso8601String(),
       'is_interactive': isInteractive,
       'is_highlight': isHighlight,
@@ -151,12 +159,14 @@ class Vision {
       creator: ${creator?.username},
       views: $views,
       likes: $likes,
+      dislikes: $dislikes,
       live: $live,
       description: $description,
       interests: $interests,
       status: $status,
       isLocked: $isLocked,
       isLiked: $isLiked,
+      isDisliked: $isDisliked,
       isInteractive: $isInteractive,
       isHighlight: $isHighlight,
       commentCount: $commentCount,

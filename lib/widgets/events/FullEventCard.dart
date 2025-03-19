@@ -6,6 +6,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pov/themes/constants.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
+import 'package:characters/characters.dart';
 
 class FullEventCard extends StatefulWidget {
   final Event event;
@@ -237,6 +238,13 @@ class _FullEventCardState extends State<FullEventCard> {
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
+                      fontFamilyFallback: [
+                        'Apple Color Emoji',
+                        'Segoe UI Emoji',
+                        'Noto Color Emoji',
+                        'Android Emoji',
+                        'EmojiSymbols'
+                      ],
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -247,6 +255,13 @@ class _FullEventCardState extends State<FullEventCard> {
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontSize: 12,
                       color: colorScheme.onSurface.withOpacity(0.7),
+                      fontFamilyFallback: [
+                        'Apple Color Emoji',
+                        'Segoe UI Emoji',
+                        'Noto Color Emoji',
+                        'Android Emoji',
+                        'EmojiSymbols'
+                      ],
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

@@ -612,38 +612,188 @@ class VisionService {
     }
   }
 
-  // URL: /like-dislike-vision/{pk}/
-  Future<Map<String, dynamic>> likeOrDislikeVision(int visionPk) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/like-dislike-vision/$visionPk/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
-      );
+  /**
+   * Like or unlike a vision.
+   * 
+   * If the vision is currently disliked, the dislike will be automatically removed before liking.
+   * If the vision is already liked, it will be unliked.
+   * 
+   * This implementation includes:
+   * - Retry logic (up to 2 retries with exponential backoff)
+   * - Consistent error response format
+   * - Verbose logging for debugging
+   * 
+   * @param visionPk The primary key of the vision to like/unlike
+   * @return A Map containing success status, message, and updated like/dislike counts
+   */
+  Future<Map<String, dynamic>> likeOrUnlikeVision(int visionPk) async {
+    const int maxRetries = 2;
+    int attemptCount = 0;
+    
+    while (attemptCount <= maxRetries) {
+      try {
+        print('Attempting to like/unlike vision $visionPk (attempt ${attemptCount + 1}/${maxRetries + 1})');
+        
+        final response = await http.post(
+          Uri.parse('$baseUrl/like-vision/$visionPk/'),
+          headers: {'Authorization': 'Token ${apiService.token}'},
+        );
 
-      print('Like or dislike vision response: ${response.body}');
-      
-      if (response.statusCode == 200 || response.statusCode == 202) {
-        final data = jsonDecode(response.body);
-        return {
-          'success': true,
-          'message': data['message'],
-          'likes': data['likes'],
-        };
-      } else {
+        print('Like or unlike vision response: Status ${response.statusCode}, Body: ${response.body}');
+        
+        if (response.statusCode == 200 || response.statusCode == 202) {
+          final data = jsonDecode(response.body);
+          print('Successfully like/unlike vision $visionPk - parsed response: $data');
+          
+          return {
+            'success': true,
+            'message': data['message'],
+            'likes': data['likes'],
+            'dislikes': data['dislikes'],
+          };
+        }
+        
+        // If we receive a 429 (too many requests), retry after a delay
+        if (response.statusCode == 429) {
+          attemptCount++;
+          if (attemptCount <= maxRetries) {
+            final backoffDuration = Duration(milliseconds: 500 * (1 << attemptCount)); // Exponential backoff
+            print('Received 429 Too Many Requests, retrying after ${backoffDuration.inMilliseconds}ms');
+            await Future.delayed(backoffDuration);
+            continue;
+          }
+        }
+        
+        // For other status codes, return an error
+        print('Failed to like/unlike vision $visionPk: Server returned ${response.statusCode}, body: ${response.body}');
         return {
           'success': false,
-          'message': 'Failed to like/dislike vision',
+          'message': 'Failed to like/unlike vision: Server returned ${response.statusCode}',
           'likes': null,
+          'dislikes': null,
         };
+      } catch (e) {
+        print('Error in likeOrUnlikeVision: $e');
+        attemptCount++;
+        
+        // If we've reached max retries, give up and return error
+        if (attemptCount > maxRetries) {
+          print('Error in likeOrUnlikeVision after $maxRetries retries: $e');
+          return {
+            'success': false,
+            'message': 'Failed to update like status after multiple attempts: $e',
+            'likes': null,
+            'dislikes': null,
+          };
+        }
+        
+        // Wait briefly before retrying (with exponential backoff)
+        final backoffDuration = Duration(milliseconds: 300 * attemptCount);
+        await Future.delayed(backoffDuration);
+        
+        print('Retrying likeOrUnlikeVision (attempt $attemptCount): $e');
       }
-    } catch (error) {
-      print('Error liking/disliking vision: $error');
-      return {
-        'success': false,
-        'message': 'Error liking/disliking vision: $error',
-        'likes': null,
-      };
     }
+    
+    // This shouldn't be reached but just in case
+    return {
+      'success': false,
+      'message': 'Failed to update like status',
+      'likes': null,
+      'dislikes': null,
+    };
+  }
+
+  /**
+   * Dislike or undislike a vision.
+   * 
+   * If the vision is currently liked, the like will be automatically removed before disliking.
+   * If the vision is already disliked, it will be undisliked.
+   * 
+   * This implementation includes:
+   * - Retry logic (up to 2 retries with exponential backoff)
+   * - Consistent error response format
+   * - Verbose logging for debugging
+   * 
+   * @param visionPk The primary key of the vision to dislike/undislike
+   * @return A Map containing success status, message, and updated like/dislike counts
+   */
+  Future<Map<String, dynamic>> dislikeOrUndislikeVision(int visionPk) async {
+    const int maxRetries = 2;
+    int attemptCount = 0;
+    
+    while (attemptCount <= maxRetries) {
+      try {
+        print('Attempting to dislike/undislike vision $visionPk (attempt ${attemptCount + 1}/${maxRetries + 1})');
+        
+        final response = await http.post(
+          Uri.parse('$baseUrl/dislike-vision/$visionPk/'),
+          headers: {'Authorization': 'Token ${apiService.token}'},
+        );
+
+        print('Dislike or undislike vision response: Status ${response.statusCode}, Body: ${response.body}');
+        
+        if (response.statusCode == 200 || response.statusCode == 202) {
+          final data = jsonDecode(response.body);
+          print('Successfully dislike/undislike vision $visionPk - parsed response: $data');
+          
+          return {
+            'success': true,
+            'message': data['message'],
+            'likes': data['likes'],
+            'dislikes': data['dislikes'],
+          };
+        }
+        
+        // If we receive a 429 (too many requests), retry after a delay
+        if (response.statusCode == 429) {
+          attemptCount++;
+          if (attemptCount <= maxRetries) {
+            final backoffDuration = Duration(milliseconds: 500 * (1 << attemptCount)); // Exponential backoff
+            print('Received 429 Too Many Requests, retrying after ${backoffDuration.inMilliseconds}ms');
+            await Future.delayed(backoffDuration);
+            continue;
+          }
+        }
+        
+        // For other status codes, return an error
+        print('Failed to dislike/undislike vision $visionPk: Server returned ${response.statusCode}, body: ${response.body}');
+        return {
+          'success': false,
+          'message': 'Failed to dislike/undislike vision: Server returned ${response.statusCode}',
+          'likes': null,
+          'dislikes': null,
+        };
+      } catch (e) {
+        print('Error in dislikeOrUndislikeVision: $e');
+        attemptCount++;
+        
+        // If we've reached max retries, give up and return error
+        if (attemptCount > maxRetries) {
+          print('Error in dislikeOrUndislikeVision after $maxRetries retries: $e');
+          return {
+            'success': false,
+            'message': 'Failed to update dislike status after multiple attempts: $e',
+            'likes': null,
+            'dislikes': null,
+          };
+        }
+        
+        // Wait briefly before retrying (with exponential backoff)
+        final backoffDuration = Duration(milliseconds: 300 * attemptCount);
+        await Future.delayed(backoffDuration);
+        
+        print('Retrying dislikeOrUndislikeVision (attempt $attemptCount): $e');
+      }
+    }
+    
+    // This shouldn't be reached but just in case
+    return {
+      'success': false,
+      'message': 'Failed to update dislike status',
+      'likes': null,
+      'dislikes': null,
+    };
   }
 
   // URL: /subscriptions/
@@ -1785,7 +1935,7 @@ class VisionService {
   Future<Map<String, dynamic>> deleteVision(int visionId) async {
     try {
       final response = await http.delete(
-        Uri.parse('$baseUrl/$visionId/'),
+        Uri.parse('$baseUrl/delete-vision/$visionId/'),
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',

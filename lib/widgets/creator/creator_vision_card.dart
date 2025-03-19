@@ -65,6 +65,7 @@ class CreatorVisionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return GestureDetector(
       onTap: () {
@@ -93,181 +94,260 @@ class CreatorVisionCard extends StatelessWidget {
         child: Stack(
           children: [
             Container(
-              height: 120,
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
-                        child: SizedBox(
-                          width: 120,
-                          height: double.infinity,
-                          child: vision.thumbnail.startsWith('http')
-                            ? CachedNetworkImage(
-                                imageUrl: vision.thumbnail,
-                                fit: BoxFit.cover,
-                                errorWidget: (context, url, error) {
-                                  debugPrint('Error loading thumbnail: $error');
-                                  return Container(
-                                    color: theme.colorScheme.surface.withOpacity(0.5),
-                                    child: Icon(
-                                      Icons.image_not_supported,
-                                      color: theme.colorScheme.onSurface.withOpacity(0.5),
-                                      size: 32,
-                                    ),
-                                  );
-                                },
-                              )
-                            : Container(
-                                color: theme.colorScheme.surface.withOpacity(0.5),
-                                child: Icon(
-                                  Icons.image_not_supported,
-                                  color: theme.colorScheme.onSurface.withOpacity(0.5),
-                                  size: 32,
-                                ),
-                              ),
-                        ),
-                      ),
-                      // Show play indicator only for watchable content
-                      if (_canWatch)
-                        Positioned.fill(
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.5),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.play_arrow,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  vision.title,
-                                  style: textTheme.titleSmall?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  size: 20,
-                                  color: Colors.red,
-                                ),
-                                onPressed: vision.isDeleting ? null : () => _showDeleteConfirmation(context),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                splashRadius: 20,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          _buildStatusChip(context, vision.status),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${NumberFormat.compact().format(vision.views)} views • ${_formatDate(vision.createdAt)}',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface.withOpacity(0.6),
-                            ),
-                          ),
-                          const Spacer(),
-                          Row(
-                            children: [
-                              SvgPicture.asset('assets/icons/pov_coin.svg', width: 16, height: 16),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${vision.tipsReceived?.toStringAsFixed(2) ?? '0.00'} received',
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.favorite,
-                                size: 16,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${NumberFormat.compact().format(vision.likes)} likes',
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Icon(
-                                Icons.comment,
-                                size: 16,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${NumberFormat.compact().format(vision.commentCount)} comments',
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: colorScheme.shadow.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-            ),
-            if (vision.isDeleting)
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.7),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Deleting...',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: Colors.white,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Thumbnail section with fixed width
+                      SizedBox(
+                        width: 120,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Thumbnail image
+                            vision.thumbnail.startsWith('http')
+                              ? CachedNetworkImage(
+                                  imageUrl: vision.thumbnail,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (context, url, error) {
+                                    return Container(
+                                      color: colorScheme.surfaceVariant,
+                                      child: Icon(
+                                        Icons.image_not_supported,
+                                        color: colorScheme.onSurfaceVariant,
+                                        size: 32,
+                                      ),
+                                    );
+                                  },
+                                )
+                              : Container(
+                                  color: colorScheme.surfaceVariant,
+                                  child: Icon(
+                                    Icons.image_not_supported,
+                                    color: colorScheme.onSurfaceVariant,
+                                    size: 32,
+                                  ),
+                                ),
+                            
+                            // Play button overlay
+                            if (_canWatch)
+                              Center(
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.5),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.play_arrow,
+                                    color: Colors.white,
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      
+                      // Content section
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              // Top row: Title and delete button
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      vision.title,
+                                      style: textTheme.titleSmall?.copyWith(
+                                        color: colorScheme.onSurface,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                        fontFamilyFallback: [
+                                          'Apple Color Emoji',
+                                          'Segoe UI Emoji',
+                                          'Noto Color Emoji',
+                                          'Android Emoji',
+                                          'EmojiSymbols'
+                                        ],
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: vision.isDeleting ? null : () => _showDeleteConfirmation(context),
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4.0),
+                                        child: Icon(
+                                          Icons.delete_outline,
+                                          size: 20,
+                                          color: Colors.red,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              
+                              const SizedBox(height: 6),
+                              
+                              // Status chip
+                              _buildStatusChip(context, vision.status),
+                              
+                              const SizedBox(height: 6),
+                              
+                              // Views and date
+                              Text(
+                                '${NumberFormat.compact().format(vision.views)} views • ${_formatDate(vision.createdAt)}',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurface.withOpacity(0.6),
+                                  fontSize: 12,
+                                  fontFamilyFallback: [
+                                    'Apple Color Emoji',
+                                    'Segoe UI Emoji',
+                                    'Noto Color Emoji',
+                                    'Android Emoji',
+                                    'EmojiSymbols'
+                                  ],
+                                ),
+                              ),
+                              
+                              const SizedBox(height: 8),
+                              
+                              // Tips received
+                              Row(
+                                children: [
+                                  SvgPicture.asset('assets/icons/pov_coin.svg', width: 16, height: 16),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${vision.tipsReceived?.toStringAsFixed(2) ?? '0.00'} received',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.primary,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                      fontFamilyFallback: [
+                                        'Apple Color Emoji',
+                                        'Segoe UI Emoji',
+                                        'Noto Color Emoji',
+                                        'Android Emoji',
+                                        'EmojiSymbols'
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              
+                              const SizedBox(height: 4),
+                              
+                              // Engagement stats
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.favorite,
+                                    size: 16,
+                                    color: colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    NumberFormat.compact().format(vision.likes),
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurface,
+                                      fontSize: 12,
+                                      fontFamilyFallback: [
+                                        'Apple Color Emoji',
+                                        'Segoe UI Emoji',
+                                        'Noto Color Emoji',
+                                        'Android Emoji',
+                                        'EmojiSymbols'
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Icon(
+                                    Icons.comment,
+                                    size: 16,
+                                    color: colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    NumberFormat.compact().format(vision.commentCount),
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurface,
+                                      fontSize: 12,
+                                      fontFamilyFallback: [
+                                        'Apple Color Emoji',
+                                        'Segoe UI Emoji',
+                                        'Noto Color Emoji',
+                                        'Android Emoji',
+                                        'EmojiSymbols'
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            
+            // Deleting overlay
+            if (vision.isDeleting)
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.7),
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Deleting...',
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: Colors.white,
+                              fontFamilyFallback: [
+                                'Apple Color Emoji',
+                                'Segoe UI Emoji',
+                                'Noto Color Emoji',
+                                'Android Emoji',
+                                'EmojiSymbols'
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -344,26 +424,34 @@ class CreatorVisionCard extends StatelessWidget {
         .join(' ');
     
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: chipColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             statusIcon,
-            size: 10,
+            size: 12,
             color: textColor,
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: 4),
           Text(
             displayStatus,
             style: textTheme.labelSmall?.copyWith(
               color: textColor,
               fontWeight: FontWeight.bold,
-              fontSize: 9,
+              fontSize: 10,
+              letterSpacing: 0.3,
+              fontFamilyFallback: [
+                'Apple Color Emoji',
+                'Segoe UI Emoji',
+                'Noto Color Emoji',
+                'Android Emoji',
+                'EmojiSymbols'
+              ],
             ),
           ),
         ],
@@ -375,7 +463,12 @@ class CreatorVisionCard extends StatelessWidget {
     final now = DateTime.now();
     final difference = now.difference(date);
 
-    if (difference.inDays < 7) {
+    if (difference.inDays < 1) {
+      if (difference.inHours < 1) {
+        return '${difference.inMinutes} min ago';
+      }
+      return '${difference.inHours} hours ago';
+    } else if (difference.inDays < 7) {
       return '${difference.inDays} days ago';
     } else if (difference.inDays < 30) {
       return '${(difference.inDays / 7).floor()} weeks ago';

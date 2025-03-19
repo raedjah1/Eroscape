@@ -514,6 +514,13 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                       vision.title.isNotEmpty ? vision.title : 'Untitled Vision',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
+                        fontFamilyFallback: [
+                          'Apple Color Emoji',
+                          'Segoe UI Emoji',
+                          'Noto Color Emoji',
+                          'Android Emoji',
+                          'EmojiSymbols'
+                        ],
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
