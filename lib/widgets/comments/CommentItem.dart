@@ -385,39 +385,33 @@ class _CommentItemState extends State<CommentItem> {
                             padding: EdgeInsets.only(left: 4),
                             child: Icon(
                               Icons.verified,
+                              color: Colors.blue,
                               size: 14,
-                              color: Color(0xFF9ccc65),
                             ),
                           ),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Text(
-                            _getTimeAgo(widget.comment.createdAt),
-                            style: const TextStyle(
-                              color: Colors.white38,
-                              fontSize: 12,
-                            ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '· ${_getTimeAgo(widget.comment.createdAt)}',
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 12,
                           ),
                         ),
                       ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        widget.comment.text,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontFamily: 'GilroyRegular',
-                          height: 1.3,
-                          fontFamilyFallback: [
-                            'Apple Color Emoji', 
-                            'Segoe UI Emoji', 
-                            'Noto Color Emoji', 
-                            'Android Emoji', 
-                            'EmojiSymbols'
-                          ],
-                        ),
-                        textWidthBasis: TextWidthBasis.longestLine,
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.comment.text,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        height: 1.3,
+                        fontFamilyFallback: [
+                          'Apple Color Emoji',
+                          'Segoe UI Emoji',
+                          'Noto Color Emoji',
+                          'Android Emoji',
+                          'EmojiSymbols'
+                        ],
                       ),
                     ),
                     if (!widget.isReply)

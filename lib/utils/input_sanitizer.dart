@@ -1,3 +1,5 @@
+import 'package:characters/characters.dart';
+
 class InputSanitizer {
   // Username validation and sanitization
   static String? sanitizeUsername(String? username) {
@@ -54,24 +56,12 @@ class InputSanitizer {
 
     // Check length
     if (sanitized.length > maxLength) {
-      // Be careful with substring as it might cut an emoji in half
-      // Count code units to ensure we don't break emoji characters
-      int endIndex = 0;
-      int codeUnitCount = 0;
-      
-      for (int i = 0; i < sanitized.length; i++) {
-        final char = sanitized[i];
-        // Count code units (emoji characters can be multiple code units)
-        codeUnitCount += char.codeUnits.length;
-        
-        if (codeUnitCount > maxLength) {
-          break;
-        }
-        
-        endIndex = i + 1;
+      // Use String.characters to properly handle emoji and other complex Unicode
+      // characters (including surrogate pairs)
+      final characters = sanitized.characters.toList();
+      if (characters.length > maxLength) {
+        sanitized = characters.sublist(0, maxLength).join();
       }
-      
-      sanitized = sanitized.substring(0, endIndex);
     }
 
     return sanitized;
