@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/widgets/creator/creator_info_item.dart';
-import 'package:pov/models/vision.dart';
+import 'package:pov/models/visions.dart';
 import 'package:pov/screens/profile_screens/creator_profile_screen.dart';
 import 'package:pov/screens/spectator_screens/profile_view_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
