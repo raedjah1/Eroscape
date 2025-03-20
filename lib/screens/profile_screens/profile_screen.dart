@@ -21,6 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart';
 import 'connect_vr_screen.dart';
 import 'package:pov/screens/profile_screens/choose_interests.dart';
+import 'package:pov/screens/profile_screens/explore_interests_screen.dart';
+import 'package:pov/screens/profile_screens/my_interests_screen.dart';
 import 'package:pov/screens/creator_screens/promotions_screen.dart';
 import 'package:pov/screens/creator_screens/manage_subscriptions_screen.dart';
 import 'package:pov/screens/creator_screens/withdraw_earnings_screen.dart';
@@ -615,6 +617,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         MaterialPageRoute(
                           builder: (context) => const ChooseInterestsScreen(),
                         ),
+                      ),
+                    ),
+                    _buildProfileOption(
+                      theme,
+                      Icons.explore,
+                      AppStrings.exploreInterests,
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const ExploreInterestsScreen()),
+                      ),
+                    ),
+                    _buildProfileOption(
+                      theme,
+                      Icons.tag_rounded,
+                      'My Interests',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const MyInterestsScreen()),
                       ),
                     ),
                     const SizedBox(height: 16),
