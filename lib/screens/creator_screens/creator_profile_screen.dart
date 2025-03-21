@@ -32,6 +32,7 @@ import 'package:pov/widgets/promotions/promotion_card.dart';
 import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/widgets/promotions/shimmer_promotion_card.dart';
 import 'package:pov/widgets/bottomsheets/report_bottomsheet.dart';
+import 'package:pov/screens/creator_screens/shop_screen.dart';
 
 class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
   final TabBar tabBar;
@@ -824,59 +825,78 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            IconButton(
-                              icon: Icon(Icons.shopping_bag, size: 28),
-                              color: colorScheme.primary,
-                              onPressed: () {
-                                showDialog(
-                                  context: context,
-                                  builder: (context) => AlertDialog(
-                                    title: const Text('Coming Soon'),
-                                    content: const Text('This feature will be available soon!'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(context),
-                                        child: const Text('OK'),
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    colorScheme.primary.withOpacity(0.15),
+                                    colorScheme.primary.withOpacity(0.05),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: IconButton(
+                                icon: Icon(
+                                  Icons.shopping_bag,
+                                  color: colorScheme.primary,
+                                  size: 28,
+                                ),
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => ShopScreen(
+                                        creatorId: widget.creator.pk,
                                       ),
-                                    ],
-                                  ),
-                                );
-                              },
-                              tooltip: 'Request Private Vision',
-                              style: IconButton.styleFrom(
-                                backgroundColor: colorScheme.surface,
-                                padding: const EdgeInsets.all(12),
+                                    ),
+                                  );
+                                },
+                                tooltip: 'Creator Shop',
+                                style: IconButton.styleFrom(
+                                  padding: const EdgeInsets.all(12),
+                                ),
                               ),
                             ),
-                            IconButton(
-                              onPressed: () {
-                                showModalBottomSheet(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  backgroundColor:
-                                      theme.scaffoldBackgroundColor,
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.vertical(
-                                      top: Radius.circular(20),
-                                    ),
-                                  ),
-                                  builder: (context) =>
-                                      VisionRequestBottomSheet(
-                                    creatorId: widget.creator.pk,
-                                    creatorUsername: widget.creator.username ??
-                                        'Unknown Creator',
-                                  ),
-                                );
-                              },
-                              icon: Icon(
-                                Icons.video_call,
-                                color: colorScheme.primary,
-                                size: 28,
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    colorScheme.primary.withOpacity(0.15),
+                                    colorScheme.primary.withOpacity(0.05),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
                               ),
-                              tooltip: 'Request Private Vision',
-                              style: IconButton.styleFrom(
-                                backgroundColor: colorScheme.surface,
-                                padding: const EdgeInsets.all(12),
+                              child: IconButton(
+                                onPressed: () {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: theme.scaffoldBackgroundColor,
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(20),
+                                      ),
+                                    ),
+                                    builder: (context) => VisionRequestBottomSheet(
+                                      creatorId: widget.creator.pk,
+                                      creatorUsername: widget.creator.username ?? 'Unknown Creator',
+                                    ),
+                                  );
+                                },
+                                icon: Icon(
+                                  Icons.video_call,
+                                  color: colorScheme.primary,
+                                  size: 28,
+                                ),
+                                tooltip: 'Request Private Vision',
+                                style: IconButton.styleFrom(
+                                  padding: const EdgeInsets.all(12),
+                                ),
                               ),
                             ),
                           ],

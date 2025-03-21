@@ -120,6 +120,7 @@ dependencies:
   upgrader: ^11.3.1
   flutter_debouncer: ^2.0.0
   async: ^2.11.0
+  characters: ^1.4.0
 
 dev_dependencies:
   flutter_test:
