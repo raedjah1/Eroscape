@@ -8,8 +8,10 @@ import 'package:pov/widgets/bottomsheets/creator_price_bottomsheet.dart';
 import 'package:pov/widgets/subscribers/ShimmerSubscriberTile.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter/rendering.dart';
 
 class ManageSubscriptionsScreen extends StatefulWidget {
   const ManageSubscriptionsScreen({super.key});
@@ -183,9 +185,9 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: theme.colorScheme.shadow.withOpacity(0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: theme.colorScheme.shadow.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -196,18 +198,19 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
           child: InkWell(
             onTap: () {}, // Optional: Handle tap on subscriber
             child: Padding(
-              padding: EdgeInsets.all(12.w),
+              padding: EdgeInsets.all(16.w),
               child: Row(
                 children: [
+                  // Profile Picture
                   Container(
-                    width: 44.w,
-                    height: 44.w,
+                    width: 50.w,
+                    height: 50.w,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: theme.colorScheme.shadow.withOpacity(0.08),
-                          blurRadius: 6,
+                          color: theme.colorScheme.shadow.withOpacity(0.1),
+                          blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
                       ],
@@ -217,7 +220,8 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                       backgroundColor: theme.colorScheme.surfaceVariant,
                     ),
                   ),
-                  SizedBox(width: 12.w),
+                  SizedBox(width: 16.w),
+                  // User Info
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,27 +229,27 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                         Text(
                           subscriber.user?.username ?? 'Unknown User',
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.bold,
                             fontFamily: 'GilroyBold',
                             color: theme.colorScheme.onSurface,
                           ),
                         ),
-                        SizedBox(height: 2.h),
+                        SizedBox(height: 4.h),
                         Container(
-                          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                           decoration: BoxDecoration(
                             color: isPremium 
                                 ? theme.colorScheme.primary.withOpacity(0.1)
-                                : theme.colorScheme.surfaceVariant.withOpacity(0.5),
-                            borderRadius: BorderRadius.circular(4.r),
+                                : theme.colorScheme.surfaceVariant,
+                            borderRadius: BorderRadius.circular(6.r),
                           ),
                           child: Text(
                             isPremium ? 'Premium' : 'Free',
-                            style: theme.textTheme.labelSmall?.copyWith(
+                            style: theme.textTheme.bodySmall?.copyWith(
                               color: isPremium 
                                   ? theme.colorScheme.primary
                                   : theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                               fontFamily: 'GilroyMedium',
                             ),
                           ),
@@ -253,17 +257,23 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(width: 8.w),
-                  IconButton(
+                  // Block Button
+                  TextButton(
                     onPressed: () => _showBlockDialog(subscriber),
-                    style: IconButton.styleFrom(
-                      padding: EdgeInsets.all(8.w),
-                      visualDensity: VisualDensity.compact,
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.error,
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
                     ),
-                    icon: Icon(
-                      Icons.block_outlined,
-                      color: theme.colorScheme.error.withOpacity(0.8),
-                      size: 20.sp,
+                    child: Text(
+                      'Block',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.error,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'GilroyMedium',
+                      ),
                     ),
                   ),
                 ],
@@ -531,115 +541,123 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
       ),
       body: Column(
         children: [
-          Container(
+          SizedBox(
             width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(16.r),
-                bottomRight: Radius.circular(16.r),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.colorScheme.shadow.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Subscribers',
-                      style: TextStyle(
-                        fontSize: 20.sp,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'GilroyBold',
-                        color: theme.colorScheme.onSurface,
-                      ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Subscribers',
+                    style: TextStyle(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'GilroyBold',
                     ),
-                    SizedBox(width: 8.w),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    'Total: $totalSubscribers',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      color: Colors.grey[600],
+                      fontFamily: 'GilroyMedium',
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  GestureDetector(
+                    onTap: () {
+                      // This prevents taps from dismissing the keyboard when tapping on the area around the text field
+                    },
+                    behavior: HitTestBehavior.translucent,
+                    child: Container(
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12.r),
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(25.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.colorScheme.shadow.withOpacity(0.08),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                        border: Border.all(
+                          color: _searchFocusNode.hasFocus 
+                              ? theme.colorScheme.primary.withOpacity(0.3) 
+                              : theme.colorScheme.onSurface.withOpacity(0.1),
+                          width: 1.5,
+                        ),
                       ),
-                      child: Text(
-                        totalSubscribers.toString(),
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.primary,
-                          fontFamily: 'GilroyMedium',
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(25.r),
+                        child: BackdropFilter(
+                          filter: _searchFocusNode.hasFocus 
+                              ? ImageFilter.blur(sigmaX: 8, sigmaY: 8) 
+                              : ImageFilter.blur(sigmaX: 0, sigmaY: 0),
+                          child: TextField(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            onChanged: (value) {
+                              setState(() {
+                                _searchQuery = value.trim();
+                              });
+                              _onSearchChanged(_searchQuery);
+                            },
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontFamily: 'GilroyMedium',
+                              color: theme.colorScheme.onSurface,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Search subscribers',
+                              hintStyle: TextStyle(
+                                fontSize: 16.sp,
+                                fontFamily: 'GilroyMedium',
+                                color: theme.colorScheme.onSurface.withOpacity(0.5),
+                              ),
+                              prefixIcon: Icon(
+                                Icons.search,
+                                color: _searchFocusNode.hasFocus 
+                                    ? theme.colorScheme.primary 
+                                    : theme.colorScheme.onSurface.withOpacity(0.5),
+                                size: 20.sp,
+                              ),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: Icon(
+                                        Icons.clear,
+                                        color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                        size: 20.sp,
+                                      ),
+                                      onPressed: () {
+                                        setState(() {
+                                          _searchController.clear();
+                                          _searchQuery = '';
+                                        });
+                                        _onSearchChanged('');
+                                        // Hide keyboard when clearing search
+                                        if (_isKeyboardVisible) {
+                                          FocusScope.of(context).unfocus();
+                                        }
+                                      },
+                                    )
+                                  : null,
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 16.w),
+                              fillColor: _searchFocusNode.hasFocus 
+                                  ? theme.colorScheme.primary.withOpacity(0.05) 
+                                  : theme.colorScheme.surface,
+                              filled: true,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: 16.h),
-                Container(
-                  height: 48.h,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceVariant.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(12.r),
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value.trim();
-                      });
-                      _onSearchChanged(_searchQuery);
-                    },
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontFamily: 'GilroyMedium',
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search subscribers',
-                      hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontFamily: 'GilroyMedium',
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        color: _searchFocusNode.hasFocus || _searchQuery.isNotEmpty
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
-                        size: 22.sp,
-                      ),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(
-                                Icons.clear_rounded,
-                                color: theme.colorScheme.onSurfaceVariant,
-                                size: 20.sp,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _searchController.clear();
-                                  _searchQuery = '';
-                                });
-                                _onSearchChanged('');
-                                if (_isKeyboardVisible) {
-                                  FocusScope.of(context).unfocus();
-                                }
-                              },
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-              ],
+                  SizedBox(height: 16.h),
+                ],
+              ),
             ),
           ),
           Expanded(

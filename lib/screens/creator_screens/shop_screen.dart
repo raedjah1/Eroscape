@@ -1094,26 +1094,17 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           ],
         ),
       ),
-      floatingActionButton: _isOwnProfile ? FloatingActionButton.extended(
+      floatingActionButton: _isOwnProfile ? FloatingActionButton(
         onPressed: _addNewItem,
-        backgroundColor: primaryColorLight,
-        elevation: 4,
-        highlightElevation: 8,
-        isExtended: true,
+        backgroundColor: theme.colorScheme.primary,
+        elevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(16),
         ),
-        icon: Icon(
+        child: Icon(
           Icons.add,
           color: theme.colorScheme.onPrimary,
-        ),
-        label: Text(
-          'Add Item',
-          style: TextStyle(
-            color: theme.colorScheme.onPrimary,
-            fontFamily: AppFonts.gilroyBold,
-            fontWeight: FontWeight.bold,
-          ),
+          size: 24,
         ),
       ) : null,
     );
