@@ -18,7 +18,7 @@ class CreatorPriceBottomSheet extends StatefulWidget {
 
 class _CreatorPriceBottomSheetState extends State<CreatorPriceBottomSheet> {
   static const int minCredits = 10;
-  static const int maxCredits = 5000;
+  static const int maxCredits = 10000;
   late int _currentCredits;
   bool _isUpdating = false;
   late final TextEditingController _textController;

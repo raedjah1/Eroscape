@@ -27,6 +27,7 @@ import 'package:ffmpeg_kit_flutter_full/session.dart';
 import 'package:uuid/uuid.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 class VisionUploadForm extends StatefulWidget {
   final String? videoPath;
@@ -67,6 +68,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
   final List<String> _hashtags = [];
+  String? _priceError;
+  Future<String?>? _thumbnailFuture;
 
   String _selectedAspectRatio = '16:9';
   String _selectedStereoMapping = 'Normal';
@@ -93,6 +96,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       _generateAndSetDefaultThumbnail();
     }
 
+    if (widget.thumbnailUrl == null) {
+      _thumbnailFuture = _generateThumbnail();
+    }
+
     _isHighlight = widget.isHighlight;
     
     // Pre-fill from vision request if it exists
@@ -100,15 +107,22 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
       _titleController.text = widget.visionRequest!.title;
       _descriptionController.text = widget.visionRequest!.description;
       
-      // Add hashtags if available
+      // Add hashtags if available, limited to 5
+      List<String> allHashtags = [];
+      
       if (widget.visionRequest!.title.contains('#')) {
         final hashtags = _extractHashtags(widget.visionRequest!.title);
-        _hashtags.addAll(hashtags);
+        allHashtags.addAll(hashtags);
       }
+      
       if (widget.visionRequest!.description.contains('#')) {
         final hashtags = _extractHashtags(widget.visionRequest!.description);
-        _hashtags.addAll(hashtags);
+        allHashtags.addAll(hashtags);
       }
+      
+      // Take unique hashtags, limited to 5
+      final uniqueHashtags = allHashtags.toSet().toList();
+      _hashtags.addAll(uniqueHashtags.take(5));
     }
     
     _loadDraftData();
@@ -375,6 +389,47 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
   }
 
   Future<void> _uploadForm() async {
+    // Validate title and description
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a title'))
+      );
+      return;
+    }
+
+    if (_descriptionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a description'))
+      );
+      return;
+    }
+
+    // Validate hashtags (limit to 5)
+    if (_hashtags.length > 5) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Maximum 5 hashtags allowed'))
+      );
+      return;
+    }
+
+    // Validate PPV price if pay-per-view is enabled
+    if (_selectedAccessType == 'pay-per-view') {
+      double? price = double.tryParse(_priceController.text);
+      if (price == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter a valid price'))
+        );
+        return;
+      }
+
+      if (price > 10000) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Price cannot exceed 10 000'))
+        );
+        return;
+      }
+    }
+    
     try {
       // If we have a thumbnail URL but no local file, download it first
       if (_thumbnail == null && widget.thumbnailUrl != null) {
@@ -1031,11 +1086,26 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Add some Hashtags',
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontFamily: AppFonts.gilroyMedium),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Add some Hashtags',
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyMedium),
+            ),
+            Text(
+              '${_hashtags.length}/5',
+              style: TextStyle(
+                color: _hashtags.length >= 5 
+                    ? Theme.of(context).colorScheme.error 
+                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                fontSize: 14,
+                fontFamily: AppFonts.gilroyMedium,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         HashtagSection(
@@ -1045,6 +1115,13 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
             });
           },
           onChange: (String newValue) {
+            if (_hashtags.length >= 5) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Maximum 5 hashtags allowed')),
+              );
+              return;
+            }
+            
             if (!_hashtags.contains(newValue)) {
               setState(() {
                 _hashtags.add(newValue);
@@ -1062,8 +1139,8 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
     if (widget.thumbnailUrl != null) {
       return _buildPreviewContent(widget.thumbnailUrl!);
     } else {
-      return FutureBuilder<String?>(
-        future: _generateThumbnail(),
+      return FutureBuilder<String?> (
+        future: _thumbnailFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.done) {
             final thumbnailPath = snapshot.data ?? widget.videoPath!;
@@ -1755,6 +1832,16 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
               child: TextField(
                 controller: _priceController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (value) {
+                  setState(() {
+                    double? price = double.tryParse(value);
+                    if (price != null && price > 10000) {
+                      _priceError = 'Maximum price is 10 000';
+                    } else {
+                      _priceError = null;
+                    }
+                  });
+                },
                 decoration: InputDecoration(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -1762,6 +1849,10 @@ class _VisionUploadFormState extends State<VisionUploadForm> {
                   ),
                   border: InputBorder.none,
                   hintText: 'Enter price in credits',
+                  errorText: _priceError,
+                  helperText: 'Maximum price is 10 000',
+                  helperStyle: const TextStyle(height: 3),
+                  errorStyle: const TextStyle(height:  3),
                   prefixIcon: Padding(
                     padding: const EdgeInsets.all(12.0),
                     child: SvgPicture.asset(

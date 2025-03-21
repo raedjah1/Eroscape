@@ -93,7 +93,7 @@ class CreatorVisionCard extends StatelessWidget {
         child: Stack(
           children: [
             Container(
-              height: 120,
+              height: 140,
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(8),
@@ -156,7 +156,7 @@ class CreatorVisionCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -188,9 +188,8 @@ class CreatorVisionCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
                           _buildStatusChip(context, vision.status),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 4),
                           Text(
                             '${NumberFormat.compact().format(vision.views)} views • ${_formatDate(vision.createdAt)}',
                             style: textTheme.bodySmall?.copyWith(

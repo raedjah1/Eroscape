@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player_extra/video_player_extra.dart' as vr_player;
 import 'package:video_player/video_player.dart' as standard_player;
-import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// A widget that displays video playback controls including play/pause, seek, and progress bar
@@ -45,7 +44,18 @@ class VisionControls extends StatelessWidget {
   }
 
   void _seekTo(Duration position) {
-    onSeek?.call(position);
+    // If onSeek callback is provided, use it
+    if (onSeek != null) {
+      onSeek!(position);
+      return;
+    }
+    
+    // Otherwise, directly seek using the controller
+    if (controller is standard_player.VideoPlayerController) {
+      (controller as standard_player.VideoPlayerController).seekTo(position);
+    } else if (controller is vr_player.VideoPlayerController) {
+      (controller as vr_player.VideoPlayerController).seekTo(position);
+    }
   }
 
   @override
@@ -96,22 +106,17 @@ class VisionControls extends StatelessWidget {
                       overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
                     ),
                     child: Slider(
-                      value: (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0),
+                      value: position.inMilliseconds > 0 && duration.inMilliseconds > 0 
+                        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0) 
+                        : 0.0,
                       min: 0.0,
                       max: 1.0,
-                      onChanged: (value) {
+                      onChanged: isLive ? null : (value) {
                         // Just update UI during drag, don't seek
-                        if (controller is standard_player.VideoPlayerController) {
-                          (controller as standard_player.VideoPlayerController)
-                              .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
-                        } else if (controller is vr_player.VideoPlayerController) {
-                          (controller as vr_player.VideoPlayerController)
-                              .seekTo(Duration(milliseconds: (value * duration.inMilliseconds).round()));
-                        }
                       },
-                      onChangeEnd: isAudioBuffering ? null : (value) {
-                        final newPosition = value * duration.inMilliseconds;
-                        _seekTo(Duration(milliseconds: newPosition.round()));
+                      onChangeEnd: isLive || isAudioBuffering ? null : (value) {
+                        final newPosition = Duration(milliseconds: (value * duration.inMilliseconds).round());
+                        _seekTo(newPosition);
                       },
                     ),
                   ),
@@ -119,7 +124,6 @@ class VisionControls extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-
             // Play controls row
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -127,10 +131,10 @@ class VisionControls extends StatelessWidget {
                 // Back 10 seconds
                 IconButton(
                   icon: const Icon(Icons.replay_10_outlined, color: Colors.white, size: 24),
-                  onPressed: () {
-                    if (!isAudioBuffering) {
-                      _seekTo(position - const Duration(seconds: 10));
-                    }
+                  onPressed: isLive || isAudioBuffering ? null : () {
+                    final newPosition = position - const Duration(seconds: 10);
+                    // Ensure we don't go below 0
+                    _seekTo(newPosition.inMilliseconds < 0 ? Duration.zero : newPosition);
                   },
                 ),
                 const SizedBox(width: 16),
@@ -162,10 +166,10 @@ class VisionControls extends StatelessWidget {
                 // Forward 10 seconds
                 IconButton(
                   icon: const Icon(Icons.forward_10_outlined, color: Colors.white, size: 24),
-                  onPressed: () {
-                    if (!isAudioBuffering) {
-                      _seekTo(position + const Duration(seconds: 10));
-                    }
+                  onPressed: isLive || isAudioBuffering ? null : () {
+                    final newPosition = position + const Duration(seconds: 10);
+                    // Ensure we don't go beyond duration
+                    _seekTo(newPosition > duration ? duration : newPosition);
                   },
                 ),
               ],

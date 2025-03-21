@@ -40,6 +40,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart' as standard_player;
 import 'package:video_player_extra/video_player.dart' as vr_player;
 import 'package:pov/services/live_chat_service.dart';
+import 'package:pov/widgets/bottomsheets/subscribtionbottomsheet.dart';
+import 'package:pov/widgets/bottomsheets/purchase_payperview_bottomsheet.dart';
 
 /// A page that plays a single Vision.
 /// 
@@ -127,6 +129,11 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
   // Fullscreen / chat overlay state
   late bool _isFullscreen;
   bool _isChatOverlayVisible = false;
+  
+  // Add these variables for preview functionality
+  bool _isPreviewMode = false;
+  Timer? _previewTimer;
+  bool _showingPaymentOptions = false;
 
   // Add these new variables for creator functionality
   Duration _startTime = const Duration(seconds: 15);
@@ -143,6 +150,9 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
 
     // NEW: Initialize fullscreen state from widget.
     _isFullscreen = widget.isFullscreen;
+    
+    // Check if the vision is locked and enable preview mode
+    _isPreviewMode = widget.vision.isLocked;
 
     WidgetsBinding.instance.addObserver(this);
 
@@ -264,6 +274,14 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
               });
             }
           }
+          
+          // Add position listener for preview mode
+          if (_isPreviewMode && !_showingPaymentOptions && mounted) {
+            if (controller.value.position.inSeconds >= 10) {
+              _pauseVideo();
+              _showPaymentOptions();
+            }
+          }
         });
 
         try {
@@ -309,6 +327,17 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
           if (widget.isActive) {
             controller.play();
             _handleViewCount();
+
+            // Start preview timer if in preview mode
+            if (_isPreviewMode) {
+              _previewTimer?.cancel();
+              _previewTimer = Timer(const Duration(seconds: 10), () {
+                if (mounted && !_showingPaymentOptions) {
+                  _pauseVideo();
+                  _showPaymentOptions();
+                }
+              });
+            }
           }
           _addVideoStateListeners();
         } catch (e) {
@@ -340,6 +369,14 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
               _hasVideoError = true;
               _errorMessage = controller.value.errorDescription ?? 'Video playback error occurred';
             });
+          }
+          
+          // Add position listener for preview mode
+          if (_isPreviewMode && !_showingPaymentOptions && mounted) {
+            if (controller.value.position.inSeconds >= 10) {
+              _pauseVideo();
+              _showPaymentOptions();
+            }
           }
         });
 
@@ -386,6 +423,17 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
           if (widget.isActive) {
             controller.play();
             _handleViewCount();
+
+            // Start preview timer if in preview mode
+            if (_isPreviewMode) {
+              _previewTimer?.cancel();
+              _previewTimer = Timer(const Duration(seconds: 10), () {
+                if (mounted && !_showingPaymentOptions) {
+                  _pauseVideo();
+                  _showPaymentOptions();
+                }
+              });
+            }
           }
           _addVideoStateListeners();
         } catch (e) {
@@ -839,6 +887,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
     _watchTimer?.cancel();
     _viewTimer?.cancel();
     _tipDismissTimer?.cancel();
+    _previewTimer?.cancel(); // Cancel preview timer
     
     // Cancel subscriptions
     _tipSubscription?.cancel();
@@ -914,6 +963,51 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
             body: Stack(
               children: [
                 _buildVisionPage(),
+                // Lock overlay when the preview ends
+                if (_isPreviewMode && _showingPaymentOptions)
+                  Container(
+                    color: Colors.black.withOpacity(0.7),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.7),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.lock,
+                              color: Colors.white,
+                              size: 50,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Premium Content',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 32.0),
+                            child: Text(
+                              'Subscribe or purchase to watch the full video',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (_currentTipMessage != null)
                   Positioned(
                     top: MediaQuery.of(context).padding.top + 16,
@@ -936,6 +1030,25 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                         backgroundColor: Colors.grey.withOpacity(0.3),
                         valueColor: AlwaysStoppedAnimation<Color>(
                           Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                // Preview mode banner
+                if (_isPreviewMode && !_showingPaymentOptions)
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      color: Colors.black.withOpacity(0.7),
+                      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+                      child: const Text(
+                        'Preview mode: 10 seconds',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
@@ -1110,10 +1223,11 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                       isChatOverlayActive: _isChatOverlayVisible,
                     ),
                   ),
-                  // Video controls (play/pause, close button)
+                  // Video controls (play/pause, close button) - Hide in preview mode
                   if (((_standardController != null) || (_vrController != null)) &&
                       !vision.live &&
-                      widget.showControls)
+                      widget.showControls &&
+                      !_isPreviewMode) // Only hide video controls in preview mode
                     Positioned(
                       left: 0,
                       right: 0,
@@ -1194,6 +1308,13 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                                             _vrController!.play();
                                           }
                                         });
+                                      }
+                                    },
+                                    onSeek: (position) {
+                                      if (isStandardVideo && _standardController != null) {
+                                        _standardController!.seekTo(position);
+                                      } else if (!isStandardVideo && _vrController != null) {
+                                        _vrController!.seekTo(position);
                                       }
                                     },
                                   ),
@@ -1400,37 +1521,49 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                         ],
                       ),
                     ),
+                  // Show a pause icon for highlight mode when the video is paused.
+                  if (!widget.showControls && !vision.live && _isCurrentVideoPaused())
+                    Center(
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.pause,
+                          color: Colors.white,
+                          size: 40,
+                        ),
+                      ),
+                    ),
+                  if (vision.live && _isChatOverlayVisible)
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: ChatModal(
+                        vision: vision,
+                        isOverlay: true,
+                        onTipPressed: () => _showTipBottomSheet(vision),
+                      ),
+                    ),
+                  // Preview mode - Add simple play/close controls
+                  if (_isPreviewMode && _controlsVisible)
+                    Positioned(
+                      bottom: 20,
+                      right: 20,
+                      child: FloatingActionButton(
+                        mini: true,
+                        backgroundColor: Colors.black.withOpacity(0.7),
+                        child: const Icon(Icons.close, color: Colors.white),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
                 ],
               ),
             ),
-          // Show a pause icon for highlight mode when the video is paused.
-          if (!widget.showControls && !vision.live && _isCurrentVideoPaused())
-            Center(
-              child: Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.pause,
-                  color: Colors.white,
-                  size: 40,
-                ),
-              ),
-            ),
-          if (vision.live && _isChatOverlayVisible)
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: ChatModal(
-                vision: vision,
-                isOverlay: true,
-                onTipPressed: () => _showTipBottomSheet(vision),
-              ),
-            )
         ],
       ),
     );
@@ -1448,7 +1581,12 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                   : null,
               child: vision.creator?.profilePicUrl == null
                   ? Text(
-                      vision.creator?.username?.substring(0, 1).toUpperCase() ?? '')
+                      vision.creator?.username?.substring(0, 1).toUpperCase() ?? '',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
                   : null,
             ),
             const SizedBox(width: 8),
@@ -1595,6 +1733,11 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                               controller.play();
                             }
                           });
+                        }
+                      },
+                      onSeek: (position) {
+                        if (controller != null) {
+                          controller.seekTo(position);
                         }
                       },
                       showFullscreenButton: isStandardVideo, // Only show enter fullscreen button for standard videos
@@ -1745,5 +1888,138 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
              _vrController!.value.duration.inMilliseconds;
     }
     return 0.0;
+  }
+
+  // Add this method to show payment options when the preview ends
+  void _showPaymentOptions() {
+    if (_showingPaymentOptions) return;
+    
+    setState(() {
+      _showingPaymentOptions = true;
+    });
+    
+    showModalBottomSheet(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return WillPopScope(
+          onWillPop: () async => false, // Prevent back button
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Premium Content',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Your preview has ended. Subscribe or purchase to continue watching.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 20),
+                
+                // Subscribe button (always show)
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _showSubscriptionBottomSheet(widget.vision);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
+                  child: const Text('Subscribe to Premium'),
+                ),
+                
+                // PPV option (only if ppvPrice > 0)
+                if (widget.vision.ppvPrice != null && widget.vision.ppvPrice! > 0) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _showPurchasePayPerViewBottomSheet(widget.vision);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
+                    child: Text('Pay ${widget.vision.ppvPrice!.toInt()} credits to view'),
+                  ),
+                ],
+                
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context); // Close sheet
+                  },
+                  child: const Text('Close'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+  
+  void _showSubscriptionBottomSheet(Vision vision) {
+    if (vision.creator == null) return;
+    
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => SubscriptionBottomSheet(
+        creditCost: 100, // You should get this from the creator or some configuration
+        creatorId: vision.creator!.pk,
+      ),
+    ).then((value) {
+      if (value == true) {
+        // Subscription was successful, update the vision's lock status
+        setState(() {
+          widget.vision.isLocked = false;
+          _isPreviewMode = false;
+          _showingPaymentOptions = false;
+        });
+        // Resume playback
+        _playVideo();
+      }
+    });
+  }
+  
+  void _showPurchasePayPerViewBottomSheet(Vision vision) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => PurchasePayPerViewBottomSheet(
+        vision: vision,
+      ),
+    ).then((value) {
+      if (value == true) {
+        // Purchase was successful, update the vision's lock status
+        setState(() {
+          widget.vision.isLocked = false;
+          _isPreviewMode = false;
+          _showingPaymentOptions = false;
+        });
+        // Resume playback
+        _playVideo();
+      }
+    });
   }
 } 
