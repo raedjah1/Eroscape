@@ -12,6 +12,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_debouncer/flutter_debouncer.dart';
 import 'package:async/async.dart';
+import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /*
  * Improved implementation with:
@@ -57,6 +59,11 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
   // New property for view mode toggle
   bool _isGridView = false;
 
+  // In the _CreatorPOVsScreenState class, add these variables
+  late KeyboardVisibilityController _keyboardVisibilityController;
+  final FocusNode _searchFocusNode = FocusNode();
+  bool _isKeyboardVisible = false;
+
   bool get isDebouncing => _isDebouncing;
 
   @override
@@ -65,6 +72,21 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadVisions();
+    });
+    
+    // Initialize keyboard visibility controller
+    _keyboardVisibilityController = KeyboardVisibilityController();
+    _keyboardVisibilityController.onChange.listen((bool visible) {
+      if (mounted) {
+        setState(() {
+          _isKeyboardVisible = visible;
+        });
+      }
+    });
+    
+    // Setup focus change listener
+    _searchFocusNode.addListener(() {
+      setState(() {});
     });
   }
 
@@ -84,6 +106,7 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
     _debouncer.cancel();
     _cancelCurrentOperation();
     _visionProvider.cancelCreatorVisionsRequests();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -312,191 +335,36 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
     final bool isSearching = _searchQuery.isNotEmpty;
     final bool isActivelyLoading = isSearching && _isLoading && !isDebouncing;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.shadow.withOpacity(0.05),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    style: TextStyle(
-                      color: colorScheme.onSurface,
-                      fontFamily: 'GilroyRegular',
-                      height: 1.3,
-                      fontFamilyFallback: [
-                        'Apple Color Emoji', 
-                        'Segoe UI Emoji', 
-                        'Noto Color Emoji', 
-                        'Android Emoji', 
-                        'EmojiSymbols'
+    return GestureDetector(
+      onTap: () {
+        // This is a no-op to prevent taps from bubbling through
+      },
+      behavior: HitTestBehavior.translucent,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30.r),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorScheme.shadow.withOpacity(0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
                       ],
                     ),
-                    keyboardType: TextInputType.text,
-                    decoration: InputDecoration(
-                      hintText: 'Search your POVs',
-                      hintStyle: TextStyle(
-                        color: colorScheme.onSurface.withOpacity(0.6),
-                        fontFamily: 'GilroyRegular',
-                        fontFamilyFallback: [
-                          'Apple Color Emoji', 
-                          'Segoe UI Emoji', 
-                          'Noto Color Emoji', 
-                          'Android Emoji', 
-                          'EmojiSymbols'
-                        ],
-                      ),
-                      prefixIcon: Icon(Icons.search, color: colorScheme.onSurface),
-                      suffixIcon: isDebouncing
-                          ? Padding(
-                              padding: const EdgeInsets.all(14.0),
-                              child: Text(
-                                'Typing...',
-                                style: TextStyle(
-                                  color: colorScheme.onSurface.withOpacity(0.5),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            )
-                          : isActivelyLoading
-                              ? SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: colorScheme.primary,
-                                    ),
-                                  ),
-                                )
-                              : isSearching
-                                  ? IconButton(
-                                      icon: Icon(Icons.clear, color: colorScheme.onSurface),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        _onSearchChanged('');
-                                      },
-                                    )
-                                  : null,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
-                        borderSide: BorderSide(color: colorScheme.outline),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
-                        borderSide: BorderSide(
-                          color: (_isFiltered && _searchQuery.isNotEmpty) || isDebouncing
-                              ? colorScheme.primary.withOpacity(isDebouncing ? 0.5 : 1.0)
-                              : colorScheme.outline,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
-                        borderSide: BorderSide(
-                          color: isDebouncing 
-                              ? colorScheme.primary.withOpacity(0.5)
-                              : colorScheme.primary,
-                          width: isDebouncing ? 1.0 : 2.0,
-                        ),
-                      ),
-                      filled: true,
-                      fillColor: colorScheme.surface,
-                    ),
-                    onChanged: _onSearchChanged,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.video_file_outlined,
-                  color: colorScheme.onSurface,
-                ),
-                onPressed: _showDraftsBottomSheet,
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.filter_list,
-                  color: _isFiltered && _selectedHashtags.isNotEmpty || _startDate != null || _endDate != null || _sortBy != 'Newest'
-                      ? colorScheme.primary
-                      : colorScheme.onSurface,
-                ),
-                onPressed: () async {
-                  final result = await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => FilterSortScreen(
-                        startDate: _startDate,
-                        endDate: _endDate,
-                        sortBy: _sortBy,
-                        hashtags: _selectedHashtags,
-                        isFiltered: _isFiltered,
-                      ),
-                    ),
-                  );
-
-                  if (result != null) {
-                    final prevStartDate = _startDate;
-                    final prevEndDate = _endDate;
-                    final prevSortBy = _sortBy;
-                    final prevHashtags = List<String>.from(_selectedHashtags);
-                    
-                    setState(() {
-                      _startDate = result['startDate'];
-                      _endDate = result['endDate'];
-                      _sortBy = result['sortBy'];
-                      _selectedHashtags = List<String>.from(result['hashtags'] ?? []);
-                      
-                      _isFiltered = _startDate != null || 
-                                   _endDate != null || 
-                                   _sortBy != 'Newest' || 
-                                   _selectedHashtags.isNotEmpty;
-                    });
-
-                    final hasChanged = prevStartDate != _startDate ||
-                                     prevEndDate != _endDate ||
-                                     prevSortBy != _sortBy ||
-                                     !listEquals(prevHashtags, _selectedHashtags);
-                    
-                    if (hasChanged) {
-                      print('Filters changed, reloading visions');
-                      _loadVisions(clearExisting: true);
-                    } else {
-                      print('No filter changes detected');
-                    }
-                  }
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          // View mode toggle + results count row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Consumer<VisionProvider>(
-                builder: (context, visionProvider, _) {
-                  final visions = visionProvider.getCreatorVisions(widget.creatorId);
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 12.0),
-                    child: Text(
-                      '${visions.length} POVs',
+                    child: TextField(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
                       style: TextStyle(
-                        color: colorScheme.onSurface.withOpacity(0.7),
-                        fontSize: 14,
-                        fontFamily: AppFonts.gilroyMedium,
+                        color: colorScheme.onSurface,
+                        fontFamily: 'GilroyRegular',
+                        height: 1.3,
                         fontFamilyFallback: [
                           'Apple Color Emoji', 
                           'Segoe UI Emoji', 
@@ -505,33 +373,212 @@ class _CreatorMyPOVScreenState extends State<CreatorMyPOVScreen> {
                           'EmojiSymbols'
                         ],
                       ),
+                      keyboardType: TextInputType.text,
+                      decoration: InputDecoration(
+                        hintText: 'Search your POVs',
+                        hintStyle: TextStyle(
+                          color: colorScheme.onSurface.withOpacity(0.6),
+                          fontFamily: 'GilroyRegular',
+                          fontFamilyFallback: [
+                            'Apple Color Emoji', 
+                            'Segoe UI Emoji', 
+                            'Noto Color Emoji', 
+                            'Android Emoji', 
+                            'EmojiSymbols'
+                          ],
+                        ),
+                        prefixIcon: Icon(Icons.search, color: colorScheme.onSurface),
+                        suffixIcon: isDebouncing
+                            ? Padding(
+                                padding: EdgeInsets.all(14.0.w),
+                                child: Text(
+                                  'Typing...',
+                                  style: TextStyle(
+                                    color: colorScheme.onSurface.withOpacity(0.5),
+                                    fontSize: 12.sp,
+                                  ),
+                                ),
+                              )
+                            : isActivelyLoading
+                                ? SizedBox(
+                                    width: 24.w,
+                                    height: 24.h,
+                                    child: Padding(
+                                      padding: EdgeInsets.all(8.0.w),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: colorScheme.primary,
+                                      ),
+                                    ),
+                                  )
+                                : isSearching
+                                    ? IconButton(
+                                        icon: Icon(Icons.clear, color: colorScheme.onSurface),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          _onSearchChanged('');
+                                          // Hide keyboard when clearing search
+                                          if (_isKeyboardVisible) {
+                                            FocusScope.of(context).unfocus();
+                                          }
+                                        },
+                                      )
+                                    : null,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30.r),
+                          borderSide: BorderSide(color: colorScheme.outline),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30.r),
+                          borderSide: BorderSide(
+                            color: (_isFiltered && _searchQuery.isNotEmpty) || isDebouncing
+                                ? colorScheme.primary.withOpacity(isDebouncing ? 0.5 : 1.0)
+                                : colorScheme.outline,
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30.r),
+                          borderSide: BorderSide(
+                            color: isDebouncing 
+                                ? colorScheme.primary.withOpacity(0.5)
+                                : colorScheme.primary,
+                            width: isDebouncing ? 1.0 : 2.0,
+                          ),
+                        ),
+                        filled: true,
+                        fillColor: colorScheme.surface,
+                      ),
+                      onChanged: _onSearchChanged,
                     ),
-                  );
-                },
-              ),
-              Row(
-                children: [
-                  // List view toggle
-                  IconButton(
-                    icon: Icon(
-                      Icons.view_list,
-                      color: !_isGridView ? colorScheme.primary : colorScheme.onSurface.withOpacity(0.5),
-                    ),
-                    onPressed: _isGridView ? _toggleViewMode : null,
                   ),
-                  // Grid view toggle
-                  IconButton(
-                    icon: Icon(
-                      Icons.grid_view,
-                      color: _isGridView ? colorScheme.primary : colorScheme.onSurface.withOpacity(0.5),
-                    ),
-                    onPressed: !_isGridView ? _toggleViewMode : null,
+                ),
+                IconButton(
+                  icon: Icon(
+                    Icons.video_file_outlined,
+                    color: colorScheme.onSurface,
+                    size: 24.sp,
                   ),
-                ],
-              ),
-            ],
-          ),
-        ],
+                  onPressed: () {
+                    // Hide keyboard when tapping icon buttons
+                    if (_isKeyboardVisible) {
+                      FocusScope.of(context).unfocus();
+                    }
+                    _showDraftsBottomSheet();
+                  },
+                ),
+                IconButton(
+                  icon: Icon(
+                    Icons.filter_list,
+                    color: _isFiltered && _selectedHashtags.isNotEmpty || _startDate != null || _endDate != null || _sortBy != 'Newest'
+                        ? colorScheme.primary
+                        : colorScheme.onSurface,
+                    size: 24.sp,
+                  ),
+                  onPressed: () async {
+                    // Hide keyboard when tapping filter
+                    if (_isKeyboardVisible) {
+                      FocusScope.of(context).unfocus();
+                    }
+                    
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => FilterSortScreen(
+                          startDate: _startDate,
+                          endDate: _endDate,
+                          sortBy: _sortBy,
+                          hashtags: _selectedHashtags,
+                          isFiltered: _isFiltered,
+                        ),
+                      ),
+                    );
+
+                    if (result != null) {
+                      final prevStartDate = _startDate;
+                      final prevEndDate = _endDate;
+                      final prevSortBy = _sortBy;
+                      final prevHashtags = List<String>.from(_selectedHashtags);
+                      
+                      setState(() {
+                        _startDate = result['startDate'];
+                        _endDate = result['endDate'];
+                        _sortBy = result['sortBy'];
+                        _selectedHashtags = List<String>.from(result['hashtags'] ?? []);
+                        
+                        _isFiltered = _startDate != null || 
+                                     _endDate != null || 
+                                     _sortBy != 'Newest' || 
+                                     _selectedHashtags.isNotEmpty;
+                      });
+
+                      final hasChanged = prevStartDate != _startDate ||
+                                       prevEndDate != _endDate ||
+                                       prevSortBy != _sortBy ||
+                                       !listEquals(prevHashtags, _selectedHashtags);
+                      
+                      if (hasChanged) {
+                        print('Filters changed, reloading visions');
+                        _loadVisions(clearExisting: true);
+                      } else {
+                        print('No filter changes detected');
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            // View mode toggle + results count row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Consumer<VisionProvider>(
+                  builder: (context, visionProvider, _) {
+                    final visions = visionProvider.getCreatorVisions(widget.creatorId);
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 12.0),
+                      child: Text(
+                        '${visions.length} POVs',
+                        style: TextStyle(
+                          color: colorScheme.onSurface.withOpacity(0.7),
+                          fontSize: 14,
+                          fontFamily: AppFonts.gilroyMedium,
+                          fontFamilyFallback: [
+                            'Apple Color Emoji', 
+                            'Segoe UI Emoji', 
+                            'Noto Color Emoji', 
+                            'Android Emoji', 
+                            'EmojiSymbols'
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                Row(
+                  children: [
+                    // List view toggle
+                    IconButton(
+                      icon: Icon(
+                        Icons.view_list,
+                        color: !_isGridView ? colorScheme.primary : colorScheme.onSurface.withOpacity(0.5),
+                      ),
+                      onPressed: _isGridView ? _toggleViewMode : null,
+                    ),
+                    // Grid view toggle
+                    IconButton(
+                      icon: Icon(
+                        Icons.grid_view,
+                        color: _isGridView ? colorScheme.primary : colorScheme.onSurface.withOpacity(0.5),
+                      ),
+                      onPressed: !_isGridView ? _toggleViewMode : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

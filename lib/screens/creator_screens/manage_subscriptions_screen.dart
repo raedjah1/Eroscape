@@ -8,6 +8,8 @@ import 'package:pov/widgets/bottomsheets/creator_price_bottomsheet.dart';
 import 'package:pov/widgets/subscribers/ShimmerSubscriberTile.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'dart:async';
+import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class ManageSubscriptionsScreen extends StatefulWidget {
   const ManageSubscriptionsScreen({super.key});
@@ -28,6 +30,9 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
   bool _isSearching = false;
   String? _error;
   Timer? _debounceTimer;
+  late KeyboardVisibilityController _keyboardVisibilityController;
+  final FocusNode _searchFocusNode = FocusNode();
+  bool _isKeyboardVisible = false;
 
   @override
   void initState() {
@@ -36,6 +41,17 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
       _loadSubscribers();
     });
     _scrollController.addListener(_onScroll);
+    _keyboardVisibilityController = KeyboardVisibilityController();
+    _keyboardVisibilityController.onChange.listen((bool visible) {
+      if (mounted) {
+        setState(() {
+          _isKeyboardVisible = visible;
+        });
+      }
+    });
+    _searchFocusNode.addListener(() {
+      setState(() {});
+    });
   }
 
   @override
@@ -43,6 +59,7 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
     _searchController.dispose();
     _scrollController.dispose();
     _debounceTimer?.cancel();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -119,6 +136,16 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
     });
   }
 
+  void _applyFilters() {
+    _debounceTimer?.cancel();
+    
+    _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        _loadSubscribers(page: 1);
+      }
+    });
+  }
+
   void _showPriceBottomSheet() {
     showModalBottomSheet(
       context: context,
@@ -147,139 +174,218 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
 
   Widget _buildSubscriberTile(Spectator subscriber) {
     final theme = Theme.of(context);
+    final isPremium = subscriber.isPremium;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.outline),
+        borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: theme.colorScheme.onSurface.withOpacity(0.05),
+            color: theme.colorScheme.shadow.withOpacity(0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(12),
-        leading: CircleAvatar(
-          backgroundImage: NetworkImage(subscriber.user?.profilePicUrl ?? ''),
-          backgroundColor: theme.colorScheme.surfaceVariant,
-          radius: 25,
-        ),
-        title: Text(
-          subscriber.user?.username ?? 'Unknown User',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            fontFamily: AppFonts.gilroyBold,
-          ),
-        ),
-        subtitle: Text(
-          subscriber.isPremium ? 'Premium' : 'Free',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: subscriber.isPremium
-                ? theme.colorScheme.primary
-                : theme.colorScheme.onSurface.withOpacity(0.7),
-            fontFamily: AppFonts.gilroyMedium,
-          ),
-        ),
-        trailing: TextButton(
-          onPressed: () async {
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                backgroundColor: theme.colorScheme.surface,
-                title: Text(
-                  'Block Subscriber',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontFamily: AppFonts.gilroyBold,
-                  ),
-                ),
-                content: Text(
-                  'Are you sure you want to block ${subscriber.user?.username}? This will also unsubscribe them from your content.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontFamily: AppFonts.gilroyRegular,
-                  ),
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(
-                      'Cancel',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontFamily: AppFonts.gilroyMedium,
-                      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16.r),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {}, // Optional: Handle tap on subscriber
+            child: Padding(
+              padding: EdgeInsets.all(12.w),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44.w,
+                    height: 44.w,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: theme.colorScheme.shadow.withOpacity(0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: CircleAvatar(
+                      backgroundImage: NetworkImage(subscriber.user?.profilePicUrl ?? ''),
+                      backgroundColor: theme.colorScheme.surfaceVariant,
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    style: TextButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          subscriber.user?.username ?? 'Unknown User',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'GilroyBold',
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                          decoration: BoxDecoration(
+                            color: isPremium 
+                                ? theme.colorScheme.primary.withOpacity(0.1)
+                                : theme.colorScheme.surfaceVariant.withOpacity(0.5),
+                            borderRadius: BorderRadius.circular(4.r),
+                          ),
+                          child: Text(
+                            isPremium ? 'Premium' : 'Free',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: isPremium 
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: 'GilroyMedium',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      'Block',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.error,
-                        fontFamily: AppFonts.gilroyMedium,
-                      ),
+                  ),
+                  SizedBox(width: 8.w),
+                  IconButton(
+                    onPressed: () => _showBlockDialog(subscriber),
+                    style: IconButton.styleFrom(
+                      padding: EdgeInsets.all(8.w),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: Icon(
+                      Icons.block_outlined,
+                      color: theme.colorScheme.error.withOpacity(0.8),
+                      size: 20.sp,
                     ),
                   ),
                 ],
               ),
-            );
-
-            if (confirmed == true && mounted) {
-              final subscriptionProvider =
-                  Provider.of<SubscriptionProvider>(context, listen: false);
-              final profileProvider =
-                  Provider.of<ProfileProvider>(context, listen: false);
-
-              await subscriptionProvider.unsubscribe(subscriber.pk);
-              final success = await profileProvider.blockUser(subscriber.pk);
-
-              if (mounted) {
-                if (success) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('User has been blocked'),
-                      backgroundColor: theme.colorScheme.primary,
-                    ),
-                  );
-                  _loadSubscribers(page: 1);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Failed to block user'),
-                      backgroundColor: theme.colorScheme.error,
-                    ),
-                  );
-                }
-              }
-            }
-          },
-          style: TextButton.styleFrom(
-            foregroundColor: theme.colorScheme.error,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-          ),
-          child: Text(
-            'Block',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.error,
-              fontWeight: FontWeight.bold,
-              fontFamily: AppFonts.gilroyMedium,
             ),
           ),
         ),
       ),
     );
+  }
+
+  void _showBlockDialog(Spectator subscriber) async {
+    final theme = Theme.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: theme.colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Text(
+          'Block Subscriber',
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: theme.colorScheme.onSurface,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'GilroyBold',
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Are you sure you want to block ${subscriber.user?.username}?',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontFamily: 'GilroyRegular',
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'This will also unsubscribe them from your content.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withOpacity(0.7),
+                fontFamily: 'GilroyRegular',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Cancel',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+                fontFamily: 'GilroyMedium',
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.colorScheme.error,
+              foregroundColor: theme.colorScheme.onError,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: Text(
+              'Block',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onError,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'GilroyMedium',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final subscriptionProvider = Provider.of<SubscriptionProvider>(context, listen: false);
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+
+      await subscriptionProvider.unsubscribe(subscriber.pk);
+      final success = await profileProvider.blockUser(subscriber.pk);
+
+      if (mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${subscriber.user?.username} has been blocked',
+                style: TextStyle(
+                  fontFamily: 'GilroyMedium',
+                  fontSize: 14.sp,
+                ),
+              ),
+              backgroundColor: theme.colorScheme.primary,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+          );
+          _loadSubscribers(page: 1);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Failed to block user'),
+              backgroundColor: theme.colorScheme.error,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+          );
+        }
+      }
+    }
   }
 
   Widget _buildContent() {
@@ -416,7 +522,7 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.bold,
             color: theme.colorScheme.onSurface,
-            fontFamily: AppFonts.gilroyBold,
+            fontFamily: 'GilroyBold',
           ),
         ),
         centerTitle: false,
@@ -425,80 +531,114 @@ class _ManageSubscriptionsScreenState extends State<ManageSubscriptionsScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontFamily: AppFonts.gilroyMedium,
-                height: 1.3,
-                fontFamilyFallback: [
-                  'Apple Color Emoji', 
-                  'Segoe UI Emoji', 
-                  'Noto Color Emoji', 
-                  'Android Emoji', 
-                  'EmojiSymbols'
-                ],
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(16.r),
+                bottomRight: Radius.circular(16.r),
               ),
-              keyboardType: TextInputType.text,
-              decoration: InputDecoration(
-                hintText: 'Search subscribers',
-                hintStyle: TextStyle(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
-                  fontFamily: AppFonts.gilroyRegular,
-                  fontFamilyFallback: [
-                    'Apple Color Emoji', 
-                    'Segoe UI Emoji', 
-                    'Noto Color Emoji', 
-                    'Android Emoji', 
-                    'EmojiSymbols'
+              boxShadow: [
+                BoxShadow(
+                  color: theme.colorScheme.shadow.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Subscribers',
+                      style: TextStyle(
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'GilroyBold',
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Text(
+                        totalSubscribers.toString(),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.primary,
+                          fontFamily: 'GilroyMedium',
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: theme.colorScheme.onSurface.withOpacity(0.5),
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.colorScheme.outline),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: theme.colorScheme.outline),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      BorderSide(color: theme.colorScheme.primary, width: 2),
-                ),
-                filled: true,
-                fillColor: theme.colorScheme.surface,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'My Subscribers',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurface,
-                    fontFamily: AppFonts.gilroyBold,
+                SizedBox(height: 16.h),
+                Container(
+                  height: 48.h,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceVariant.withOpacity(0.5),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    focusNode: _searchFocusNode,
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value.trim();
+                      });
+                      _onSearchChanged(_searchQuery);
+                    },
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: 'GilroyMedium',
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Search subscribers',
+                      hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontFamily: 'GilroyMedium',
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: _searchFocusNode.hasFocus || _searchQuery.isNotEmpty
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurfaceVariant,
+                        size: 22.sp,
+                      ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.clear_rounded,
+                                color: theme.colorScheme.onSurfaceVariant,
+                                size: 20.sp,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _searchController.clear();
+                                  _searchQuery = '';
+                                });
+                                _onSearchChanged('');
+                                if (_isKeyboardVisible) {
+                                  FocusScope.of(context).unfocus();
+                                }
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                    ),
                   ),
                 ),
-                Text(
-                  '$totalSubscribers total',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
-                    fontFamily: AppFonts.gilroyMedium,
-                  ),
-                ),
+                SizedBox(height: 16.h),
               ],
             ),
           ),

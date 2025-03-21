@@ -18,6 +18,7 @@ import 'package:pov/widgets/searching/TrendingWidget.dart';
 import 'package:pov/widgets/searching/SearchBarWidget.dart';
 import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -64,6 +65,10 @@ class _SearchScreenState extends State<SearchScreen> {
   final List<Vision> _trendingVisions = [];
   final List<Event> _trendingEvents = [];
 
+  // In the _SearchScreenState class, add these variables
+  late KeyboardVisibilityController _keyboardVisibilityController;
+  bool _isKeyboardVisible = false;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +77,16 @@ class _SearchScreenState extends State<SearchScreen> {
     _scrollController.addListener(_onScroll);
     // Trigger initial search with empty query
     _performSearch('');
+    
+    // Initialize keyboard visibility controller
+    _keyboardVisibilityController = KeyboardVisibilityController();
+    _keyboardVisibilityController.onChange.listen((bool visible) {
+      if (mounted) {
+        setState(() {
+          _isKeyboardVisible = visible;
+        });
+      }
+    });
   }
   
   @override
@@ -295,91 +310,98 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: () {
+        // Dismiss keyboard when tapping outside of text fields
+        if (_isKeyboardVisible) {
+          FocusScope.of(context).unfocus();
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              SearchBarWidget(
+                controller: _searchController,
+                onChanged: _performSearch,
+                onBackPressed: () => Navigator.pop(context),
+                hintText: 'Type to Search',
+                // Added autofocus
+              ),
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            SearchBarWidget(
-              controller: _searchController,
-              onChanged: _performSearch,
-              onBackPressed: () => Navigator.pop(context),
-              hintText: 'Type to Search',
-              // Added autofocus
-            ),
-
-            // Tab Buttons
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: ['POVs', 'Events', 'Creators'].map((tab) {
-                  final isSelected = _selectedTab == tab;
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Container(
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  theme.colorScheme.onSurface.withOpacity(0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
+              // Tab Buttons
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: ['POVs', 'Events', 'Creators'].map((tab) {
+                    final isSelected = _selectedTab == tab;
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Container(
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.surface,
                             borderRadius: BorderRadius.circular(20),
-                            onTap: () {
-                              setState(() {
-                                // If changing tabs, clear the current results first
-                                if (_selectedTab != tab) {
-                                  _visions = [];
-                                  _events = [];
-                                  _creators = [];
-                                  _page = 1;
-                                }
-                                
-                                _selectedTab = tab;
-                                if (_searchController.text.isNotEmpty) {
-                                  _performSearch(_searchController.text);
-                                }
-                              });
-                            },
-                            child: Center(
-                              child: Text(
-                                tab,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  color: isSelected
-                                      ? theme.colorScheme.onPrimary
-                                      : theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.w500,
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
+                                blurRadius: 10,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () {
+                                setState(() {
+                                  // If changing tabs, clear the current results first
+                                  if (_selectedTab != tab) {
+                                    _visions = [];
+                                    _events = [];
+                                    _creators = [];
+                                    _page = 1;
+                                  }
+                                  
+                                  _selectedTab = tab;
+                                  if (_searchController.text.isNotEmpty) {
+                                    _performSearch(_searchController.text);
+                                  }
+                                });
+                              },
+                              child: Center(
+                                child: Text(
+                                  tab,
+                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    color: isSelected
+                                        ? Theme.of(context).colorScheme.onPrimary
+                                        : Theme.of(context).colorScheme.onSurface,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
-            ),
 
-            // Results
-            Expanded(
-              child: _buildResults(),
-            ),
-          ],
+              // Results
+              Expanded(
+                child: _buildResults(),
+              ),
+            ],
+          ),
         ),
+        resizeToAvoidBottomInset: true,
       ),
     );
   }

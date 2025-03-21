@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'dart:math' as math;
 import 'package:provider/provider.dart';
+import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/widgets/hashtag/ExplorableHashtagButton.dart';
 import 'package:pov/widgets/common/localized_text.dart';
@@ -19,12 +24,14 @@ class _ExploreInterestsScreenState extends State<ExploreInterestsScreen> with Si
   final FocusNode _searchFocusNode = FocusNode();
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
+  late KeyboardVisibilityController _keyboardVisibilityController;
   
   bool _isLoading = true;
   List<String> _allHashtags = [];
   List<String> _filteredHashtags = [];
   Set<String> _userInterests = {};
   Map<String, int> _categoryCount = {};
+  bool _isKeyboardVisible = false;
   
   // Categories for organizing interests
   final Map<String, List<String>> _categories = {
@@ -45,6 +52,21 @@ class _ExploreInterestsScreenState extends State<ExploreInterestsScreen> with Si
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
+    
+    // Initialize keyboard visibility controller
+    _keyboardVisibilityController = KeyboardVisibilityController();
+    _keyboardVisibilityController.onChange.listen((bool visible) {
+      if (mounted) {
+        setState(() {
+          _isKeyboardVisible = visible;
+          // If keyboard appears, unfocus to allow manual dismissal
+          if (visible && !_searchFocusNode.hasFocus) {
+            FocusScope.of(context).requestFocus(_searchFocusNode);
+          }
+        });
+      }
+    });
+    
     _loadData();
   }
 
@@ -200,217 +222,419 @@ class _ExploreInterestsScreenState extends State<ExploreInterestsScreen> with Si
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // Sliver app bar with search field
-          SliverAppBar(
-            expandedHeight: 180.0,
-            floating: true,
-            pinned: true,
-            elevation: 0,
-            backgroundColor: theme.scaffoldBackgroundColor,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      theme.colorScheme.primary.withOpacity(0.1),
-                      theme.scaffoldBackgroundColor,
-                    ],
+    return GestureDetector(
+      onTap: () {
+        // Dismiss keyboard when tapping outside of text field
+        if (_isKeyboardVisible) {
+          FocusScope.of(context).unfocus();
+        }
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: true,
+        body: CustomScrollView(
+          // We'll use AlwaysScrollableScrollPhysics to ensure pull-to-refresh works
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Sliver app bar with search field
+            SliverAppBar(
+              expandedHeight: 180.0,
+              floating: true,
+              pinned: true,
+              elevation: 0,
+              backgroundColor: theme.scaffoldBackgroundColor,
+              flexibleSpace: FlexibleSpaceBar(
+                background: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        theme.colorScheme.primary.withOpacity(0.1),
+                        theme.scaffoldBackgroundColor,
+                      ],
+                    ),
                   ),
-                ),
-                child: SafeArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            LocalizedText(
-                              AppStrings.exploreInterests,
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                color: theme.colorScheme.onSurface,
-                                fontWeight: FontWeight.bold,
+                  child: SafeArea(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 8.h),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              LocalizedText(
+                                AppStrings.exploreInterests,
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Discover new interests and personalize your experience',
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: theme.colorScheme.onSurface.withOpacity(0.7),
+                              SizedBox(height: 8.h),
+                              AutoSizeText(
+                                'Discover new interests and personalize your experience',
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                ),
+                                maxLines: 2,
+                                minFontSize: 12,
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: TextField(
-                          controller: _searchController,
-                          focusNode: _searchFocusNode,
-                          decoration: InputDecoration(
-                            hintText: 'Search interests...',
-                            prefixIcon: const Icon(Icons.search),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(30),
-                              borderSide: BorderSide.none,
-                            ),
-                            filled: true,
-                            fillColor: theme.colorScheme.surface,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 10,
-                            ),
+                            ],
                           ),
-                          onChanged: _filterHashtags,
                         ),
-                      ),
-                    ],
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          child: TextField(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            decoration: InputDecoration(
+                              hintText: 'Search interests...',
+                              prefixIcon: const Icon(Icons.search),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(30.r),
+                                borderSide: BorderSide.none,
+                              ),
+                              filled: true,
+                              fillColor: theme.colorScheme.surface,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 20.w,
+                                vertical: 10.h,
+                              ),
+                            ),
+                            onChanged: _filterHashtags,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+              ),
+            ),
+
+            // Main content
+            if (_isLoading)
+              SliverFillRemaining(
+                child: ShimmerLoadingIndicator(),
+              )
+            else if (_searchController.text.isEmpty)
+              // Show categorized interests when not searching
+              SliverPadding(
+                padding: EdgeInsets.all(16.w),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final category = _categories.keys.elementAt(index);
+                      final interests = _categories[category]!;
+                      final count = _categoryCount[category] ?? 0;
+                      
+                      return CategorySection(
+                        animation: _fadeAnimation,
+                        category: category,
+                        count: count,
+                        interests: interests,
+                        userInterests: _userInterests,
+                        onExplore: _onExplore,
+                        onAdd: _addInterest,
+                      );
+                    },
+                    childCount: _categories.length,
+                  ),
+                ),
+              )
+            else
+              // Show search results
+              SliverPadding(
+                padding: EdgeInsets.all(16.w),
+                sliver: _filteredHashtags.isEmpty
+                    ? SliverFillRemaining(
+                        child: EmptySearchResults(),
+                      )
+                    : SliverAnimatedGrid(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Widget to display category sections
+class CategorySection extends StatelessWidget {
+  final Animation<double> animation;
+  final String category;
+  final int count;
+  final List<String> interests;
+  final Set<String> userInterests;
+  final Function(String) onExplore;
+  final Function(String) onAdd;
+
+  const CategorySection({
+    Key? key,
+    required this.animation,
+    required this.category,
+    required this.count,
+    required this.interests,
+    required this.userInterests,
+    required this.onExplore,
+    required this.onAdd,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return FadeTransition(
+      opacity: animation,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.h),
+            child: Row(
+              children: [
+                Text(
+                  category,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 8.w,
+                    vertical: 2.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Text(
+                    count.toString(),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AnimationLimiter(
+            child: Wrap(
+              spacing: 8.w,
+              runSpacing: 12.h,
+              children: List.generate(
+                interests.length,
+                (index) {
+                  final interest = interests[index];
+                  final isAdded = userInterests.contains(interest);
+                  
+                  return AnimationConfiguration.staggeredGrid(
+                    position: index,
+                    duration: const Duration(milliseconds: 375),
+                    columnCount: 3, // Approximate number of items per row
+                    child: ScaleAnimation(
+                      child: FadeInAnimation(
+                        child: ExplorableHashtagButton(
+                          hashtag: interest,
+                          isAdded: isAdded,
+                          onExplore: () => onExplore(interest),
+                          onAdd: isAdded ? null : (h) => onAdd(h),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
-
-          // Main content
-          if (_isLoading)
-            const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_searchController.text.isEmpty)
-            // Show categorized interests when not searching
-            SliverPadding(
-              padding: const EdgeInsets.all(16),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final category = _categories.keys.elementAt(index);
-                    final interests = _categories[category]!;
-                    final count = _categoryCount[category] ?? 0;
-                    
-                    return FadeTransition(
-                      opacity: _fadeAnimation,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Row(
-                              children: [
-                                Text(
-                                  category,
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    count.toString(),
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 12,
-                            children: interests.map((interest) {
-                              final isAdded = _userInterests.contains(interest);
-                              return ExplorableHashtagButton(
-                                hashtag: interest,
-                                isAdded: isAdded,
-                                onExplore: () => _onExplore(interest),
-                                onAdd: isAdded ? null : (h) => _addInterest(h),
-                              );
-                            }).toList(),
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
-                    );
-                  },
-                  childCount: _categories.length,
-                ),
-              ),
-            )
-          else
-            // Show search results
-            SliverPadding(
-              padding: const EdgeInsets.all(16),
-              sliver: _filteredHashtags.isEmpty
-                  ? SliverFillRemaining(
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.search_off_rounded,
-                              size: 48,
-                              color: theme.colorScheme.onSurface.withOpacity(0.5),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'No interests found',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: theme.colorScheme.onSurface.withOpacity(0.7),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : SliverWrap(
-                      spacing: 8,
-                      runSpacing: 12,
-                      children: _filteredHashtags.map((hashtag) {
-                        final isAdded = _userInterests.contains(hashtag);
-                        return ExplorableHashtagButton(
-                          hashtag: hashtag,
-                          isAdded: isAdded,
-                          onExplore: () => _onExplore(hashtag),
-                          onAdd: isAdded ? null : (h) => _addInterest(h),
-                        );
-                      }).toList(),
-                    ),
-            ),
+          SizedBox(height: 24.h),
         ],
       ),
     );
   }
 }
 
-class SliverWrap extends SliverGrid {
-  SliverWrap({
-    super.key,
-    required double spacing,
-    required double runSpacing,
-    required List<Widget> children,
-  }) : super(
-    delegate: SliverChildListDelegate(children),
-    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 200.0,
-      mainAxisSpacing: runSpacing,
-      crossAxisSpacing: spacing,
-      childAspectRatio: 3.0,
-    ),
-  );
+// Loading indicator with shimmer effect
+class ShimmerLoadingIndicator extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Colors.grey[300]!,
+      highlightColor: Colors.grey[100]!,
+      child: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Category title shimmer
+            Container(
+              width: 120.w,
+              height: 24.h,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            
+            // Hashtag buttons shimmer
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 12.h,
+              children: List.generate(
+                6,
+                (index) => Container(
+                  width: 80.w + (index % 3) * 20.w, // Varied widths
+                  height: 36.h,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18.r),
+                  ),
+                ),
+              ),
+            ),
+            
+            SizedBox(height: 32.h),
+            
+            // Another category title
+            Container(
+              width: 150.w,
+              height: 24.h,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            
+            // More hashtag buttons
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 12.h,
+              children: List.generate(
+                8,
+                (index) => Container(
+                  width: 90.w + (index % 3) * 20.w, // Varied widths
+                  height: 36.h,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18.r),
+                  ),
+                ),
+              ),
+            ),
+            
+            // Add a third category
+            SizedBox(height: 32.h),
+            Container(
+              width: 130.w,
+              height: 24.h,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            
+            // More hashtag buttons
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 12.h,
+              children: List.generate(
+                5,
+                (index) => Container(
+                  width: 100.w + (index % 4) * 15.w, // Varied widths
+                  height: 36.h,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18.r),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Empty search results widget
+class EmptySearchResults extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.search_off_rounded,
+            size: 48.sp,
+            color: theme.colorScheme.onSurface.withOpacity(0.5),
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'No interests found',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            'Try a different search term',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withOpacity(0.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Animated grid for search results
+class SliverAnimatedGrid extends StatelessWidget {
+  const SliverAnimatedGrid({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final _ExploreInterestsScreenState state = context.findAncestorStateOfType<_ExploreInterestsScreenState>()!;
+    
+    return SliverGrid(
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 180.w,
+        mainAxisSpacing: 12.h,
+        crossAxisSpacing: 8.w,
+        childAspectRatio: 3.0,
+      ),
+      delegate: SliverChildBuilderDelegate(
+        (context, index) {
+          final hashtag = state._filteredHashtags[index];
+          final isAdded = state._userInterests.contains(hashtag);
+
+          return AnimationConfiguration.staggeredGrid(
+            position: index,
+            duration: const Duration(milliseconds: 375),
+            columnCount: (MediaQuery.of(context).size.width / 180.w).floor(),
+            child: SlideAnimation(
+              horizontalOffset: 50.0,
+              child: FadeInAnimation(
+                child: ExplorableHashtagButton(
+                  hashtag: hashtag,
+                  isAdded: isAdded,
+                  onExplore: () => state._onExplore(hashtag),
+                  onAdd: isAdded ? null : (h) => state._addInterest(h),
+                ),
+              ),
+            ),
+          );
+        },
+        childCount: state._filteredHashtags.length,
+      ),
+    );
+  }
 } 
