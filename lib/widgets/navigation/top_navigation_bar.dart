@@ -1,11 +1,15 @@
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/screens/profile_screens/profile_screen.dart'; // Import the ProfileScreen
+import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
 import 'package:pov/utils/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pov/screens/creator/main_screen.dart';
 
 class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -14,6 +18,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onUploadTap;
   final String? profileImageUrl;
   final bool showBackButton;
+  final bool isCreatorMode;
 
   const TopNavigationBar({
     super.key,
@@ -23,6 +28,7 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
     this.onUploadTap,
     this.profileImageUrl,
     this.showBackButton = false,
+    this.isCreatorMode = false,
   });
 
   @override
@@ -63,46 +69,67 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
           onPressed: onSearchTap,
           tooltip: localizations?.translate(AppStrings.searchTip) ?? AppStrings.searchTip,
         ),
-        // Upload button (plus sign)
-        if (onUploadTap != null)
+        // Back to spectator mode button (home icon) when in creator mode
+        if (isCreatorMode)
+          IconButton(
+            icon: const Icon(Icons.home),
+            onPressed: () async {
+              final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+              final success = await profileProvider.toggleUserMode();
+              
+              if (success) {
+                // Navigate to the home screen
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => const HomeScreen()),
+                  (route) => false,
+                );
+              } else {
+                // If switching failed, show a snackbar
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Could not switch to spectator mode'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            tooltip: localizations?.translate(AppStrings.backToSpectator) ?? 'Back to Spectator Mode',
+          ),
+        // Plus sign - Switch to creator mode when in spectator mode
+        if (!isCreatorMode)
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () async {
+              final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+              final success = await profileProvider.toggleCreatorMode();
+              
+              if (success) {
+                // Navigate to the creator main screen
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => const CreatorMainScreen()),
+                  (route) => false,
+                );
+              } else {
+                // If switching failed, show a snackbar
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Could not switch to creator mode'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            tooltip: localizations?.translate(AppStrings.switchToCreatorMode) ?? 'Switch to Creator Mode',
+          ),
+        // Upload button - Only shown in creator mode and when onUploadTap is provided
+        if (isCreatorMode && onUploadTap != null)
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: onUploadTap,
             tooltip: localizations?.translate(AppStrings.createTip) ?? AppStrings.createTip,
           ),
-        // Notifications button with badge count
-        // Stack(
-        //   children: [
-        //     IconButton(
-        //       icon: const Icon(Icons.notifications),
-        //       onPressed: onNotificationsTap,
-        //       tooltip: localizations?.translate(AppStrings.notificationsTip) ?? AppStrings.notificationsTip,
-        //     ),
-        //     Positioned(
-        //       right: 11,
-        //       top: 11,
-        //       child: Container(
-        //         padding: const EdgeInsets.all(2),
-        //         decoration: BoxDecoration(
-        //           color: Colors.red,
-        //           borderRadius: BorderRadius.circular(12),
-        //         ),
-        //         constraints: const BoxConstraints(
-        //           minWidth: 16,
-        //           minHeight: 16,
-        //         ),
-        //         child: const Text(
-        //           '3', // Example badge count, adjust dynamically if needed
-        //           style: TextStyle(
-        //             color: Colors.white,
-        //             fontSize: 10,
-        //           ),
-        //           textAlign: TextAlign.center,
-        //         ),
-        //       ),
-        //     ),
-        //   ],
-        // ),
         // Profile button
         IconButton(
           icon: CircleAvatar(

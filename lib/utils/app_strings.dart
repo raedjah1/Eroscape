@@ -14,6 +14,7 @@ class AppStrings {
   static const String spectatorMode = "Spectator Mode";
   static const String switchToCreatorMode = "Switch to Creator Mode";
   static const String switchToSpectatorMode = "Switch to Spectator Mode";
+  static const String backToSpectator = "Back to Spectator Mode";
   static const String dashboard = "Dashboard";
   static const String analytics = "Analytics";
   static const String library = "Library";

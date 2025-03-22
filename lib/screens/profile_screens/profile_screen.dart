@@ -56,6 +56,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _isBannerLoading = false;
   StreamSubscription? _subscriptionChangeListener;
+  StreamSubscription? _modeChangeListener;
 
   @override
   void initState() {
@@ -75,13 +76,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
           setState(() {}); // Ensure UI updates
         }
       });
+
+      // Setup mode change listener to refresh UI when mode changes
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      _modeChangeListener = profileProvider.modeChangeStream.listen((isCreatorMode) {
+        // When the user mode changes anywhere in the app
+        if (mounted) {
+          // Force refresh all profile data to update UI
+          profileProvider.refreshAllData();
+          setState(() {}); // Ensure UI updates with new mode
+        }
+      });
     });
   }
   
   @override
   void dispose() {
-    // Cancel stream subscription to prevent memory leaks
+    // Cancel stream subscriptions to prevent memory leaks
     _subscriptionChangeListener?.cancel();
+    _modeChangeListener?.cancel();
     super.dispose();
   }
   

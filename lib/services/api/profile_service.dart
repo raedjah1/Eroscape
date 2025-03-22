@@ -213,43 +213,88 @@ class ProfileService {
       print('Response Status Code: ${request.statusCode}');
       print('User Response Body: ${request.body}');
       
-      final response = jsonDecode(request.body);
-      
-      // Check if the response has the expected structure
-      if (!response.containsKey('data')) {
-        // If the response doesn't have a 'data' field, try to parse it directly
-        try {
-          // Create a properly structured spectator data object
-          final spectatorData = {
-            'pk': response['pk'] ?? 0,
-            'user': response['user'],
-            'is_premium': response['is_premium'] ?? false,
-            'subscriptions': response['subscriptions'] ?? [],
-            'interests': response['interests'] ?? [],
-            'liked_visions': response['liked_visions'] ?? [],
-            'watch_later': response['watch_later'] ?? [],
-            'liked_comments': response['liked_comments'] ?? [],
-            'watch_history': response['watch_history'] ?? [],
-            'stripe_customer_id': response['stripe_customer_id'],
-          };
-          
-          apiService.spectator = Spectator.fromJson(spectatorData);
-          apiService.username = response['user']?['username'] ?? '';
-          apiService.notifyListeners();
-          return {'data': spectatorData};
-        } catch (e) {
-          print('Error parsing direct response: $e');
-          return {'error': true, 'message': 'Invalid response format'};
-        }
+      if (request.statusCode >= 400) {
+        return {
+          'error': true, 
+          'message': 'Server returned error code: ${request.statusCode}',
+          'status_code': request.statusCode
+        };
       }
       
-      apiService.username = response['data']['user'];
-      apiService.spectator = Spectator.fromJson(response['data']);
-      apiService.notifyListeners();
-      return {'data': apiService.spectator};
+      // Try to parse the response as JSON
+      try {
+        final response = jsonDecode(request.body);
+        
+        // Check if the response has the expected structure
+        if (response is Map<String, dynamic>) {
+          if (response.containsKey('data')) {
+            // Standard API response with 'data' field
+            if (response['data'] is Map<String, dynamic>) {
+              final data = response['data'] as Map<String, dynamic>;
+              
+              // Handle username parsing
+              if (data.containsKey('user')) {
+                var username = '';
+                
+                if (data['user'] is Map) {
+                  username = (data['user'] as Map<String, dynamic>)['username'] ?? '';
+                } else if (data['user'] is String) {
+                  username = data['user'];
+                }
+                
+                apiService.username = username;
+              }
+              
+              // Create Spectator object
+              final spectator = Spectator.fromJson(data);
+              apiService.spectator = spectator;
+              apiService.notifyListeners();
+              
+              return {'data': data};
+            }
+          } else {
+            // Direct response without 'data' wrapper - try to parse it directly
+            // Create a properly structured spectator data object
+            final spectatorData = {
+              'pk': response['pk'] ?? 0,
+              'user': response['user'],
+              'is_premium': response['is_premium'] ?? false,
+              'subscriptions': response['subscriptions'] ?? [],
+              'interests': response['interests'] ?? [],
+              'liked_visions': response['liked_visions'] ?? [],
+              'watch_later': response['watch_later'] ?? [],
+              'liked_comments': response['liked_comments'] ?? [],
+              'watch_history': response['watch_history'] ?? [],
+              'stripe_customer_id': response['stripe_customer_id'],
+            };
+            
+            // Handle username parsing
+            var username = '';
+            if (response['user'] is Map) {
+              username = (response['user'] as Map<String, dynamic>)['username'] ?? '';
+            } else if (response['user'] is String) {
+              username = response['user'];
+            }
+            apiService.username = username;
+            
+            // Create Spectator object
+            final spectator = Spectator.fromJson(spectatorData);
+            apiService.spectator = spectator;
+            apiService.notifyListeners();
+            
+            return {'data': spectatorData};
+          }
+        }
+        
+        // If we reach here, the response doesn't match any known format
+        return {'error': true, 'message': 'Invalid response format'};
+      } catch (e) {
+        print('Error parsing JSON response: $e');
+        return {'error': true, 'message': 'Invalid JSON response: $e'};
+      }
     } catch (e) {
       print('Error loading spectator: $e');
-      return {'error': true, 'message': 'There was an error!'};
+      return {'error': true, 'message': 'There was an error: $e'};
     }
   }
 
