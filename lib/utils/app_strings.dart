@@ -200,6 +200,10 @@ class AppStrings {
   static const String chooseInterests = "Choose Interests";
   static const String exploreInterests = "Explore Interests";
   static const String myInterests = "My Interests";
+  static const String echoChambers = "Echo Chambers";
+  static const String exploreEchoChambers = "Explore Echo Chambers";
+  static const String discussionTopics = "Discussion Topics";
+  static const String joinTheConversation = "Join the Conversation";
 
   // Profile Image Management
   static const String updateBannerImage = "Update Banner Image";

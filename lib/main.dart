@@ -11,6 +11,7 @@ import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/providers/EchoChambersProvider.dart';
 import 'package:pov/screens/creator/main_screen.dart';
 import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
@@ -40,6 +41,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'dart:io' show Platform;
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'screens/profile_screens/first_time_profile_screen.dart';
+import 'package:pov/services/echo_chambers_service.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -136,6 +138,12 @@ void main() async {
             ChangeNotifierProvider(
                 create: (_) => VisionProvider(visionService)),
             ChangeNotifierProvider(create: (_) => LanguageProvider()),
+            Provider<EchoChambersService>.value(value: EchoChambersService(apiService)),
+            ChangeNotifierProvider(
+              create: (context) => EchoChambersProvider(
+                Provider.of<EchoChambersService>(context, listen: false),
+              ),
+            ),
           ],
           child: const MyApp(),
         ),

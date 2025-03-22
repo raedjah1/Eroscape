@@ -23,7 +23,7 @@ import 'upload_profile_picture_screen.dart';
 import 'connect_vr_screen.dart';
 import 'package:pov/screens/profile_screens/choose_interests.dart';
 import 'package:pov/screens/profile_screens/explore_interests_screen.dart';
-import 'package:pov/screens/profile_screens/my_interests_screen.dart';
+import 'package:pov/screens/echo_chambers/echo_chambers_screen.dart';
 import 'package:pov/screens/creator_screens/promotions_screen.dart';
 import 'package:pov/screens/creator_screens/manage_subscriptions_screen.dart';
 import 'package:pov/screens/creator_screens/withdraw_earnings_screen.dart';
@@ -631,11 +631,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     _buildProfileOption(
                       theme,
-                      Icons.tag_rounded,
-                      'My Interests',
+                      Icons.forum_outlined,
+                      AppStrings.echoChambers,
                       () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const MyInterestsScreen()),
+                        MaterialPageRoute(builder: (context) => const EchoChambersScreen()),
                       ),
                     ),
                     const SizedBox(height: 16),
