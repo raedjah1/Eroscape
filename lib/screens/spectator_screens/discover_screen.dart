@@ -450,7 +450,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           onRetry: _retryAllSections,
           message: "We're having trouble connecting to the network",
           title: 'Connection Error',
-          icon: Icons.signal_wifi_off,
         ),
       );
     }

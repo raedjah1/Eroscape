@@ -746,7 +746,6 @@ class _EventsScreenState extends State<EventsScreen> {
           },
           message: "We're having trouble connecting to the network",
           title: 'Connection Error',
-          icon: Icons.signal_wifi_off,
         ),
       );
     }

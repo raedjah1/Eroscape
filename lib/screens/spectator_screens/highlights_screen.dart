@@ -152,7 +152,6 @@ class _HighlightsScreenState extends State<HighlightsScreen> with AutomaticKeepA
           onRetry: _refreshHighlights,
           message: _errorMessage,
           title: 'Connection Error',
-          icon: Icons.signal_wifi_off,
         ),
       );
     }

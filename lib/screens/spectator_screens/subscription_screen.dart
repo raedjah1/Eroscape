@@ -359,7 +359,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           onRetry: _onRefresh,
           message: _errorMessage,
           title: 'Connection Error',
-          icon: Icons.signal_wifi_off,
         ),
       );
     }
