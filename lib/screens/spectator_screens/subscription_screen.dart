@@ -61,6 +61,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   bool _hasNetworkError = false;
   String _errorMessage = '';
   
+  // Add auto-retry tracking
+  bool _autoRetryScheduled = false;
+  
   // Add a variable to track the last time we checked for subscription changes
   DateTime? _lastCheckedSubscriptionTime;
 
@@ -132,22 +135,40 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         setState(() {
           _isLoading = false;
           _hasNetworkError = true;
-          _errorMessage = isNetworkError 
-              ? 'Network error. Please check your connection and try again.'
-              : 'Failed to load data. Please try again later.';
+          _errorMessage = "We're having trouble connecting to the network";
         });
         
         // Set up auto-retry for network errors
         if (isNetworkError) {
-          Future.delayed(const Duration(seconds: 30), () {
-            if (mounted && _hasNetworkError) {
-              _logger.info('Auto-retrying data load after network error');
-              _loadInitialData();
-            }
-          });
+          _setupNetworkErrorAutoRetry();
         }
       }
     }
+  }
+
+  // Setup auto-retry with better tracking
+  void _setupNetworkErrorAutoRetry() {
+    // Don't schedule multiple retries
+    if (_autoRetryScheduled) return;
+    
+    // Only setup retry if there's actually a network error
+    if (!_hasNetworkError) return;
+    
+    _logger.info('Setting up auto-retry for network errors in Subscriptions screen');
+    _autoRetryScheduled = true;
+    
+    // Auto retry after 30 seconds
+    Future.delayed(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      
+      _autoRetryScheduled = false;
+      
+      // Only retry if we still have network errors and the screen is mounted
+      if (_hasNetworkError && mounted) {
+        _logger.info('Auto-retrying data load after network error');
+        _loadInitialData();
+      }
+    });
   }
 
   void _onScroll() {
@@ -172,6 +193,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       _selectedInterest = null;
       _selectedCreatorId = null;
       _hasNetworkError = false;
+      _autoRetryScheduled = false;
     });
 
     await _loadInitialData();
@@ -187,6 +209,37 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final response = await apiService.profileService.getPopularCreators();
+      
+      // First check if there's a network error in the response
+      if (response.containsKey('error') && response['error'] == true) {
+        // Check if this is a network error
+        final isNetworkError = response.containsKey('networkError') ? 
+            response['networkError'] : 
+            (response['message'] != null && (
+              response['message'].toString().contains('network') || 
+              response['message'].toString().contains('connection') ||
+              response['message'].toString().contains('internet') ||
+              response['message'].toString().contains('timeout') ||
+              response['message'].toString().contains('host lookup') ||
+              response['message'].toString().contains('dns')
+            ));
+        
+        if (mounted) {
+          setState(() {
+            _hasNetworkError = isNetworkError;
+            _errorMessage = isNetworkError 
+                ? "We're having trouble connecting to the network"
+                : 'Failed to load creators. Please try again later.';
+          });
+          
+          // Set up auto-retry for network errors
+          if (isNetworkError) {
+            _setupNetworkErrorAutoRetry();
+          }
+        }
+        return;
+      }
+      
       final creators = response['results'] as List<Creator>;
       if (mounted) {
         setState(() {
@@ -207,10 +260,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       if (mounted) {
         setState(() {
           _hasNetworkError = true;
-          _errorMessage = isNetworkError 
-              ? 'Network error. Please check your connection and try again.'
-              : 'Failed to load creators. Please try again later.';
+          _errorMessage = "We're having trouble connecting to the network";
         });
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
@@ -876,12 +932,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         _logger.warning('Error in API response for creator $creatorId: ${response['message']}');
         
         // Check if this is a network error
-        final errorMsg = response['message'].toString().toLowerCase();
-        final isNetworkError = errorMsg.contains('network') || 
-                              errorMsg.contains('socket') ||
-                              errorMsg.contains('connection') ||
-                              errorMsg.contains('host lookup') ||
-                              errorMsg.contains('dns');
+        final isNetworkError = response.containsKey('networkError') ? 
+            response['networkError'] : 
+            (response['message'] != null && (
+              response['message'].toString().contains('network') || 
+              response['message'].toString().contains('connection') ||
+              response['message'].toString().contains('internet') ||
+              response['message'].toString().contains('timeout') ||
+              response['message'].toString().contains('host lookup') ||
+              response['message'].toString().contains('dns')
+            ));
         
         setState(() {
           _creatorVisions[creatorId] = [];
@@ -889,18 +949,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           // Only set global network error for network-related issues
           if (isNetworkError) {
             _hasNetworkError = true;
-            _errorMessage = 'Network error. Please check your connection and try again.';
+            _errorMessage = "We're having trouble connecting to the network";
           }
         });
         
         // Set up automatic retry for network errors
         if (isNetworkError) {
-          Future.delayed(const Duration(seconds: 30), () {
-            if (mounted && _hasNetworkError) {
-              _logger.info('Auto-retrying vision fetch for creator $creatorId after network error');
-              _fetchVisionsByCreator(creatorId);
-            }
-          });
+          _setupNetworkErrorAutoRetry();
         }
         
         return;
@@ -953,18 +1008,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           // Only set global network error for network-related issues
           if (isNetworkError) {
             _hasNetworkError = true;
-            _errorMessage = 'Network error. Please check your connection and try again.';
+            _errorMessage = "We're having trouble connecting to the network";
           }
         });
         
         // Set up automatic retry for network errors
         if (isNetworkError) {
-          Future.delayed(const Duration(seconds: 30), () {
-            if (mounted && _hasNetworkError) {
-              _logger.info('Auto-retrying vision fetch for creator $creatorId after network error');
-              _fetchVisionsByCreator(creatorId);
-            }
-          });
+          _setupNetworkErrorAutoRetry();
         }
       }
     }
