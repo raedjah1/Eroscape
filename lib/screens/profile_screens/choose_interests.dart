@@ -594,48 +594,6 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
                         ),
                       ),
                     ),
-                    
-                    // TESTING ONLY: Quick Skip Button
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 40,
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          // Skip 4 interests validation and quickly proceed
-                          await NavigationService.saveProfileCompletionStatus(true);
-                          
-                          // Get user mode
-                          final prefs = await SharedPreferences.getInstance();
-                          final userMode = prefs.getString('user_mode') ?? 'spectator';
-                          
-                          if (mounted) {
-                            // Navigate to appropriate screen based on user mode
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => userMode == 'creator' 
-                                  ? const CreatorMainScreen() 
-                                  : HomeScreen(),
-                              ),
-                            );
-                          }
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.grey),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'TESTING: Skip Validation & Continue',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
                   const SizedBox(height: 20),
                 ],

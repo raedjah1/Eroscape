@@ -29,6 +29,7 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _bioController = TextEditingController();
   File? _profilePicture;
+  File? _profileBanner;
   bool _isUsernameAvailable = true;
   bool _isCheckingUsername = false;
   bool _isLoading = false;
@@ -364,7 +365,7 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
         _usernameController.text,
         _bioController.text,
         _profilePicture,
-        null, // No banner for first time
+        _profileBanner, // Now including profile banner
       );
 
       // Then update the date of birth and gender using the direct service if needed
@@ -485,7 +486,20 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Optional profile picture upload
+                    // Profile banner upload
+                    UploadImageItem(
+                      label: AppStrings.profileBanner,
+                      defaultThumbnailUrl: null, // No default banner for new users
+                      onImageSelected: (File? image, String? _) {
+                        setState(() {
+                          _profileBanner = image;
+                        });
+                      },
+                      isBanner: true,
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // Profile picture upload
                     UploadImageItem(
                       label: AppStrings.profilePicture,
                       defaultThumbnailUrl: null, // No default picture for new users
@@ -564,37 +578,6 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
                             color: theme.colorScheme.onSurface.withOpacity(0.6),
                             fontFamily: 'GilroyMedium',
                             fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                    
-                    // TESTING ONLY: Quick Skip Button 
-                    const SizedBox(height: 32),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 40,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          // Skip validation and profile saving, just navigate to interests screen
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const ChooseInterestsScreen(isFirstTimeSetup: true),
-                            ),
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.grey),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'TESTING: Skip to Interests Screen',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
                           ),
                         ),
                       ),
