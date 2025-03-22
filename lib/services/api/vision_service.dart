@@ -486,6 +486,16 @@ class VisionService {
     int cacheDurationMinutes = 30,
   }) async {
     try {
+      // First check if we can resolve the domain
+      if (!await _canResolveHost()) {
+        print('DNS resolution failed for ${apiBaseUrl} - returning cached error response');
+        return {
+          'error': true,
+          'message': 'Unable to connect to the server. Please check your internet connection.',
+          'is_network_error': true
+        };
+      }
+      
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
 
@@ -505,18 +515,70 @@ class VisionService {
           'Content-Type': 'application/json',
         },
       );
-      print('Recommended visions response: ${jsonDecode(response.body)['results'][0]}');
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+      print('Recommended visions response code: ${response.statusCode}');
+      if (response.body.isNotEmpty && response.statusCode == 200) {
+        try {
+          final decodedBody = jsonDecode(response.body);
+          if (decodedBody['results'] != null && decodedBody['results'].isNotEmpty) {
+            print('Recommended visions response: First vision title: ${decodedBody['results'][0]['title']}');
+          } else {
+            print('Recommended visions response: Empty results list');
+          }
+          return decodedBody;
+        } catch (e) {
+          print('Error decoding response body: $e');
+          return {
+            'error': true,
+            'message': 'Failed to decode response from server',
+          };
+        }
       } else {
         return {
           'error': true,
-          'message': 'Failed to fetch recommended visions',
+          'message': 'Failed to fetch recommended visions. Status: ${response.statusCode}',
         };
       }
+    } on SocketException catch (e) {
+      print('Socket error getting recommended visions: $e');
+      return {
+        'error': true,
+        'message': 'Network error: Unable to connect to the server',
+        'is_network_error': true
+      };
     } catch (error) {
-      return {'error': true, 'message': 'Error getting recommended visions: $error'};
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('socket') || 
+                            errorString.contains('connection') ||
+                            errorString.contains('network') ||
+                            errorString.contains('host lookup') ||
+                            errorString.contains('dns');
+      
+      print('Error getting recommended visions: $error');
+      return {
+        'error': true, 
+        'message': 'Error getting recommended visions: $error',
+        'is_network_error': isNetworkError
+      };
+    }
+  }
+  
+  // Helper method to check if we can resolve the API hostname
+  Future<bool> _canResolveHost() async {
+    try {
+      // Parse the API base URL to get the hostname
+      final uri = Uri.parse(apiBaseUrl);
+      final host = uri.host;
+      
+      // Try to resolve the hostname
+      print('Attempting to resolve host: $host');
+      final result = await InternetAddress.lookup(host);
+      
+      // If we get here, the lookup was successful
+      print('Host lookup succeeded for $host: ${result.first.address}');
+      return true;
+    } catch (e) {
+      print('Host lookup failed: $e');
+      return false;
     }
   }
 

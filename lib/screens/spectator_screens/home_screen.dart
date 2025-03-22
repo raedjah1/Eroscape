@@ -80,6 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _errorMessageEvents = '';
   bool _hasNetworkErrorVisions = false;
   String _errorMessageVisions = '';
+  bool _autoRetryScheduledVisions = false;
+  bool _autoRetryScheduledEvents = false;
 
   void _openSearch() {
     Navigator.push(
@@ -206,13 +208,22 @@ class _HomeScreenState extends State<HomeScreen> {
       _isLoadingMoreVisions = false;
       _hasMoreEvents = true;
       _hasMoreVisions = true;
+      _hasNetworkErrorEvents = false;
+      _hasNetworkErrorVisions = false;
     });
     
-    Future.wait([
-      _fetchUserInterests(),
-      _fetchRecommendedEvents(),
-      _fetchRecommendedVisions(),
-    ]);
+    _autoRetryScheduledVisions = false;
+    _autoRetryScheduledEvents = false;
+    
+    try {
+      await Future.wait([
+        _fetchUserInterests(),
+        _fetchRecommendedEvents(),
+        _fetchRecommendedVisions(),
+      ]);
+    } catch (e) {
+      print('Error during refresh: $e');
+    }
   }
 
   void _onScroll() {
@@ -653,14 +664,34 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     } catch (error) {
       // This is a genuine network or unexpected error, not just empty results
-      print('Network error fetching recommended visions: $error');
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                            errorString.contains('socket') ||
+                            errorString.contains('connection') ||
+                            errorString.contains('host lookup') ||
+                            errorString.contains('dns');
+      
+      print('Error fetching recommended visions: $error');
+      
       if (mounted) {
         setState(() {
           _hasNetworkErrorVisions = true;
-          _errorMessageVisions = 'Failed to load visions. Please check your connection.';
+          _errorMessageVisions = isNetworkError 
+              ? 'Network error. Please check your connection and try again.'
+              : 'Failed to load visions. Please try again later.';
           _isLoadingMoreVisions = false;
         });
-        // Don't show any additional error messages, NetworkErrorWidget will handle it
+        
+        // If it's a network error, set up an automatic retry after a delay
+        if (isNetworkError) {
+          // Don't spam retries, limit to once every 30 seconds
+          Future.delayed(const Duration(seconds: 30), () {
+            if (mounted && _hasNetworkErrorVisions) {
+              print('Auto-retrying vision fetch after network error');
+              _fetchRecommendedVisions();
+            }
+          });
+        }
       }
     }
   }
@@ -835,223 +866,242 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHomeContent() {
+    // Check if there's a network error in either section
+    bool hasNetworkError = (_hasNetworkErrorEvents && _errorMessageEvents.contains('Network')) || 
+                           (_hasNetworkErrorVisions && _errorMessageVisions.contains('Network'));
+    
+    // Create a combined retry function that refreshes both sections
+    void retryBothSections() {
+      setState(() {
+        _currentPage = 1;
+        _eventsPage = 1;
+        _recommendedEvents = [];
+        _recommendedVisions = [];
+        _isLoadingMoreEvents = false;
+        _isLoadingMoreVisions = false;
+        _hasMoreEvents = true;
+        _hasMoreVisions = true;
+        _hasNetworkErrorEvents = false;
+        _hasNetworkErrorVisions = false;
+      });
+      _fetchRecommendedEvents();
+      _fetchRecommendedVisions();
+    }
+
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       backgroundColor: Theme.of(context).colorScheme.surface,
       onRefresh: _refreshData,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (ScrollNotification scrollInfo) {
-          if (scrollInfo is ScrollUpdateNotification) {
-            // Only handle vertical scrolling from the main CustomScrollView
-            // Check if the notification is from the main scroll view, not the hashtag horizontal scroll
-            if (scrollInfo.depth == 0) {
-              // Handle hashtag visibility
-              if (scrollInfo.metrics.pixels > 100) {
-                if (_showHashtags) {
-                  setState(() => _showHashtags = false);
-                }
-              } else {
-                if (!_showHashtags) {
-                  setState(() => _showHashtags = true);
+      child: hasNetworkError 
+        // Show a single centralized network error widget if there's a network error
+        ? Center(
+            child: NetworkErrorWidget(
+              onRetry: retryBothSections,
+              message: "We're having trouble connecting to the network",
+              title: 'Connection Error',
+            ),
+          )
+        : NotificationListener<ScrollNotification>(
+          onNotification: (ScrollNotification scrollInfo) {
+            if (scrollInfo is ScrollUpdateNotification) {
+              // Only handle vertical scrolling from the main CustomScrollView
+              // Check if the notification is from the main scroll view, not the hashtag horizontal scroll
+              if (scrollInfo.depth == 0) {
+                // Handle hashtag visibility
+                if (scrollInfo.metrics.pixels > 100) {
+                  if (_showHashtags) {
+                    setState(() => _showHashtags = false);
+                  }
+                } else {
+                  if (!_showHashtags) {
+                    setState(() => _showHashtags = true);
+                  }
                 }
               }
-            }
 
-            // Handle vision pagination
-            if (!_isLoadingMoreVisions &&
-                scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 600) {
-              _fetchRecommendedVisions();
+              // Handle vision pagination
+              if (!_isLoadingMoreVisions &&
+                  scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 600) {
+                _fetchRecommendedVisions();
+              }
             }
-          }
-          return false; // Don't block parent scroll notifications for RefreshIndicator
-        },
-        child: CustomScrollView(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(), // Ensure refresh works even when content is short
-          slivers: [
-            SliverToBoxAdapter(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                height: _showHashtags ? 55 : 0,
-                child: _hashtags.isEmpty
-                    ? _buildHashtagLoadingIndicator()
-                    : NotificationListener<ScrollNotification>(
-                        // This prevents hashtag horizontal scroll from affecting main scroll behavior
-                        onNotification: (ScrollNotification scrollInfo) => true,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          child: Row(
-                            children: _hashtags.map((hashtag) {
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: HomeHashtagButton(
-                                  hashtag: hashtag.name,
-                                  isSelected: _selectedInterest == hashtag.name,
-                                  onPressed: () =>
-                                      _onInterestSelected(hashtag.name),
-                                  onDelete: (_) => _removeInterest(hashtag.name),
-                                  forceDisableDelete: _hashtags.length <= 4,
-                                ),
-                              );
-                            }).toList(),
+            return false; // Don't block parent scroll notifications for RefreshIndicator
+          },
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(), // Ensure refresh works even when content is short
+            slivers: [
+              SliverToBoxAdapter(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: _showHashtags ? 55 : 0,
+                  child: _hashtags.isEmpty
+                      ? _buildHashtagLoadingIndicator()
+                      : NotificationListener<ScrollNotification>(
+                          // This prevents hashtag horizontal scroll from affecting main scroll behavior
+                          onNotification: (ScrollNotification scrollInfo) => true,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                            child: Row(
+                              children: _hashtags.map((hashtag) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: HomeHashtagButton(
+                                    hashtag: hashtag.name,
+                                    isSelected: _selectedInterest == hashtag.name,
+                                    onPressed: () =>
+                                        _onInterestSelected(hashtag.name),
+                                    onDelete: (_) => _removeInterest(hashtag.name),
+                                    forceDisableDelete: _hashtags.length <= 4,
+                                  ),
+                                );
+                              }).toList(),
+                            ),
                           ),
                         ),
-                      ),
+                ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        LocalizedText(
-                          AppStrings.recommendedEvents,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                      ],
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          LocalizedText(
+                            AppStrings.recommendedEvents,
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 300,
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: (ScrollNotification scrollInfo) {
-                        // For horizontal events list, check if we're within 1.5 cards of the end
-                        // Assuming each event card width + padding is around 300
-                        if (!_isLoadingMoreEvents &&
-                            scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 450) {
-                          _fetchRecommendedEvents();
-                        }
-                        return true;
-                      },
-                      child: _recommendedEvents.isEmpty && !_isLoadingMoreEvents
-                          ? Center(
-                              child: _hasNetworkErrorEvents && _errorMessageEvents.contains('Network')
-                                ? NetworkErrorWidget(
-                                    onRetry: _fetchRecommendedEvents,
-                                    message: _errorMessageEvents,
-                                    title: 'Connection Error',
-                                  )
-                                : EmptyStateWidget(
-                                    icon: Icons.event_busy,
-                                    message: 'No events found',
-                                    hashtag: _selectedInterest,
-                                    secondaryMessage: _selectedInterest != null
-                                        ? 'Try a different hashtag or check back later'
-                                        : 'Check back later for upcoming events',
-                                  ),
-                            )
-                          : ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: _recommendedEvents.length + (_isLoadingMoreEvents ? 1 : 0),
-                              itemBuilder: (context, index) {
-                                if (index == _recommendedEvents.length) {
-                                  return const ShimmerEventCard();
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 300,
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (ScrollNotification scrollInfo) {
+                          // For horizontal events list, check if we're within 1.5 cards of the end
+                          // Assuming each event card width + padding is around 300
+                          if (!_isLoadingMoreEvents &&
+                              scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 450) {
+                            _fetchRecommendedEvents();
+                          }
+                          return true;
+                        },
+                        child: _recommendedEvents.isEmpty && !_isLoadingMoreEvents
+                            ? Center(
+                                child: EmptyStateWidget(
+                                  icon: Icons.event_busy,
+                                  message: 'No events found',
+                                  hashtag: _selectedInterest,
+                                  secondaryMessage: _selectedInterest != null
+                                      ? 'Try a different hashtag or check back later'
+                                      : 'Check back later for upcoming events',
+                                ),
+                              )
+                            : ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                itemCount: _recommendedEvents.length + (_isLoadingMoreEvents ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (index == _recommendedEvents.length) {
+                                    return const ShimmerEventCard();
+                                  }
+                                  return EventCard(
+                                    event: _recommendedEvents[index],
+                                  );
+                                },
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          LocalizedText(
+                            AppStrings.recommendedVisions,
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: _recommendedVisions.isEmpty && !_isLoadingMoreVisions
+                    ? SliverToBoxAdapter(
+                        child: Container(
+                          height: 300,
+                          child: Center(
+                            child: EmptyStateWidget(
+                              icon: Icons.videocam_off,
+                              message: 'No visions found',
+                              hashtag: _selectedInterest,
+                              secondaryMessage: _selectedInterest != null
+                                  ? 'Try a different hashtag or check back later'
+                                  : 'Check back later for visions',
+                            ),
+                          ),
+                        ),
+                      )
+                    : SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            if (index == _recommendedVisions.length) {
+                              return _isLoadingMoreVisions
+                                  ? const ShimmerVisionCard()
+                                  : const SizedBox.shrink();
+                            }
+                            return VisionCard(
+                              vision: _recommendedVisions[index],
+                              onPressed: () {
+                                // Move selected vision to top of list
+                                final selectedVision = _recommendedVisions[index];
+                                if(selectedVision.isInteractive) {
+                                  print(jsonEncode(selectedVision.storyNodes));
                                 }
-                                return EventCard(
-                                  event: _recommendedEvents[index],
+
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => WatchVisionScreen(
+                                      visions: [
+                                        _recommendedVisions[index],
+                                        ..._recommendedVisions.sublist(0, index),
+                                        ..._recommendedVisions.sublist(index + 1),
+                                      ],
+                                      initialIndex: 0, // Start with the selected vision (now at index 0)
+                                      enableChat: true,
+                                      showControls: true,
+                                      isActive: true,
+                                      isRecommended: true,
+                                    ),
+                                  ),
                                 );
                               },
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        LocalizedText(
-                          AppStrings.recommendedVisions,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                            );
+                          },
+                          childCount: _recommendedVisions.length + (_isLoadingMoreVisions ? 1 : 0),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                      ),
               ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: _recommendedVisions.isEmpty && !_isLoadingMoreVisions
-                  ? SliverToBoxAdapter(
-                      child: Container(
-                        height: 300,
-                        child: Center(
-                          child: _hasNetworkErrorVisions
-                            ? NetworkErrorWidget(
-                                onRetry: _fetchRecommendedVisions,
-                                message: _errorMessageVisions,
-                                title: 'Connection Error',
-                              )
-                            : EmptyStateWidget(
-                                icon: Icons.videocam_off,
-                                message: 'No visions found',
-                                hashtag: _selectedInterest,
-                                secondaryMessage: _selectedInterest != null
-                                    ? 'Try a different hashtag or check back later'
-                                    : 'Check back later for visions',
-                              ),
-                        ),
-                      ),
-                    )
-                  : SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          if (index == _recommendedVisions.length) {
-                            return _isLoadingMoreVisions
-                                ? const ShimmerVisionCard()
-                                : const SizedBox.shrink();
-                          }
-                          return VisionCard(
-                            vision: _recommendedVisions[index],
-                            onPressed: () {
-                              // Move selected vision to top of list
-                              final selectedVision = _recommendedVisions[index];
-                              if(selectedVision.isInteractive) {
-                                print(jsonEncode(selectedVision.storyNodes));
-                              }
-
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => WatchVisionScreen(
-                                    visions: [
-                                      _recommendedVisions[index],
-                                      ..._recommendedVisions.sublist(0, index),
-                                      ..._recommendedVisions.sublist(index + 1),
-                                    ],
-                                    initialIndex: 0, // Start with the selected vision (now at index 0)
-                                    enableChat: true,
-                                    showControls: true,
-                                    isActive: true,
-                                    isRecommended: true,
-                                  ),
-                                ),
-                              );
-                            },
-                          );
-                        },
-                        childCount: _recommendedVisions.length + (_isLoadingMoreVisions ? 1 : 0),
-                      ),
-                    ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
     );
   }
 
@@ -1191,5 +1241,45 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  void _setupVisionsAutoRetry() {
+    if (_autoRetryScheduledVisions) return;
+    
+    if (!_hasNetworkErrorVisions) return;
+    
+    print('Setting up auto-retry for vision network errors in Home screen');
+    _autoRetryScheduledVisions = true;
+    
+    Future.delayed(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      
+      _autoRetryScheduledVisions = false;
+      
+      if (_hasNetworkErrorVisions && mounted) {
+        print('Auto-retrying vision fetch after network error');
+        _fetchRecommendedVisions();
+      }
+    });
+  }
+
+  void _setupEventsAutoRetry() {
+    if (_autoRetryScheduledEvents) return;
+    
+    if (!_hasNetworkErrorEvents) return;
+    
+    print('Setting up auto-retry for events network errors in Home screen');
+    _autoRetryScheduledEvents = true;
+    
+    Future.delayed(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      
+      _autoRetryScheduledEvents = false;
+      
+      if (_hasNetworkErrorEvents && mounted) {
+        print('Auto-retrying events fetch after network error');
+        _fetchRecommendedEvents();
+      }
+    });
   }
 }

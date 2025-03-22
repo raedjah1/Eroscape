@@ -6,11 +6,80 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/services/cloudinary_service.dart';
 import 'api_integration_service.dart';
 import 'package:pov/utils/input_sanitizer.dart';
+import 'dart:async';
+import 'package:logging/logging.dart';
 
 class EventService {
   final APIIntegrationService apiService;
   EventService(this.apiService);
   final String baseUrl = '${apiBaseUrl}events';
+  final _logger = Logger('EventService');
+  
+  // DNS check cache
+  static bool? _lastDnsCheckResult;
+  static DateTime? _lastDnsCheckTime;
+  static int _consecutiveFailures = 0;
+  static DateTime? _lastErrorLogTime;
+  
+  // Check if we can resolve the API hostname before making requests
+  Future<bool> _canResolveHost() async {
+    // Cache DNS check results for 30 seconds to avoid excessive lookups
+    final now = DateTime.now();
+    if (_lastDnsCheckResult != null && _lastDnsCheckTime != null) {
+      final diff = now.difference(_lastDnsCheckTime!);
+      if (diff.inSeconds < 30) {
+        _logger.fine('Using cached DNS resolution result: $_lastDnsCheckResult');
+        return _lastDnsCheckResult!;
+      }
+    }
+    
+    try {
+      // Extract hostname from the API URL
+      final uri = Uri.parse(apiBaseUrl);
+      _logger.info('Attempting to resolve host: ${uri.host}');
+      final lookup = await InternetAddress.lookup(uri.host);
+      
+      // If we get here, DNS resolution succeeded
+      _lastDnsCheckResult = lookup.isNotEmpty;
+      _lastDnsCheckTime = now;
+      
+      if (_lastDnsCheckResult!) {
+        // Reset consecutive failures on successful DNS resolution
+        _consecutiveFailures = 0;
+        _logger.info('Host lookup succeeded for ${uri.host}: ${lookup.first.address}');
+      }
+      
+      return _lastDnsCheckResult!;
+    } catch (e) {
+      _logger.warning('DNS resolution failed: $e');
+      _lastDnsCheckResult = false;
+      _lastDnsCheckTime = now;
+      
+      // Increment consecutive failures
+      _consecutiveFailures++;
+      
+      // Log with throttling to avoid spamming logs
+      final shouldLog = _lastErrorLogTime == null || 
+                        now.difference(_lastErrorLogTime!).inMinutes >= 2;
+      
+      if (shouldLog) {
+        _logger.warning('Failed to resolve API host: $_consecutiveFailures consecutive failures');
+        _lastErrorLogTime = now;
+      }
+      
+      return false;
+    }
+  }
+
+  // Helper method to create a DNS resolution error response
+  Map<String, dynamic> _createDnsErrorResponse() {
+    return {
+      'error': true,
+      'networkError': true,
+      'dnsError': true,
+      'message': 'Network error: Unable to connect to the server. Please check your internet connection.'
+    };
+  }
 
   Future<Map<String, dynamic>> getEvents() async {
     try {
@@ -238,6 +307,12 @@ class EventService {
     String? interest,
     int cacheDurationMinutes = 30,
   }) async {
+    // First check DNS resolution
+    if (!await _canResolveHost()) {
+      _logger.warning('DNS resolution failed for recommended events API call');
+      return _createDnsErrorResponse();
+    }
+  
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
@@ -267,12 +342,19 @@ class EventService {
       } else {
         return {
           'error': true,
-          'message': 'Failed to fetch recommended events',
+          'networkError': false,
+          'message': 'Failed to fetch recommended events: Status ${response.statusCode}',
         };
       }
     } catch (error) {
+      // Check if this is a socket exception (network error)
+      final isNetworkError = error is SocketException || 
+                            error.toString().contains('SocketException') ||
+                            error.toString().contains('network');
+                            
       return {
         'error': true,
+        'networkError': isNetworkError,
         'message': 'Error fetching recommended events: $error'
       };
     }
@@ -282,6 +364,12 @@ class EventService {
     int page = 1,
     String? interest,
   }) async {
+    // First check DNS resolution
+    if (!await _canResolveHost()) {
+      _logger.warning('DNS resolution failed for upcoming events API call');
+      return _createDnsErrorResponse();
+    }
+  
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
@@ -308,12 +396,19 @@ class EventService {
       } else {
         return {
           'error': true,
-          'message': 'Failed to fetch upcoming events',
+          'networkError': false,
+          'message': 'Failed to fetch upcoming events: Status ${response.statusCode}',
         };
       }
     } catch (error) {
+      // Check if this is a socket exception (network error)
+      final isNetworkError = error is SocketException || 
+                            error.toString().contains('SocketException') ||
+                            error.toString().contains('network');
+                            
       return {
         'error': true,
+        'networkError': isNetworkError,
         'message': 'Error fetching upcoming events: $error'
       };
     }

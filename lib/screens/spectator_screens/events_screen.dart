@@ -44,6 +44,7 @@ class _EventsScreenState extends State<EventsScreen> {
   String _errorMessageRecommended = '';
   bool _hasNetworkErrorPopular = false;
   String _errorMessagePopular = '';
+  bool _autoRetryScheduled = false;
 
   @override
   void initState() {
@@ -170,24 +171,31 @@ class _EventsScreenState extends State<EventsScreen> {
       } else if (response.containsKey('error')) {
         if (mounted) {
           // Check if this is a true network error or just a server notification
-          final isNetworkError = response['message'] != null && (
-            response['message'].toString().contains('network') || 
-            response['message'].toString().contains('connection') ||
-            response['message'].toString().contains('internet') ||
-            response['message'].toString().contains('timeout')
-          );
+          final isNetworkError = response.containsKey('networkError') ? 
+              response['networkError'] : 
+              (response['message'] != null && (
+                response['message'].toString().contains('network') || 
+                response['message'].toString().contains('connection') ||
+                response['message'].toString().contains('internet') ||
+                response['message'].toString().contains('timeout') ||
+                response['message'].toString().contains('host lookup') ||
+                response['message'].toString().contains('dns')
+              ));
           
           setState(() {
             _hasNetworkErrorPopular = isNetworkError;
             _errorMessagePopular = isNetworkError 
-                ? 'Network error: Failed to load popular events' 
+                ? (response['message'] ?? 'Network error: Failed to load popular events')
                 : (response['message'] ?? 'No events found');
             _isLoadingPopular = false;
             _isLoadingMorePopular = false;
             _isFilteringInProgress = false;
           });
           
-          // Remove snackbar notifications - we'll only use the NetworkErrorWidget
+          // Set up auto-retry for network errors
+          if (isNetworkError) {
+            _setupNetworkErrorAutoRetry();
+          }
         }
       } else {
         // Response doesn't contain either results or error - unexpected format
@@ -217,16 +225,30 @@ class _EventsScreenState extends State<EventsScreen> {
         return;
       }
       
+      // Check if this is a network error
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                           errorString.contains('socket') || 
+                           errorString.contains('connection') ||
+                           errorString.contains('host lookup') ||
+                           errorString.contains('dns');
+      
       // This is a genuine network error, show error UI
       if (mounted) {
         setState(() {
           _hasNetworkErrorPopular = true;
-          _errorMessagePopular = 'Network error: Failed to load popular events';
+          _errorMessagePopular = isNetworkError 
+              ? 'Network error. Please check your connection and try again.'
+              : 'Failed to load events. Please try again later.';
           _isLoadingPopular = false;
           _isLoadingMorePopular = false;
           _isFilteringInProgress = false;
         });
-        // Remove snackbar notification - we'll only use the NetworkErrorWidget
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
@@ -281,24 +303,31 @@ class _EventsScreenState extends State<EventsScreen> {
       } else if (response.containsKey('error')) {
         if (mounted) {
           // Check if this is a true network error or just a server notification
-          final isNetworkError = response['message'] != null && (
-            response['message'].toString().contains('network') || 
-            response['message'].toString().contains('connection') ||
-            response['message'].toString().contains('internet') ||
-            response['message'].toString().contains('timeout')
-          );
+          final isNetworkError = response.containsKey('networkError') ? 
+              response['networkError'] : 
+              (response['message'] != null && (
+                response['message'].toString().contains('network') || 
+                response['message'].toString().contains('connection') ||
+                response['message'].toString().contains('internet') ||
+                response['message'].toString().contains('timeout') ||
+                response['message'].toString().contains('host lookup') ||
+                response['message'].toString().contains('dns')
+              ));
           
           setState(() {
             _hasNetworkErrorRecommended = isNetworkError;
             _errorMessageRecommended = isNetworkError 
-                ? 'Network error: Failed to load recommended events' 
+                ? (response['message'] ?? 'Network error: Failed to load recommended events')
                 : (response['message'] ?? 'No events found');
             _isLoadingRecommended = false;
             _isLoadingMoreRecommended = false;
             _isFilteringInProgress = false;
           });
           
-          // Remove snackbar notifications - we'll only use the NetworkErrorWidget
+          // Set up auto-retry for network errors
+          if (isNetworkError) {
+            _setupNetworkErrorAutoRetry();
+          }
         }
       } else {
         // Response doesn't contain either results or error - unexpected format
@@ -328,16 +357,30 @@ class _EventsScreenState extends State<EventsScreen> {
         return;
       }
       
+      // Check if this is a network error
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                           errorString.contains('socket') || 
+                           errorString.contains('connection') ||
+                           errorString.contains('host lookup') ||
+                           errorString.contains('dns');
+      
       // This is a genuine network error, show error UI
       if (mounted) {
         setState(() {
           _hasNetworkErrorRecommended = true;
-          _errorMessageRecommended = 'Network error: Failed to load recommended events';
+          _errorMessageRecommended = isNetworkError 
+              ? 'Network error. Please check your connection and try again.'
+              : 'Failed to load events. Please try again later.';
           _isLoadingRecommended = false;
           _isLoadingMoreRecommended = false;
           _isFilteringInProgress = false;
         });
-        // Remove snackbar notification - we'll only use the NetworkErrorWidget
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
@@ -631,9 +674,82 @@ class _EventsScreenState extends State<EventsScreen> {
     }
   }
 
+  // Setup auto-retry with better tracking
+  void _setupNetworkErrorAutoRetry() {
+    // Don't schedule multiple retries
+    if (_autoRetryScheduled) return;
+    
+    // Only setup retry if there's actually a network error
+    if (!_hasNetworkErrorPopular && !_hasNetworkErrorRecommended) return;
+    
+    print('Setting up auto-retry for network errors in Events screen');
+    _autoRetryScheduled = true;
+    
+    // Auto retry after 30 seconds
+    Future.delayed(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      
+      _autoRetryScheduled = false;
+      
+      // Only retry if we still have network errors and the screen is mounted
+      if ((_hasNetworkErrorPopular || _hasNetworkErrorRecommended) && mounted) {
+        print('Auto-retrying events fetch after network error');
+        _retryAllSections();
+      }
+    });
+  }
+  
+  // Create a central retry function for all sections
+  void _retryAllSections() {
+    setState(() {
+      _isLoadingRecommended = true;
+      _isLoadingPopular = true;
+      _hasNetworkErrorPopular = false;
+      _hasNetworkErrorRecommended = false;
+      _popularPage = 1;
+      _recommendedPage = 1;
+      _popularEvents = [];
+      _recommendedEvents = [];
+    });
+    
+    // Retry both sections
+    _fetchPopularEvents();
+    _fetchRecommendedEvents();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context);
+
+    // Show network error widget when there's a connection issue
+    // Prioritize showing recommended errors since that's the main content
+    if (_hasNetworkErrorRecommended || _hasNetworkErrorPopular) {
+      return Center(
+        child: NetworkErrorWidget(
+          onRetry: () {
+            // Reset error states
+            setState(() {
+              _hasNetworkErrorPopular = false;
+              _hasNetworkErrorRecommended = false;
+              _popularPage = 1;
+              _recommendedPage = 1;
+              _popularEvents = [];
+              _recommendedEvents = [];
+              _isLoadingPopular = true;
+              _isLoadingRecommended = true;
+            });
+            
+            // Retry all fetches
+            _fetchPopularEvents();
+            _fetchRecommendedEvents();
+          },
+          message: "We're having trouble connecting to the network",
+          title: 'Connection Error',
+          icon: Icons.signal_wifi_off,
+        ),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: _onRefresh,
@@ -721,42 +837,34 @@ class _EventsScreenState extends State<EventsScreen> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      if (_hasNetworkErrorPopular && _errorMessagePopular.contains('Network')) ... [
-                                        NetworkErrorWidget(
-                                          onRetry: _fetchPopularEvents,
-                                          message: _errorMessagePopular,
-                                          title: 'Connection Error',
-                                        ),
-                                      ] else ... [
-                                        Icon(
-                                          Icons.event_busy,
-                                          size: 48,
-                                          color: theme.colorScheme.onSurface.withOpacity(0.5),
-                                        ),
-                                        const SizedBox(height: 16),
-                                        RichText(
-                                          textAlign: TextAlign.center,
-                                          text: TextSpan(
-                                            style: theme.textTheme.titleMedium?.copyWith(
-                                              color: theme.colorScheme.onSurface.withOpacity(0.7),
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                            children: [
-                                              const TextSpan(text: 'No events found '),
-                                              if (_selectedInterest != null) ...[
-                                                const TextSpan(text: 'for '),
-                                                TextSpan(
-                                                  text: '#$_selectedInterest',
-                                                  style: TextStyle(
-                                                    color: theme.colorScheme.primary,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ],
+                                      Icon(
+                                        Icons.event_busy,
+                                        size: 48,
+                                        color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      RichText(
+                                        textAlign: TextAlign.center,
+                                        text: TextSpan(
+                                          style: theme.textTheme.titleMedium?.copyWith(
+                                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                            fontWeight: FontWeight.w500,
                                           ),
+                                          children: [
+                                            const TextSpan(text: 'No events found '),
+                                            if (_selectedInterest != null) ...[
+                                              const TextSpan(text: 'for '),
+                                              TextSpan(
+                                                text: '#$_selectedInterest',
+                                                style: TextStyle(
+                                                  color: theme.colorScheme.primary,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                      ],
+                                      ),
                                     ],
                                   ),
                                 )
@@ -802,42 +910,34 @@ class _EventsScreenState extends State<EventsScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                if (_hasNetworkErrorRecommended && _errorMessageRecommended.contains('Network')) ... [
-                                  NetworkErrorWidget(
-                                    onRetry: _fetchRecommendedEvents,
-                                    message: _errorMessageRecommended,
-                                    title: 'Connection Error',
-                                  ),
-                                ] else ... [
-                                  Icon(
-                                    Icons.event_note_outlined,
-                                    size: 48,
-                                    color: theme.colorScheme.onSurface.withOpacity(0.5),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  RichText(
-                                    textAlign: TextAlign.center,
-                                    text: TextSpan(
-                                      style: theme.textTheme.titleMedium?.copyWith(
-                                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      children: [
-                                        const TextSpan(text: 'No recommended events '),
-                                        if (_selectedInterest != null) ...[
-                                          const TextSpan(text: 'for '),
-                                          TextSpan(
-                                            text: '#$_selectedInterest',
-                                            style: TextStyle(
-                                              color: theme.colorScheme.primary,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
+                                Icon(
+                                  Icons.event_note_outlined,
+                                  size: 48,
+                                  color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                ),
+                                const SizedBox(height: 16),
+                                RichText(
+                                  textAlign: TextAlign.center,
+                                  text: TextSpan(
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                      fontWeight: FontWeight.w500,
                                     ),
+                                    children: [
+                                      const TextSpan(text: 'No recommended events '),
+                                      if (_selectedInterest != null) ...[
+                                        const TextSpan(text: 'for '),
+                                        TextSpan(
+                                          text: '#$_selectedInterest',
+                                          style: TextStyle(
+                                            color: theme.colorScheme.primary,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                                ],
+                                ),
                               ],
                             ),
                           ),
