@@ -72,7 +72,10 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
         // Back to spectator mode button (home icon) when in creator mode
         if (isCreatorMode)
           IconButton(
-            icon: const Icon(Icons.home),
+            icon: Icon(
+              Icons.home,
+              color: theme.colorScheme.primary,
+            ),
             onPressed: () async {
               final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
               final success = await profileProvider.toggleUserMode();
@@ -99,7 +102,10 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
         // Plus sign - Switch to creator mode when in spectator mode
         if (!isCreatorMode)
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: Icon(
+              Icons.add,
+              color: theme.colorScheme.primary,
+            ),
             onPressed: () async {
               final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
               final success = await profileProvider.toggleCreatorMode();
@@ -126,7 +132,10 @@ class TopNavigationBar extends StatelessWidget implements PreferredSizeWidget {
         // Upload button - Only shown in creator mode and when onUploadTap is provided
         if (isCreatorMode && onUploadTap != null)
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: Icon(
+              Icons.add,
+              color: theme.colorScheme.primary,
+            ),
             onPressed: onUploadTap,
             tooltip: localizations?.translate(AppStrings.createTip) ?? AppStrings.createTip,
           ),

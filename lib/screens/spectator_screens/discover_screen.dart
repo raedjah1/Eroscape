@@ -489,10 +489,21 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       ? Wrap(
                           spacing: 8,
                           runSpacing: 8,
-                          children: List.generate(
-                            6,
-                            (index) => const PlaceholderHashtagButton(),
-                          ),
+                          children: [
+                            ...List.generate(
+                              6,
+                              (index) => const PlaceholderHashtagButton(),
+                            ),
+                            // Add plus button even in loading state
+                            Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Icon(
+                                Icons.add,
+                                size: 24,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
                         )
                       : _popularInterests.isEmpty
                           ? EmptyStateWidget(
@@ -505,18 +516,32 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 alignment: WrapAlignment.center,
                                 spacing: 10,
                                 runSpacing: 10,
-                                children: _popularInterests.map((hashtag) {
-                                  final isSelected =
-                                      _selectedInterest == hashtag.name;
-                                  return HashtagButton(
-                                    hashtag: hashtag.name,
-                                    onPressed: () =>
-                                        _onInterestSelected(hashtag.name),
-                                    color: isSelected
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.surface,
-                                  );
-                                }).toList(),
+                                children: [
+                                  ..._popularInterests.map((hashtag) {
+                                    final isSelected =
+                                        _selectedInterest == hashtag.name;
+                                    return HashtagButton(
+                                      hashtag: hashtag.name,
+                                      onPressed: () =>
+                                          _onInterestSelected(hashtag.name),
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.surface,
+                                    );
+                                  }).toList(),
+                                  // Add plus button at the end
+                                  GestureDetector(
+                                    onTap: _onAddHashtagPressed,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Icon(
+                                        Icons.add,
+                                        size: 24,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                 ],
@@ -709,6 +734,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         );
       },
     );
+  }
+
+  void _onAddHashtagPressed() {
+    // This is a placeholder for future functionality
+    print('Add hashtag button pressed in Discover screen');
+    // You can implement the functionality later
   }
 
   @override

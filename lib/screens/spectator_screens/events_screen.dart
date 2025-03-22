@@ -773,18 +773,32 @@ class _EventsScreenState extends State<EventsScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       child: Row(
-                        children: _hashtags.map((hashtag) {
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: HomeHashtagButton(
-                              hashtag: hashtag.name,
-                              isSelected: _selectedInterest == hashtag.name,
-                              onPressed: () => _onInterestSelected(hashtag.name),
-                              onDelete: (_) => _removeInterest(hashtag.name),
-                              forceDisableDelete: _hashtags.length <= 4,
+                        children: [
+                          ..._hashtags.map((hashtag) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: HomeHashtagButton(
+                                hashtag: hashtag.name,
+                                isSelected: _selectedInterest == hashtag.name,
+                                onPressed: () => _onInterestSelected(hashtag.name),
+                                onDelete: (_) => _removeInterest(hashtag.name),
+                                forceDisableDelete: _hashtags.length <= 4,
+                              ),
+                            );
+                          }).toList(),
+                          // Add plus button at the end
+                          GestureDetector(
+                            onTap: _onAddHashtagPressed,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 4, right: 8),
+                              child: Icon(
+                                Icons.add,
+                                size: 24,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
-                          );
-                        }).toList(),
+                          ),
+                        ],
                       ),
                     ),
             ),
@@ -981,13 +995,27 @@ class _EventsScreenState extends State<EventsScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
-        children: List.generate(
-          5,
-          (index) => const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: PlaceholderHashtagButton(),
+        children: [
+          ...List.generate(
+            5,
+            (index) => const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: PlaceholderHashtagButton(),
+            ),
           ),
-        ),
+          // Add plus button at the end
+          GestureDetector(
+            onTap: _onAddHashtagPressed,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, right: 8),
+              child: Icon(
+                Icons.add,
+                size: 24,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1006,6 +1034,12 @@ class _EventsScreenState extends State<EventsScreen> {
         );
       },
     );
+  }
+
+  void _onAddHashtagPressed() {
+    // This is a placeholder for future functionality
+    print('Add hashtag button pressed in Events screen');
+    // You can implement the functionality later
   }
 
   @override

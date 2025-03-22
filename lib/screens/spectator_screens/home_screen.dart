@@ -945,19 +945,33 @@ class _HomeScreenState extends State<HomeScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 10),
                             child: Row(
-                              children: _hashtags.map((hashtag) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: HomeHashtagButton(
-                                    hashtag: hashtag.name,
-                                    isSelected: _selectedInterest == hashtag.name,
-                                    onPressed: () =>
-                                        _onInterestSelected(hashtag.name),
-                                    onDelete: (_) => _removeInterest(hashtag.name),
-                                    forceDisableDelete: _hashtags.length <= 4,
+                              children: [
+                                ..._hashtags.map((hashtag) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: HomeHashtagButton(
+                                      hashtag: hashtag.name,
+                                      isSelected: _selectedInterest == hashtag.name,
+                                      onPressed: () =>
+                                          _onInterestSelected(hashtag.name),
+                                      onDelete: (_) => _removeInterest(hashtag.name),
+                                      forceDisableDelete: _hashtags.length <= 4,
+                                    ),
+                                  );
+                                }).toList(),
+                                // Add plus button at the end
+                                GestureDetector(
+                                  onTap: _onAddHashtagPressed,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 4, right: 8),
+                                    child: Icon(
+                                      Icons.add,
+                                      size: 24,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
                                   ),
-                                );
-                              }).toList(),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -1105,65 +1119,69 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHashtagSection() {
-    if (_hashtags.isEmpty) {
-      return _buildHashtagLoadingIndicator();
-    }
-    return _buildHashtagList();
-  }
-
   Widget _buildHashtagLoadingIndicator() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
-        children: List.generate(
-          5,
-          (index) => const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: PlaceholderHashtagButton(),
+        children: [
+          ...List.generate(
+            5,
+            (index) => const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: PlaceholderHashtagButton(),
+            ),
           ),
-        ),
+          // Add plus button at the end
+          GestureDetector(
+            onTap: _onAddHashtagPressed,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, right: 8),
+              child: Icon(
+                Icons.add,
+                size: 24,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  void _toggleHashtagSelection(int index) {
-    final hashtag = _hashtags[index];
-    setState(() {
-      if (_selectedInterest == hashtag.name) {
-        _selectedInterest = null;
-      } else {
-        _selectedInterest = hashtag.name;
-      }
-      _recommendedEvents = [];
-      _recommendedVisions = [];
-      _eventsPage = 1;
-      _currentPage = 1;
-    });
-
-    _fetchRecommendedEvents();
-    _fetchRecommendedVisions();
-  }
-
   Widget _buildHashtagList() {
-    return ListView.builder(
+    return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      itemCount: _hashtags.length,
-      itemBuilder: (context, index) {
-        final hashtag = _hashtags[index];
-        final isSelected = _selectedInterest == hashtag.name;
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-          child: HomeHashtagButton(
-            hashtag: hashtag.name,
-            isSelected: isSelected,
-            onPressed: () => _toggleHashtagSelection(index),
-            onDelete: (_) => _removeInterest(hashtag.name),
-            forceDisableDelete: _hashtags.length <= 4,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          ..._hashtags.map((hashtag) {
+            final isSelected = _selectedInterest == hashtag.name;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: HomeHashtagButton(
+                hashtag: hashtag.name,
+                isSelected: isSelected,
+                onPressed: () => _onInterestSelected(hashtag.name),
+                onDelete: (_) => _removeInterest(hashtag.name),
+                forceDisableDelete: _hashtags.length <= 4,
+              ),
+            );
+          }).toList(),
+          // Add plus button at the end
+          GestureDetector(
+            onTap: _onAddHashtagPressed,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, right: 8),
+              child: Icon(
+                Icons.add,
+                size: 24,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -1281,5 +1299,11 @@ class _HomeScreenState extends State<HomeScreen> {
         _fetchRecommendedEvents();
       }
     });
+  }
+
+  void _onAddHashtagPressed() {
+    // This is a placeholder for future functionality
+    print('Add hashtag button pressed');
+    // You can implement the functionality later
   }
 }
