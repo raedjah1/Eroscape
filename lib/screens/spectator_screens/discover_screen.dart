@@ -323,7 +323,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     try {
       // Use VisionProvider to get and store visions
       final visionProvider = Provider.of<VisionProvider>(context, listen: false);
-      final visions = await visionProvider.getTrendingVisions(page: _currentPage);
+      final visions = await visionProvider.getTrendingVisions(
+        page: _currentPage,
+        interest: _selectedInterest
+      );
 
       if (mounted) {
         setState(() {
@@ -379,18 +382,19 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       } else {
         _selectedInterest = interest;
       }
-      // Reset creators
+      
+      // Reset all data when changing interests
       _creatorsPage = 1;
-      _popularCreators = [];
-      _hasMoreCreators = true;
-      _isLoadingCreators = true;
-      _hasNetworkErrorCreators = false;
-
-      // Reset visions
       _currentPage = 1;
+      _popularCreators = [];
       _trendingVisions = [];
-      _hasMoreVisions = true;
+      _isLoadingCreators = true;
       _isLoadingVisions = true;
+      _isLoadingMoreCreators = false;
+      _isLoadingMoreVisions = false;
+      _hasMoreCreators = true;
+      _hasMoreVisions = true;
+      _hasNetworkErrorCreators = false;
       _hasNetworkErrorVisions = false;
     });
 

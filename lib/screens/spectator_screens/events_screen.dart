@@ -400,18 +400,19 @@ class _EventsScreenState extends State<EventsScreen> {
         _selectedInterest = interest;
       }
       
-      // Optimistic UI update - immediately empty lists and show loading
+      // Reset both lists to ensure clean state
       _popularPage = 1;
-      _popularEvents = [];
-      _isLoadingPopular = true;
-      _isLoadingMorePopular = false;
-      _hasMorePopular = true;
-      
       _recommendedPage = 1;
+      _popularEvents = [];
       _recommendedEvents = [];
+      _isLoadingPopular = true;
       _isLoadingRecommended = true;
+      _isLoadingMorePopular = false;
       _isLoadingMoreRecommended = false;
+      _hasMorePopular = true;
       _hasMoreRecommended = true;
+      _hasNetworkErrorPopular = false;
+      _hasNetworkErrorRecommended = false;
     });
     
     // Fetch both lists with the new interest

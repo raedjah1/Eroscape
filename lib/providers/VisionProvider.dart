@@ -638,10 +638,16 @@ class VisionProvider with ChangeNotifier {
     return _subscriptionVisions[page] ?? [];
   }
 
-  Future<List<Vision>> getTrendingVisions({int page = 1}) async {
+  Future<List<Vision>> getTrendingVisions({
+    int page = 1,
+    String? interest
+  }) async {
     _setLoading(true);
     try {
-      final result = await _visionService.getTrendingVisions(page: page);
+      final result = await _visionService.getTrendingVisions(
+        page: page,
+        interest: interest
+      );
       if (!result.containsKey('error')) {
         _trendingVisions[page] =
             (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
