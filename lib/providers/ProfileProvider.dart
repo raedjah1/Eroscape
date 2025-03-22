@@ -1085,7 +1085,7 @@ class ProfileProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> toggleCreatorMode() async {
+  Future<bool> toggleCreatorMode() async {
     try {
       if (isCreatorMode) {
         // Switch to spectator mode
@@ -1094,26 +1094,28 @@ class ProfileProvider with ChangeNotifier {
         await prefs.setString('user_mode', 'spectator');
         await loadSpectator(); // Ensure spectator data is loaded
         notifyListeners();
+        return true; // Spectator mode toggle always succeeds
       } else {
         // Attempt to switch to creator mode
         final success = await loadCreatorAccount();
-        if (!success) {
-          throw Exception('Failed to load creator account');
-        }
+        return success; // Return whether creator mode loading succeeded
       }
     } catch (e) {
       print('Error toggling creator mode: $e');
-      rethrow; // Allow UI layer to handle the error
+      return false; // Return false on any error
     }
   }
 
   Future<bool> loadCreatorAccount() async {
     try {
+      // First check if profile setup is completed
+      final prefs = await SharedPreferences.getInstance();
+      final profileSetupCompleted = prefs.getBool('profile_setup_completed') ?? false;
+      
       final result = await _profileService.getCreatorAccount();
       if (!result.containsKey('error')) {
         _creator = Creator.fromJson(result['data']);
         // Save the creator mode to SharedPreferences
-        final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_mode', 'creator');
         
         // Cache the updated creator data
@@ -1122,6 +1124,34 @@ class ProfileProvider with ChangeNotifier {
         notifyListeners();
         return true;
       } else {
+        // If we have an error but the profile is already set up,
+        // we should still return true to avoid showing the setup screen again
+        if (profileSetupCompleted && _username != null && !_username!.contains('@')) {
+          // Try to create a new creator account with default settings
+          try {
+            print('Attempting to create creator account for existing user');
+            final defaultSubscriptionPrice = 5.99; // Default subscription price
+            final creatorResult = await createCreatorAccount(defaultSubscriptionPrice);
+            
+            if (creatorResult) {
+              // Successfully created a creator account
+              await prefs.setString('user_mode', 'creator');
+              print('Successfully created creator account on mode switch');
+              notifyListeners();
+              return true;
+            }
+          } catch (e) {
+            print('Error creating creator account on mode switch: $e');
+          }
+          
+          // Even if creator account creation failed, still allow mode switch
+          // for users who have completed profile setup
+          await prefs.setString('user_mode', 'creator');
+          notifyListeners();
+          print('Profile is already set up, switching to creator mode despite error: ${result['message']}');
+          return true;
+        }
+        
         print('Error loading creator account: ${result['message']}');
         return false;
       }

@@ -385,6 +385,38 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
       // Save timestamp of profile update
       await prefs.setInt('last_profile_update_time', DateTime.now().millisecondsSinceEpoch);
       
+      // Set up both account types regardless of selected mode
+      try {
+        // First, ensure the user's chosen mode is set up
+        if (widget.isCreatorMode) {
+          // If user chose creator mode, first set it up
+          await profileProvider.loadCreator();
+          // Then also set up spectator account in the background
+          await profileProvider.loadSpectator();
+        } else {
+          // If user chose spectator mode, first set it up
+          await profileProvider.loadSpectator();
+          // Then try to create a creator account with default settings
+          try {
+            await profileProvider.createCreatorAccount(5.99); // Default subscription price
+          } catch (e) {
+            // Non-critical error, just log it and continue
+            print('Non-critical error creating creator account during first-time setup: $e');
+          }
+        }
+        
+        // Restore the user's chosen mode after setting up both account types
+        await prefs.setString('user_mode', userMode);
+        if (widget.isCreatorMode) {
+          await profileProvider.loadCreator();
+        } else {
+          await profileProvider.loadSpectator();
+        }
+      } catch (e) {
+        // This is non-critical, so just log it
+        print('Error setting up both account types during profile setup: $e');
+      }
+      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: LocalizedText(AppStrings.profileUpdated)),

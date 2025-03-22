@@ -204,6 +204,40 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
             final prefs = await SharedPreferences.getInstance();
             final userMode = prefs.getString('user_mode') ?? 'spectator';
             
+            // *** NEW CODE: Ensure both spectator and creator accounts are set up ***
+            final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+            
+            try {
+              // First, ensure we have a spectator account
+              final hasSpectator = await profileProvider.loadSpectator();
+              
+              // Then, try to create/load a creator account with a default subscription price
+              // Even if this fails, we'll still continue with the flow
+              try {
+                if (userMode != 'creator') {
+                  // We're in spectator mode but ensuring creator account exists
+                  await profileProvider.createCreatorAccount(5.99); // Default price
+                } else {
+                  // We're already in creator mode, make sure it's loaded
+                  await profileProvider.loadCreator();
+                }
+              } catch (e) {
+                print('Non-critical error setting up creator account during first-time setup: $e');
+                // Don't let this error interrupt the flow - we'll try again when user switches modes
+              }
+              
+              // Then switch back to the user's selected mode
+              // (This ensures proper UI state regardless of what account setup succeeded)
+              if (userMode == 'creator') {
+                await profileProvider.loadCreator();
+              } else {
+                await profileProvider.loadSpectator();
+              }
+            } catch (e) {
+              print('Error ensuring both account types exist: $e');
+              // Continue with flow even if there was an error
+            }
+            
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Profile setup completed successfully')),
             );

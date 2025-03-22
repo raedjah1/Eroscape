@@ -39,6 +39,7 @@ import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:pov/screens/profile_screens/first_time_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -408,22 +409,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 return GestureDetector(
                                   onTap: () async {
                                     try {
-                                      profileProvider.toggleCreatorMode();
-                                      final prefs =
-                                          await SharedPreferences.getInstance();
-                                      prefs.setString('user_mode',
-                                          !isCreatorMode ? 'creator' : 'spectator');
-
+                                      // Toggle creator mode in provider
+                                      final success = await profileProvider.toggleCreatorMode();
+                                      
                                       if (!mounted) return;
-
-                                      Navigator.of(context).pushAndRemoveUntil(
-                                        MaterialPageRoute(
-                                          builder: (context) => !isCreatorMode
-                                              ? const CreatorMainScreen()
-                                              : HomeScreen(),
-                                        ),
-                                        (Route<dynamic> route) => false,
-                                      );
+                                      
+                                      if (success) {
+                                        // Get the mode that we're switching to
+                                        final isNowCreatorMode = !isCreatorMode;
+                                        
+                                        Navigator.of(context).pushAndRemoveUntil(
+                                          MaterialPageRoute(
+                                            builder: (context) => isNowCreatorMode
+                                                ? const CreatorMainScreen()
+                                                : HomeScreen(),
+                                          ),
+                                          (Route<dynamic> route) => false,
+                                        );
+                                      } else {
+                                        // Profile setup needed - navigate to setup screen
+                                        Navigator.of(context).pushAndRemoveUntil(
+                                          MaterialPageRoute(
+                                            builder: (context) => FirstTimeProfileScreen(
+                                              isCreatorMode: !isCreatorMode,
+                                            ),
+                                          ),
+                                          (Route<dynamic> route) => false,
+                                        );
+                                      }
                                     } catch (e) {
                                       if (!mounted) return;
                                       ScaffoldMessenger.of(context).showSnackBar(
