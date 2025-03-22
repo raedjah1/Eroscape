@@ -84,9 +84,7 @@ class _EventsScreenState extends State<EventsScreen> {
       ]);
     } catch (error) {
       print('Error during refresh: $error');
-      if (mounted) {
-        _showErrorSnackBar('Failed to refresh content');
-      }
+      // Remove snackbar notification since we don't want it
     } finally {
       if (mounted) {
         setState(() {
@@ -189,10 +187,7 @@ class _EventsScreenState extends State<EventsScreen> {
             _isFilteringInProgress = false;
           });
           
-          // Only show error snackbar for actual network errors, not empty results
-          if (isNetworkError) {
-            _showErrorSnackBar('Failed to load popular events');
-          }
+          // Remove snackbar notifications - we'll only use the NetworkErrorWidget
         }
       } else {
         // Response doesn't contain either results or error - unexpected format
@@ -231,8 +226,7 @@ class _EventsScreenState extends State<EventsScreen> {
           _isLoadingMorePopular = false;
           _isFilteringInProgress = false;
         });
-        // Only show error snackbar for actual network errors, not empty results
-        _showErrorSnackBar('Failed to load popular events');
+        // Remove snackbar notification - we'll only use the NetworkErrorWidget
       }
     }
   }
@@ -304,10 +298,7 @@ class _EventsScreenState extends State<EventsScreen> {
             _isFilteringInProgress = false;
           });
           
-          // Only show error snackbar for actual network errors, not empty results
-          if (isNetworkError) {
-            _showErrorSnackBar('Failed to load recommended events');
-          }
+          // Remove snackbar notifications - we'll only use the NetworkErrorWidget
         }
       } else {
         // Response doesn't contain either results or error - unexpected format
@@ -346,43 +337,14 @@ class _EventsScreenState extends State<EventsScreen> {
           _isLoadingMoreRecommended = false;
           _isFilteringInProgress = false;
         });
-        // Only show error snackbar for actual network errors, not empty results
-        _showErrorSnackBar('Failed to load recommended events');
+        // Remove snackbar notification - we'll only use the NetworkErrorWidget
       }
     }
   }
 
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.all(8),
-        backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
-        content: Row(
-          children: [
-            Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message == 'Failed to load recommended events' 
-                    ? AppLocalizations.of(context)?.translate(AppStrings.failedToLoadEvents) ?? 'Failed to load events'
-                    : message,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Theme.of(context).colorScheme.onError,
-                ),
-              ),
-            ),
-          ],
-        ),
-        action: SnackBarAction(
-          label: AppLocalizations.of(context)?.translate(AppStrings.tryAgain) ?? 'Retry',
-          onPressed: _onRefresh,
-          textColor: Colors.white,
-        ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
+    // This method is kept but we're not calling it anymore for network errors
+    // Only use it for non-network related errors if needed
   }
 
   void _onInterestSelected(String interest) {

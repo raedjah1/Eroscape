@@ -167,32 +167,13 @@ class _HomeScreenState extends State<HomeScreen> {
         final result = await apiService.profileService.updateFCMToken(fcmToken);
 
         if (!result['success']) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(result['message'] ??
-                      'Failed to update notification token'),
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                ),
-              );
-            }
-          });
+          // Remove error snackbar
+          print('Failed to update FCM token: ${result['message']}');
         }
       }
     } catch (e) {
       print('Error initializing FCM: $e');
-      // Show error snackbar after build is complete
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: LocalizedText(AppStrings.failedToInitializeNotifications),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
-        }
-      });
+      // Remove error snackbar
     }
   }
 
@@ -256,29 +237,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (mounted) {
         if (interests.isEmpty) {
-          showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: LocalizedText(AppStrings.error),
-                content: LocalizedText(AppStrings.checkInternetConnection),
-                actions: <Widget>[
-                  TextButton(
-                    child: LocalizedText(AppStrings.ok),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (context) => const HomeScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              );
-            },
-          );
-
+          // Instead of showing a dialog, just log the error
+          print('Error: No interests returned from API');
           return;
         }
 
@@ -288,13 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (error) {
       print('Error fetching user interests: $error');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: LocalizedText(AppStrings.failedToLoadInterestsMessage),
-          ),
-        );
-      }
+      // Remove error snackbar
     }
   }
 
@@ -579,6 +533,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _errorMessageEvents = response['message'] ?? 'Failed to load events';
             _isLoadingMoreEvents = false;
           });
+          // Don't show any additional error messages, NetworkErrorWidget will handle it
         } else {
           // This is just a notification that there are no events
           setState(() {
@@ -648,6 +603,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _errorMessageEvents = 'Network error: Failed to load events';
           _isLoadingMoreEvents = false;
         });
+        // Don't show any additional error messages, NetworkErrorWidget will handle it
       }
     }
   }
@@ -704,6 +660,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _errorMessageVisions = 'Failed to load visions. Please check your connection.';
           _isLoadingMoreVisions = false;
         });
+        // Don't show any additional error messages, NetworkErrorWidget will handle it
       }
     }
   }
