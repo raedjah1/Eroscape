@@ -10,9 +10,18 @@ import '../../utils/input_sanitizer.dart';
 import '../../utils/app_strings.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pov/screens/spectator_screens/home_screen.dart';
+import 'package:pov/screens/creator/main_screen.dart';
+import 'package:pov/services/navigation_service.dart';
 
 class ChooseInterestsScreen extends StatefulWidget {
-  const ChooseInterestsScreen({super.key});
+  final bool isFirstTimeSetup;
+  
+  const ChooseInterestsScreen({
+    super.key,
+    this.isFirstTimeSetup = false
+  });
 
   @override
   _ChooseInterestsScreenState createState() => _ChooseInterestsScreenState();
@@ -27,6 +36,8 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
   List<HashTag> _searchResults = [];
   Timer? _debounce;
   bool _showError = false;
+  bool _errorMessageVisible = false;
+  String _errorMessage = '';
   bool _isProcessing = false;
   bool _isSearching = false;
   bool _isTrendingLoading = true;
@@ -141,6 +152,26 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
   }
 
   Future<void> updateInterests() async {
+    // Check if we need minimum interests for first time setup
+    if (widget.isFirstTimeSetup && _selectedHashtags.length < 4) {
+      setState(() {
+        _showError = true;
+        _errorMessageVisible = true;
+        _errorMessage = 'Please select at least 4 interests to continue';
+      });
+      
+      // Hide error message after 3 seconds
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted) {
+          setState(() {
+            _errorMessageVisible = false;
+          });
+        }
+      });
+      
+      return;
+    }
+
     try {
       setState(() {
         _showError = false;
@@ -164,10 +195,35 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
 
       if (success) {
         if (mounted) {
-          Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Interests updated successfully')),
-          );
+          // For first time setup, mark profile setup as completed and navigate to home screen
+          if (widget.isFirstTimeSetup) {
+            // Mark profile setup as completed
+            await NavigationService.saveProfileCompletionStatus(true);
+            
+            // Get user mode
+            final prefs = await SharedPreferences.getInstance();
+            final userMode = prefs.getString('user_mode') ?? 'spectator';
+            
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Profile setup completed successfully')),
+            );
+            
+            // Navigate to appropriate screen based on user mode
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => userMode == 'creator' 
+                  ? const CreatorMainScreen() 
+                  : HomeScreen(),
+              ),
+            );
+          } else {
+            // Regular update, just go back
+            Navigator.pop(context);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Interests updated successfully')),
+            );
+          }
         }
       } else {
         if (mounted) {
@@ -232,9 +288,10 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
       child: Scaffold(
         backgroundColor: theme.colorScheme.surface,
         appBar: AppBar(
-          title: const Text('Update Interests'),
+          title: Text(widget.isFirstTimeSetup ? 'Set Your Interests' : 'Update Interests'),
           backgroundColor: theme.colorScheme.surface,
-          leading: IconButton(
+          automaticallyImplyLeading: !widget.isFirstTimeSetup, // Hide back button for first time setup
+          leading: widget.isFirstTimeSetup ? null : IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () => Navigator.pop(context),
           ),
@@ -248,7 +305,7 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
                 children: [
                   const SizedBox(height: 20),
                   Text(
-                    'Your Interests',
+                    widget.isFirstTimeSetup ? 'Select Your Interests' : 'Your Interests',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -256,11 +313,39 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Select or unselect hashtags to update your interests',
+                    widget.isFirstTimeSetup 
+                      ? 'Select at least 4 interests to personalize your experience'
+                      : 'Select or unselect hashtags to update your interests',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.7),
                     ),
                   ),
+                  if (_showError && _errorMessageVisible) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.withOpacity(0.5))
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _errorMessage,
+                              style: const TextStyle(
+                                color: Colors.red,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   TextField(
                     controller: _hashtagController,
@@ -452,7 +537,7 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
                               ),
                             )
                           : Text(
-                              'Update Interests',
+                              widget.isFirstTimeSetup ? 'Continue' : 'Update Interests',
                               style: theme.textTheme.labelLarge?.copyWith(
                                 color: Colors.white,
                                 fontFamily: 'GilroyBold',
@@ -462,6 +547,62 @@ class _ChooseInterestsScreenState extends State<ChooseInterestsScreen> {
                             ),
                     ),
                   ),
+                  if (widget.isFirstTimeSetup) ...[
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        'Selected interests: ${_selectedHashtags.length}/4 minimum',
+                        style: TextStyle(
+                          color: _selectedHashtags.length >= 4 
+                            ? Colors.green 
+                            : theme.colorScheme.onSurface.withOpacity(0.6),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    
+                    // TESTING ONLY: Quick Skip Button
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          // Skip 4 interests validation and quickly proceed
+                          await NavigationService.saveProfileCompletionStatus(true);
+                          
+                          // Get user mode
+                          final prefs = await SharedPreferences.getInstance();
+                          final userMode = prefs.getString('user_mode') ?? 'spectator';
+                          
+                          if (mounted) {
+                            // Navigate to appropriate screen based on user mode
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => userMode == 'creator' 
+                                  ? const CreatorMainScreen() 
+                                  : HomeScreen(),
+                              ),
+                            );
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Colors.grey),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text(
+                          'TESTING: Skip Validation & Continue',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                 ],
               ),

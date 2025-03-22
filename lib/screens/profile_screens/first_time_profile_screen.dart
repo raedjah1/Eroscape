@@ -11,6 +11,7 @@ import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/services/navigation_service.dart';
+import 'package:pov/screens/profile_screens/choose_interests.dart';
 
 class FirstTimeProfileScreen extends StatefulWidget {
   final bool isCreatorMode;
@@ -381,9 +382,6 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
       final userMode = widget.isCreatorMode ? 'creator' : 'spectator';
       await prefs.setString('user_mode', userMode);
       
-      // Mark profile setup as completed
-      await NavigationService.saveProfileCompletionStatus(true);
-      
       // Save timestamp of profile update
       await prefs.setInt('last_profile_update_time', DateTime.now().millisecondsSinceEpoch);
       
@@ -392,13 +390,12 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
           SnackBar(content: LocalizedText(AppStrings.profileUpdated)),
         );
 
-        // Navigate based on mode
+        // Modified navigation: Instead of going to home/creator screen,
+        // navigate to the interests selection screen
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => widget.isCreatorMode 
-              ? const CreatorMainScreen() 
-              : HomeScreen(),
+            builder: (context) => const ChooseInterestsScreen(isFirstTimeSetup: true),
           ),
         );
       }
@@ -535,6 +532,37 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
                             color: theme.colorScheme.onSurface.withOpacity(0.6),
                             fontFamily: 'GilroyMedium',
                             fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                    
+                    // TESTING ONLY: Quick Skip Button 
+                    const SizedBox(height: 32),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          // Skip validation and profile saving, just navigate to interests screen
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ChooseInterestsScreen(isFirstTimeSetup: true),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Colors.grey),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text(
+                          'TESTING: Skip to Interests Screen',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
                           ),
                         ),
                       ),

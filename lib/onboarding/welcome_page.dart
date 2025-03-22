@@ -84,11 +84,11 @@ class WelcomePage extends StatelessWidget {
       text: 'Get Started!',
       onTap: () async {
         try {
-          // Set a default user mode since we're skipping selection page
+          // Set a default user mode 
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('user_mode', 'spectator');
           
-          // Use the navigation service to determine the right screen to show
+          // Navigate through the proper flow - this will show language selection first
           await NavigationService.navigateAfterAuthentication(context);
         } catch (e) {
           print('Error in welcome page navigation: $e');

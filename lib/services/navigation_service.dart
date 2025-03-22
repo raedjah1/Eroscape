@@ -6,6 +6,7 @@ import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/utils/fade_page_route.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/onboarding/language_selection_screen.dart';
 
 class NavigationService {
   /// Saves the profile completion status flag
@@ -18,6 +19,12 @@ class NavigationService {
   static Future<bool> isProfileSetupCompleted() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('profile_setup_completed') ?? false;
+  }
+  
+  /// Checks if the user has completed language selection
+  static Future<bool> isLanguageSelectionCompleted() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('language_selection_completed') ?? false;
   }
 
   /// Determines if a username indicates an incomplete profile
@@ -42,12 +49,10 @@ class NavigationService {
       if (token == null || token.isEmpty) return false;
       
       // Check if token has a basic valid structure (this is a simple check, not full validation)
-      // Add more sophisticated checks if needed
       if (token.length < 10) return false; // Too short to be valid
       
       return true;
     } catch (e) {
-      print('Error checking token validity: $e');
       return false;
     }
   }
@@ -55,6 +60,15 @@ class NavigationService {
   /// Navigate based on user authentication status and profile completion
   static Future<void> navigateAfterAuthentication(BuildContext context, {bool useTransition = true}) async {
     try {
+      // First check if language selection is completed
+      final isLanguageSelected = await isLanguageSelectionCompleted();
+      
+      if (!isLanguageSelected) {
+        // Language not selected yet, show language selection screen
+        _navigateTo(context, const OnboardingLanguageScreen(), useTransition);
+        return;
+      }
+      
       // Check if token seems valid
       final isTokenValid = await isTokenPotentiallyValid();
       
@@ -67,9 +81,6 @@ class NavigationService {
       final prefs = await SharedPreferences.getInstance();
       final username = prefs.getString('username');
       final userMode = prefs.getString('user_mode') ?? 'spectator';
-      
-      // Log for debugging (can be removed in production)
-      print('Navigation service: Token valid check passed, Username: $username, Mode: $userMode');
       
       // Check if profile needs setup
       if (needsProfileSetup(username)) {
@@ -89,7 +100,6 @@ class NavigationService {
       }
     } catch (e) {
       // On any error, fail safely to login screen
-      print('Error in navigation service: $e');
       _navigateTo(context, const LoginScreen(), useTransition);
     }
   }
