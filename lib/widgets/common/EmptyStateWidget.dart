@@ -6,6 +6,8 @@ class EmptyStateWidget extends StatelessWidget {
   final String message;
   final String? hashtag;
   final String? secondaryMessage;
+  final String? actionText;
+  final VoidCallback? onAction;
 
   const EmptyStateWidget({
     Key? key,
@@ -13,6 +15,8 @@ class EmptyStateWidget extends StatelessWidget {
     required this.message,
     this.hashtag,
     this.secondaryMessage,
+    this.actionText,
+    this.onAction,
   }) : super(key: key);
 
   @override
@@ -63,6 +67,26 @@ class EmptyStateWidget extends StatelessWidget {
                   ),
             ),
           ),
+          if (actionText != null && onAction != null) ...[
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: onAction,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(50),
+                ),
+              ),
+              child: Text(
+                actionText!,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
