@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/services/navigation_service.dart';
 
 class FirstTimeProfileScreen extends StatefulWidget {
   final bool isCreatorMode;
@@ -314,9 +315,37 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
+    // Validate all required fields
     if (_usernameController.text.isEmpty || !_isUsernameAvailable || _isCheckingUsername) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: LocalizedText(AppStrings.pleaseEnterValidUsername)),
+      );
+      return;
+    }
+
+    if (_selectedDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: LocalizedText(AppStrings.pleaseSelectDateOfBirth)),
+      );
+      return;
+    }
+
+    if (_selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: LocalizedText(AppStrings.pleaseSelectGender)),
+      );
+      return;
+    }
+
+    // Calculate age to ensure user is at least 13 years old
+    final now = DateTime.now();
+    final age = now.year - _selectedDate!.year - 
+        (now.month > _selectedDate!.month || 
+        (now.month == _selectedDate!.month && now.day >= _selectedDate!.day) ? 0 : 1);
+    
+    if (age < 13) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('You must be at least 13 years old to use this app.')),
       );
       return;
     }
@@ -352,6 +381,12 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
       final userMode = widget.isCreatorMode ? 'creator' : 'spectator';
       await prefs.setString('user_mode', userMode);
       
+      // Mark profile setup as completed
+      await NavigationService.saveProfileCompletionStatus(true);
+      
+      // Save timestamp of profile update
+      await prefs.setInt('last_profile_update_time', DateTime.now().millisecondsSinceEpoch);
+      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: LocalizedText(AppStrings.profileUpdated)),
@@ -382,38 +417,6 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
     }
   }
 
-  Widget _buildSkipButton() {
-    final theme = Theme.of(context);
-    return TextButton(
-      onPressed: () async {
-        // Save user mode
-        final prefs = await SharedPreferences.getInstance();
-        final userMode = widget.isCreatorMode ? 'creator' : 'spectator';
-        await prefs.setString('user_mode', userMode);
-        
-        if (mounted) {
-          // Navigate based on mode
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => widget.isCreatorMode 
-                ? const CreatorMainScreen() 
-                : HomeScreen(),
-            ),
-          );
-        }
-      },
-      child: LocalizedText(
-        AppStrings.skipForNow,
-        style: TextStyle(
-          color: theme.colorScheme.primary,
-          fontFamily: 'GilroyBold',
-          fontSize: 16,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -429,9 +432,6 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
             fontFamily: 'GilroyBold',
           ),
         ),
-        actions: [
-          _buildSkipButton(),
-        ],
       ),
       body: _isInitializing
           ? Center(
@@ -529,7 +529,7 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: LocalizedText(
-                          AppStrings.youCanUpdateProfileLater,
+                          AppStrings.profileSetupRequired,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: theme.colorScheme.onSurface.withOpacity(0.6),

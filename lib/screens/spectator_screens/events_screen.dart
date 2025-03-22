@@ -13,6 +13,7 @@ import 'package:pov/widgets/hashtag/HomeHashtagButton.dart';
 import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/utils/app_localizations.dart';
+import 'package:pov/widgets/network/NetworkErrorWidget.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -39,6 +40,10 @@ class _EventsScreenState extends State<EventsScreen> {
   bool _hasMorePopular = true;
   bool _hasMoreRecommended = true;
   bool _isFilteringInProgress = false;
+  bool _hasNetworkErrorRecommended = false;
+  String _errorMessageRecommended = '';
+  bool _hasNetworkErrorPopular = false;
+  String _errorMessagePopular = '';
 
   @override
   void initState() {
@@ -122,6 +127,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
     setState(() {
       _isLoadingMorePopular = true;
+      _hasNetworkErrorPopular = false; // Reset error state
     });
 
     try {
@@ -133,38 +139,18 @@ class _EventsScreenState extends State<EventsScreen> {
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
         final bool hasNextPage = response['next'] != null;
+        
+        // Debug the response
+        print('Popular events response: ${results.length} events, hasNextPage: $hasNextPage');
 
-        if (results.isEmpty) {
-          if (_popularPage == 1 && mounted && !_isFilteringInProgress) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                margin: const EdgeInsets.all(8),
-                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
-                content: Row(
-                  children: [
-                    Icon(Icons.event, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context)?.translate(AppStrings.noPopularEvents) ?? 'No popular events found',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          }
+        if (results.isEmpty && _popularPage == 1) {
+          // Don't show a snackbar for empty results, UI will handle this
           setState(() {
             _hasMorePopular = false;
             _isLoadingMorePopular = false;
             _isLoadingPopular = false;
             _isFilteringInProgress = false;
+            // Don't set network error flag for empty results
           });
           return;
         }
@@ -183,16 +169,69 @@ class _EventsScreenState extends State<EventsScreen> {
           _hasMorePopular = hasNextPage;
           _isFilteringInProgress = false;
         });
+      } else if (response.containsKey('error')) {
+        if (mounted) {
+          // Check if this is a true network error or just a server notification
+          final isNetworkError = response['message'] != null && (
+            response['message'].toString().contains('network') || 
+            response['message'].toString().contains('connection') ||
+            response['message'].toString().contains('internet') ||
+            response['message'].toString().contains('timeout')
+          );
+          
+          setState(() {
+            _hasNetworkErrorPopular = isNetworkError;
+            _errorMessagePopular = isNetworkError 
+                ? 'Network error: Failed to load popular events' 
+                : (response['message'] ?? 'No events found');
+            _isLoadingPopular = false;
+            _isLoadingMorePopular = false;
+            _isFilteringInProgress = false;
+          });
+          
+          // Only show error snackbar for actual network errors, not empty results
+          if (isNetworkError) {
+            _showErrorSnackBar('Failed to load popular events');
+          }
+        }
+      } else {
+        // Response doesn't contain either results or error - unexpected format
+        print('Unexpected response format for popular events: $response');
+        setState(() {
+          // Do not set network error flag for unexpected format
+          _hasMorePopular = false;
+          _isLoadingMorePopular = false;
+          _isLoadingPopular = false;
+          _isFilteringInProgress = false;
+        });
       }
     } catch (error) {
       print('Error fetching popular events: $error');
+      
+      // Check if this is a RangeError, which happens with empty results sometimes
+      // This is not a network error - it's an empty result that's being processed incorrectly
+      if (error.toString().contains('RangeError') || error.toString().contains('range')) {
+        print('Caught RangeError in popular events - treating as empty results');
+        setState(() {
+          _hasMorePopular = false;
+          _isLoadingMorePopular = false;
+          _isLoadingPopular = false;
+          _isFilteringInProgress = false;
+          // Important: Do NOT set network error flag for RangeErrors
+        });
+        return;
+      }
+      
+      // This is a genuine network error, show error UI
       if (mounted) {
         setState(() {
+          _hasNetworkErrorPopular = true;
+          _errorMessagePopular = 'Network error: Failed to load popular events';
           _isLoadingPopular = false;
           _isLoadingMorePopular = false;
-          _hasMorePopular = false;
           _isFilteringInProgress = false;
         });
+        // Only show error snackbar for actual network errors, not empty results
         _showErrorSnackBar('Failed to load popular events');
       }
     }
@@ -203,6 +242,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
     setState(() {
       _isLoadingMoreRecommended = true;
+      _hasNetworkErrorRecommended = false; // Reset error state
     });
 
     try {
@@ -214,38 +254,18 @@ class _EventsScreenState extends State<EventsScreen> {
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
         final bool hasNextPage = response['next'] != null;
+        
+        // Debug the response
+        print('Recommended events response: ${results.length} events, hasNextPage: $hasNextPage');
 
-        if (results.isEmpty) {
-          if (_recommendedPage == 1 && mounted && !_isFilteringInProgress) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                margin: const EdgeInsets.all(8),
-                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
-                content: Row(
-                  children: [
-                    Icon(Icons.event_note, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context)?.translate(AppStrings.noRecommendedEvents) ?? 'No recommended events found',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          }
+        if (results.isEmpty && _recommendedPage == 1) {
+          // Don't show a snackbar for empty results, UI will handle this
           setState(() {
             _hasMoreRecommended = false;
             _isLoadingMoreRecommended = false;
             _isLoadingRecommended = false;
             _isFilteringInProgress = false;
+            // Don't set network error flag for empty results
           });
           return;
         }
@@ -264,16 +284,69 @@ class _EventsScreenState extends State<EventsScreen> {
           _hasMoreRecommended = hasNextPage;
           _isFilteringInProgress = false;
         });
+      } else if (response.containsKey('error')) {
+        if (mounted) {
+          // Check if this is a true network error or just a server notification
+          final isNetworkError = response['message'] != null && (
+            response['message'].toString().contains('network') || 
+            response['message'].toString().contains('connection') ||
+            response['message'].toString().contains('internet') ||
+            response['message'].toString().contains('timeout')
+          );
+          
+          setState(() {
+            _hasNetworkErrorRecommended = isNetworkError;
+            _errorMessageRecommended = isNetworkError 
+                ? 'Network error: Failed to load recommended events' 
+                : (response['message'] ?? 'No events found');
+            _isLoadingRecommended = false;
+            _isLoadingMoreRecommended = false;
+            _isFilteringInProgress = false;
+          });
+          
+          // Only show error snackbar for actual network errors, not empty results
+          if (isNetworkError) {
+            _showErrorSnackBar('Failed to load recommended events');
+          }
+        }
+      } else {
+        // Response doesn't contain either results or error - unexpected format
+        print('Unexpected response format for events: $response');
+        setState(() {
+          // Do not set network error flag for unexpected format
+          _hasMoreRecommended = false;
+          _isLoadingMoreRecommended = false;
+          _isLoadingRecommended = false;
+          _isFilteringInProgress = false;
+        });
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
+      
+      // Check if this is a RangeError, which happens with empty results sometimes
+      // This is not a network error - it's an empty result that's being processed incorrectly
+      if (error.toString().contains('RangeError') || error.toString().contains('range')) {
+        print('Caught RangeError in events - treating as empty results');
+        setState(() {
+          _hasMoreRecommended = false;
+          _isLoadingMoreRecommended = false;
+          _isLoadingRecommended = false;
+          _isFilteringInProgress = false;
+          // Important: Do NOT set network error flag for RangeErrors
+        });
+        return;
+      }
+      
+      // This is a genuine network error, show error UI
       if (mounted) {
         setState(() {
+          _hasNetworkErrorRecommended = true;
+          _errorMessageRecommended = 'Network error: Failed to load recommended events';
           _isLoadingRecommended = false;
           _isLoadingMoreRecommended = false;
-          _hasMoreRecommended = false;
           _isFilteringInProgress = false;
         });
+        // Only show error snackbar for actual network errors, not empty results
         _showErrorSnackBar('Failed to load recommended events');
       }
     }
@@ -686,34 +759,42 @@ class _EventsScreenState extends State<EventsScreen> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
-                                        Icons.event_busy,
-                                        size: 48,
-                                        color: theme.colorScheme.onSurface.withOpacity(0.5),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      RichText(
-                                        textAlign: TextAlign.center,
-                                        text: TextSpan(
-                                          style: theme.textTheme.titleMedium?.copyWith(
-                                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                          children: [
-                                            const TextSpan(text: 'No events found '),
-                                            if (_selectedInterest != null) ...[
-                                              const TextSpan(text: 'for '),
-                                              TextSpan(
-                                                text: '#$_selectedInterest',
-                                                style: TextStyle(
-                                                  color: theme.colorScheme.primary,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ],
-                                          ],
+                                      if (_hasNetworkErrorPopular && _errorMessagePopular.contains('Network')) ... [
+                                        NetworkErrorWidget(
+                                          onRetry: _fetchPopularEvents,
+                                          message: _errorMessagePopular,
+                                          title: 'Connection Error',
                                         ),
-                                      ),
+                                      ] else ... [
+                                        Icon(
+                                          Icons.event_busy,
+                                          size: 48,
+                                          color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        RichText(
+                                          textAlign: TextAlign.center,
+                                          text: TextSpan(
+                                            style: theme.textTheme.titleMedium?.copyWith(
+                                              color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            children: [
+                                              const TextSpan(text: 'No events found '),
+                                              if (_selectedInterest != null) ...[
+                                                const TextSpan(text: 'for '),
+                                                TextSpan(
+                                                  text: '#$_selectedInterest',
+                                                  style: TextStyle(
+                                                    color: theme.colorScheme.primary,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 )
@@ -759,34 +840,42 @@ class _EventsScreenState extends State<EventsScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.event_note_outlined,
-                                  size: 48,
-                                  color: theme.colorScheme.onSurface.withOpacity(0.5),
-                                ),
-                                const SizedBox(height: 16),
-                                RichText(
-                                  textAlign: TextAlign.center,
-                                  text: TextSpan(
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      color: theme.colorScheme.onSurface.withOpacity(0.7),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                    children: [
-                                      const TextSpan(text: 'No recommended events '),
-                                      if (_selectedInterest != null) ...[
-                                        const TextSpan(text: 'for '),
-                                        TextSpan(
-                                          text: '#$_selectedInterest',
-                                          style: TextStyle(
-                                            color: theme.colorScheme.primary,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                if (_hasNetworkErrorRecommended && _errorMessageRecommended.contains('Network')) ... [
+                                  NetworkErrorWidget(
+                                    onRetry: _fetchRecommendedEvents,
+                                    message: _errorMessageRecommended,
+                                    title: 'Connection Error',
                                   ),
-                                ),
+                                ] else ... [
+                                  Icon(
+                                    Icons.event_note_outlined,
+                                    size: 48,
+                                    color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  RichText(
+                                    textAlign: TextAlign.center,
+                                    text: TextSpan(
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      children: [
+                                        const TextSpan(text: 'No recommended events '),
+                                        if (_selectedInterest != null) ...[
+                                          const TextSpan(text: 'for '),
+                                          TextSpan(
+                                            text: '#$_selectedInterest',
+                                            style: TextStyle(
+                                              color: theme.colorScheme.primary,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

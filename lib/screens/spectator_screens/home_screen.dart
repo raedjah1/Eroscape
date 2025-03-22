@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pov/screens/spectator_screens/search_screen.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
+import 'package:pov/widgets/common/EmptyStateWidget.dart';
 import 'package:pov/widgets/common/keep_alive_wrapper.dart';
 import 'package:pov/widgets/common/localized_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +41,7 @@ import '../../widgets/bottomsheets/create_bottomsheet.dart';
 import '../../screens/creator/upload_vision.dart';
 import '../../screens/creator/story_tree_page.dart';
 import '../../screens/creator/schedule_event_form.dart';
+import '../../widgets/network/NetworkErrorWidget.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -74,6 +76,10 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
   bool _hasMoreEvents = true;
   bool _hasMoreVisions = true;
+  bool _hasNetworkErrorEvents = false;
+  String _errorMessageEvents = '';
+  bool _hasNetworkErrorVisions = false;
+  String _errorMessageVisions = '';
 
   void _openSearch() {
     Navigator.push(
@@ -545,6 +551,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     setState(() {
       _isLoadingMoreEvents = true;
+      _hasNetworkErrorEvents = false; // Reset error state at the beginning of fetch
     });
 
     try {
@@ -553,50 +560,92 @@ class _HomeScreenState extends State<HomeScreen> {
         interest: _selectedInterest,
       );
 
+      if (!mounted) return;
+
+      // Check if response indicates a true error condition
+      if (response.containsKey('error') && response['error'] != null) {
+        print('Server error fetching recommended events: ${response['message']}');
+        
+        // Check if this is a true network error or just a server notification about empty results
+        if (response['message'] != null && (
+            response['message'].toString().contains('network') || 
+            response['message'].toString().contains('connection') ||
+            response['message'].toString().contains('internet') ||
+            response['message'].toString().contains('timeout')
+          )) {
+          // This is an actual network error
+          setState(() {
+            _hasNetworkErrorEvents = true;
+            _errorMessageEvents = response['message'] ?? 'Failed to load events';
+            _isLoadingMoreEvents = false;
+          });
+        } else {
+          // This is just a notification that there are no events
+          setState(() {
+            _hasNetworkErrorEvents = false;
+            _hasMoreEvents = false;
+            _isLoadingMoreEvents = false;
+          });
+        }
+        return;
+      }
+
+      // Normal response with results (empty or not)
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
         final bool hasNextPage = response['next'] != null;
 
-        if (results.isEmpty) {
-          setState(() {
-            _hasMoreEvents = false;
-          });
-          return;
-        }
+        // Debug the response
+        print('Recommended events response: ${results.length} events, hasNextPage: $hasNextPage');
 
-        if (mounted) {
-          setState(() {
-            if (_eventsPage == 1) {
-              _recommendedEvents = results.map((data) => Event.fromJson(data)).toList();
-            } else {
-              _recommendedEvents.addAll(
-                results.map((data) => Event.fromJson(data)).toList(),
-              );
-            }
+        setState(() {
+          if (_eventsPage == 1) {
+            _recommendedEvents = results.map((data) => Event.fromJson(data)).toList();
+          } else {
+            _recommendedEvents.addAll(
+              results.map((data) => Event.fromJson(data)).toList(),
+            );
+          }
+          
+          // If we got no results on the first page, mark that we have no more events
+          if (results.isEmpty && _eventsPage == 1) {
+            _hasMoreEvents = false;
+          } else {
             _eventsPage++;
             _hasMoreEvents = hasNextPage;
-          });
-        }
+          }
+          
+          _isLoadingMoreEvents = false;
+        });
+      } else {
+        // Response doesn't contain results section - unexpected format
+        print('Unexpected response format for events: $response');
+        setState(() {
+          // Do not set network error flag for unexpected format - just mark that there are no more events
+          _hasMoreEvents = false;
+          _isLoadingMoreEvents = false;
+        });
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error, color: Colors.white),
-                const SizedBox(width: 8),
-                LocalizedText(AppStrings.failedToLoadEvents),
-              ],
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+      
+      // Check if this is a RangeError, which happens with empty results sometimes
+      // This is not a network error - it's an empty result that's being processed incorrectly
+      if (error.toString().contains('RangeError') || error.toString().contains('range')) {
+        print('Caught RangeError in events - treating as empty results');
+        setState(() {
+          _hasMoreEvents = false;
+          _isLoadingMoreEvents = false;
+          // Important: Do NOT set network error flag for RangeErrors
+        });
+        return;
       }
-    } finally {
+      
+      // This is a genuine network or unexpected error
       if (mounted) {
         setState(() {
+          _hasNetworkErrorEvents = true;
+          _errorMessageEvents = 'Network error: Failed to load events';
           _isLoadingMoreEvents = false;
         });
       }
@@ -608,55 +657,51 @@ class _HomeScreenState extends State<HomeScreen> {
 
     setState(() {
       _isLoadingMoreVisions = true;
+      _hasNetworkErrorVisions = false; // Reset error state at beginning of fetch
     });
 
     try {
       // Use VisionProvider to get and store visions
       final visionProvider = Provider.of<VisionProvider>(context, listen: false);
-      final visions = await visionProvider.getRecommendedVisions(page: _currentPage);
+      final visions = await visionProvider.getRecommendedVisions(
+        page: _currentPage,
+        interest: _selectedInterest
+      );
 
-      if (visions.isEmpty) {
-        setState(() {
-          _hasMoreVisions = false;
-        });
-        return;
-      }
+      // Debug the response
+      print('Recommended visions response: ${visions.length} visions for page $_currentPage');
 
-      if (mounted) {
-        setState(() {
-          if (_currentPage == 1) {
-            _recommendedVisions = visions;
-          } else {
-            // Add new visions, avoid duplicates
-            for (var vision in visions) {
-              if (!_recommendedVisions.any((v) => v.pk == vision.pk)) {
-                _recommendedVisions.add(vision);
-              }
+      if (!mounted) return;
+      
+      setState(() {
+        if (_currentPage == 1) {
+          _recommendedVisions = visions;
+        } else {
+          // Add new visions, avoid duplicates
+          for (var vision in visions) {
+            if (!_recommendedVisions.any((v) => v.pk == vision.pk)) {
+              _recommendedVisions.add(vision);
             }
           }
+        }
+        
+        // If we got no visions on the first page, mark that we have no more visions
+        if (visions.isEmpty && _currentPage == 1) {
+          _hasMoreVisions = false;
+        } else {
           _currentPage++;
           _hasMoreVisions = visions.isNotEmpty;
-        });
-      }
+        }
+        
+        _isLoadingMoreVisions = false;
+      });
     } catch (error) {
-      print('Error fetching recommended visions: $error');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error, color: Colors.white),
-                const SizedBox(width: 8),
-                LocalizedText(AppStrings.failedToLoadVisions),
-              ],
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } finally {
+      // This is a genuine network or unexpected error, not just empty results
+      print('Network error fetching recommended visions: $error');
       if (mounted) {
         setState(() {
+          _hasNetworkErrorVisions = true;
+          _errorMessageVisions = 'Failed to load visions. Please check your connection.';
           _isLoadingMoreVisions = false;
         });
       }
@@ -933,52 +978,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                       child: _recommendedEvents.isEmpty && !_isLoadingMoreEvents
                           ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.event_busy,
-                                    size: 48,
-                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                              child: _hasNetworkErrorEvents && _errorMessageEvents.contains('Network')
+                                ? NetworkErrorWidget(
+                                    onRetry: _fetchRecommendedEvents,
+                                    message: _errorMessageEvents,
+                                    title: 'Connection Error',
+                                  )
+                                : EmptyStateWidget(
+                                    icon: Icons.event_busy,
+                                    message: 'No events found',
+                                    hashtag: _selectedInterest,
+                                    secondaryMessage: _selectedInterest != null
+                                        ? 'Try a different hashtag or check back later'
+                                        : 'Check back later for upcoming events',
                                   ),
-                                  const SizedBox(height: 16),
-                                  RichText(
-                                    textAlign: TextAlign.center,
-                                    text: TextSpan(
-                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                      children: [
-                                        const TextSpan(text: 'No events found '),
-                                        if (_selectedInterest != null) ...[
-                                          const TextSpan(text: 'for '),
-                                          TextSpan(
-                                            text: '#$_selectedInterest',
-                                            style: TextStyle(
-                                              color: Theme.of(context).colorScheme.primary,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                                    child: LocalizedText(
-                                      _selectedInterest != null
-                                          ? 'Try a different hashtag or check back later'
-                                          : 'Check back later for upcoming events',
-                                      textAlign: TextAlign.center,
-                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
                             )
                           : ListView.builder(
                               scrollDirection: Axis.horizontal,
@@ -1021,52 +1034,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         height: 300,
                         child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.videocam_off,
-                                size: 48,
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                          child: _hasNetworkErrorVisions
+                            ? NetworkErrorWidget(
+                                onRetry: _fetchRecommendedVisions,
+                                message: _errorMessageVisions,
+                                title: 'Connection Error',
+                              )
+                            : EmptyStateWidget(
+                                icon: Icons.videocam_off,
+                                message: 'No visions found',
+                                hashtag: _selectedInterest,
+                                secondaryMessage: _selectedInterest != null
+                                    ? 'Try a different hashtag or check back later'
+                                    : 'Check back later for visions',
                               ),
-                              const SizedBox(height: 16),
-                              RichText(
-                                textAlign: TextAlign.center,
-                                text: TextSpan(
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                  children: [
-                                    const TextSpan(text: 'No visions found '),
-                                    if (_selectedInterest != null) ...[
-                                      const TextSpan(text: 'for '),
-                                      TextSpan(
-                                        text: '#$_selectedInterest',
-                                        style: TextStyle(
-                                          color: Theme.of(context).colorScheme.primary,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                                child: LocalizedText(
-                                  _selectedInterest != null
-                                      ? 'Try a different hashtag or check back later'
-                                      : 'Check back later for new content',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     )

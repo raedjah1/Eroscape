@@ -239,6 +239,9 @@ class AppStrings {
   static const String enterYourBio = "Enter your bio (optional)";
   static const String profileUpdated = "Profile updated successfully!";
   static const String youCanUpdateProfileLater = "You can always update your profile later from the profile settings.";
+  static const String profileSetupRequired = "Profile setup is required to use the app. Please complete all fields to continue.";
+  static const String pleaseSelectDateOfBirth = "Please select your date of birth";
+  static const String pleaseSelectGender = "Please select your gender";
   static const String dateOfBirth = "Date of Birth";
   static const String gender = "Gender";
 } 

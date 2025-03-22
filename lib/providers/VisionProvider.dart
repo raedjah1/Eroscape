@@ -159,21 +159,49 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  Future<List<Vision>> getRecommendedVisions({int page = 1}) async {
+  Future<List<Vision>> getRecommendedVisions({int page = 1, String? interest}) async {
     _setLoading(true);
     try {
-      final result = await _visionService.getRecommendedVisions(page: page);
-      if (!result.containsKey('error')) {
+      final result = await _visionService.getRecommendedVisions(
+        page: page,
+        interest: interest
+      );
+      
+      // This is an actual error from the server, like API errors or auth issues
+      if (result.containsKey('error') && result['error'] != null) {
+        print('Server error fetching recommended visions: ${result['message']}');
+        throw Exception(result['message'] ?? 'Failed to fetch recommended visions');
+      }
+      
+      // Normal response with results (which might be empty)
+      if (result.containsKey('results') && result['results'] is List) {
         _recommendedVisions[page] =
             (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
         
+        // Debug info
+        print('Fetched ${_recommendedVisions[page]?.length ?? 0} recommended visions for page $page');
+        
         // Notify listeners that visions have been updated
         notifyListeners();
+        
+        return _recommendedVisions[page] ?? [];
+      } else {
+        // Empty or malformed response
+        print('Empty or malformed response for visions: $result');
+        return [];
       }
-      return _recommendedVisions[page] ?? [];
     } catch (e) {
       print('Error fetching recommended visions: $e');
-      return _recommendedVisions[page] ?? [];
+      
+      // Check if this is a RangeError, which happens with empty results sometimes
+      // This is not a network error - it's an empty result that's being processed incorrectly
+      if (e.toString().contains('RangeError') || e.toString().contains('range')) {
+        print('Caught RangeError in visions - treating as empty results');
+        return [];
+      }
+      
+      // Only rethrow actual network errors or unexpected exceptions
+      rethrow;
     } finally {
       _setLoading(false);
     }

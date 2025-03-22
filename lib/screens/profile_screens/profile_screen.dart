@@ -16,6 +16,7 @@ import 'package:pov/screens/profile_screens/watch_history_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/services/navigation_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart';
@@ -638,6 +639,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    
                     ElevatedButton(
                       onPressed: () {
                         final profileProvider = Provider.of<ProfileProvider>(
@@ -663,15 +665,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.colorScheme.errorContainer,
+                        backgroundColor: Theme.of(context).colorScheme.errorContainer,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       child: LocalizedText(
                         AppStrings.logOut,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onErrorContainer,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

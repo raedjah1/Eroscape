@@ -864,6 +864,8 @@ class ProfileProvider with ChangeNotifier {
     await prefs.remove('is_verified');
     await prefs.remove('user_mode');
     await prefs.remove('auth_token');
+    await prefs.remove('profile_setup_completed');
+    await prefs.remove('last_profile_update_time');
 
     notifyListeners();
   }
