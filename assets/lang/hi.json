@@ -14,6 +14,7 @@
   "analytics": "एनालिटिक्स",
   "library": "लाइब्रेरी",
   "createVision": "विज़न बनाएं",
+  "backToSpectator": "दर्शक मोड पर वापस जाएं",
   
   "profile": "प्रोफाइल",
   "followers": "फॉलोअर्स",
@@ -167,6 +168,10 @@
   "watchHistory": "देखने का इतिहास",
   "chooseInterests": "रुचियां चुनें",
   "exploreInterests": "रुचियां खोजें",
+  "echoChambers": "इको चैंबर्स",
+  "exploreEchoChambers": "इको चैंबर्स खोजें",
+  "discussionTopics": "चर्चा के विषय",
+  "joinTheConversation": "बातचीत में शामिल हों",
   
   "updateBannerImage": "बैनर इमेज अपडेट करें",
   "chooseFromGallery": "गैलरी से चुनें",
@@ -198,5 +203,34 @@
   
   "byJoiningYouAgree": "शामिल होकर, आप हमारी",
   "and": "और",
-  "termsOfUse": "उपयोग की शर्तें"
+  "termsOfUse": "उपयोग की शर्तें",
+  
+  "firstName": "पहला नाम",
+  "lastName": "उपनाम",
+  "confirmPassword": "पासवर्ड पुष्टि",
+  "createAccount": "खाता बनाएँ",
+  "signupDescription": "आरंभ करने के लिए विवरण भरें",
+  "alreadyHaveAccount": "पहले से खाता है?",
+  "dontHaveAccount": "खाता नहीं है?",
+  "loginDescription": "लॉगिन करें",
+  "enterEmail": "ईमेल",
+  "enterPassword": "पासवर्ड",
+  "enterFirstName": "पहला नाम",
+  "enterLastName": "उपनाम",
+  "confirmYourPassword": "पासवर्ड पुष्टि",
+  "orSeparator": "या",
+  
+  "Enter your Email here": "अपना ईमेल यहां दर्ज करें",
+  "Enter your Password here": "अपना पासवर्ड यहां दर्ज करें",
+  "Welcome": "स्वागत है",
+  "Let's Get Started with Login": "लॉगिन से शुरू करें",
+  "Forgot Password?": "पासवर्ड भूल गए?",
+  "OR": "या",
+  "Don't have an account?": "खाता नहीं है?",
+  "Sign Up": "साइन अप",
+  "Confirm your Password": "पासवर्ड पुष्टि",
+  "Fill in your details to get started": "आरंभ करने के लिए विवरण भरें",
+  "Already have an account?": "पहले से खाता है?",
+  "Security & Privacy": "सुरक्षा और गोपनीयता",
+  "Back to Spectator Mode": "दर्शक मोड पर वापस जाएं"
 } 

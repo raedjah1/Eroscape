@@ -43,6 +43,13 @@
   "alreadyHaveAccount": "¿Ya tienes cuenta?",
   "dontHaveAccount": "¿No tienes cuenta?",
   "loginDescription": "Comencemos con el inicio de sesión",
+  "enterEmail": "Ingresa tu correo electrónico aquí",
+  "enterPassword": "Ingresa tu contraseña aquí",
+  "enterFirstName": "Nombre",
+  "enterLastName": "Apellido",
+  "confirmYourPassword": "Confirma tu contraseña",
+  "orSeparator": "O",
+  "welcome": "Bienvenido",
   
   "trending": "Tendencias",
   "forYou": "Para Ti",
@@ -184,5 +191,19 @@
   "pleaseEnterValidUsername": "Introduce un nombre de usuario válido",
   
   "hostedBy": "Organizado por:",
-  "getMoreCredits": "Obtener Más Créditos"
+  "getMoreCredits": "Obtener Más Créditos",
+  
+  "Enter your Email here": "Ingresa tu correo electrónico aquí",
+  "Enter your Password here": "Ingresa tu contraseña aquí",
+  "Welcome": "Bienvenido",
+  "Let's Get Started with Login": "Comencemos con el inicio de sesión",
+  "Forgot Password?": "¿Olvidaste tu contraseña?",
+  "OR": "O",
+  "Don't have an account?": "¿No tienes cuenta?",
+  "Sign Up": "Registrarse",
+  "Confirm your Password": "Confirma tu contraseña",
+  "Fill in your details to get started": "Ingresa tus datos para comenzar",
+  "Already have an account?": "¿Ya tienes una cuenta?",
+  "Security & Privacy": "Seguridad y Privacidad",
+  "Back to Spectator Mode": "Volver a Modo Espectador"
 } 

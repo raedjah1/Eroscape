@@ -46,10 +46,7 @@ class CollabInviteCard extends StatelessWidget {
               child: ClipRRect(
                 borderRadius:
                     const BorderRadius.horizontal(left: Radius.circular(16)),
-                child: Image.network(
-                  imageUrl,
-                  fit: BoxFit.cover,
-                ),
+                child: _buildImage(context),
               ),
             ),
             Expanded(
@@ -95,10 +92,8 @@ class CollabInviteCard extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 20,
-                          backgroundImage:
-                              CachedNetworkImageProvider(host.profilePicUrl ?? ''),
-                          backgroundColor:
-                              theme.colorScheme.primary.withOpacity(0.1),
+                          backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                          child: _buildProfileAvatar(host.profilePicUrl),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -189,6 +184,74 @@ class CollabInviteCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+  
+  Widget _buildImage(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    // Check if imageUrl is empty or null
+    if (imageUrl.isEmpty) {
+      return Container(
+        color: theme.colorScheme.surfaceVariant,
+        child: Center(
+          child: Icon(
+            Icons.image,
+            size: 50,
+            color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+          ),
+        ),
+      );
+    }
+    
+    // If the URL is valid, use CachedNetworkImage instead of Image.network for better caching
+    return CachedNetworkImage(
+      imageUrl: imageUrl,
+      fit: BoxFit.cover,
+      errorWidget: (context, url, error) => Container(
+        color: theme.colorScheme.surfaceVariant,
+        child: Center(
+          child: Icon(
+            Icons.broken_image,
+            size: 50,
+            color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+          ),
+        ),
+      ),
+      placeholder: (context, url) => Container(
+        color: theme.colorScheme.surfaceVariant,
+        child: Center(
+          child: CircularProgressIndicator(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+  
+  Widget _buildProfileAvatar(String? profilePicUrl) {
+    if (profilePicUrl == null || profilePicUrl.isEmpty) {
+      return const Icon(Icons.person, color: Colors.white70);
+    }
+    
+    return ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: profilePicUrl,
+        fit: BoxFit.cover,
+        width: 40,
+        height: 40,
+        errorWidget: (context, url, error) => const Icon(Icons.person, color: Colors.white70),
+        placeholder: (context, url) => const Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.0,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+            ),
+          ),
         ),
       ),
     );

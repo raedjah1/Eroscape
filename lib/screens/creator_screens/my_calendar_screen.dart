@@ -10,6 +10,8 @@ import 'package:pov/screens/spectator_screens/event_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
+import 'package:pov/utils/image_utils.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class MyCalendarScreen extends StatefulWidget {
   const MyCalendarScreen({super.key});
@@ -273,10 +275,12 @@ class _MyCalendarScreenState extends State<MyCalendarScreen> {
                                                   child: SizedBox(
                                                     width: 120,
                                                     height: 184,
-                                                    child: event.thumbnail != null
-                                                        ? Image.network(
-                                                            event.thumbnail!,
-                                                            fit: BoxFit.cover,
+                                                    child: event.thumbnail != null && event.thumbnail!.isNotEmpty
+                                                        ? ImageUtils.buildCachedNetworkImage(
+                                                            imageUrl: event.thumbnail,
+                                                            width: 120,
+                                                            height: 184,
+                                                            backgroundColor: theme.colorScheme.surfaceVariant,
                                                           )
                                                         : Container(
                                                             color: theme.colorScheme.surfaceVariant,

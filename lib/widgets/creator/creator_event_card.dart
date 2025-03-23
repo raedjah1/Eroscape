@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pov/models/event.dart';
+import 'package:pov/utils/image_utils.dart';
 
 class CreatorEventCard extends StatelessWidget {
   final Event event;
@@ -35,9 +36,19 @@ class CreatorEventCard extends StatelessWidget {
               child: SizedBox(
                 width: 128,
                 height: 128,
-                child: Image.network(
-                  event.thumbnail ?? '',
-                  fit: BoxFit.cover,
+                child: ImageUtils.buildCachedNetworkImage(
+                  imageUrl: event.thumbnail,
+                  width: 128,
+                  height: 128,
+                  backgroundColor: theme.colorScheme.surfaceVariant,
+                  errorWidget: Container(
+                    color: theme.colorScheme.surfaceVariant,
+                    child: Icon(
+                      Icons.event,
+                      size: 32,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -87,7 +98,8 @@ class CreatorEventCard extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 10,
-                            backgroundImage: CachedNetworkImageProvider(event.creator!.profilePicUrl ?? ''),
+                            backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                            child: _buildAvatar(event.creator!.profilePicUrl),
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -111,6 +123,33 @@ class CreatorEventCard extends StatelessWidget {
               onPressed: onCancel,
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatar(String? profilePicUrl) {
+    if (profilePicUrl == null || profilePicUrl.isEmpty) {
+      return const Icon(Icons.person, color: Colors.white70, size: 12);
+    }
+    
+    return ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: profilePicUrl,
+        fit: BoxFit.cover,
+        width: 20,
+        height: 20,
+        errorWidget: (context, url, error) => 
+          const Icon(Icons.person, color: Colors.white70, size: 12),
+        placeholder: (context, url) => const Center(
+          child: SizedBox(
+            width: 10,
+            height: 10,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.5,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+            ),
+          ),
         ),
       ),
     );

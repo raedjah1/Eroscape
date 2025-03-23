@@ -14,6 +14,7 @@
   "analytics": "Análises",
   "library": "Biblioteca",
   "createVision": "Criar Visão",
+  "backToSpectator": "Voltar ao Modo Espectador",
   
   "profile": "Perfil",
   "followers": "Seguidores",
@@ -166,6 +167,11 @@
   "ppvCollection": "Coleção PPV",
   "watchHistory": "Histórico de visualização",
   "chooseInterests": "Escolher Interesses",
+  "exploreInterests": "Explorar Interesses",
+  "echoChambers": "Câmaras de Eco",
+  "exploreEchoChambers": "Explorar Câmaras de Eco",
+  "discussionTopics": "Tópicos de Discussão",
+  "joinTheConversation": "Participe da Conversa",
   
   "updateBannerImage": "Atualizar Imagem de Banner",
   "chooseFromGallery": "Escolher da Galeria",
@@ -197,5 +203,35 @@
   
   "byJoiningYouAgree": "Ao se juntar, você concorda com nossa",
   "and": "e",
-  "termsOfUse": "Termos de Uso"
+  "termsOfUse": "Termos de Uso",
+  
+  "firstName": "Nome",
+  "lastName": "Sobrenome",
+  "confirmPassword": "Confirmar Senha",
+  "createAccount": "Criar Conta",
+  "signupDescription": "Preencha seus dados para começar",
+  "alreadyHaveAccount": "Já tem uma conta?",
+  "dontHaveAccount": "Não tem uma conta?",
+  "loginDescription": "Vamos começar com o login",
+  "enterEmail": "Digite seu email aqui",
+  "enterPassword": "Digite sua senha aqui",
+  "enterFirstName": "Nome",
+  "enterLastName": "Sobrenome",
+  "confirmYourPassword": "Confirme sua senha",
+  "orSeparator": "OU",
+  "welcome": "Bem-vindo",
+  
+  "Enter your Email here": "Digite seu email aqui",
+  "Enter your Password here": "Digite sua senha aqui",
+  "Welcome": "Bem-vindo",
+  "Let's Get Started with Login": "Vamos começar com o login",
+  "Forgot Password?": "Esqueceu a senha?",
+  "OR": "OU",
+  "Don't have an account?": "Não tem uma conta?",
+  "Sign Up": "Cadastrar",
+  "Confirm your Password": "Confirme sua senha",
+  "Fill in your details to get started": "Preencha seus dados para começar",
+  "Already have an account?": "Já tem uma conta?",
+  "Security & Privacy": "Segurança e Privacidade",
+  "Back to Spectator Mode": "Voltar ao Modo Espectador"
 } 

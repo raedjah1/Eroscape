@@ -10,6 +10,7 @@ import 'package:numeral/numeral.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:pov/utils/image_utils.dart';
 
 class CreatorInfoItem extends StatelessWidget {
   final Creator creator;
@@ -35,9 +36,9 @@ class CreatorInfoItem extends StatelessWidget {
             //   ));
             // }
           },
-          child: CircleAvatar(
+          child: ImageUtils.buildProfileAvatar(
+            profilePicUrl: creator.profilePicUrl,
             radius: 16,
-            backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ?? ''),
             backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
           ),
         ),

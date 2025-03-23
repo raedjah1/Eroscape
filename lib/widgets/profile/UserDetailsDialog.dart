@@ -1,10 +1,9 @@
 // Display user information such as profile picture, and name
 
-
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pov/models/user.dart';
+import 'package:pov/utils/image_utils.dart';
 
 class UserDetailsDialog extends StatelessWidget {
   final User user;
@@ -16,6 +15,8 @@ class UserDetailsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -28,19 +29,20 @@ class UserDetailsDialog extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                  child: Image.network(
-                    user.coverPictureUrl,
+                  child: ImageUtils.buildCachedNetworkImage(
+                    imageUrl: user.coverPictureUrl,
                     height: 150,
                     width: double.infinity,
-                    fit: BoxFit.cover,
+                    backgroundColor: theme.colorScheme.surfaceVariant,
                   ),
                 ),
                 Positioned(
                   bottom: -40,
                   left: MediaQuery.of(context).size.width / 2 - 40,
-                  child: CircleAvatar(
+                  child: ImageUtils.buildProfileAvatar(
+                    profilePicUrl: user.profilePicUrl,
                     radius: 40,
-                    backgroundImage: CachedNetworkImageProvider(user.profilePicUrl),
+                    backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
                   ),
                 ),
               ],

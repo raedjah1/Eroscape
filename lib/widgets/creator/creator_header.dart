@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:numeral/numeral.dart';
 import 'package:pov/models/creator.dart';
+import 'package:pov/utils/image_utils.dart';
 
 class CreatorHeader extends StatelessWidget {
   final Creator creator;
@@ -54,15 +55,7 @@ class CreatorProfileHeader extends StatelessWidget {
           height: 200,
           width: double.infinity,
           decoration: BoxDecoration(
-            image: DecorationImage(
-              image: CachedNetworkImageProvider(coverImageUrl ?? ''),
-              fit: BoxFit.cover,
-              onError: (error, stackTrace) {
-                print('Error loading cover image: $error');
-              },
-            ),
-            color:
-                isDarkMode ? Colors.black.withOpacity(0.1) : Colors.grey[100],
+            color: isDarkMode ? Colors.black.withOpacity(0.1) : Colors.grey[100],
           ),
           child: coverImageUrl == null || coverImageUrl!.isEmpty
               ? Image.asset(
@@ -71,7 +64,12 @@ class CreatorProfileHeader extends StatelessWidget {
                   width: double.infinity,
                   fit: BoxFit.cover,
                 )
-              : null,
+              : ImageUtils.buildCachedNetworkImage(
+                  imageUrl: coverImageUrl,
+                  width: double.infinity,
+                  height: 200,
+                  backgroundColor: isDarkMode ? Colors.black.withOpacity(0.1) : Colors.grey[100],
+                ),
         ),
         // Subtle Gradient Overlay
         Positioned.fill(
@@ -98,18 +96,10 @@ class CreatorProfileHeader extends StatelessWidget {
           child: Row(
             children: [
               // Profile Image with Fallback
-              CircleAvatar(
+              ImageUtils.buildProfileAvatar(
+                profilePicUrl: profileImageUrl,
                 radius: 40,
-                backgroundImage:
-                    profileImageUrl != null && profileImageUrl!.isNotEmpty
-                        ? CachedNetworkImageProvider(profileImageUrl!)
-                        : const AssetImage('assets/images/default_avatar.png')
-                            as ImageProvider,
-                backgroundColor:
-                    isDarkMode ? Colors.grey[900] : Colors.grey[100],
-                onBackgroundImageError: (error, stackTrace) {
-                  print('Error loading profile image: $error');
-                },
+                backgroundColor: isDarkMode ? Colors.grey[900] : Colors.grey[100],
               ),
               const SizedBox(width: 16),
               // Creator Name and Subscriber Count

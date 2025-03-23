@@ -14,6 +14,7 @@
   "analytics": "分析",
   "library": "库",
   "createVision": "创建视觉",
+  "backToSpectator": "返回观众模式",
   
   "profile": "个人资料",
   "followers": "粉丝",
@@ -177,5 +178,34 @@
   "pleaseEnterValidUsername": "请输入有效的用户名",
   
   "hostedBy": "主办方：",
-  "Hosted By:": "主办方："
+  "Hosted By:": "主办方：",
+  
+  "firstName": "名字",
+  "lastName": "姓氏",
+  "confirmPassword": "确认密码",
+  "createAccount": "创建账户",
+  "signupDescription": "填写详细信息开始",
+  "alreadyHaveAccount": "已有账户？",
+  "dontHaveAccount": "没有账户？",
+  "loginDescription": "开始登录",
+  "enterEmail": "电子邮件",
+  "enterPassword": "密码",
+  "enterFirstName": "名字",
+  "enterLastName": "姓氏",
+  "confirmYourPassword": "确认密码",
+  "orSeparator": "或",
+  
+  "Enter your Email here": "在此输入您的电子邮件",
+  "Enter your Password here": "在此输入您的密码",
+  "Welcome": "欢迎",
+  "Let's Get Started with Login": "让我们开始登录",
+  "Forgot Password?": "忘记密码？",
+  "OR": "或",
+  "Don't have an account?": "没有账户？",
+  "Sign Up": "注册",
+  "Confirm your Password": "确认您的密码",
+  "Fill in your details to get started": "填写您的详细信息以开始",
+  "Already have an account?": "已有账户？",
+  "Security & Privacy": "安全与隐私",
+  "Back to Spectator Mode": "返回观众模式"
 } 

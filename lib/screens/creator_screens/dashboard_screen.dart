@@ -15,6 +15,8 @@ import 'package:pov/screens/creator/pov_screen.dart';
 import 'package:pov/widgets/analytics/shimmer_dashboard_card.dart';
 import 'package:pov/widgets/analytics/shimmer_creator_card.dart';
 import 'package:pov/providers/EventProvider.dart';
+import 'package:pov/widgets/common/localized_text.dart';
+import 'package:pov/utils/app_strings.dart';
 import 'dart:async';
 
 class DashboardScreen extends StatefulWidget {
@@ -301,14 +303,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    LocalizedText(
                       'No Active Promotions',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.onSurface,
                         fontFamily: AppFonts.gilroyBold,
                       ),
                     ),
-                    Text(
+                    LocalizedText(
                       'Add a new promotion to boost your content',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurface.withOpacity(0.7),
@@ -342,7 +344,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20)),
                   ),
-                  child: Text(
+                  child: LocalizedText(
                     'Add',
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontFamily: AppFonts.gilroySemiBold,
@@ -400,22 +402,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     builder: (BuildContext context) {
                       return AlertDialog(
                         backgroundColor: theme.colorScheme.surface,
-                        title: Text('Cancel Promotion',
+                        title: LocalizedText('Cancel Promotion',
                             style:
                                 TextStyle(color: theme.colorScheme.onSurface)),
-                        content: Text(
+                        content: LocalizedText(
                             'Are you sure you want to cancel this promotion?',
                             style:
                                 TextStyle(color: theme.colorScheme.onSurface)),
                         actions: <Widget>[
                           TextButton(
-                            child: Text('No',
+                            child: LocalizedText('No',
                                 style: TextStyle(
                                     color: theme.colorScheme.primary)),
                             onPressed: () => Navigator.of(context).pop(false),
                           ),
                           TextButton(
-                            child: Text('Yes',
+                            child: LocalizedText('Yes',
                                 style:
                                     TextStyle(color: theme.colorScheme.error)),
                             onPressed: () => Navigator.of(context).pop(true),
@@ -439,7 +441,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: const Text('Promotion cancelled successfully'),
+                            content: const LocalizedText('Promotion cancelled successfully'),
                             backgroundColor: theme.colorScheme.primary,
                           ),
                         );
@@ -448,7 +450,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: const Text('Failed to cancel promotion'),
+                            content: const LocalizedText('Failed to cancel promotion'),
                             backgroundColor: theme.colorScheme.error,
                           ),
                         );
@@ -479,7 +481,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                       )
-                    : Text(
+                    : LocalizedText(
                         'Cancel',
                         style: theme.textTheme.labelLarge?.copyWith(
                           fontFamily: AppFonts.gilroySemiBold,
@@ -581,14 +583,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  LocalizedText(
                     'Side Quests',
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontFamily: AppFonts.gilroyBold,
                     ),
                   ),
-                  Text(
+                  LocalizedText(
                     'Manage your side quests',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface.withOpacity(0.7),
@@ -619,7 +621,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                 ),
-                child: Text(
+                child: LocalizedText(
                   'View',
                   style: theme.textTheme.labelLarge?.copyWith(
                     fontFamily: AppFonts.gilroySemiBold,
@@ -643,7 +645,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            LocalizedText(
               'Collab Invites',
               style: TextStyle(
                   color: theme.colorScheme.onSurface,
@@ -827,7 +829,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          if (nextEvent.thumbnail != null)
+          if (nextEvent.thumbnail != null && nextEvent.thumbnail!.isNotEmpty)
             ShaderMask(
               shaderCallback: (rect) {
                 return LinearGradient(
@@ -852,6 +854,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: theme.colorScheme.surface,
                   );
                 },
+                placeholder: (context, url) => Container(
+                  height: 228,
+                  color: theme.colorScheme.surface,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Container(
+              height: 228,
+              width: double.infinity,
+              color: theme.colorScheme.surfaceVariant,
+              child: Center(
+                child: Icon(
+                  Icons.image,
+                  size: 50,
+                  color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                ),
               ),
             ),
           Positioned.fill(
@@ -869,7 +893,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: isStarted ? Colors.red : theme.colorScheme.primary,
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: Text(
+                        child: LocalizedText(
                           isStarted ? 'STARTED' : 'UPCOMING',
                           style: const TextStyle(
                             color: Colors.white,
@@ -983,7 +1007,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                         ),
-                        child: const Text('Go Live'),
+                        child: const LocalizedText('Go Live'),
                       ),
                     ),
                 ],

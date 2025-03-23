@@ -14,6 +14,7 @@
   "analytics": "분석",
   "library": "라이브러리",
   "createVision": "비전 만들기",
+  "backToSpectator": "관객 모드로 돌아가기",
   
   "profile": "프로필",
   "followers": "팔로워",
@@ -166,6 +167,11 @@
   "ppvCollection": "PPV 컬렉션",
   "watchHistory": "시청 기록",
   "chooseInterests": "관심사 선택",
+  "exploreInterests": "관심사 탐색",
+  "echoChambers": "에코 챔버",
+  "exploreEchoChambers": "에코 챔버 탐색",
+  "discussionTopics": "토론 주제",
+  "joinTheConversation": "대화에 참여하기",
   
   "updateBannerImage": "배너 이미지 업데이트",
   "chooseFromGallery": "갤러리에서 선택",
@@ -197,5 +203,34 @@
   
   "byJoiningYouAgree": "가입함으로써 귀하는 당사의",
   "and": "및",
-  "termsOfUse": "이용 약관"
+  "termsOfUse": "이용 약관",
+  
+  "firstName": "이름",
+  "lastName": "성",
+  "confirmPassword": "비밀번호 확인",
+  "createAccount": "계정 만들기",
+  "signupDescription": "정보를 입력하여 시작하세요",
+  "alreadyHaveAccount": "이미 계정이 있으신가요?",
+  "dontHaveAccount": "계정이 없으신가요?",
+  "loginDescription": "로그인을 시작합니다",
+  "enterEmail": "이메일",
+  "enterPassword": "비밀번호",
+  "enterFirstName": "이름",
+  "enterLastName": "성",
+  "confirmYourPassword": "비밀번호 확인",
+  "orSeparator": "또는",
+  
+  "Enter your Email here": "여기에 이메일을 입력하세요",
+  "Enter your Password here": "여기에 비밀번호를 입력하세요",
+  "Welcome": "환영합니다",
+  "Let's Get Started with Login": "로그인을 시작합니다",
+  "Forgot Password?": "비밀번호를 잊으셨나요?",
+  "OR": "또는",
+  "Don't have an account?": "계정이 없으신가요?",
+  "Sign Up": "회원가입",
+  "Confirm your Password": "비밀번호 확인",
+  "Fill in your details to get started": "정보를 입력하여 시작하세요",
+  "Already have an account?": "이미 계정이 있으신가요?",
+  "Security & Privacy": "보안 및 개인정보",
+  "Back to Spectator Mode": "관객 모드로 돌아가기"
 } 

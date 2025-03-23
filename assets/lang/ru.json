@@ -14,6 +14,7 @@
   "analytics": "Аналитика",
   "library": "Библиотека",
   "createVision": "Создать видение",
+  "backToSpectator": "Вернуться в режим зрителя",
   
   "profile": "Профиль",
   "followers": "Подписчики",
@@ -197,5 +198,34 @@
   
   "byJoiningYouAgree": "Присоединяясь, вы соглашаетесь с нашей",
   "and": "и",
-  "termsOfUse": "Условия использования"
+  "termsOfUse": "Условия использования",
+  
+  "firstName": "Имя",
+  "lastName": "Фамилия",
+  "confirmPassword": "Подтвердить пароль",
+  "createAccount": "Создать аккаунт",
+  "signupDescription": "Заполните данные",
+  "alreadyHaveAccount": "Уже есть аккаунт?",
+  "dontHaveAccount": "Нет аккаунта?",
+  "loginDescription": "Войдите в систему",
+  "enterEmail": "Эл. почта",
+  "enterPassword": "Пароль",
+  "enterFirstName": "Имя",
+  "enterLastName": "Фамилия",
+  "confirmYourPassword": "Подтвердите пароль",
+  "orSeparator": "ИЛИ",
+  
+  "Enter your Email here": "Введите вашу эл. почту здесь",
+  "Enter your Password here": "Введите ваш пароль здесь",
+  "Welcome": "Добро пожаловать",
+  "Let's Get Started with Login": "Давайте начнем со входа в систему",
+  "Forgot Password?": "Забыли пароль?",
+  "OR": "ИЛИ",
+  "Don't have an account?": "Нет аккаунта?",
+  "Sign Up": "Регистрация",
+  "Confirm your Password": "Подтвердите пароль",
+  "Fill in your details to get started": "Заполните данные для начала",
+  "Already have an account?": "Уже есть аккаунт?",
+  "Security & Privacy": "Безопасность и конфиденциальность",
+  "Back to Spectator Mode": "Вернуться в режим зрителя"
 } 

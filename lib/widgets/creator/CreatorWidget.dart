@@ -21,8 +21,8 @@ class CreatorWidget extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: isDetailed ? 24 : 16,
-          backgroundImage: CachedNetworkImageProvider(creator.profilePicUrl ?? ''),
           backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+          child: _buildProfileAvatar(creator.profilePicUrl),
         ),
         const SizedBox(width: 12),
         Column(
@@ -54,6 +54,40 @@ class CreatorWidget extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+  
+  Widget _buildProfileAvatar(String? profilePicUrl) {
+    if (profilePicUrl == null || profilePicUrl.isEmpty) {
+      return Icon(
+        Icons.person,
+        color: Colors.white70,
+        size: isDetailed ? 24 : 16,
+      );
+    }
+    
+    return ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: profilePicUrl,
+        fit: BoxFit.cover,
+        width: isDetailed ? 48 : 32,
+        height: isDetailed ? 48 : 32,
+        errorWidget: (context, url, error) => Icon(
+          Icons.person,
+          color: Colors.white70,
+          size: isDetailed ? 24 : 16,
+        ),
+        placeholder: (context, url) => Center(
+          child: SizedBox(
+            width: isDetailed ? 24 : 16,
+            height: isDetailed ? 24 : 16,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.0,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
