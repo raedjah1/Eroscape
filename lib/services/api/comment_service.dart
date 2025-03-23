@@ -21,6 +21,8 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
         body: jsonEncode({
           'text': sanitizedText,
@@ -28,7 +30,7 @@ class CommentService {
       );
       
       if (response.statusCode == 201) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         return {'error': true, 'message': 'Failed to create comment'};
       }
@@ -45,6 +47,8 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
         body: jsonEncode({
           'text': sanitizedText,
@@ -52,7 +56,7 @@ class CommentService {
       );
       
       if (response.statusCode == 201) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         return {'error': true, 'message': 'Failed to create reply'};
       }
@@ -72,12 +76,13 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
-          'Accept': 'application/json',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
       );
       
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
         return {
           'data': data['data'],
           'next': data['next'],
@@ -99,9 +104,11 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
       );
-      return jsonDecode(response.body);
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (error) {
       return {'error': true, 'message': error.toString()};
     }
@@ -118,12 +125,13 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
-          'Accept': 'application/json',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
       );
       
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
         return {
           'data': data['data'],
           'next': data['next'],
@@ -145,10 +153,12 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         return {'error': true, 'message': 'Failed to like comment'};
       }
@@ -164,10 +174,12 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         return {'error': true, 'message': 'Failed to unlike comment'};
       }
@@ -183,9 +195,11 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
       );
-      return jsonDecode(response.body);
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (error) {
       return {'error': true, 'message': error.toString()};
     }
@@ -199,6 +213,8 @@ class CommentService {
         headers: {
           'Authorization': 'Token ${apiService.token}',
           'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
         body: jsonEncode({
           'text': sanitizedText,
@@ -206,7 +222,7 @@ class CommentService {
       );
       
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         return {'error': true, 'message': 'Failed to edit comment'};
       }

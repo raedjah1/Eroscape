@@ -16,9 +16,14 @@ class EventService {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/events/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
+        },
       );
-      return jsonDecode(response.body);
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (error) {
       return {'error': true, 'message': 'Error fetching events: $error'};
     }
@@ -199,15 +204,17 @@ class EventService {
   Future<Map<String, dynamic>> addOrRemoveFromRemindMe(int eventId) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/remind-me/$eventId/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        Uri.parse('$baseUrl/remind-me-toggle/$eventId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
+        },
       );
-      return jsonDecode(response.body);
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (error) {
-      return {
-        'error': true,
-        'message': 'Error updating remind me list: $error'
-      };
+      return {'error': true, 'message': 'Error updating reminder status: $error'};
     }
   }
 
@@ -245,16 +252,18 @@ class EventService {
       };
 
       final response = await http.get(
-        Uri.parse('$baseUrl/recommended/')
+        Uri.parse('$baseUrl/recommended-events/')
             .replace(queryParameters: queryParams),
         headers: {
           'Authorization': 'Token $token',
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
         },
       );
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         return {
           'error': true,
@@ -367,6 +376,40 @@ class EventService {
         'error': true,
         'message': 'Error fetching next hour event: $error'
       };
+    }
+  }
+
+  Future<Map<String, dynamic>> getEventDetails(int eventId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/events/$eventId/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
+        },
+      );
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching event details: $error'};
+    }
+  }
+
+  Future<Map<String, dynamic>> getRemindMeEvents() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/remind-me-events/'),
+        headers: {
+          'Authorization': 'Token ${apiService.token}',
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Accept': 'application/json; charset=UTF-8',
+          'Accept-Charset': 'UTF-8',
+        },
+      );
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (error) {
+      return {'error': true, 'message': 'Error fetching remind me events: $error'};
     }
   }
 }

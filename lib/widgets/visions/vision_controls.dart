@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_player_extra/video_player_extra.dart' as vr_player;
 import 'package:video_player/video_player.dart' as standard_player;
+import 'package:pov/widgets/buttons/SquareIconTextButton.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// A widget that displays video playback controls including play/pause, seek, and progress bar
@@ -100,7 +101,7 @@ class VisionControls extends StatelessWidget {
                     data: SliderTheme.of(context).copyWith(
                       trackHeight: 2,
                       thumbColor: Colors.white,
-                      activeTrackColor: isLive ? Colors.red : Colors.white,
+                      activeTrackColor: isLive ? Colors.red : Theme.of(context).colorScheme.primary,
                       inactiveTrackColor: Colors.white.withOpacity(0.3),
                       thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
                       overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),

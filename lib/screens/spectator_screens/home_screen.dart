@@ -292,6 +292,254 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _removeInterest(String interest) async {
+    // Prevent removal if only 4 interests remain
+    if (_hashtags.length <= 4) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.info_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'You need at least 4 interests',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      // Store the hashtag for potential restoration
+      final removedHashtag = _hashtags.firstWhere((hashtag) => hashtag.name == interest);
+      final removedIndex = _hashtags.indexOf(removedHashtag);
+      
+      // Optimistically remove the hashtag from UI
+      setState(() {
+        _hashtags.removeWhere((hashtag) => hashtag.name == interest);
+        
+        // If the removed interest was the selected one, clear the filter
+        if (_selectedInterest == interest) {
+          _selectedInterest = null;
+          _recommendedEvents = [];
+          _recommendedVisions = [];
+          _eventsPage = 1;
+          _currentPage = 1;
+          _hasMoreEvents = true;
+          _hasMoreVisions = true;
+          _fetchRecommendedEvents();
+          _fetchRecommendedVisions();
+        }
+      });
+
+      // Prepare API payload
+      final payload = {
+        'add_interests': [],
+        'remove_interests': [interest]
+      };
+
+      // Call API to remove interest
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      final success = await profileProvider.addRemoveInterest(payload);
+
+      if (!success && mounted) {
+        // Restore the hashtag in case of failure
+        setState(() {
+          if (removedIndex < _hashtags.length) {
+            _hashtags.insert(removedIndex, removedHashtag);
+          } else {
+            _hashtags.add(removedHashtag);
+          }
+        });
+        
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Failed to remove #$interest',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onError,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+
+      // Show success message with undo option
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Removed #$interest',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            duration: const Duration(seconds: 3),
+            action: SnackBarAction(
+              label: 'Undo',
+              textColor: Theme.of(context).colorScheme.primary,
+              onPressed: () {
+                _addBackInterest(interest);
+              },
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      print('Error removing interest: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError, size:
+                20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Error: Failed to remove interest',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onError,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _addBackInterest(String interest) async {
+    try {
+      // Optimistic UI update - add interest back visually first
+      final HashTag newHashtag = HashTag(name: interest);
+      setState(() {
+        if (!_hashtags.any((hashtag) => hashtag.name == interest)) {
+          _hashtags.add(newHashtag);
+        }
+      });
+
+      // Then update via API
+      final payload = {
+        'add_interests': [interest],
+        'remove_interests': []
+      };
+
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      final success = await profileProvider.addRemoveInterest(payload);
+
+      if (!success && mounted) {
+        // Remove the interest again if API call failed
+        setState(() {
+          _hashtags.removeWhere((hashtag) => hashtag.name == interest);
+        });
+        
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Failed to add #$interest back',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onError,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      } else if (mounted) {
+        // Success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Added #$interest back',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        
+        // Refresh interests to get proper order and complete data
+        _fetchUserInterests();
+      }
+    } catch (error) {
+      print('Error adding back interest: $error');
+    }
+  }
+
   Future<void> _fetchRecommendedEvents() async {
     if (_isLoadingMoreEvents || !_hasMoreEvents) return;
 
@@ -641,6 +889,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   isSelected: _selectedInterest == hashtag.name,
                                   onPressed: () =>
                                       _onInterestSelected(hashtag.name),
+                                  onDelete: (_) => _removeInterest(hashtag.name),
+                                  forceDisableDelete: _hashtags.length <= 4,
                                 ),
                               );
                             }).toList(),
@@ -921,6 +1171,8 @@ class _HomeScreenState extends State<HomeScreen> {
             hashtag: hashtag.name,
             isSelected: isSelected,
             onPressed: () => _toggleHashtagSelection(index),
+            onDelete: (_) => _removeInterest(hashtag.name),
+            forceDisableDelete: _hashtags.length <= 4,
           ),
         );
       },

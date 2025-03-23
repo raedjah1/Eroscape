@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pov/models/event.dart';
 import 'package:pov/models/hashtag.dart';
+import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/services/api/api_integration_service.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
@@ -37,6 +38,7 @@ class _EventsScreenState extends State<EventsScreen> {
   final bool _showHashtags = true;
   bool _hasMorePopular = true;
   bool _hasMoreRecommended = true;
+  bool _isFilteringInProgress = false;
 
   @override
   void initState() {
@@ -65,6 +67,7 @@ class _EventsScreenState extends State<EventsScreen> {
       _isLoadingMoreRecommended = false;
       _hasMorePopular = true;
       _hasMoreRecommended = true;
+      _isFilteringInProgress = false;
     });
 
     try {
@@ -132,20 +135,28 @@ class _EventsScreenState extends State<EventsScreen> {
         final bool hasNextPage = response['next'] != null;
 
         if (results.isEmpty) {
-          if (_popularPage == 1 && mounted) {
+          if (_popularPage == 1 && mounted && !_isFilteringInProgress) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                backgroundColor: Theme.of(context).colorScheme.secondary,
+                behavior: SnackBarBehavior.floating,
+                margin: const EdgeInsets.all(8),
+                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
                 content: Row(
                   children: [
-                    const Icon(Icons.event, color: Colors.white),
+                    Icon(Icons.event, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 8),
-                    LocalizedText(
-                      AppStrings.noPopularEvents,
-                      style: const TextStyle(color: Colors.white),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)?.translate(AppStrings.noPopularEvents) ?? 'No popular events found',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ],
                 ),
+                duration: const Duration(seconds: 2),
               ),
             );
           }
@@ -153,6 +164,7 @@ class _EventsScreenState extends State<EventsScreen> {
             _hasMorePopular = false;
             _isLoadingMorePopular = false;
             _isLoadingPopular = false;
+            _isFilteringInProgress = false;
           });
           return;
         }
@@ -169,6 +181,7 @@ class _EventsScreenState extends State<EventsScreen> {
           _isLoadingPopular = false;
           _isLoadingMorePopular = false;
           _hasMorePopular = hasNextPage;
+          _isFilteringInProgress = false;
         });
       }
     } catch (error) {
@@ -178,6 +191,7 @@ class _EventsScreenState extends State<EventsScreen> {
           _isLoadingPopular = false;
           _isLoadingMorePopular = false;
           _hasMorePopular = false;
+          _isFilteringInProgress = false;
         });
         _showErrorSnackBar('Failed to load popular events');
       }
@@ -202,20 +216,28 @@ class _EventsScreenState extends State<EventsScreen> {
         final bool hasNextPage = response['next'] != null;
 
         if (results.isEmpty) {
-          if (_recommendedPage == 1 && mounted) {
+          if (_recommendedPage == 1 && mounted && !_isFilteringInProgress) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                backgroundColor: Theme.of(context).colorScheme.secondary,
+                behavior: SnackBarBehavior.floating,
+                margin: const EdgeInsets.all(8),
+                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
                 content: Row(
                   children: [
-                    const Icon(Icons.event_note, color: Colors.white),
+                    Icon(Icons.event_note, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 8),
-                    LocalizedText(
-                      AppStrings.noRecommendedEvents,
-                      style: const TextStyle(color: Colors.white),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)?.translate(AppStrings.noRecommendedEvents) ?? 'No recommended events found',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ],
                 ),
+                duration: const Duration(seconds: 2),
               ),
             );
           }
@@ -223,6 +245,7 @@ class _EventsScreenState extends State<EventsScreen> {
             _hasMoreRecommended = false;
             _isLoadingMoreRecommended = false;
             _isLoadingRecommended = false;
+            _isFilteringInProgress = false;
           });
           return;
         }
@@ -239,6 +262,7 @@ class _EventsScreenState extends State<EventsScreen> {
           _isLoadingRecommended = false;
           _isLoadingMoreRecommended = false;
           _hasMoreRecommended = hasNextPage;
+          _isFilteringInProgress = false;
         });
       }
     } catch (error) {
@@ -248,6 +272,7 @@ class _EventsScreenState extends State<EventsScreen> {
           _isLoadingRecommended = false;
           _isLoadingMoreRecommended = false;
           _hasMoreRecommended = false;
+          _isFilteringInProgress = false;
         });
         _showErrorSnackBar('Failed to load recommended events');
       }
@@ -257,16 +282,23 @@ class _EventsScreenState extends State<EventsScreen> {
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: Theme.of(context).colorScheme.error,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(8),
+        backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
         content: Row(
           children: [
-            const Icon(Icons.error_outline, color: Colors.white),
+            Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError),
             const SizedBox(width: 8),
-            LocalizedText(
-              message == 'Failed to load recommended events' 
-                  ? AppStrings.failedToLoadEvents 
-                  : message,
-              style: const TextStyle(color: Colors.white),
+            Expanded(
+              child: Text(
+                message == 'Failed to load recommended events' 
+                    ? AppLocalizations.of(context)?.translate(AppStrings.failedToLoadEvents) ?? 'Failed to load events'
+                    : message,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onError,
+                ),
+              ),
             ),
           ],
         ),
@@ -275,33 +307,293 @@ class _EventsScreenState extends State<EventsScreen> {
           onPressed: _onRefresh,
           textColor: Colors.white,
         ),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
 
   void _onInterestSelected(String interest) {
     setState(() {
+      _isFilteringInProgress = true;
+      
       if (_selectedInterest == interest) {
         _selectedInterest = null;
       } else {
         _selectedInterest = interest;
       }
-      // Reset popular events
+      
+      // Optimistic UI update - immediately empty lists and show loading
       _popularPage = 1;
       _popularEvents = [];
       _isLoadingPopular = true;
       _isLoadingMorePopular = false;
+      _hasMorePopular = true;
       
-      // Reset recommended events
       _recommendedPage = 1;
       _recommendedEvents = [];
       _isLoadingRecommended = true;
       _isLoadingMoreRecommended = false;
+      _hasMoreRecommended = true;
     });
     
     // Fetch both lists with the new interest
     _fetchPopularEvents();
     _fetchRecommendedEvents();
+  }
+
+  Future<void> _removeInterest(String interest) async {
+    // Prevent removal if only 4 interests remain
+    if (_hashtags.length <= 4) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.info_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'You need at least 4 interests',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      // Store the hashtag for potential restoration
+      final removedHashtag = _hashtags.firstWhere((hashtag) => hashtag.name == interest);
+      final removedIndex = _hashtags.indexOf(removedHashtag);
+      
+      // Optimistically remove the hashtag from UI
+      setState(() {
+        _hashtags.removeWhere((hashtag) => hashtag.name == interest);
+        
+        // If the removed interest was the selected one, clear the filter
+        if (_selectedInterest == interest) {
+          _selectedInterest = null;
+          _popularPage = 1;
+          _popularEvents = [];
+          _isLoadingPopular = true;
+          
+          _recommendedPage = 1;
+          _recommendedEvents = [];
+          _isLoadingRecommended = true;
+          
+          _hasMorePopular = true;
+          _hasMoreRecommended = true;
+        }
+      });
+
+      // Fetch immediately if filter was cleared
+      if (_selectedInterest == null) {
+        _fetchPopularEvents();
+        _fetchRecommendedEvents();
+      }
+
+      // Prepare API payload
+      final payload = {
+        'add_interests': [],
+        'remove_interests': [interest]
+      };
+
+      // Call API to remove interest
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      final success = await profileProvider.addRemoveInterest(payload);
+
+      if (!success && mounted) {
+        // Restore the hashtag in case of failure
+        setState(() {
+          if (removedIndex < _hashtags.length) {
+            _hashtags.insert(removedIndex, removedHashtag);
+          } else {
+            _hashtags.add(removedHashtag);
+          }
+        });
+        
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Failed to remove #$interest',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onError,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+
+      // Show success message with undo option
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Removed #$interest',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            duration: const Duration(seconds: 3),
+            action: SnackBarAction(
+              label: 'Undo',
+              textColor: Theme.of(context).colorScheme.primary,
+              onPressed: () {
+                _addBackInterest(interest);
+              },
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      print('Error removing interest: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Error: Failed to remove interest',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onError,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _addBackInterest(String interest) async {
+    try {
+      // Optimistic UI update - add interest back visually first
+      final HashTag newHashtag = HashTag(name: interest);
+      setState(() {
+        if (!_hashtags.any((hashtag) => hashtag.name == interest)) {
+          _hashtags.add(newHashtag);
+        }
+      });
+
+      // Then update via API
+      final payload = {
+        'add_interests': [interest],
+        'remove_interests': []
+      };
+
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      final success = await profileProvider.addRemoveInterest(payload);
+
+      if (!success && mounted) {
+        // Remove the interest again if API call failed
+        setState(() {
+          _hashtags.removeWhere((hashtag) => hashtag.name == interest);
+        });
+        
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Failed to add #$interest back',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onError,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      } else if (mounted) {
+        // Success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(8),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Added #$interest back',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        
+        // Refresh interests to get proper order and complete data
+        _fetchUserInterests();
+      }
+    } catch (error) {
+      print('Error adding back interest: $error');
+    }
   }
 
   @override
@@ -310,6 +602,8 @@ class _EventsScreenState extends State<EventsScreen> {
 
     return RefreshIndicator(
       onRefresh: _onRefresh,
+      color: theme.colorScheme.primary,
+      backgroundColor: theme.colorScheme.surface,
       child: CustomScrollView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -334,8 +628,9 @@ class _EventsScreenState extends State<EventsScreen> {
                             child: HomeHashtagButton(
                               hashtag: hashtag.name,
                               isSelected: _selectedInterest == hashtag.name,
-                              onPressed: () =>
-                                  _onInterestSelected(hashtag.name),
+                              onPressed: () => _onInterestSelected(hashtag.name),
+                              onDelete: (_) => _removeInterest(hashtag.name),
+                              forceDisableDelete: _hashtags.length <= 4,
                             ),
                           );
                         }).toList(),
@@ -388,9 +683,38 @@ class _EventsScreenState extends State<EventsScreen> {
                             )
                           : _popularEvents.isEmpty
                               ? Center(
-                                  child: LocalizedText(
-                                    AppStrings.noPopularEvents,
-                                    style: theme.textTheme.bodyLarge,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.event_busy,
+                                        size: 48,
+                                        color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      RichText(
+                                        textAlign: TextAlign.center,
+                                        text: TextSpan(
+                                          style: theme.textTheme.titleMedium?.copyWith(
+                                            color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          children: [
+                                            const TextSpan(text: 'No events found '),
+                                            if (_selectedInterest != null) ...[
+                                              const TextSpan(text: 'for '),
+                                              TextSpan(
+                                                text: '#$_selectedInterest',
+                                                style: TextStyle(
+                                                  color: theme.colorScheme.primary,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 )
                               : _buildPopularEvents(),
@@ -432,9 +756,38 @@ class _EventsScreenState extends State<EventsScreen> {
                         child: Center(
                           child: Padding(
                             padding: const EdgeInsets.all(32.0),
-                            child: LocalizedText(
-                              AppStrings.noRecommendedEvents,
-                              style: Theme.of(context).textTheme.bodyLarge,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.event_note_outlined,
+                                  size: 48,
+                                  color: theme.colorScheme.onSurface.withOpacity(0.5),
+                                ),
+                                const SizedBox(height: 16),
+                                RichText(
+                                  textAlign: TextAlign.center,
+                                  text: TextSpan(
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    children: [
+                                      const TextSpan(text: 'No recommended events '),
+                                      if (_selectedInterest != null) ...[
+                                        const TextSpan(text: 'for '),
+                                        TextSpan(
+                                          text: '#$_selectedInterest',
+                                          style: TextStyle(
+                                            color: theme.colorScheme.primary,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -462,6 +815,11 @@ class _EventsScreenState extends State<EventsScreen> {
                         ),
                       ),
           ),
+
+          // Add bottom padding for better scrolling experience
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 24),
+          ),
         ],
       ),
     );
@@ -484,29 +842,18 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   Widget _buildPopularEvents() {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (scrollInfo) {
-        // For horizontal events list, check if we're within 1.5 cards of the end
-        // Assuming each event card width + padding is around 300
-        if (!_isLoadingMorePopular &&
-            scrollInfo.metrics.maxScrollExtent - scrollInfo.metrics.pixels <= 450) {
-          _fetchPopularEvents();
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: _popularEvents.length + (_isLoadingMorePopular ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == _popularEvents.length) {
+          return ShimmerEventCard();
         }
-        return true;
+        return EventCard(
+          event: _popularEvents[index],
+        );
       },
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: _popularEvents.length + (_isLoadingMorePopular ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index == _popularEvents.length) {
-            return ShimmerEventCard();
-          }
-          return EventCard(
-            event: _popularEvents[index],
-          );
-        },
-      ),
     );
   }
 

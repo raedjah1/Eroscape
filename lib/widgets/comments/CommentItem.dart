@@ -387,18 +387,16 @@ class _CommentItemState extends State<CommentItem> {
                             padding: EdgeInsets.only(left: 4),
                             child: Icon(
                               Icons.verified,
+                              color: Colors.blue,
                               size: 14,
-                              color: Color(0xFF9ccc65),
                             ),
                           ),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Text(
-                            _getTimeAgo(widget.comment.createdAt),
-                            style: const TextStyle(
-                              color: Colors.white38,
-                              fontSize: 12,
-                            ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '· ${_getTimeAgo(widget.comment.createdAt)}',
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -414,7 +412,6 @@ class _CommentItemState extends State<CommentItem> {
                         trimExpandedText: 'see less',
                         style: const TextStyle(
                           color: Colors.white70,
-                          fontFamily: 'GilroyRegular',
                           height: 1.3,
                           fontFamilyFallback: [
                             'Apple Color Emoji', 

@@ -8,7 +8,7 @@ import 'package:camerawesome/camerawesome_plugin.dart';
 import 'package:pov/screens/creator/story_tree_page.dart';
 import 'package:pov/screens/creator/video_editor_screen.dart';
 import 'package:pov/screens/creator/vision_upload_form.dart';
-import 'package:pov/widgets/buttons/SquaredIconTextButton.dart';
+import 'package:pov/widgets/buttons/SquareIconTextButton.dart';
 import 'package:pov/utils/google_drive_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';

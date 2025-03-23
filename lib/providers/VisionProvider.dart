@@ -299,43 +299,243 @@ class VisionProvider with ChangeNotifier {
     return _interestVisions[interestKey]?[page] ?? [];
   }
 
-  Future<Map<String, dynamic>> likeOrDislikeVision(int visionPk) async {
+  // Set to keep track of visions that are currently being processed for like/dislike operations
+  final Set<int> _processingLikeOperations = {};
+
+  // Map to track the last verification time for each vision
+  static final Map<int, DateTime> _lastVerificationTime = {};
+
+  /**
+   * Like or unlike a vision.
+   * 
+   * This method handles the logic for liking or unliking a vision. When a vision is liked:
+   * - If it was previously disliked, the dislike is automatically removed
+   * - If it was already liked, it will be unliked
+   * 
+   * The backend ensures mutual exclusivity between likes and dislikes, so a vision cannot
+   * be both liked and disliked at the same time.
+   * 
+   * @param visionPk The primary key of the vision to like/unlike
+   * @return A map containing success status, a message, and updated like/dislike counts
+   */
+  Future<Map<String, dynamic>> likeOrUnlikeVision(int visionPk) async {
+    // Check if this vision is already being processed for a like/dislike operation
+    if (_processingLikeOperations.contains(visionPk)) {
+      print('Vision $visionPk is already being processed for a like/dislike operation. Skipping.');
+      return {
+        'success': false,
+        'message': 'Operation in progress. Please try again later.',
+        'likes': null,
+        'dislikes': null,
+      };
+    }
+
+    // Mark this vision as being processed
+    _processingLikeOperations.add(visionPk);
+    
     try {
-      final result = await _visionService.likeOrDislikeVision(visionPk);
+      // Maximum number of retries for network failures
+      const maxRetries = 2;
+      int attemptCount = 0;
       
-      if (result['success']) {
-        // Update vision in all lists
-        _updateVisionInLists(visionPk, (vision) {
-          return Vision(
-            pk: vision.pk,
-            title: vision.title,
-            thumbnail: vision.thumbnail,
-            creator: vision.creator,
-            views: vision.views,
-            url: vision.url,
-            likes: result['likes'],
-            live: vision.live,
-            aspectRatio: vision.aspectRatio,
-            stereoMapping: vision.stereoMapping,
-            description: vision.description,
-            status: vision.status,
-            isLocked: vision.isLocked,
-            isLiked: result['message'] == 'Vision liked',
-            createdAt: vision.createdAt,
-            isInteractive: vision.isInteractive,
-            storyNodes: vision.storyNodes,
-          );
-        });
+      while (attemptCount <= maxRetries) {
+        try {
+          final result = await _visionService.likeOrUnlikeVision(visionPk);
+          
+          if (result['success']) {
+            // Get the response message to determine the new state
+            final message = result['message'] ?? '';
+            final isLiked = message.contains('liked') && !message.contains('unliked');
+            
+            print('VisionProvider: Like/unlike operation result - message: "$message", isLiked: $isLiked');
+            
+            // Update vision in all lists
+            _updateVisionInLists(visionPk, (vision) {
+              return Vision(
+                pk: vision.pk,
+                title: vision.title,
+                thumbnail: vision.thumbnail,
+                creator: vision.creator,
+                views: vision.views,
+                url: vision.url,
+                likes: result['likes'] ?? 0,
+                dislikes: result['dislikes'] ?? vision.dislikes,
+                live: vision.live,
+                aspectRatio: vision.aspectRatio,
+                stereoMapping: vision.stereoMapping,
+                description: vision.description,
+                status: vision.status,
+                isLocked: vision.isLocked,
+                isLiked: isLiked,
+                isDisliked: isLiked ? false : vision.isDisliked, // Reset disliked state if liked
+                createdAt: vision.createdAt,
+                isInteractive: vision.isInteractive,
+                storyNodes: vision.storyNodes,
+                interests: vision.interests,
+                watchedAt: vision.watchedAt,
+                commentCount: vision.commentCount,
+                cameraType: vision.cameraType,
+                quality: vision.quality,
+                accessType: vision.accessType,
+                ppvPrice: vision.ppvPrice,
+                tipsReceived: vision.tipsReceived,
+                tipCount: vision.tipCount,
+                duration: vision.duration,
+                isHighlight: vision.isHighlight,
+              );
+            });
+          }
+          
+          return result;
+        } catch (e) {
+          attemptCount++;
+          
+          // If we've reached max retries, give up and return error
+          if (attemptCount > maxRetries) {
+            print('Error in likeOrUnlikeVision after $maxRetries retries: $e');
+            return {
+              'success': false,
+              'message': 'Failed to update like status after multiple attempts',
+              'likes': null,
+              'dislikes': null,
+            };
+          }
+          
+          // Wait briefly before retrying (with exponential backoff)
+          final backoffDuration = Duration(milliseconds: 300 * attemptCount);
+          await Future.delayed(backoffDuration);
+          
+          print('Retrying likeOrUnlikeVision (attempt $attemptCount): $e');
+        }
       }
       
-      return result;
-    } catch (e) {
-      print('Error in likeOrDislikeVision: $e');
+      // This shouldn't be reached but just in case
       return {
         'success': false,
         'message': 'Failed to update like status',
         'likes': null,
+        'dislikes': null,
       };
+    } finally {
+      // Always remove the vision from the processing set when done
+      _processingLikeOperations.remove(visionPk);
+    }
+  }
+
+  /**
+   * Dislike or undislike a vision.
+   * 
+   * This method handles the logic for disliking or undisliking a vision. When a vision is disliked:
+   * - If it was previously liked, the like is automatically removed
+   * - If it was already disliked, it will be undisliked
+   * 
+   * The backend ensures mutual exclusivity between likes and dislikes, so a vision cannot
+   * be both liked and disliked at the same time.
+   * 
+   * @param visionPk The primary key of the vision to dislike/undislike
+   * @return A map containing success status, a message, and updated like/dislike counts
+   */
+  Future<Map<String, dynamic>> dislikeOrUndislikeVision(int visionPk) async {
+    // Check if this vision is already being processed for a like/dislike operation
+    if (_processingLikeOperations.contains(visionPk)) {
+      print('Vision $visionPk is already being processed for a like/dislike operation. Skipping.');
+      return {
+        'success': false,
+        'message': 'Operation in progress. Please try again later.',
+        'likes': null,
+        'dislikes': null,
+      };
+    }
+
+    // Mark this vision as being processed
+    _processingLikeOperations.add(visionPk);
+    
+    try {
+      // Maximum number of retries for network failures
+      const maxRetries = 2;
+      int attemptCount = 0;
+      
+      while (attemptCount <= maxRetries) {
+        try {
+          final result = await _visionService.dislikeOrUndislikeVision(visionPk);
+          
+          if (result['success']) {
+            // Get the response message to determine the new state
+            final message = result['message'] ?? '';
+            final isDisliked = message.contains('disliked') && !message.contains('undisliked');
+            
+            print('VisionProvider: Dislike/undislike operation result - message: "$message", isDisliked: $isDisliked');
+            
+            // Update vision in all lists
+            _updateVisionInLists(visionPk, (vision) {
+              return Vision(
+                pk: vision.pk,
+                title: vision.title,
+                thumbnail: vision.thumbnail,
+                creator: vision.creator,
+                views: vision.views,
+                url: vision.url,
+                likes: result['likes'] ?? vision.likes,
+                dislikes: result['dislikes'] ?? 0,
+                live: vision.live,
+                aspectRatio: vision.aspectRatio,
+                stereoMapping: vision.stereoMapping,
+                description: vision.description,
+                status: vision.status,
+                isLocked: vision.isLocked,
+                isLiked: isDisliked ? false : vision.isLiked, // Reset liked state if disliked
+                isDisliked: isDisliked,
+                createdAt: vision.createdAt,
+                isInteractive: vision.isInteractive,
+                storyNodes: vision.storyNodes,
+                interests: vision.interests,
+                watchedAt: vision.watchedAt,
+                commentCount: vision.commentCount,
+                cameraType: vision.cameraType,
+                quality: vision.quality,
+                accessType: vision.accessType,
+                ppvPrice: vision.ppvPrice,
+                tipsReceived: vision.tipsReceived,
+                tipCount: vision.tipCount,
+                duration: vision.duration,
+                isHighlight: vision.isHighlight,
+              );
+            });
+          }
+          
+          return result;
+        } catch (e) {
+          attemptCount++;
+          
+          // If we've reached max retries, give up and return error
+          if (attemptCount > maxRetries) {
+            print('Error in dislikeOrUndislikeVision after $maxRetries retries: $e');
+            return {
+              'success': false,
+              'message': 'Failed to update dislike status after multiple attempts',
+              'likes': null,
+              'dislikes': null,
+            };
+          }
+          
+          // Wait briefly before retrying (with exponential backoff)
+          final backoffDuration = Duration(milliseconds: 300 * attemptCount);
+          await Future.delayed(backoffDuration);
+          
+          print('Retrying dislikeOrUndislikeVision (attempt $attemptCount): $e');
+        }
+      }
+      
+      // This shouldn't be reached but just in case
+      return {
+        'success': false,
+        'message': 'Failed to update dislike status',
+        'likes': null,
+        'dislikes': null,
+      };
+    } finally {
+      // Always remove the vision from the processing set when done
+      _processingLikeOperations.remove(visionPk);
     }
   }
 
@@ -423,98 +623,6 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  Future<List<Vision>> searchVisions(String query,
-      {String? interest, int page = 1, bool clearExisting = true}) async {
-    if (clearExisting) {
-      _setLoading(true);
-      _setError(null);
-      _setSearchResults([]);
-    }
-    
-    try {
-      print('Searching visions with query: "$query", page: $page, clearExisting: $clearExisting');
-      
-      // Cancel any ongoing search requests
-      cancelSearchRequests();
-      
-      final result = await _visionService.searchVisions(query, interest: interest, page: page);
-      
-      if (result['error'] == true) {
-        // Check if this is a cancellation error
-        if (result['message'] != null && result['message'].toString().toLowerCase().contains('cancel')) {
-          print('Search request was cancelled: ${result['message']}');
-          return [];
-        }
-        
-        _setError(result['message']);
-        return [];
-      }
-
-      final List<Vision> newVisions = (result['results'] as List)
-          .map((visionData) => Vision.fromJson(visionData))
-          .toList();
-
-      // Filter out duplicates when appending to existing results
-      if (clearExisting) {
-        _setSearchResults(newVisions);
-      } else {
-        // Create a set of existing IDs to check against
-        final Set<int> existingIds = _searchResults.map((v) => v.pk).toSet();
-        // Only add visions that don't already exist
-        final List<Vision> uniqueNewVisions = newVisions.where((v) => !existingIds.contains(v.pk)).toList();
-        
-        print('Adding ${uniqueNewVisions.length} unique new visions (filtered out ${newVisions.length - uniqueNewVisions.length} duplicates)');
-        _setSearchResults([..._searchResults, ...uniqueNewVisions]);
-      }
-
-      _searchHasMorePages = result['next'] != null;
-      _currentSearchPage = page;
-
-      // Return the current state of search results, not just the new visions
-      // This ensures the UI and provider are in sync
-      return clearExisting ? newVisions : _searchResults;
-    } catch (error) {
-      // Check if this is a cancellation error
-      if (error.toString().toLowerCase().contains('cancel')) {
-        print('Search request was cancelled with exception: $error');
-        return [];
-      }
-      
-      _setError('Error searching visions: $error');
-      return [];
-    } finally {
-      // Only update loading state if the operation wasn't cancelled
-      if (!isCancelledError()) {
-        _setLoading(false);
-      }
-    }
-  }
-
-  Future<List<Comment>> getVisionComments(int visionId, {int page = 1}) async {
-    _setLoading(true);
-    final result = await _visionService.getVisionComments(visionId, page: page);
-    if (!result.containsKey('error')) {
-      _visionComments[visionId] ??= {};
-      _visionComments[visionId]![page] =
-          (result['results'] as List).map((c) => Comment.fromJson(c)).toList();
-    }
-    _setLoading(false);
-    return _visionComments[visionId]?[page] ?? [];
-  }
-
-  Future<List<Comment>> getCommentReplies(int commentId, {int page = 1}) async {
-    _setLoading(true);
-    final result =
-        await _visionService.getCommentReplies(commentId, page: page);
-    _setLoading(false);
-    if (!result.containsKey('error')) {
-      return (result['results'] as List)
-          .map((c) => Comment.fromJson(c))
-          .toList();
-    }
-    return [];
-  }
-
   Future<Poll?> createPoll(
       int visionId, String question, List<String> options) async {
     _setLoading(true);
@@ -547,21 +655,65 @@ class VisionProvider with ChangeNotifier {
 
   void _updateVisionInLists(
       int visionPk, Vision Function(Vision) updateFunction) {
-    void updateInMap(Map<int, List<Vision>> map) {
+    print('VisionProvider: Updating vision $visionPk in all lists');
+    int updatedCount = 0;
+    
+    void updateInMap(Map<int, List<Vision>> map, String mapName) {
       map.forEach((key, list) {
         final index = list.indexWhere((v) => v.pk == visionPk);
         if (index != -1) {
-          list[index] = updateFunction(list[index]);
+          final oldVision = list[index];
+          final newVision = updateFunction(oldVision);
+          list[index] = newVision;
+          updatedCount++;
+          
+          // Log like/dislike state changes for debugging
+          if (oldVision.isLiked != newVision.isLiked) {
+            print('VisionProvider: Vision $visionPk like state changed from ${oldVision.isLiked} to ${newVision.isLiked} in $mapName[$key]');
+          }
+          if (oldVision.isDisliked != newVision.isDisliked) {
+            print('VisionProvider: Vision $visionPk dislike state changed from ${oldVision.isDisliked} to ${newVision.isDisliked} in $mapName[$key]');
+          }
+          if (oldVision.likes != newVision.likes) {
+            print('VisionProvider: Vision $visionPk likes count changed from ${oldVision.likes} to ${newVision.likes} in $mapName[$key]');
+          }
         }
       });
     }
 
-    updateInMap(_recommendedVisions);
-    updateInMap(_trendingVisions);
-    updateInMap(_subscriptionVisions);
-    _creatorVisions.values.forEach(updateInMap);
-    _interestVisions.values.forEach(updateInMap);
+    // Check if vision exists in search results
+    final searchIndex = _searchResults.indexWhere((v) => v.pk == visionPk);
+    if (searchIndex != -1) {
+      final oldVision = _searchResults[searchIndex];
+      final newVision = updateFunction(oldVision);
+      _searchResults[searchIndex] = newVision;
+      updatedCount++;
+      
+      if (oldVision.isLiked != newVision.isLiked) {
+        print('VisionProvider: Vision $visionPk like state changed from ${oldVision.isLiked} to ${newVision.isLiked} in _searchResults');
+      }
+      if (oldVision.isDisliked != newVision.isDisliked) {
+        print('VisionProvider: Vision $visionPk dislike state changed from ${oldVision.isDisliked} to ${newVision.isDisliked} in _searchResults');
+      }
+    }
 
+    updateInMap(_recommendedVisions, "_recommendedVisions");
+    updateInMap(_trendingVisions, "_trendingVisions");
+    updateInMap(_subscriptionVisions, "_subscriptionVisions");
+    updateInMap(_ppvVisions, "_ppvVisions");
+    updateInMap(_creatorTopPOVs, "_creatorTopPOVs");
+    
+    _creatorVisions.forEach((creatorId, pageMap) {
+      updateInMap(pageMap, "_creatorVisions[$creatorId]");
+    });
+    
+    _interestVisions.forEach((interest, pageMap) {
+      updateInMap(pageMap, "_interestVisions[$interest]");
+    });
+
+    print('VisionProvider: Updated vision $visionPk in $updatedCount locations');
+    
+    // Always notify listeners to ensure UI updates
     notifyListeners();
   }
 
@@ -1484,5 +1636,248 @@ class VisionProvider with ChangeNotifier {
 
   List<Vision> getAllRecommendedVisions() {
     return _recommendedVisions.values.expand((list) => list).toList();
+  }
+
+  Future<List<Vision>> searchVisions(String query,
+      {String? interest, int page = 1, bool clearExisting = true}) async {
+    if (clearExisting) {
+      _setLoading(true);
+      _setError(null);
+      _setSearchResults([]);
+    }
+    
+    try {
+      print('Searching visions with query: "$query", page: $page, clearExisting: $clearExisting');
+      
+      // Cancel any ongoing search requests
+      cancelSearchRequests();
+      
+      final result = await _visionService.searchVisions(query, interest: interest, page: page);
+      
+      if (result['error'] == true) {
+        // Check if this is a cancellation error
+        if (result['message'] != null && result['message'].toString().toLowerCase().contains('cancel')) {
+          print('Search request was cancelled: ${result['message']}');
+          return [];
+        }
+        
+        _setError(result['message']);
+        return [];
+      }
+
+      final List<Vision> newVisions = (result['results'] as List)
+          .map((visionData) => Vision.fromJson(visionData))
+          .toList();
+
+      // Filter out duplicates when appending to existing results
+      if (clearExisting) {
+        _setSearchResults(newVisions);
+      } else {
+        // Create a set of existing IDs to check against
+        final Set<int> existingIds = _searchResults.map((v) => v.pk).toSet();
+        // Only add visions that don't already exist
+        final List<Vision> uniqueNewVisions = newVisions.where((v) => !existingIds.contains(v.pk)).toList();
+        
+        print('Adding ${uniqueNewVisions.length} unique new visions (filtered out ${newVisions.length - uniqueNewVisions.length} duplicates)');
+        _setSearchResults([..._searchResults, ...uniqueNewVisions]);
+      }
+
+      _searchHasMorePages = result['next'] != null;
+      _currentSearchPage = page;
+
+      // Return the current state of search results, not just the new visions
+      // This ensures the UI and provider are in sync
+      return clearExisting ? newVisions : _searchResults;
+    } catch (error) {
+      // Check if this is a cancellation error
+      if (error.toString().toLowerCase().contains('cancel')) {
+        print('Search request was cancelled with exception: $error');
+        return [];
+      }
+      
+      _setError('Error searching visions: $error');
+      return [];
+    } finally {
+      // Only update loading state if the operation wasn't cancelled
+      if (!isCancelledError()) {
+        _setLoading(false);
+      }
+    }
+  }
+
+  Future<List<Comment>> getVisionComments(int visionId, {int page = 1}) async {
+    _setLoading(true);
+    final result = await _visionService.getVisionComments(visionId, page: page);
+    if (!result.containsKey('error')) {
+      _visionComments[visionId] ??= {};
+      _visionComments[visionId]![page] =
+          (result['results'] as List).map((c) => Comment.fromJson(c)).toList();
+    }
+    _setLoading(false);
+    return _visionComments[visionId]?[page] ?? [];
+  }
+
+  Future<List<Comment>> getCommentReplies(int commentId, {int page = 1}) async {
+    _setLoading(true);
+    final result =
+        await _visionService.getCommentReplies(commentId, page: page);
+    _setLoading(false);
+    if (!result.containsKey('error')) {
+      return (result['results'] as List)
+          .map((c) => Comment.fromJson(c))
+          .toList();
+    }
+    return [];
+  }
+
+  /**
+   * Verifies and fixes the like/dislike state for a vision by fetching the latest
+   * state from the server. This is useful to ensure the UI state is in sync with the backend.
+   * 
+   * @param visionPk The primary key of the vision to verify
+   * @return A boolean indicating if any state was fixed
+   */
+  Future<bool> verifyLikeDislikeState(int visionPk) async {
+    print('VisionProvider: Verifying like/dislike state for vision $visionPk');
+    
+    // Add a rate limit to prevent too frequent verification calls
+    // This helps prevent server overload during rapid UI changes
+    final now = DateTime.now();
+    
+    // Don't verify more than once per second for the same vision
+    if (_lastVerificationTime.containsKey(visionPk)) {
+      final timeSinceLastVerification = now.difference(_lastVerificationTime[visionPk]!);
+      if (timeSinceLastVerification < const Duration(seconds: 1)) {
+        print('VisionProvider: Skipping verification for vision $visionPk - last check was ${timeSinceLastVerification.inMilliseconds}ms ago');
+        return false;
+      }
+    }
+    
+    // Update verification timestamp
+    _lastVerificationTime[visionPk] = now;
+    
+    try {
+      // Get the current vision from the provider
+      final localVision = getVisionFromAllLists(visionPk);
+      if (localVision == null) {
+        print('VisionProvider: Vision $visionPk not found in any lists');
+        return false;
+      }
+      
+      // Maximum number of retries for network failures
+      const maxRetries = 1;
+      int attemptCount = 0;
+      
+      while (attemptCount <= maxRetries) {
+        try {
+          // Fetch the latest info from the server
+          final result = await getVisionInfo(visionPk);
+          if (result.containsKey('error') || !result.containsKey('vision')) {
+            print('VisionProvider: Failed to fetch vision info from server: ${result['message']}');
+            
+            // Try again if we haven't hit the max retries
+            attemptCount++;
+            if (attemptCount <= maxRetries) {
+              print('VisionProvider: Retrying verification (attempt $attemptCount)');
+              await Future.delayed(Duration(milliseconds: 300 * attemptCount));
+              continue;
+            }
+            
+            return false;
+          }
+          
+          // Parse the server vision data
+          final serverVision = Vision.fromJson(result['vision']);
+          
+          // Check if there's a mismatch
+          bool needsUpdate = false;
+          String updateReason = '';
+          
+          if (localVision.isLiked != serverVision.isLiked) {
+            needsUpdate = true;
+            updateReason += 'Like state mismatch (local: ${localVision.isLiked}, server: ${serverVision.isLiked}). ';
+          }
+          
+          if (localVision.isDisliked != serverVision.isDisliked) {
+            needsUpdate = true;
+            updateReason += 'Dislike state mismatch (local: ${localVision.isDisliked}, server: ${serverVision.isDisliked}). ';
+          }
+          
+          if (localVision.likes != serverVision.likes) {
+            needsUpdate = true;
+            updateReason += 'Like count mismatch (local: ${localVision.likes}, server: ${serverVision.likes}). ';
+          }
+          
+          if (localVision.dislikes != serverVision.dislikes) {
+            needsUpdate = true;
+            updateReason += 'Dislike count mismatch (local: ${localVision.dislikes}, server: ${serverVision.dislikes}). ';
+          }
+          
+          if (needsUpdate) {
+            print('VisionProvider: Fixing state inconsistency for vision $visionPk: $updateReason');
+            
+            // Update vision in all lists
+            _updateVisionInLists(visionPk, (vision) {
+              return Vision(
+                pk: vision.pk,
+                title: vision.title,
+                thumbnail: vision.thumbnail,
+                creator: vision.creator,
+                views: vision.views,
+                url: vision.url,
+                likes: serverVision.likes,
+                dislikes: serverVision.dislikes,
+                live: vision.live,
+                aspectRatio: vision.aspectRatio,
+                stereoMapping: vision.stereoMapping,
+                description: vision.description,
+                status: vision.status,
+                isLocked: vision.isLocked,
+                isLiked: serverVision.isLiked,
+                isDisliked: serverVision.isDisliked,
+                createdAt: vision.createdAt,
+                isInteractive: vision.isInteractive,
+                storyNodes: vision.storyNodes,
+                interests: vision.interests,
+                watchedAt: vision.watchedAt,
+                commentCount: vision.commentCount,
+                cameraType: vision.cameraType,
+                quality: vision.quality,
+                accessType: vision.accessType,
+                ppvPrice: vision.ppvPrice,
+                tipsReceived: vision.tipsReceived,
+                tipCount: vision.tipCount,
+                duration: vision.duration,
+                isHighlight: vision.isHighlight,
+              );
+            });
+            
+            return true;
+          } else {
+            print('VisionProvider: Vision $visionPk like/dislike state is already in sync');
+            return false;
+          }
+        } catch (e) {
+          // Increment attempt counter
+          attemptCount++;
+          
+          // If we've reached max retries, give up and log the error
+          if (attemptCount > maxRetries) {
+            print('VisionProvider: Error verifying like/dislike state after $maxRetries retries: $e');
+            return false;
+          }
+          
+          // Wait briefly before retrying
+          await Future.delayed(Duration(milliseconds: 300 * attemptCount));
+          print('VisionProvider: Retrying verification after error: $e');
+        }
+      }
+      
+      // This should never be reached due to the return statements in the loop
+      return false;
+    } catch (e) {
+      print('VisionProvider: Error verifying like/dislike state: $e');
+      return false;
+    }
   }
 }

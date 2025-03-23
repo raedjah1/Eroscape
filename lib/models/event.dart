@@ -1,4 +1,5 @@
 import 'package:pov/models/visions.dart';
+import 'dart:convert';
 
 import 'creator.dart';
 
@@ -28,11 +29,44 @@ class Event {
   });
 
   factory Event.fromJson(Map<String, dynamic> data) {
+    // Ensure title and description are properly decoded from UTF-8 if needed
+    String title = '';
+    if (data['title'] != null) {
+      if (data['title'] is String) {
+        title = data['title'];
+      } else {
+        try {
+          // Try to handle cases where text might be encoded differently
+          title = utf8.decode(utf8.encode(data['title'].toString()));
+        } catch (e) {
+          title = data['title'].toString();
+        }
+      }
+    } else {
+      title = 'Untitled Event';
+    }
+
+    String description = '';
+    if (data['description'] != null) {
+      if (data['description'] is String) {
+        description = data['description'];
+      } else {
+        try {
+          // Try to handle cases where text might be encoded differently
+          description = utf8.decode(utf8.encode(data['description'].toString()));
+        } catch (e) {
+          description = data['description'].toString();
+        }
+      }
+    } else {
+      description = 'No description provided';
+    }
+
     return Event(
       pk: data['pk'],
       creator: data['creator'] != null ? Creator.fromJsonWithoutStats(data['creator']) : null,
-      title: data['title'] ?? 'Untitled Event',
-      description: data['description'] ?? 'No description provided',
+      title: title,
+      description: description,
       vision: data['vision'] != null ? Vision.fromJson(data['vision']) : null,
       startTime: DateTime.parse(data['start_time']),
       isSubscribedCreator: data['is_subscribed_creator'] ?? false,

@@ -198,6 +198,7 @@ class AppStrings {
   static const String ppvCollection = "PPV Collection";
   static const String watchHistory = "Watch history";
   static const String chooseInterests = "Choose Interests";
+  static const String exploreInterests = "Explore Interests";
 
   // Profile Image Management
   static const String updateBannerImage = "Update Banner Image";

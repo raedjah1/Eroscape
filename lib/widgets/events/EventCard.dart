@@ -7,6 +7,7 @@ import 'package:pov/services/api/api_integration_service.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
+import 'package:characters/characters.dart';
 
 class EventCard extends StatefulWidget {
   final Event event;
@@ -207,6 +208,13 @@ class _EventCardState extends State<EventCard> {
                             color: Colors.white,
                             fontSize: 12, // Increased font size
                             fontWeight: FontWeight.bold,
+                            fontFamilyFallback: [
+                              'Apple Color Emoji',
+                              'Segoe UI Emoji',
+                              'Noto Color Emoji',
+                              'Android Emoji',
+                              'EmojiSymbols'
+                            ],
                           ),
                         ),
                       ),
@@ -254,6 +262,13 @@ class _EventCardState extends State<EventCard> {
                       style: theme.textTheme.titleSmall?.copyWith(
                         // Smaller font
                         fontWeight: FontWeight.bold,
+                        fontFamilyFallback: [
+                          'Apple Color Emoji',
+                          'Segoe UI Emoji',
+                          'Noto Color Emoji',
+                          'Android Emoji',
+                          'EmojiSymbols'
+                        ],
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -266,6 +281,13 @@ class _EventCardState extends State<EventCard> {
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurface.withValues(),
                           height: 1.5,
+                          fontFamilyFallback: [
+                            'Apple Color Emoji',
+                            'Segoe UI Emoji',
+                            'Noto Color Emoji',
+                            'Android Emoji',
+                            'EmojiSymbols'
+                          ],
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -276,6 +298,13 @@ class _EventCardState extends State<EventCard> {
                       _formatDateTime(widget.event.startTime),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(),
+                        fontFamilyFallback: [
+                          'Apple Color Emoji',
+                          'Segoe UI Emoji',
+                          'Noto Color Emoji',
+                          'Android Emoji',
+                          'EmojiSymbols'
+                        ],
                       ),
                     ),
                     const SizedBox(height: 4), // Reduced spacing
@@ -311,6 +340,13 @@ class _EventCardState extends State<EventCard> {
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   // Smaller font
                                   fontWeight: FontWeight.bold,
+                                  fontFamilyFallback: [
+                                    'Apple Color Emoji',
+                                    'Segoe UI Emoji',
+                                    'Noto Color Emoji',
+                                    'Android Emoji',
+                                    'EmojiSymbols'
+                                  ],
                                 ),
                               ),
                             ],

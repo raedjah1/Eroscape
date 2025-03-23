@@ -80,6 +80,13 @@ class VisionDescriptionBottomSheet extends StatelessWidget {
                         color: theme.colorScheme.onSurface,
                         fontFamily: 'GilroyRegular',
                         height: 1.5,
+                        fontFamilyFallback: [
+                          'Apple Color Emoji',
+                          'Segoe UI Emoji',
+                          'Noto Color Emoji',
+                          'Android Emoji',
+                          'EmojiSymbols'
+                        ],
                       ),
                       textAlign: TextAlign.start,
                     ),

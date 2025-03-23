@@ -1,4 +1,5 @@
 import 'package:pov/models/user.dart';
+import 'dart:convert';
 
 class Comment {
   final int? pk;
@@ -26,11 +27,26 @@ class Comment {
   });
 
   factory Comment.fromJson(Map<String, dynamic> json) {
+    // Ensure text is properly decoded from UTF-8 if needed
+    String text = '';
+    if (json['text'] != null) {
+      if (json['text'] is String) {
+        text = json['text'];
+      } else {
+        try {
+          // Try to handle cases where text might be encoded differently
+          text = utf8.decode(utf8.encode(json['text'].toString()));
+        } catch (e) {
+          text = json['text'].toString();
+        }
+      }
+    }
+    
     return Comment(
       pk: json['pk'],
       user: User.fromJson(json['user']),
       vision: json['vision'],
-      text: json['text'] ?? '',
+      text: text,
       createdAt: DateTime.parse(json['created_at']),
       likesCount: json['likesCount'] ?? 0,
       isLiked: json['isLikedByUser'] ?? false,
