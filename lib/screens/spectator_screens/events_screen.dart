@@ -803,6 +803,30 @@ class _EventsScreenState extends State<EventsScreen> {
                     ),
             ),
           ),
+          
+          // Subtitle explaining events are livestreams
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.live_tv,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    "Discover upcoming live streaming events",
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
 
           // Popular Events Section
           SliverToBoxAdapter(
@@ -820,7 +844,14 @@ class _EventsScreenState extends State<EventsScreen> {
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
-                      )
+                      ),
+                      Text(
+                        "Live Streams",
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -879,6 +910,14 @@ class _EventsScreenState extends State<EventsScreen> {
                                           ],
                                         ),
                                       ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Check back later for upcoming live streams',
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ],
                                   ),
                                 )
@@ -894,11 +933,23 @@ class _EventsScreenState extends State<EventsScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-              child: LocalizedText(
-                AppStrings.recommendedEvents,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  LocalizedText(
+                    AppStrings.recommendedEvents,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  Text(
+                    "Live Streams",
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -951,6 +1002,14 @@ class _EventsScreenState extends State<EventsScreen> {
                                       ],
                                     ],
                                   ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Check back later for recommended live streams',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                  ),
+                                  textAlign: TextAlign.center,
                                 ),
                               ],
                             ),
