@@ -845,13 +845,6 @@ class _EventsScreenState extends State<EventsScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      Text(
-                        "Live Streams",
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -940,13 +933,6 @@ class _EventsScreenState extends State<EventsScreen> {
                     AppStrings.recommendedEvents,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  Text(
-                    "Live Streams",
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w500,
                         ),
                   ),
                 ],
