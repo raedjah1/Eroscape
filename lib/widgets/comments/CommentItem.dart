@@ -8,6 +8,7 @@ import 'package:pov/utils/app_strings.dart';
 import 'package:pov/models/creator.dart';
 import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:readmore/readmore.dart';
 
 class CommentItem extends StatefulWidget {
   final Comment comment;
@@ -207,7 +208,7 @@ class _CommentItemState extends State<CommentItem> {
             left: widget.isReply ? 32 : 8,
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               GestureDetector(
                 onTap: () async {
@@ -292,6 +293,7 @@ class _CommentItemState extends State<CommentItem> {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
@@ -395,19 +397,38 @@ class _CommentItemState extends State<CommentItem> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.comment.text,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        height: 1.3,
-                        fontFamilyFallback: [
-                          'Apple Color Emoji',
-                          'Segoe UI Emoji',
-                          'Noto Color Emoji',
-                          'Android Emoji',
-                          'EmojiSymbols'
-                        ],
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: ReadMoreText(
+                        widget.comment.text,
+                        trimLines: 3,
+                        colorClickableText: Theme.of(context).primaryColor,
+                        trimMode: TrimMode.Line,
+                        trimCollapsedText: 'see more',
+                        trimExpandedText: 'see less',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          height: 1.3,
+                          fontFamilyFallback: [
+                            'Apple Color Emoji', 
+                            'Segoe UI Emoji', 
+                            'Noto Color Emoji', 
+                            'Android Emoji', 
+                            'EmojiSymbols'
+                          ],
+                        ),
+                        moreStyle: TextStyle(
+                          color: Theme.of(context).primaryColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          fontFamily: 'GilroyRegular',
+                        ),
+                        lessStyle: TextStyle(
+                          color: Theme.of(context).primaryColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          fontFamily: 'GilroyRegular',
+                        ),
                       ),
                     ),
                     if (!widget.isReply)
@@ -481,40 +502,48 @@ class _CommentItemState extends State<CommentItem> {
                   ],
                 ),
               ),
-              Column(
-                children: [
-                  Row(
-                    children: [
+              SizedBox(
+                width: 48, // Fixed width for the interaction column
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        widget.comment.isLiked ? Icons.favorite : Icons.favorite_border,
+                        color: widget.comment.isLiked ? const Color(0xFF9ccc65) : Colors.white54,
+                        size: 20,
+                      ),
+                      onPressed: () {
+                        final commentProvider = Provider.of<CommentProvider>(context, listen: false);
+                        commentProvider.likeOrDislikeComment(widget.comment);
+                      },
+                      padding: const EdgeInsets.all(8),
+                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    Text(
+                      widget.comment.likesCount.toString(),
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
+                      ),
+                    ),
+                    if (isCurrentUser)
                       IconButton(
-                        icon: Icon(
-                          widget.comment.isLiked ? Icons.favorite : Icons.favorite_border,
-                          color: widget.comment.isLiked ? const Color(0xFF9ccc65) : Colors.white54,
+                        icon: const Icon(
+                          Icons.more_vert,
+                          color: Colors.white54,
                           size: 20,
                         ),
-                        onPressed: () {
-                          final commentProvider = Provider.of<CommentProvider>(context, listen: false);
-                          commentProvider.likeOrDislikeComment(widget.comment);
-                        },
+                        onPressed: () => _showOptionsMenu(context),
+                        padding: const EdgeInsets.all(8),
+                        constraints: const BoxConstraints(),
+                        visualDensity: VisualDensity.compact,
                       ),
-                      if (isCurrentUser)
-                        IconButton(
-                          icon: const Icon(
-                            Icons.more_vert,
-                            color: Colors.white54,
-                            size: 20,
-                          ),
-                          onPressed: () => _showOptionsMenu(context),
-                        ),
-                    ],
-                  ),
-                  Text(
-                    widget.comment.likesCount.toString(),
-                    style: const TextStyle(
-                      color: Colors.white54,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

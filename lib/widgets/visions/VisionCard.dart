@@ -30,29 +30,11 @@ class VisionCard extends StatefulWidget {
 
 class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateMixin {
   VideoPlayerController? _controller;
-  bool _isPreviewPlaying = false;
   Timer? _previewTimer;
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
   bool _isVisible = false;
   Vision? _currentVision;
-
-  // int _getMediaFormat(String aspectRatio, String stereoMapping) {
-  //   if (aspectRatio == 'VR180') {
-  //     return stereoMapping == 'Side By Side'
-  //         ? MediaFormat.VR3D180_SBS
-  //         : stereoMapping == 'Top Bottom'
-  //             ? MediaFormat.VR3D180_OU
-  //             : MediaFormat.VR2D180;
-  //   } else if (aspectRatio == 'VR360') {
-  //     return stereoMapping == 'Side By Side'
-  //         ? MediaFormat.VR3D360_SBS
-  //         : stereoMapping == 'Top Bottom'
-  //             ? MediaFormat.VR3D360_OU
-  //             : MediaFormat.VR2D360;
-  //   }
-  //   return MediaFormat.STANDARD;
-  // }
 
   @override
   void initState() {
@@ -119,11 +101,10 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
       await _controller!.initialize();
       if (mounted) {
         setState(() {
-          _isPreviewPlaying = true;
         });
         _fadeController.forward();
+        await _controller!.setVolume(0.0);
         await _controller!.play();
-        _controller!.setVolume(0.0);
         
         // Start preview timer
         _previewTimer = Timer(const Duration(seconds: 15), () {
@@ -141,7 +122,6 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
     
     _fadeController.reverse().then((_) {
       setState(() {
-        _isPreviewPlaying = false;
       });
       _cleanupVideoController();
     });
@@ -187,7 +167,7 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
         child: InkWell(
           onTap: () async {
             if (vision.isLocked && vision.creator != null) {
-              if (vision.accessType == 'premium' && vision.ppvPrice != null && vision.ppvPrice! > 0) {
+              if (vision.ppvPrice != null && vision.ppvPrice! > 0) {
                 final result = await showModalBottomSheet<bool>(
                   context: context,
                   isScrollControlled: true,
@@ -353,16 +333,15 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                                     size: 12,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    vision.duration > 0 
-                                      ? _formatDuration(vision.duration)
-                                      : 'Loading...',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
+                                  if (vision.duration > 0)
+                                    Text(
+                                      _formatDuration(vision.duration),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ),
@@ -414,6 +393,50 @@ class _VisionCardState extends State<VisionCard> with SingleTickerProviderStateM
                             ),
                           ),
                         if (vision.aspectRatio == 'VR180' || vision.aspectRatio == 'VR360')
+                          const SizedBox(width: 8),
+                        if (vision.isInteractive)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFF9C27B0), // Purple
+                                  Color(0xFF7B1FA2), // Deeper purple
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.2),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SvgPicture.asset(
+                                  'assets/icons/creator/create_vision_interactive.svg',
+                                  width: 14,
+                                  height: 14,
+                                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                                ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'INTERACTIVE',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (vision.isInteractive && vision.live)
                           const SizedBox(width: 8),
                         if (vision.live)
                           Container(
