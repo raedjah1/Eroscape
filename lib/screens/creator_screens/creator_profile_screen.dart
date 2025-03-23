@@ -601,6 +601,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
       ),
+      padding: const EdgeInsets.all(0),
+      elevation: 4,
+      offset: const Offset(0, 4),
+      color: Theme.of(context).colorScheme.surface,
       onSelected: (value) async {
         if (value == 'report') {
           // Open report bottom sheet
@@ -618,24 +622,143 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
           final shouldBlock = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('Block Creator'),
-              content: Text(
-                'Are you sure you want to block ${widget.creator.username}? You will no longer see their content and they won\'t be able to interact with you.',
-                style: Theme.of(context).textTheme.bodyMedium,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              elevation: 8,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.block,
+                      color: Theme.of(context).colorScheme.error,
+                      size: 32,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Block Creator',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 22,
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.error.withOpacity(0.3),
+                        width: 1,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          color: Theme.of(context).colorScheme.error,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'You can unblock this creator later in your settings',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    'Are you sure you want to block ${widget.creator.username}?',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You will no longer see their content and they won\'t be able to interact with you.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                  ),
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Block'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red.shade700,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          'Block',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             ),
           );
           
@@ -679,23 +802,47 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
         }
       },
       itemBuilder: (context) => [
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           value: 'report',
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.flag_outlined),
-              SizedBox(width: 12),
-              Text('Report'),
+              Icon(
+                Icons.flag_outlined,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Report',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
         ),
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           value: 'block',
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.block),
-              SizedBox(width: 12),
-              Text('Block'),
+              Icon(
+                Icons.block,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Block',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
         ),
@@ -945,28 +1092,140 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                                         context: context,
                                                         builder: (context) =>
                                                             AlertDialog(
-                                                          title: const Text(
-                                                              'Unsubscribe?'),
-                                                          content: const Text(
-                                                              'Are you sure you want to unsubscribe from the premium plan? You will continue to have access until the end of your current billing cycle.'),
+                                                          shape: RoundedRectangleBorder(
+                                                            borderRadius: BorderRadius.circular(20),
+                                                          ),
+                                                          backgroundColor: Theme.of(context).colorScheme.surface,
+                                                          elevation: 8,
+                                                          title: Column(
+                                                            crossAxisAlignment: CrossAxisAlignment.center,
+                                                            children: [
+                                                              Container(
+                                                                width: 60,
+                                                                height: 60,
+                                                                decoration: BoxDecoration(
+                                                                  color: Colors.red.withOpacity(0.1),
+                                                                  shape: BoxShape.circle,
+                                                                ),
+                                                                child: const Icon(
+                                                                  Icons.unsubscribe,
+                                                                  color: Colors.red,
+                                                                  size: 32,
+                                                                ),
+                                                              ),
+                                                              const SizedBox(height: 16),
+                                                              Text(
+                                                                'Unsubscribe?',
+                                                                textAlign: TextAlign.center,
+                                                                style: TextStyle(
+                                                                  color: Theme.of(context).colorScheme.onSurface,
+                                                                  fontWeight: FontWeight.bold,
+                                                                  fontSize: 22,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          content: Column(
+                                                            mainAxisSize: MainAxisSize.min,
+                                                            children: [
+                                                              Container(
+                                                                padding: const EdgeInsets.all(12),
+                                                                decoration: BoxDecoration(
+                                                                  color: primaryColorLight.withOpacity(0.1),
+                                                                  borderRadius: BorderRadius.circular(12),
+                                                                  border: Border.all(
+                                                                    color: primaryColorLight.withOpacity(0.3),
+                                                                    width: 1,
+                                                                  ),
+                                                                ),
+                                                                child: Row(
+                                                                  children: [
+                                                                    Icon(
+                                                                      Icons.info_outline,
+                                                                      color: primaryColorLight,
+                                                                      size: 20,
+                                                                    ),
+                                                                    const SizedBox(width: 8),
+                                                                    Expanded(
+                                                                      child: Text(
+                                                                        'You will continue to have access until the end of your current billing cycle.',
+                                                                        style: TextStyle(
+                                                                          color: Theme.of(context).colorScheme.onSurface,
+                                                                          fontSize: 14,
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              ),
+                                                              const SizedBox(height: 16),
+                                                              Text(
+                                                                'Are you sure you want to unsubscribe from ${widget.creator.username}\'s premium plan?',
+                                                                textAlign: TextAlign.center,
+                                                                style: TextStyle(
+                                                                  color: Theme.of(context).colorScheme.onSurface,
+                                                                  fontSize: 16,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
                                                           actions: [
-                                                            TextButton(
-                                                              onPressed: () =>
-                                                                  Navigator.pop(
-                                                                      context,
-                                                                      false),
-                                                              child: const Text(
-                                                                  'Cancel'),
-                                                            ),
-                                                            TextButton(
-                                                              onPressed: () =>
-                                                                  Navigator.pop(
-                                                                      context,
-                                                                      true),
-                                                              child: const Text(
-                                                                  'Unsubscribe'),
+                                                            Row(
+                                                              children: [
+                                                                Expanded(
+                                                                  child: TextButton(
+                                                                    onPressed: () =>
+                                                                        Navigator.pop(
+                                                                            context,
+                                                                            false),
+                                                                    style: TextButton.styleFrom(
+                                                                      foregroundColor: Theme.of(context).colorScheme.primary,
+                                                                      padding: const EdgeInsets.symmetric(vertical: 12),
+                                                                      shape: RoundedRectangleBorder(
+                                                                        borderRadius: BorderRadius.circular(12),
+                                                                        side: BorderSide(
+                                                                          color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                                                                          width: 1,
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                    child: Text(
+                                                                        'Cancel',
+                                                                        style: TextStyle(
+                                                                          fontWeight: FontWeight.w600,
+                                                                          color: Theme.of(context).colorScheme.primary,
+                                                                        ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(width: 12),
+                                                                Expanded(
+                                                                  child: ElevatedButton(
+                                                                    onPressed: () =>
+                                                                        Navigator.pop(
+                                                                            context,
+                                                                            true),
+                                                                    style: ElevatedButton.styleFrom(
+                                                                      backgroundColor: Colors.red,
+                                                                      foregroundColor: Colors.white,
+                                                                      padding: const EdgeInsets.symmetric(vertical: 12),
+                                                                      shape: RoundedRectangleBorder(
+                                                                        borderRadius: BorderRadius.circular(12),
+                                                                      ),
+                                                                    ),
+                                                                    child: const Text(
+                                                                        'Unsubscribe',
+                                                                        style: TextStyle(
+                                                                          fontWeight: FontWeight.w600,
+                                                                          color: Colors.white,
+                                                                        ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ],
                                                             ),
                                                           ],
+                                                          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                                                         ),
                                                       );
 
@@ -1681,26 +1940,33 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     );
                                   },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryColorLight,
+                                    backgroundColor: theme.colorScheme.primary.withOpacity(0.9),
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 12,
-                                      horizontal: 28,
+                                      horizontal: 24,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
+                                    elevation: 0,
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.list_alt, color: Colors.white),
-                                      SizedBox(width: 12),
+                                      Icon(
+                                        Icons.list_alt,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                      SizedBox(width: 10),
                                       Text(
                                         'View My Requests',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontFamily: 'GilroyBold',
+                                          fontWeight: FontWeight.w700,
                                           fontSize: 14,
+                                          letterSpacing: 0.3,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),

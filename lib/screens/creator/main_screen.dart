@@ -46,6 +46,21 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
   @override
   void initState() {
     super.initState();
+
+    // Check if we need to navigate to a specific tab
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      
+      final RouteSettings? settings = ModalRoute.of(context)?.settings;
+      if (settings != null && settings.arguments != null) {
+        final Map<String, dynamic> args = settings.arguments as Map<String, dynamic>;
+        final int? initialTabIndex = args['initialTabIndex'] as int?;
+        if (initialTabIndex != null) {
+          _onTabSelected(initialTabIndex);
+        }
+      }
+    });
+
     _pageController = PageController(initialPage: _currentIndex);
     _fetchEncodingVisions();
     _startBanCheck();

@@ -8,6 +8,8 @@ import 'package:pov/widgets/hashtag/HashtagSection.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:pov/providers/ProfileProvider.dart';
+import 'package:pov/screens/creator/main_screen.dart';
+import 'package:pov/screens/creator/creator_povs_screen.dart';
 
 class ScheduleEventForm extends StatefulWidget {
   const ScheduleEventForm({super.key});
@@ -176,11 +178,23 @@ class _ScheduleEventFormState extends State<ScheduleEventForm> {
                         SnackBar(content: Text(result['message'])),
                       );
                     } else {
+                      // Show a brief success toast instead of dialog
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Event scheduled successfully')),
+                        SnackBar(
+                          content: Text('Event scheduled successfully for ${_eventDateTime.day}/${_eventDateTime.month}/${_eventDateTime.year}'),
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          duration: const Duration(seconds: 2),
+                        ),
                       );
-                      Navigator.of(context).pop();
+                      
+                      // Navigate to Creator Main Screen with My POVs tab (index 2) selected
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (context) => const CreatorMainScreen(),
+                          settings: const RouteSettings(arguments: {'initialTabIndex': 2}),
+                        ),
+                        (route) => false, // Remove all previous screens
+                      );
                     }
                   } catch (e) {
                     setState(() {
