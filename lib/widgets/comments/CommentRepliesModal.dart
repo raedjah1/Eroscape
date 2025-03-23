@@ -10,11 +10,13 @@ import 'package:pov/screens/creator_screens/creator_profile_screen.dart';
 class CommentRepliesModal extends StatefulWidget {
   final Comment parentComment;
   final VoidCallback? onTipPressed;
+  final VoidCallback? onNavigateToProfile;
 
   const CommentRepliesModal({
     Key? key,
     required this.parentComment,
     this.onTipPressed,
+    this.onNavigateToProfile,
   }) : super(key: key);
 
   @override
@@ -168,6 +170,7 @@ class _CommentRepliesModalState extends State<CommentRepliesModal> {
                       FocusScope.of(context).requestFocus(FocusNode());
                     },
                     onTipPressed: widget.onTipPressed,
+                    onNavigateToProfile: widget.onNavigateToProfile,
                   ),
                 ),
 
@@ -271,6 +274,7 @@ class _CommentRepliesModalState extends State<CommentRepliesModal> {
                               comment: reply,
                               itemKey: _newCommentKey,
                               isReply: true,
+                              onNavigateToProfile: widget.onNavigateToProfile,
                             );
                           }
 
@@ -279,6 +283,7 @@ class _CommentRepliesModalState extends State<CommentRepliesModal> {
                             itemKey: index == 0 && !_isPostingComment ? _newCommentKey : null,
                             isReply: true,
                             onTipPressed: widget.onTipPressed,
+                            onNavigateToProfile: widget.onNavigateToProfile,
                           );
                         },
                       );

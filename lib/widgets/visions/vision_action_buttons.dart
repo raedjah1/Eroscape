@@ -27,6 +27,7 @@ class VisionActionButtons extends StatefulWidget {
   final bool isTesting;
   final VoidCallback? onChatToggle;
   final bool? isChatOverlayActive;
+  final VoidCallback? onPauseVideo;
 
   const VisionActionButtons({
     super.key,
@@ -41,6 +42,7 @@ class VisionActionButtons extends StatefulWidget {
     required this.isTesting,
     this.onChatToggle,
     this.isChatOverlayActive,
+    this.onPauseVideo,
   });
 
   @override
@@ -217,6 +219,7 @@ class _VisionActionButtonsState extends State<VisionActionButtons> {
           : CommentModal(
               visionId: _currentVision.pk,
               onTipPressed: () => _showTipBottomSheet(context),
+              onNavigateToProfile: widget.onPauseVideo,
             ),
       ),
     );

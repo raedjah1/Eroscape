@@ -18,11 +18,13 @@ import 'package:pov/utils/app_strings.dart';
 class CommentModal extends StatefulWidget {
   final int visionId;
   final VoidCallback? onTipPressed;
+  final VoidCallback? onNavigateToProfile;
 
   const CommentModal({
     Key? key,
     required this.visionId,
     this.onTipPressed,
+    this.onNavigateToProfile,
   }) : super(key: key);
 
   @override
@@ -290,6 +292,7 @@ class _CommentModalState extends State<CommentModal> {
                             comment: comment,
                             itemKey: _newCommentKey,
                             onTipPressed: widget.onTipPressed,
+                            onNavigateToProfile: widget.onNavigateToProfile,
                           );
                         }
 
@@ -309,6 +312,7 @@ class _CommentModalState extends State<CommentModal> {
                                     .requestFocus(FocusNode());
                               },
                               onTipPressed: widget.onTipPressed,
+                              onNavigateToProfile: widget.onNavigateToProfile,
                             ),
                             if (commentProvider
                                     .replies[comment.pk]?.isNotEmpty ??
@@ -321,6 +325,7 @@ class _CommentModalState extends State<CommentModal> {
                                             comment: reply,
                                             isReply: true,
                                             onTipPressed: widget.onTipPressed,
+                                            onNavigateToProfile: widget.onNavigateToProfile,
                                           ))
                                       .toList(),
                                 ),

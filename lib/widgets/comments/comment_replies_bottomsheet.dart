@@ -6,10 +6,12 @@ import 'package:pov/widgets/comments/CommentItem.dart';
 
 class CommentRepliesBottomSheet extends StatefulWidget {
   final Comment parentComment;
+  final VoidCallback? onNavigateToProfile;
 
   const CommentRepliesBottomSheet({
     super.key,
     required this.parentComment,
+    this.onNavigateToProfile,
   });
 
   @override
@@ -154,6 +156,7 @@ class _CommentRepliesBottomSheetState extends State<CommentRepliesBottomSheet> {
                     return CommentItem(
                       comment: replies[index],
                       isReply: true,
+                      onNavigateToProfile: widget.onNavigateToProfile,
                     );
                   },
                 );
