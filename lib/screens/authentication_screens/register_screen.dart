@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
@@ -21,6 +22,10 @@ import 'package:email_validator/email_validator.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:pov/screens/profile_screens/email_verification.dart';
 import 'package:pov/screens/profile_screens/first_time_profile_screen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/widgets/common/localized_text.dart';
+import 'package:pov/widgets/common/localized_error_text.dart';
+import 'package:pov/utils/app_localizations.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -41,6 +46,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final AuthService _authService = AuthService(APIIntegrationService());
   final HtmlUnescape _htmlUnescape = HtmlUnescape();
   bool _isLoading = false;
+  bool _obscureText = true;
+  bool _obscureConfirmText = true;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -167,44 +174,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final Color onSurface = Theme.of(context).colorScheme.onSurface;
     final Color surface = Theme.of(context).colorScheme.surface;
-
-    return Scaffold(
-      backgroundColor: surface,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Header section
-                  _buildHeader(onSurface),
-
-                  // Form fields
-                  _buildFormFields(surface, Colors.white),
-
-                  const SizedBox(height: 28),
-
-                  // Register button
-                  _buildRegisterButton(),
-
-                  const SizedBox(height: 20),
-
-                  // Social login section
-                  _buildSocialLoginSection(onSurface),
-
-                  // Login link section
-                  _buildLoginSection(onSurface),
-
-                  const SizedBox(height: 20),
-                ],
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: surface,
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Header section with welcome text
+                      _buildHeader(onSurface),
+                      
+                      // Form fields
+                      _buildFormFields(onSurface, surface),
+                      
+                      // Sign up button
+                      _buildSignUpButton(),
+                      
+                      // Social login section
+                      _buildSocialLoginSection(onSurface),
+                      
+                      // Log in link
+                      _buildLoginSection(onSurface),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
+        if (_isLoading)
+          Container(
+            color: Colors.black54,
+            child: const Center(
+              child: CircularProgressIndicator(),
+            ),
+          ),
+      ],
     );
   }
 
@@ -212,27 +223,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildHeader(Color onSurface) {
     return Column(
       children: [
-        const SizedBox(height: 24),
-        Text(
-          'Welcome!',
+        const SizedBox(height: 12),
+        LocalizedText(
+          AppStrings.createAccount,
           style: TextStyle(
             fontFamily: 'GilroyBold',
-            fontSize: 25,
+            fontSize: 18,
             fontWeight: FontWeight.bold,
             color: onSurface,
           ),
         ),
-        const SizedBox(height: 10),
-        Text(
-          'Create your Account',
+        const SizedBox(height: 6),
+        LocalizedText(
+          AppStrings.signupDescription,
           style: TextStyle(
             fontFamily: 'GilroyMedium',
-            fontSize: 16,
+            fontSize: 14,
             fontWeight: FontWeight.w500,
             color: onSurface,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -241,93 +252,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildFormFields(Color surface, Color textColor) {
     return Column(
       children: [
-        _buildTextField('First Name', _firstNameController, surface, textColor,
-            validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter First Name';
-          }
-          if (value.length < 2) {
-            return 'First Name must be at least 2 characters';
-          }
-          if (value.length > 30) {
-            return 'First Name must be less than 30 characters';
-          }
-          if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value)) {
-            return 'First Name can only contain letters';
-          }
-          return null;
-        }),
-        const SizedBox(height: 20),
-        _buildTextField('Last Name', _lastNameController, surface, textColor,
-            validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter Last Name';
-          }
-          if (value.length < 2) {
-            return 'Last Name must be at least 2 characters';
-          }
-          if (value.length > 30) {
-            return 'Last Name must be less than 30 characters';
-          }
-          if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value)) {
-            return 'Last Name can only contain letters';
-          }
-          return null;
-        }),
-        const SizedBox(height: 20),
-        _buildTextField('Email Address', _emailController, surface, textColor,
-            isEmail: true),
-        const SizedBox(height: 20),
-        _buildTextField('Password', _passwordController, surface, textColor,
-            isPassword: true),
-        const SizedBox(height: 20),
-        _buildTextField(
-            'Confirm Password', _confirmPasswordController, surface, textColor,
-            isPassword: true),
-        const SizedBox(height: 20),
+        _buildNameFields(surface),
+        const SizedBox(height: 12),
+        _buildEmailField(surface),
+        const SizedBox(height: 12),
+        _buildPasswordField(surface),
+        const SizedBox(height: 12),
+        _buildConfirmPasswordField(surface),
+        const SizedBox(height: 12),
         _buildPrivacyAndTermsLinks(),
-        const SizedBox(height: 10),
       ],
     );
   }
 
-  // Builds the register button with loading state
-  Widget _buildRegisterButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 62,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _register,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColorLight,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shadowColor: Colors.black.withOpacity(0.25),
-          elevation: 4,
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: Center(
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    strokeWidth: 2,
-                  ),
-                ),
-              )
-            : const Text(
-                'Create your Account',
-                style: TextStyle(
-                  fontFamily: 'GilroyBold',
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+  // Builds the sign-up button
+  Widget _buildSignUpButton() {
+    return Column(
+      children: [
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 62,
+          child: ElevatedButton(
+            onPressed: _register,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryColorLight,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
               ),
-      ),
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shadowColor: Colors.black.withOpacity(0.25),
+              elevation: 4,
+            ),
+            child: LocalizedText(
+              AppStrings.signup,
+              style: TextStyle(
+                fontFamily: 'GilroyBold',
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 
@@ -339,7 +308,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       text: TextSpan(
         style: TextStyle(
           fontFamily: 'GilroyRegular',
-          fontSize: 16,
+          fontSize: 12,
           fontStyle: FontStyle.italic,
           color: colorScheme.onSurface.withOpacity(0.6),
         ),
@@ -456,14 +425,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     await _handleSocialLogin(response);
   }
 
-  void _loginFacebook(Map<String, dynamic> userData) async {
-    _showLoadingDialog();
-    final response = await _authService.signInFacebook(userData);
-    if (!mounted) return;
-    _hideLoadingDialog();
-    await _handleSocialLogin(response);
-  }
-
   void _loginApple(String token) async {
     _showLoadingDialog();
     final response = await _authService.signInApple(token);
@@ -472,81 +433,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
     await _handleSocialLogin(response);
   }
 
-  // Builds the Google sign in button
-  Widget _buildGoogleButton() {
-    return ElevatedButton.icon(
-      onPressed: () async {
-        final GoogleSignIn googleSignIn = GoogleSignIn();
-        try {
-          final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-          if (googleUser != null) {
-            final GoogleSignInAuthentication googleAuth =
-                await googleUser.authentication;
-            final String? token = googleAuth.idToken;
-
-            if (token != null) {
-              _loginGoogle(token);
-            } else {
-              print('Failed to get Google sign-in token');
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content:
-                        Text('Google sign in failed. Please try again later.')),
-              );
-            }
-          }
-        } catch (error) {
-          print('Error during Google sign-in: $error');
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content:
-                    Text('Google sign in failed. Please try again later.')),
-          );
-        }
-      },
-      style: ElevatedButton.styleFrom(
-        foregroundColor: Colors.black,
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        minimumSize: const Size(160, 116),
-      ),
-      icon: Padding(
-        padding: const EdgeInsets.only(right: 24),
-        child: Image.asset(
-          'assets/images/google_icon.png',
-          height: 48,
-        ),
-      ),
-      label: const Text(
-        'Google',
-        style: TextStyle(
-          fontFamily: AppFonts.gilroySemiBold,
-          fontSize: 28,
-          color: Colors.black,
-        ),
-      ),
-    );
-  }
-
-  // Builds the social login section with Google, Facebook and Apple buttons
+  // Builds the social login section with Google and Apple buttons
   Widget _buildSocialLoginSection(Color onSurface) {
     return Column(
       children: [
-        Text(
-          'or continue with',
-          style: TextStyle(
-            fontFamily: AppFonts.gilroyMedium,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: onSurface,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Divider(
+                color: onSurface.withOpacity(0.2),
+                thickness: 1,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: LocalizedText(
+                AppStrings.orSeparator,
+                style: TextStyle(
+                  fontFamily: 'GilroyMedium',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: onSurface.withOpacity(0.5),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Divider(
+                color: onSurface.withOpacity(0.2),
+                thickness: 1,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         _buildSocialLoginButtons(),
       ],
     );
@@ -554,68 +473,79 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // Builds the social login buttons
   Widget _buildSocialLoginButtons() {
-    return Column(
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildGoogleButton(),
-              const SizedBox(width: 24),
-              _buildFacebookButton(),
-            ],
-          ),
+        Expanded(
+          child: _buildGoogleButton(),
         ),
-        const SizedBox(height: 12),
-        _buildAppleButton(),
-        const SizedBox(height: 24),
+        const SizedBox(width: 12),
+        if (Platform.isIOS)
+          Expanded(
+            child: _buildAppleButton(),
+          ),
       ],
     );
   }
 
-  // Builds the Facebook sign in button
-  Widget _buildFacebookButton() {
-    return ElevatedButton.icon(
-      onPressed: () async {
-        final LoginResult result = await FacebookAuth.instance.login(
-            permissions: ['email', 'public_profile'],
-            loginTracking: LoginTracking.enabled);
-        if (result.status == LoginStatus.success) {
-          final userData = await FacebookAuth.instance.getUserData();
-          _loginFacebook(userData);
-        } else {
-          print('Facebook login failed: ${result.message}');
+  // Builds the Google sign in button
+  Widget _buildGoogleButton() {
+    return SizedBox(
+      height: 62,
+      child: ElevatedButton.icon(
+        onPressed: () async {
+          final GoogleSignIn googleSignIn = GoogleSignIn();
+          try {
+            final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+            if (googleUser != null) {
+              final GoogleSignInAuthentication googleAuth =
+                  await googleUser.authentication;
+              final String? token = googleAuth.idToken;
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content:
-                    Text('Facebook sign in failed. Please try again later.')),
-          );
-        }
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.blue,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+              if (token != null) {
+                _loginGoogle(token);
+              } else {
+                print('Failed to get Google sign-in token');
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content:
+                          Text('Google sign in failed. Please try again later.')),
+                );
+              }
+            }
+          } catch (error) {
+            print('Error during Google sign-in: $error');
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                  content:
+                      Text('Google sign in failed. Please try again later.')),
+            );
+          }
+        },
+        style: ElevatedButton.styleFrom(
+          foregroundColor: Colors.black,
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        minimumSize: const Size(160, 116),
-      ),
-      icon: const Padding(
-        padding: EdgeInsets.only(right: 24),
-        child: Icon(
-          Icons.facebook,
-          color: Colors.white,
-          size: 56,
+        icon: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Image.asset(
+            'assets/images/google_icon.png',
+            height: 24,
+          ),
         ),
-      ),
-      label: const Text(
-        'Facebook',
-        style: TextStyle(
-          fontFamily: AppFonts.gilroySemiBold,
-          fontSize: 28,
-          color: Colors.white,
+        label: const Text(
+          'Google',
+          style: TextStyle(
+            fontFamily: AppFonts.gilroySemiBold,
+            fontSize: 16,
+            color: Colors.black,
+          ),
         ),
       ),
     );
@@ -623,48 +553,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // Builds the Apple sign in button
   Widget _buildAppleButton() {
-    return ElevatedButton.icon(
-      onPressed: () async {
-        try {
-          final credential = await SignInWithApple.getAppleIDCredential(
-            scopes: [
-              AppleIDAuthorizationScopes.email,
-              AppleIDAuthorizationScopes.fullName,
-            ],
-          );
+    return SizedBox(
+      height: 62,
+      child: ElevatedButton.icon(
+        onPressed: () async {
+          try {
+            final credential = await SignInWithApple.getAppleIDCredential(
+              scopes: [
+                AppleIDAuthorizationScopes.email,
+                AppleIDAuthorizationScopes.fullName,
+              ],
+            );
 
-          _loginApple(credential.authorizationCode);
-        } catch (error) {
-          print('Apple sign in failed: $error');
+            _loginApple(credential.authorizationCode);
+          } catch (error) {
+            print('Apple sign in failed: $error');
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('Apple sign in failed. Please try again later.')),
-          );
-        }
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.black,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                  content: Text('Apple sign in failed. Please try again later.')),
+            );
+          }
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.black,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        minimumSize: const Size(double.infinity, 64),
-      ),
-      icon: const Padding(
-        padding: EdgeInsets.only(right: 8),
-        child: Icon(
-          Icons.apple,
-          color: Colors.white,
-          size: 32,
+        icon: const Padding(
+          padding: EdgeInsets.only(right: 12),
+          child: Icon(
+            Icons.apple,
+            color: Colors.white,
+            size: 24,
+          ),
         ),
-      ),
-      label: const Text(
-        'Continue with Apple',
-        style: TextStyle(
-          fontFamily: AppFonts.gilroySemiBold,
-          fontSize: 16,
-          color: Colors.white,
+        label: const Text(
+          'Apple',
+          style: TextStyle(
+            fontFamily: AppFonts.gilroySemiBold,
+            fontSize: 16,
+            color: Colors.white,
+          ),
         ),
       ),
     );
@@ -674,75 +606,237 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildLoginSection(Color onSurface) {
     return Column(
       children: [
-        Text(
-          'Already have an account?',
-          style: TextStyle(
-            fontFamily: 'GilroyMedium',
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            color: onSurface,
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            LocalizedText(
+              AppStrings.alreadyHaveAccount,
+              style: TextStyle(
+                fontFamily: 'GilroyMedium',
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: onSurface,
+              ),
+            ),
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginScreen()),
+                );
+              },
+              child: LocalizedText(
+                AppStrings.login,
+                style: TextStyle(
+                  fontFamily: 'GilroyMedium',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: primaryColorLight,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Widget _buildNameFields(Color onSurface) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF343434),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: TextField(
+              controller: _firstNameController,
+              decoration: InputDecoration(
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16, vertical: 16),
+                border: InputBorder.none,
+                hintText: AppLocalizations.of(context)?.translate(AppStrings.enterFirstName) ?? 'First Name',
+                hintStyle: TextStyle(
+                  fontFamily: 'GilroyMedium',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white.withOpacity(0.45),
+                ),
+              ),
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ),
-        const SizedBox(height: 10),
-        GestureDetector(
-          onTap: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const LoginScreen()),
-            );
-          },
-          child: const Text(
-            'Log In',
-            style: TextStyle(
-              fontFamily: 'GilroyMedium',
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: primaryColorLight,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF343434),
+              borderRadius: BorderRadius.circular(8),
             ),
-            textAlign: TextAlign.center,
+            child: TextField(
+              controller: _lastNameController,
+              decoration: InputDecoration(
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16, vertical: 16),
+                border: InputBorder.none,
+                hintText: AppLocalizations.of(context)?.translate(AppStrings.enterLastName) ?? 'Last Name',
+                hintStyle: TextStyle(
+                  fontFamily: 'GilroyMedium',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white.withOpacity(0.45),
+                ),
+              ),
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller,
-      Color surface, Color onSurface,
-      {bool isPassword = false,
-      bool isEmail = false,
-      String? Function(String?)? validator}) {
+  Widget _buildEmailField(Color onSurface) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: const Color(0xFF343434),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: TextFormField(
-        controller: controller,
-        obscureText: isPassword,
-        validator: validator ??
-            (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter $label';
-              }
-              if (isEmail && !EmailValidator.validate(value)) {
-                return 'Please enter a valid email address';
-              }
-              return null;
-            },
+      child: TextField(
+        controller: _emailController,
         decoration: InputDecoration(
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           border: InputBorder.none,
-          hintText: label,
+          hintText: AppLocalizations.of(context)?.translate(AppStrings.enterEmail) ?? 'Enter your Email here',
           hintStyle: TextStyle(
             fontFamily: 'GilroyMedium',
-            fontSize: 16,
+            fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: onSurface.withOpacity(0.45),
+            color: Colors.white.withOpacity(0.45),
           ),
         ),
         style: const TextStyle(color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _buildPasswordField(Color onSurface) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFF343434),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: TextField(
+        controller: _passwordController,
+        obscureText: _obscureText,
+        decoration: InputDecoration(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          border: InputBorder.none,
+          hintText: AppLocalizations.of(context)?.translate(AppStrings.enterPassword) ?? 'Enter your Password here',
+          hintStyle: TextStyle(
+            fontFamily: 'GilroyMedium',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withOpacity(0.45),
+          ),
+          suffixIcon: IconButton(
+            icon: Icon(
+              _obscureText ? Icons.visibility : Icons.visibility_off,
+              color: Colors.white.withOpacity(0.45),
+            ),
+            onPressed: () {
+              setState(() {
+                _obscureText = !_obscureText;
+              });
+            },
+          ),
+        ),
+        style: const TextStyle(color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _buildConfirmPasswordField(Color onSurface) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFF343434),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: TextField(
+        controller: _confirmPasswordController,
+        obscureText: _obscureConfirmText,
+        decoration: InputDecoration(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          border: InputBorder.none,
+          hintText: AppLocalizations.of(context)?.translate(AppStrings.confirmYourPassword) ?? 'Confirm your Password',
+          hintStyle: TextStyle(
+            fontFamily: 'GilroyMedium',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withOpacity(0.45),
+          ),
+          suffixIcon: IconButton(
+            icon: Icon(
+              _obscureConfirmText ? Icons.visibility : Icons.visibility_off,
+              color: Colors.white.withOpacity(0.45),
+            ),
+            onPressed: () {
+              setState(() {
+                _obscureConfirmText = !_obscureConfirmText;
+              });
+            },
+          ),
+        ),
+        style: const TextStyle(color: Colors.white),
+      ),
+    );
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: LocalizedText(
+          AppStrings.error,
+          style: TextStyle(
+            fontFamily: AppFonts.gilroyBold,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          message,
+          style: TextStyle(
+            fontFamily: AppFonts.gilroyMedium,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: LocalizedText(
+              AppStrings.ok,
+              style: TextStyle(
+                color: primaryColorLight,
+                fontFamily: AppFonts.gilroyBold,
+              ),
+            ),
+          ),
+        ],
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     );
   }

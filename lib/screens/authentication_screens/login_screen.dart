@@ -18,6 +18,10 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:pov/screens/authentication_screens/forgotpassword_screen.dart';
 import 'package:pov/widgets/network/NetworkErrorWidget.dart';
 import 'package:pov/screens/profile_screens/first_time_profile_screen.dart';
+import 'package:pov/utils/app_strings.dart';
+import 'package:pov/utils/app_localizations.dart';
+import 'package:pov/widgets/common/localized_text.dart';
+import 'package:pov/widgets/common/localized_error_text.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -50,8 +54,8 @@ class _LoginScreenState extends State<LoginScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: Text(
-          'Login Failed',
+        title: LocalizedText(
+          AppStrings.error,
           style: TextStyle(
             fontFamily: AppFonts.gilroyBold,
             fontWeight: FontWeight.bold,
@@ -66,8 +70,8 @@ class _LoginScreenState extends State<LoginScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'OK',
+            child: LocalizedText(
+              AppStrings.ok,
               style: TextStyle(
                 color: primaryColorLight,
                 fontFamily: AppFonts.gilroyBold,
@@ -234,14 +238,6 @@ class _LoginScreenState extends State<LoginScreen> {
     await _handleSocialLogin(response);
   }
 
-  void _loginFacebook(Map<String, dynamic> userData) async {
-    _showLoadingDialog();
-    final response = await _authService.signInFacebook(userData);
-    if (!mounted) return;
-    _hideLoadingDialog();
-    await _handleSocialLogin(response);
-  }
-
   void _loginApple(String token) async {
     _showLoadingDialog();
     print("Starting Apple sign-in process...");
@@ -311,8 +307,8 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       children: [
         const SizedBox(height: 24),
-        Text(
-          'Welcome',
+        LocalizedText(
+          AppStrings.welcome,
           style: TextStyle(
             fontFamily: 'GilroyBold',
             fontSize: 25,
@@ -321,8 +317,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        Text(
-          'Let\'s Get Started with Login',
+        LocalizedText(
+          AppStrings.loginDescription,
           style: TextStyle(
             fontFamily: 'GilroyMedium',
             fontSize: 16,
@@ -340,8 +336,8 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Email',
+        LocalizedText(
+          AppStrings.email,
           style: TextStyle(
             fontFamily: 'GilroyMedium',
             fontSize: 16,
@@ -362,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               border: InputBorder.none,
-              hintText: 'Enter your Email here',
+              hintText: AppLocalizations.of(context)?.translate(AppStrings.enterEmail) ?? 'Enter your Email here',
               hintStyle: TextStyle(
                 fontFamily: 'GilroyMedium',
                 fontSize: 16,
@@ -383,8 +379,8 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Password',
+        LocalizedText(
+          AppStrings.password,
           style: TextStyle(
             fontFamily: 'GilroyMedium',
             fontSize: 16,
@@ -406,23 +402,23 @@ class _LoginScreenState extends State<LoginScreen> {
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               border: InputBorder.none,
-              hintText: 'Enter Password here',
+              hintText: AppLocalizations.of(context)?.translate(AppStrings.enterPassword) ?? 'Enter your Password here',
               hintStyle: TextStyle(
                 fontFamily: 'GilroyMedium',
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: Colors.white.withOpacity(0.45),
               ),
-              suffixIcon: GestureDetector(
-                onTap: () {
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscureText ? Icons.visibility : Icons.visibility_off,
+                  color: Colors.white.withOpacity(0.45),
+                ),
+                onPressed: () {
                   setState(() {
                     _obscureText = !_obscureText;
                   });
                 },
-                child: Icon(
-                  _obscureText ? Icons.visibility : Icons.visibility_off,
-                  color: Colors.white.withOpacity(0.7),
-                ),
               ),
             ),
             style: const TextStyle(color: Colors.white),
@@ -445,9 +441,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   builder: (context) => const ForgotPasswordScreen()),
             );
           },
-          child: const Center(
-            child: Text(
-              'Forgot Your Password?',
+          child: Center(
+            child: LocalizedText(
+              AppStrings.forgotPassword,
               style: TextStyle(
                 fontFamily: 'GilroyMedium',
                 fontSize: 16,
@@ -480,8 +476,8 @@ class _LoginScreenState extends State<LoginScreen> {
               shadowColor: Colors.black.withOpacity(0.25),
               elevation: 4,
             ),
-            child: const Text(
-              'Login',
+            child: LocalizedText(
+              AppStrings.login,
               style: TextStyle(
                 fontFamily: 'GilroyBold',
                 fontSize: 16,
@@ -496,128 +492,101 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // Builds the social login section with Google, Facebook and Apple buttons
+  // Builds the social login section with Google and Apple buttons
   Widget _buildSocialLoginSection(Color onSurface) {
     return Column(
       children: [
-        Text(
-          'or continue with',
-          style: TextStyle(
-            fontFamily: AppFonts.gilroyMedium,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: onSurface,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Divider(
+                color: onSurface.withOpacity(0.2),
+                thickness: 1,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: LocalizedText(
+                AppStrings.orSeparator,
+                style: TextStyle(
+                  fontFamily: 'GilroyMedium',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: onSurface.withOpacity(0.5),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Divider(
+                color: onSurface.withOpacity(0.2),
+                thickness: 1,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
-        _buildSocialLoginButtons(),
-      ],
-    );
-  }
-
-  // Builds the social login buttons
-  Widget _buildSocialLoginButtons() {
-    return Column(
-      children: [
-        _buildGoogleButton(),
-        const SizedBox(height: 12),
-        _buildAppleButton(),
-        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            Expanded(
+              child: _buildGoogleButton(),
+            ),
+            const SizedBox(width: 16),
+            if (Platform.isIOS) 
+              Expanded(
+                child: _buildAppleButton(),
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
       ],
     );
   }
 
   // Builds the Google sign in button
   Widget _buildGoogleButton() {
-    return ElevatedButton.icon(
-      onPressed: () async {
-        final GoogleSignIn googleSignIn = GoogleSignIn();
-        try {
-          final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-          if (googleUser != null) {
-            final GoogleSignInAuthentication googleAuth =
-                await googleUser.authentication;
-            final String? token = googleAuth.idToken;
+    return SizedBox(
+      height: 62,
+      child: ElevatedButton.icon(
+        onPressed: () async {
+          try {
+            final GoogleSignIn googleSignIn = GoogleSignIn();
+            final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
 
-            if (token != null) {
-              _loginGoogle(token);
-            } else {
-              print('Failed to get Google sign-in token');
+            if (googleUser != null) {
+              final GoogleSignInAuthentication googleAuth =
+                  await googleUser.authentication;
 
-              _showErrorDialog('Google sign in failed. Please try again later.');
+              _loginGoogle(googleAuth.idToken ?? '');
             }
+          } catch (error) {
+            print('Error signing in with Google: $error');
+            if (!mounted) return;
+            
+            _showErrorDialog('Failed to sign in with Google. Please try again.');
           }
-        } catch (error) {
-          print('Error during Google sign-in: $error');
-
-          _showErrorDialog('Google sign in failed. Please try again later.');
-        }
-      },
-      style: ElevatedButton.styleFrom(
-        foregroundColor: Colors.black,
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        minimumSize: const Size(double.infinity, 64),
-      ),
-      icon: Padding(
-        padding: const EdgeInsets.only(right: 12),
-        child: Image.asset(
-          'assets/images/google_icon.png',
-          height: 48,
+        icon: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Image.asset(
+            'assets/images/google_icon.png',
+            height: 24,
+          ),
         ),
-      ),
-      label: const Text(
-        'Google',
-        style: TextStyle(
-          fontFamily: AppFonts.gilroySemiBold,
-          fontSize: 16,
-          color: Colors.black,
-        ),
-      ),
-    );
-  }
-
-  // Builds the Facebook sign in button
-  Widget _buildFacebookButton() {
-    return ElevatedButton.icon(
-      onPressed: () async {
-        final LoginResult result = await FacebookAuth.instance.login(
-            permissions: ['email', 'public_profile'],
-            loginTracking: LoginTracking.enabled);
-        if (result.status == LoginStatus.success) {
-          final userData = await FacebookAuth.instance.getUserData();
-          _loginFacebook(userData);
-        } else {
-          print('Facebook login failed: ${result.message}');
-
-          _showErrorDialog('Facebook sign in failed. Please try again later.');
-        }
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.blue,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        minimumSize: const Size(160, 116),
-      ),
-      icon: const Padding(
-        padding: EdgeInsets.only(right: 24),
-        child: Icon(
-          Icons.facebook,
-          color: Colors.white,
-          size: 56,
-        ),
-      ),
-      label: const Text(
-        'Facebook',
-        style: TextStyle(
-          fontFamily: AppFonts.gilroySemiBold,
-          fontSize: 28,
-          color: Colors.white,
+        label: Text(
+          'Google',
+          style: TextStyle(
+            fontFamily: AppFonts.gilroySemiBold,
+            fontSize: 16,
+            color: Colors.black,
+          ),
         ),
       ),
     );
@@ -625,45 +594,48 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Builds the Apple sign in button
   Widget _buildAppleButton() {
-    return ElevatedButton.icon(
-      onPressed: () async {
-        try {
-          final credential = await SignInWithApple.getAppleIDCredential(
-            scopes: [
-              AppleIDAuthorizationScopes.email,
-              AppleIDAuthorizationScopes.fullName,
-            ],
-          );
+    return SizedBox(
+      height: 62,
+      child: ElevatedButton.icon(
+        onPressed: () async {
+          try {
+            final credential = await SignInWithApple.getAppleIDCredential(
+              scopes: [
+                AppleIDAuthorizationScopes.email,
+                AppleIDAuthorizationScopes.fullName,
+              ],
+            );
 
-          _loginApple(credential.authorizationCode);
-        } catch (error) {
-          print('Apple sign in failed: $error');
-
-          _showErrorDialog('Apple sign in failed. Please try again later.');
-        }
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.black,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+            _loginApple(credential.identityToken ?? '');
+          } catch (error) {
+            print('Error signing in with Apple: $error');
+            if (!mounted) return;
+            
+            _showErrorDialog('Failed to sign in with Apple. Please try again.');
+          }
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.black,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        minimumSize: const Size(double.infinity, 64),
-      ),
-      icon: const Padding(
-        padding: EdgeInsets.only(right: 8),
-        child: Icon(
-          Icons.apple,
-          color: Colors.white,
-          size: 32,
+        icon: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Icon(
+            Icons.apple,
+            color: Colors.white,
+            size: 24,
+          ),
         ),
-      ),
-      label: const Text(
-        'Continue with Apple',
-        style: TextStyle(
-          fontFamily: AppFonts.gilroySemiBold,
-          fontSize: 16,
-          color: Colors.white,
+        label: Text(
+          'Apple',
+          style: TextStyle(
+            fontFamily: AppFonts.gilroySemiBold,
+            fontSize: 16,
+            color: Colors.white,
+          ),
         ),
       ),
     );
@@ -673,10 +645,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildSignUpSection(Color onSurface) {
     return Column(
       children: [
-        Text(
-          'Don\'t have an account?',
+        LocalizedText(
+          AppStrings.dontHaveAccount,
           style: TextStyle(
-            fontFamily: AppFonts.gilroyMedium,
+            fontFamily: 'GilroyMedium',
             fontSize: 16,
             fontWeight: FontWeight.w500,
             color: onSurface,
@@ -690,10 +662,10 @@ class _LoginScreenState extends State<LoginScreen> {
               MaterialPageRoute(builder: (context) => const RegisterScreen()),
             );
           },
-          child: const Text(
-            'Sign Up',
+          child: LocalizedText(
+            AppStrings.signup,
             style: TextStyle(
-              fontFamily: AppFonts.gilroyMedium,
+              fontFamily: 'GilroyMedium',
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: primaryColorLight,

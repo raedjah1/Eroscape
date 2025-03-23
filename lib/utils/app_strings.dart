@@ -45,6 +45,20 @@ class AppStrings {
   static const String continueWithGoogle = "Continue with Google";
   static const String continueWithFacebook = "Continue with Facebook";
   static const String continueWithApple = "Continue with Apple";
+  static const String firstName = "First Name";
+  static const String lastName = "Last Name";
+  static const String confirmPassword = "Confirm Password";
+  static const String createAccount = "Create Account";
+  static const String signupDescription = "Fill in your details to get started";
+  static const String alreadyHaveAccount = "Already have an account?";
+  static const String dontHaveAccount = "Don't have an account?";
+  static const String loginDescription = "Let's Get Started with Login";
+  static const String enterEmail = "Enter your Email here";
+  static const String enterPassword = "Enter your Password here";
+  static const String enterFirstName = "First Name";
+  static const String enterLastName = "Last Name";
+  static const String confirmYourPassword = "Confirm your Password";
+  static const String orSeparator = "OR";
   
   // Content
   static const String trending = "Trending";
