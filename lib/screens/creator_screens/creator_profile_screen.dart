@@ -1940,26 +1940,33 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen>
                                     );
                                   },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryColorLight,
+                                    backgroundColor: theme.colorScheme.primary.withOpacity(0.9),
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 12,
-                                      horizontal: 28,
+                                      horizontal: 24,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
+                                    elevation: 0,
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.list_alt, color: Colors.white),
-                                      SizedBox(width: 12),
+                                      Icon(
+                                        Icons.list_alt,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                      SizedBox(width: 10),
                                       Text(
                                         'View My Requests',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontFamily: 'GilroyBold',
+                                          fontWeight: FontWeight.w700,
                                           fontSize: 14,
+                                          letterSpacing: 0.3,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
