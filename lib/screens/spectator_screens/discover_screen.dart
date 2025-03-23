@@ -482,6 +482,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      GestureDetector(
+                        onTap: _onSearchHashtagPressed,
+                        child: Icon(
+                          Icons.search,
+                          size: 24,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -493,15 +501,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                             ...List.generate(
                               6,
                               (index) => const PlaceholderHashtagButton(),
-                            ),
-                            // Add plus button even in loading state
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Icon(
-                                Icons.add,
-                                size: 24,
-                                color: theme.colorScheme.primary,
-                              ),
                             ),
                           ],
                         )
@@ -529,18 +528,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                           : theme.colorScheme.surface,
                                     );
                                   }).toList(),
-                                  // Add plus button at the end
-                                  GestureDetector(
-                                    onTap: _onAddHashtagPressed,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(8.0),
-                                      child: Icon(
-                                        Icons.add,
-                                        size: 24,
-                                        color: theme.colorScheme.primary,
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),
@@ -736,9 +723,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     );
   }
 
-  void _onAddHashtagPressed() {
+  void _onSearchHashtagPressed() {
     // This is a placeholder for future functionality
-    print('Add hashtag button pressed in Discover screen');
+    print('Search hashtag button pressed in Discover screen');
     // You can implement the functionality later
   }
 
