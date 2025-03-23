@@ -1,4 +1,4 @@
-package com.example.new_pages_project
+package com.example.newPagesProject
 
 import io.flutter.embedding.android.FlutterActivity
 

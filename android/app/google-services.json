@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "915941428696",
+    "project_id": "pov-reality",
+    "storage_bucket": "pov-reality.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:915941428696:android:3182d025b2b5a74d1bb6ad",
+        "android_client_info": {
+          "package_name": "com.example.newPagesProject"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxcA6L3ribz8MB2SyiIbvCbDIdmGwQr5g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

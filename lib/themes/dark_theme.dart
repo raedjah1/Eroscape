@@ -17,6 +17,8 @@ ThemeData _darkTheme() {
       onPrimary: Colors.white,
       onSecondary: Colors.white,
       onSurface: Colors.white,
+      error: const Color(0xFFEB5757),
+      tertiary: const Color(0xFF94ADB8)
     ),
     appBarTheme: base.appBarTheme.copyWith(
       backgroundColor: primaryColorDark,

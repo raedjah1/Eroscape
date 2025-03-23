@@ -1,0 +1,23 @@
+import 'package:flutter/material.dart';
+
+// Stub file for CreatorProfileScreen
+class CreatorProfileScreen extends StatelessWidget {
+  final String creatorId;
+  
+  const CreatorProfileScreen({
+    super.key,
+    required this.creatorId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Creator Profile'),
+      ),
+      body: const Center(
+        child: Text('Creator Profile Screen'),
+      ),
+    );
+  }
+} 
