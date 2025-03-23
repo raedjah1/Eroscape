@@ -993,6 +993,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
+                          GestureDetector(
+                            onTap: () {
+                              // Navigate to Events tab
+                              _onTabSelected(4); // 4 is the index of the Events tab
+                            },
+                            child: Text(
+                              'See more',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
