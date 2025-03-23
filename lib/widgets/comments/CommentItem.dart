@@ -219,14 +219,6 @@ class _CommentItemState extends State<CommentItem> {
                   // Navigate to creator profile when profile picture is clicked
                   final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
                   
-                  // Show loading indicator
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Loading creator profile...'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
-                  
                   try {
                     // Search for the creator by username
                     final creators = await profileProvider.searchCreators(widget.comment.user.username);
@@ -312,14 +304,6 @@ class _CommentItemState extends State<CommentItem> {
                             
                             // Navigate to creator profile when username is clicked
                             final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-                            
-                            // Show loading indicator
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Loading creator profile...'),
-                                duration: Duration(seconds: 1),
-                              ),
-                            );
                             
                             try {
                               // Search for the creator by username
