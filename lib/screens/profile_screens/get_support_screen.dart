@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/themes/app_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:pov/themes/constants.dart';
 
 class GetSupportScreen extends StatefulWidget {
   const GetSupportScreen({super.key});
@@ -59,12 +60,45 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Header with support icon
+              Center(
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  margin: const EdgeInsets.only(bottom: 24),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.support_agent,
+                    size: 40,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+              
+              // Introduction text
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Text(
+                  'Our support team is here to help you with any issues you may be experiencing. Please provide the details below.',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    fontFamily: AppFonts.gilroyMedium,
+                    fontSize: 15,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
               Text(
                 'What type of issue are you experiencing?',
                 style: TextStyle(
                   color: theme.colorScheme.onSurface,
                   fontFamily: AppFonts.gilroyMedium,
                   fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               SizedBox(height: size.height * 0.01),
@@ -76,6 +110,7 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
                   color: theme.colorScheme.onSurface,
                   fontFamily: AppFonts.gilroyMedium,
                   fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               SizedBox(height: size.height * 0.01),
@@ -93,7 +128,7 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF343434),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.transparent),
       ),
       child: Theme(
@@ -145,7 +180,7 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF343434),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: TextFormField(
         controller: _additionalInfoController,
@@ -173,24 +208,31 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
   Widget _buildSendButton(ThemeData theme, Size size) {
     return SizedBox(
       width: double.infinity,
-      height: size.height * 0.06,
+      height: 60,
       child: ElevatedButton(
         onPressed: _sendSupportRequest,
         style: ElevatedButton.styleFrom(
           backgroundColor: theme.colorScheme.primary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
-          elevation: 0,
+          elevation: 2,
         ),
-        child: Text(
-          'Send',
-          style: TextStyle(
-            fontFamily: AppFonts.gilroyBold,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: theme.colorScheme.onPrimary,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.send, size: 18),
+            const SizedBox(width: 10),
+            Text(
+              'Send Request',
+              style: TextStyle(
+                fontFamily: AppFonts.gilroyBold,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onPrimary,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -227,35 +269,70 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       builder: (BuildContext context) {
         return AlertDialog(
           backgroundColor: Theme.of(context).dialogBackgroundColor,
-          title: Text(
-            'Support Request Sent',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontFamily: AppFonts.gilroyBold,
-            ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Column(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: primaryColorLight.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.check_circle,
+                  color: primaryColorLight,
+                  size: 32,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Request Sent',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyBold,
+                  fontSize: 22,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
           content: Text(
             'Thank you for contacting support. We will get back to you soon.',
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium,
+              fontSize: 16,
             ),
+            textAlign: TextAlign.center,
           ),
           actions: [
-            TextButton(
-              child: Text(
-                'OK',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontFamily: AppFonts.gilroyBold,
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
+                child: Text(
+                  'Got it',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontFamily: AppFonts.gilroyBold,
+                    fontSize: 16,
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.of(context).pop(); // Close the dialog
+                  Navigator.of(context).pop(); // Go back to the previous screen
+                },
               ),
-              onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
-                Navigator.of(context).pop(); // Go back to the previous screen
-              },
             ),
           ],
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         );
       },
     );
@@ -267,32 +344,67 @@ class _GetSupportScreenState extends State<GetSupportScreen> {
       builder: (BuildContext context) {
         return AlertDialog(
           backgroundColor: Theme.of(context).dialogBackgroundColor,
-          title: Text(
-            'Error',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontFamily: AppFonts.gilroyBold,
-            ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Column(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.error_outline,
+                  color: Colors.red,
+                  size: 32,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Error',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontFamily: AppFonts.gilroyBold,
+                  fontSize: 22,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
           content: Text(
             message,
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontFamily: AppFonts.gilroyMedium,
+              fontSize: 16,
             ),
+            textAlign: TextAlign.center,
           ),
           actions: [
-            TextButton(
-              child: Text(
-                'OK',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontFamily: AppFonts.gilroyBold,
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
+                child: Text(
+                  'Try Again',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontFamily: AppFonts.gilroyBold,
+                    fontSize: 16,
+                  ),
+                ),
+                onPressed: () => Navigator.of(context).pop(),
               ),
-              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         );
       },
     );
