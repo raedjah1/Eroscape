@@ -17,6 +17,52 @@ class SettingsScreen extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final languageProvider = Provider.of<LanguageProvider>(context);
 
+    // Create a list of settings items
+    final List<Widget> settingsItems = [
+      _buildSettingsOption(
+        context,
+        Icons.person_outline,
+        AppStrings.editProfile,
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (context) => const EditProfileScreen()),
+        ),
+      ),
+      _buildSettingsOption(
+        context,
+        Icons.notifications_none_outlined,
+        AppStrings.notifications,
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (context) => const NotificationSettingsScreen()),
+        ),
+      ),
+      _buildSettingsOption(
+        context,
+        Icons.security_outlined,
+        AppStrings.securityAndPrivacy,
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (context) => const SecurityPrivacyScreen()),
+        ),
+      ),
+      _buildSettingsOption(
+        context,
+        Icons.language_outlined,
+        AppStrings.language,
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const LanguageSettingsScreen(),
+          ),
+        ),
+        subtitle: languageProvider.getCurrentLanguageName(),
+      ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -37,50 +83,7 @@ class SettingsScreen extends StatelessWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
-        children: [
-          _buildSettingsOption(
-            context,
-            Icons.person_outline,
-            AppStrings.editProfile,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const EditProfileScreen()),
-            ),
-          ),
-          _buildSettingsOption(
-            context,
-            Icons.notifications_none_outlined,
-            AppStrings.notifications,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const NotificationSettingsScreen()),
-            ),
-          ),
-          _buildSettingsOption(
-            context,
-            Icons.security_outlined,
-            AppStrings.securityAndPrivacy,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const SecurityPrivacyScreen()),
-            ),
-          ),
-          _buildSettingsOption(
-            context,
-            Icons.language_outlined,
-            AppStrings.language,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const LanguageSettingsScreen(),
-              ),
-            ),
-            subtitle: languageProvider.getCurrentLanguageName(),
-          ),
-        ],
+        children: settingsItems,
       ),
     );
   }

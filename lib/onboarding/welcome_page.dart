@@ -3,7 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:pov/utils/fade_page_route.dart';
 import 'package:pov/widgets/buttons/custom_bounceable_button.dart';
-import 'selection_page.dart';
+import 'package:pov/screens/authentication_screens/login_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pov/services/navigation_service.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -80,11 +82,22 @@ class WelcomePage extends StatelessWidget {
   Widget _buildGetStartedButton(BuildContext context, ColorScheme colorScheme) {
     return CustomBounceableButton(
       text: 'Get Started!',
-      onTap: () {
-        Navigator.pushReplacement(
-          context,
-          FadePageRoute(const SelectionPage()),
-        );
+      onTap: () async {
+        try {
+          // Set a default user mode 
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('user_mode', 'spectator');
+          
+          // Navigate through the proper flow - this will show language selection first
+          await NavigationService.navigateAfterAuthentication(context);
+        } catch (e) {
+          print('Error in welcome page navigation: $e');
+          // Fallback to login screen on any error
+          Navigator.pushReplacement(
+            context,
+            FadePageRoute(const LoginScreen()),
+          );
+        }
       },
       backgroundColor: colorScheme.primary,
       textColor: colorScheme.onPrimary,

@@ -870,6 +870,7 @@ class _InteractiveVisionStoryPageState
                   onVRPressed: () {
                     // Handle VR mode toggle
                   },
+                  onPauseVideo: _pauseVideo,
                 ),
               ),
 

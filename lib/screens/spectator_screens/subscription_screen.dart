@@ -19,6 +19,7 @@ import '../../widgets/hashtag/PlaceholderHashtagButton.dart';
 import '../../widgets/creator/CreatorCard.dart';
 import '../../widgets/creator/ShimmerCreatorCard.dart';
 import '../../widgets/subscriptions/ShimmerMiniSubscriptionCard.dart';
+import '../../widgets/network/NetworkErrorWidget.dart';
 import '../spectator_screens/watch_vision_screen.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
@@ -55,6 +56,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   String? _selectedInterest;
   int? _selectedCreatorId;
   late ScrollController _scrollController;
+  
+  // Add network error tracking variables
+  bool _hasNetworkError = false;
+  String _errorMessage = '';
+  
+  // Add auto-retry tracking
+  bool _autoRetryScheduled = false;
   
   // Add a variable to track the last time we checked for subscription changes
   DateTime? _lastCheckedSubscriptionTime;
@@ -100,6 +108,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     _logger.info('Loading initial data');
     setState(() {
       _isLoading = true;
+      _hasNetworkError = false;
     });
 
     try {
@@ -113,13 +122,53 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       _logger.info('Set initial last checked subscription time: $_lastCheckedSubscriptionTime');
     } catch (e) {
       _logger.severe('Error loading initial data: $e');
+      
+      // Check if this is a network error
+      final errorString = e.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                             errorString.contains('socket') || 
+                             errorString.contains('connection') ||
+                             errorString.contains('host lookup') ||
+                             errorString.contains('dns');
+      
       if (mounted) {
-        // Comment out non-critical error message
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   const SnackBar(content: Text('Failed to load initial data')),
-        // );
+        setState(() {
+          _isLoading = false;
+          _hasNetworkError = true;
+          _errorMessage = "We're having trouble connecting to the network";
+        });
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
+  }
+
+  // Setup auto-retry with better tracking
+  void _setupNetworkErrorAutoRetry() {
+    // Don't schedule multiple retries
+    if (_autoRetryScheduled) return;
+    
+    // Only setup retry if there's actually a network error
+    if (!_hasNetworkError) return;
+    
+    _logger.info('Setting up auto-retry for network errors in Subscriptions screen');
+    _autoRetryScheduled = true;
+    
+    // Auto retry after 30 seconds
+    Future.delayed(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      
+      _autoRetryScheduled = false;
+      
+      // Only retry if we still have network errors and the screen is mounted
+      if (_hasNetworkError && mounted) {
+        _logger.info('Auto-retrying data load after network error');
+        _loadInitialData();
+      }
+    });
   }
 
   void _onScroll() {
@@ -143,6 +192,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       _isLoadingHashtags = true;
       _selectedInterest = null;
       _selectedCreatorId = null;
+      _hasNetworkError = false;
+      _autoRetryScheduled = false;
     });
 
     await _loadInitialData();
@@ -158,6 +209,37 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         Provider.of<APIIntegrationService>(context, listen: false);
     try {
       final response = await apiService.profileService.getPopularCreators();
+      
+      // First check if there's a network error in the response
+      if (response.containsKey('error') && response['error'] == true) {
+        // Check if this is a network error
+        final isNetworkError = response.containsKey('networkError') ? 
+            response['networkError'] : 
+            (response['message'] != null && (
+              response['message'].toString().contains('network') || 
+              response['message'].toString().contains('connection') ||
+              response['message'].toString().contains('internet') ||
+              response['message'].toString().contains('timeout') ||
+              response['message'].toString().contains('host lookup') ||
+              response['message'].toString().contains('dns')
+            ));
+        
+        if (mounted) {
+          setState(() {
+            _hasNetworkError = isNetworkError;
+            _errorMessage = isNetworkError 
+                ? "We're having trouble connecting to the network"
+                : 'Failed to load creators. Please try again later.';
+          });
+          
+          // Set up auto-retry for network errors
+          if (isNetworkError) {
+            _setupNetworkErrorAutoRetry();
+          }
+        }
+        return;
+      }
+      
       final creators = response['results'] as List<Creator>;
       if (mounted) {
         setState(() {
@@ -166,11 +248,25 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       }
     } catch (e) {
       _logger.warning('Error fetching popular creators: $e');
+      
+      // Check if this is a network error
+      final errorString = e.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                             errorString.contains('socket') || 
+                             errorString.contains('connection') ||
+                             errorString.contains('host lookup') ||
+                             errorString.contains('dns');
+      
       if (mounted) {
-        // Comment out non-critical error message
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   const SnackBar(content: Text('Failed to load popular creators')),
-        // );
+        setState(() {
+          _hasNetworkError = true;
+          _errorMessage = "We're having trouble connecting to the network";
+        });
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
@@ -192,10 +288,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         setState(() {
           _isLoadingHashtags = false;
         });
-        // Comment out non-critical error message
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   const SnackBar(content: Text('Failed to load interests')),
-        // );
       }
     }
   }
@@ -258,6 +350,17 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     _logger.info('Building UI with state: isLoading=$_isLoading, selectedCreatorId=$_selectedCreatorId');
     if (_selectedCreatorId != null) {
       _logger.info('Selected creator state: loading=${_loadingCreatorVisions[_selectedCreatorId]}, hasLoaded=${_hasLoadedVisions[_selectedCreatorId]}, visionsCount=${_creatorVisions[_selectedCreatorId]?.length ?? 0}');
+    }
+
+    // Show network error widget center stage when there's a connection issue
+    if (_hasNetworkError) {
+      return Center(
+        child: NetworkErrorWidget(
+          onRetry: _onRefresh,
+          message: _errorMessage,
+          title: 'Connection Error',
+        ),
+      );
     }
 
     return RefreshIndicator(
@@ -670,13 +773,27 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
-        children: List.generate(
-          5,
-          (index) => const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: PlaceholderHashtagButton(),
+        children: [
+          ...List.generate(
+            5,
+            (index) => const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: PlaceholderHashtagButton(),
+            ),
           ),
-        ),
+          // Add plus button at the end
+          GestureDetector(
+            onTap: _onAddHashtagPressed,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, right: 8),
+              child: Icon(
+                Icons.add,
+                size: 24,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -686,18 +803,38 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
-        children: _hashtags.map((hashtag) {
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: HomeHashtagButton(
-              hashtag: hashtag.name,
-              isSelected: _selectedInterest == hashtag.name,
-              onPressed: () => _onInterestSelected(hashtag.name),
+        children: [
+          ..._hashtags.map((hashtag) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: HomeHashtagButton(
+                hashtag: hashtag.name,
+                isSelected: _selectedInterest == hashtag.name,
+                onPressed: () => _onInterestSelected(hashtag.name),
+              ),
+            );
+          }).toList(),
+          // Add plus button at the end
+          GestureDetector(
+            onTap: _onAddHashtagPressed,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, right: 8),
+              child: Icon(
+                Icons.add,
+                size: 24,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
-          );
-        }).toList(),
+          ),
+        ],
       ),
     );
+  }
+
+  void _onAddHashtagPressed() {
+    // This is a placeholder for future functionality
+    print('Add hashtag button pressed in Subscriptions screen');
+    // You can implement the functionality later
   }
 
   Future<void> _fetchMorePopularCreators() async {
@@ -826,14 +963,34 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       // Handle error responses
       if (response.containsKey('error') && response['error'] == true) {
         _logger.warning('Error in API response for creator $creatorId: ${response['message']}');
+        
+        // Check if this is a network error
+        final isNetworkError = response.containsKey('networkError') ? 
+            response['networkError'] : 
+            (response['message'] != null && (
+              response['message'].toString().contains('network') || 
+              response['message'].toString().contains('connection') ||
+              response['message'].toString().contains('internet') ||
+              response['message'].toString().contains('timeout') ||
+              response['message'].toString().contains('host lookup') ||
+              response['message'].toString().contains('dns')
+            ));
+        
         setState(() {
           _creatorVisions[creatorId] = [];
+          
+          // Only set global network error for network-related issues
+          if (isNetworkError) {
+            _hasNetworkError = true;
+            _errorMessage = "We're having trouble connecting to the network";
+          }
         });
         
-        // Comment out non-critical error message
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   SnackBar(content: Text('Could not load visions: ${response['message']}')),
-        // );
+        // Set up automatic retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
+        
         return;
       }
       
@@ -866,17 +1023,32 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       }
     } catch (e) {
       _logger.warning('Error fetching visions for creator $creatorId: $e');
+      
+      // Check if this is a network error
+      final errorString = e.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                             errorString.contains('socket') || 
+                             errorString.contains('connection') ||
+                             errorString.contains('host lookup') ||
+                             errorString.contains('dns');
+      
       if (mounted) {
         setState(() {
           _creatorVisions[creatorId] = [];
           _loadingCreatorVisions[creatorId] = false;
           _hasLoadedVisions[creatorId] = true;
+          
+          // Only set global network error for network-related issues
+          if (isNetworkError) {
+            _hasNetworkError = true;
+            _errorMessage = "We're having trouble connecting to the network";
+          }
         });
         
-        // Comment out non-critical error message
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   SnackBar(content: Text('Failed to load visions: ${e.toString()}')),
-        // );
+        // Set up automatic retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }

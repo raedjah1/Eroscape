@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pov/providers/CommentProvider.dart';
 import 'package:pov/providers/EventProvider.dart';
 import 'package:pov/providers/LanguageProvider.dart';
@@ -10,6 +11,7 @@ import 'package:pov/providers/PaymentsProvider.dart';
 import 'package:pov/providers/ProfileProvider.dart';
 import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/providers/VisionProvider.dart';
+import 'package:pov/providers/EchoChambersProvider.dart';
 import 'package:pov/screens/creator/main_screen.dart';
 import 'package:pov/screens/profile_screens/upload_profile_picture_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
@@ -39,6 +41,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'dart:io' show Platform;
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'screens/profile_screens/first_time_profile_screen.dart';
+import 'package:pov/services/echo_chambers_service.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -135,6 +138,12 @@ void main() async {
             ChangeNotifierProvider(
                 create: (_) => VisionProvider(visionService)),
             ChangeNotifierProvider(create: (_) => LanguageProvider()),
+            Provider<EchoChambersService>.value(value: EchoChambersService(apiService)),
+            ChangeNotifierProvider(
+              create: (context) => EchoChambersProvider(
+                Provider.of<EchoChambersService>(context, listen: false),
+              ),
+            ),
           ],
           child: const MyApp(),
         ),
@@ -165,52 +174,59 @@ class _MyAppState extends State<MyApp> {
       builder: (context, languageProvider, _) {
         print('Building app with language: ${languageProvider.currentLanguageCode}');
         
-        return MaterialApp(
-          title: 'POV App',
-          theme: lightTheme,
-          darkTheme: darkTheme,
-          themeMode: ThemeMode.system,
-          locale: languageProvider.currentLocale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            // Add fallback delegate for unsupported locales
-            FallbackLocalizationDelegate(),
-            FallbackCupertinoLocalizationsDelegate(),
-          ],
-          // Add localization resolution callback
-          localeResolutionCallback: (locale, supportedLocales) {
-            if (locale == null) {
-              return supportedLocales.first;
-            }
-            
-            // Check if the current locale is supported
-            for (var supportedLocale in supportedLocales) {
-              if (supportedLocale.languageCode == locale.languageCode) {
-                return supportedLocale;
-              }
-            }
-            
-            // If the locale is not supported, use English as fallback
-            return const Locale('en', '');
-          },
-          home: Stack(
-            children: [
-              UpgradeAlert(
-                child: InitialScreen(),
-              ),
-              if (languageProvider.isLoading)
-                Container(
-                  color: Colors.black54,
-                  child: const Center(
-                    child: CircularProgressIndicator(),
+        return ScreenUtilInit(
+          designSize: const Size(375, 812), // iPhone X design size
+          minTextAdapt: true,
+          splitScreenMode: true,
+          builder: (context, child) {
+            return MaterialApp(
+              title: 'POV App',
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.system,
+              locale: languageProvider.currentLocale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+                // Add fallback delegate for unsupported locales
+                FallbackLocalizationDelegate(),
+                FallbackCupertinoLocalizationsDelegate(),
+              ],
+              // Add localization resolution callback
+              localeResolutionCallback: (locale, supportedLocales) {
+                if (locale == null) {
+                  return supportedLocales.first;
+                }
+                
+                // Check if the current locale is supported
+                for (var supportedLocale in supportedLocales) {
+                  if (supportedLocale.languageCode == locale.languageCode) {
+                    return supportedLocale;
+                  }
+                }
+                
+                // If the locale is not supported, use English as fallback
+                return const Locale('en', '');
+              },
+              home: Stack(
+                children: [
+                  UpgradeAlert(
+                    child: InitialScreen(),
                   ),
-                ),
-            ],
-          ),
+                  if (languageProvider.isLoading)
+                    Container(
+                      color: Colors.black54,
+                      child: const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }
         );
       }
     );

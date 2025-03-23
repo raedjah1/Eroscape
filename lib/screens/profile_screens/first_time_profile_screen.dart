@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/services/navigation_service.dart';
+import 'package:pov/screens/profile_screens/choose_interests.dart';
 
 class FirstTimeProfileScreen extends StatefulWidget {
   final bool isCreatorMode;
@@ -27,6 +29,7 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _bioController = TextEditingController();
   File? _profilePicture;
+  File? _profileBanner;
   bool _isUsernameAvailable = true;
   bool _isCheckingUsername = false;
   bool _isLoading = false;
@@ -314,9 +317,37 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
+    // Validate all required fields
     if (_usernameController.text.isEmpty || !_isUsernameAvailable || _isCheckingUsername) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: LocalizedText(AppStrings.pleaseEnterValidUsername)),
+      );
+      return;
+    }
+
+    if (_selectedDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: LocalizedText(AppStrings.pleaseSelectDateOfBirth)),
+      );
+      return;
+    }
+
+    if (_selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: LocalizedText(AppStrings.pleaseSelectGender)),
+      );
+      return;
+    }
+
+    // Calculate age to ensure user is at least 13 years old
+    final now = DateTime.now();
+    final age = now.year - _selectedDate!.year - 
+        (now.month > _selectedDate!.month || 
+        (now.month == _selectedDate!.month && now.day >= _selectedDate!.day) ? 0 : 1);
+    
+    if (age < 13) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('You must be at least 13 years old to use this app.')),
       );
       return;
     }
@@ -334,7 +365,7 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
         _usernameController.text,
         _bioController.text,
         _profilePicture,
-        null, // No banner for first time
+        _profileBanner, // Now including profile banner
       );
 
       // Then update the date of birth and gender using the direct service if needed
@@ -352,18 +383,52 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
       final userMode = widget.isCreatorMode ? 'creator' : 'spectator';
       await prefs.setString('user_mode', userMode);
       
+      // Save timestamp of profile update
+      await prefs.setInt('last_profile_update_time', DateTime.now().millisecondsSinceEpoch);
+      
+      // Set up both account types regardless of selected mode
+      try {
+        // First, ensure the user's chosen mode is set up
+        if (widget.isCreatorMode) {
+          // If user chose creator mode, first set it up
+          await profileProvider.loadCreator();
+          // Then also set up spectator account in the background
+          await profileProvider.loadSpectator();
+        } else {
+          // If user chose spectator mode, first set it up
+          await profileProvider.loadSpectator();
+          // Then try to create a creator account with default settings
+          try {
+            await profileProvider.createCreatorAccount(5.99); // Default subscription price
+          } catch (e) {
+            // Non-critical error, just log it and continue
+            print('Non-critical error creating creator account during first-time setup: $e');
+          }
+        }
+        
+        // Restore the user's chosen mode after setting up both account types
+        await prefs.setString('user_mode', userMode);
+        if (widget.isCreatorMode) {
+          await profileProvider.loadCreator();
+        } else {
+          await profileProvider.loadSpectator();
+        }
+      } catch (e) {
+        // This is non-critical, so just log it
+        print('Error setting up both account types during profile setup: $e');
+      }
+      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: LocalizedText(AppStrings.profileUpdated)),
         );
 
-        // Navigate based on mode
+        // Modified navigation: Instead of going to home/creator screen,
+        // navigate to the interests selection screen
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => widget.isCreatorMode 
-              ? const CreatorMainScreen() 
-              : HomeScreen(),
+            builder: (context) => const ChooseInterestsScreen(isFirstTimeSetup: true),
           ),
         );
       }
@@ -382,38 +447,6 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
     }
   }
 
-  Widget _buildSkipButton() {
-    final theme = Theme.of(context);
-    return TextButton(
-      onPressed: () async {
-        // Save user mode
-        final prefs = await SharedPreferences.getInstance();
-        final userMode = widget.isCreatorMode ? 'creator' : 'spectator';
-        await prefs.setString('user_mode', userMode);
-        
-        if (mounted) {
-          // Navigate based on mode
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => widget.isCreatorMode 
-                ? const CreatorMainScreen() 
-                : HomeScreen(),
-            ),
-          );
-        }
-      },
-      child: LocalizedText(
-        AppStrings.skipForNow,
-        style: TextStyle(
-          color: theme.colorScheme.primary,
-          fontFamily: 'GilroyBold',
-          fontSize: 16,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -429,9 +462,6 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
             fontFamily: 'GilroyBold',
           ),
         ),
-        actions: [
-          _buildSkipButton(),
-        ],
       ),
       body: _isInitializing
           ? Center(
@@ -456,7 +486,20 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Optional profile picture upload
+                    // Profile banner upload
+                    UploadImageItem(
+                      label: AppStrings.profileBanner,
+                      defaultThumbnailUrl: null, // No default banner for new users
+                      onImageSelected: (File? image, String? _) {
+                        setState(() {
+                          _profileBanner = image;
+                        });
+                      },
+                      isBanner: true,
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // Profile picture upload
                     UploadImageItem(
                       label: AppStrings.profilePicture,
                       defaultThumbnailUrl: null, // No default picture for new users
@@ -529,7 +572,7 @@ class _FirstTimeProfileScreenState extends State<FirstTimeProfileScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: LocalizedText(
-                          AppStrings.youCanUpdateProfileLater,
+                          AppStrings.profileSetupRequired,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: theme.colorScheme.onSurface.withOpacity(0.6),

@@ -14,11 +14,82 @@ import 'api_integration_service.dart';
 import 'package:pov/models/activity_item.dart';
 import 'package:pov/models/visions.dart';
 import 'package:pov/utils/input_sanitizer.dart';
+import 'package:logging/logging.dart';
+import 'dart:async';
 
 class ProfileService {
   final APIIntegrationService apiService;
   ProfileService(this.apiService);
   final String baseUrl = apiBaseUrl;
+  final _logger = Logger('ProfileService');
+  
+  // DNS check cache - shared across all service instances
+  static bool? _lastDnsCheckResult;
+  static DateTime? _lastDnsCheckTime;
+  static int _consecutiveFailures = 0;
+  static DateTime? _lastErrorLogTime;
+  
+  // Check if we can resolve the API hostname before making requests
+  Future<bool> _canResolveHost() async {
+    // Cache DNS check results for 30 seconds to avoid excessive lookups
+    final now = DateTime.now();
+    if (_lastDnsCheckResult != null && _lastDnsCheckTime != null) {
+      final diff = now.difference(_lastDnsCheckTime!);
+      if (diff.inSeconds < 30) {
+        _logger.fine('Using cached DNS resolution result: $_lastDnsCheckResult');
+        return _lastDnsCheckResult!;
+      }
+    }
+    
+    try {
+      // Extract hostname from the API URL
+      final uri = Uri.parse(apiBaseUrl);
+      _logger.info('Attempting to resolve host: ${uri.host}');
+      final lookup = await InternetAddress.lookup(uri.host);
+      
+      // If we get here, DNS resolution succeeded
+      _lastDnsCheckResult = lookup.isNotEmpty;
+      _lastDnsCheckTime = now;
+      
+      if (_lastDnsCheckResult!) {
+        // Reset consecutive failures on successful DNS resolution
+        _consecutiveFailures = 0;
+        _logger.info('Host lookup succeeded for ${uri.host}: ${lookup.first.address}');
+      }
+      
+      return _lastDnsCheckResult!;
+    } catch (e) {
+      _logger.warning('DNS resolution failed: $e');
+      _lastDnsCheckResult = false;
+      _lastDnsCheckTime = now;
+      
+      // Increment consecutive failures
+      _consecutiveFailures++;
+      
+      // Log with throttling to avoid spamming logs
+      final shouldLog = _lastErrorLogTime == null || 
+                        now.difference(_lastErrorLogTime!).inMinutes >= 2;
+      
+      if (shouldLog) {
+        _logger.warning('Failed to resolve API host: $_consecutiveFailures consecutive failures');
+        _lastErrorLogTime = now;
+      }
+      
+      return false;
+    }
+  }
+
+  // Helper method to create a DNS resolution error response
+  Map<String, dynamic> _createDnsErrorResponse(String message) {
+    return {
+      'error': true,
+      'networkError': true,
+      'dnsError': true,
+      'message': 'Network error: Unable to connect to the server. Please check your internet connection.',
+      'results': [],
+      'hasNext': false,
+    };
+  }
 
   Future<void> updateProfilePicture(String picturePath) async {
     try {
@@ -142,63 +213,124 @@ class ProfileService {
       print('Response Status Code: ${request.statusCode}');
       print('User Response Body: ${request.body}');
       
-      final response = jsonDecode(request.body);
-      
-      // Check if the response has the expected structure
-      if (!response.containsKey('data')) {
-        // If the response doesn't have a 'data' field, try to parse it directly
-        try {
-          // Create a properly structured spectator data object
-          final spectatorData = {
-            'pk': response['pk'] ?? 0,
-            'user': response['user'],
-            'is_premium': response['is_premium'] ?? false,
-            'subscriptions': response['subscriptions'] ?? [],
-            'interests': response['interests'] ?? [],
-            'liked_visions': response['liked_visions'] ?? [],
-            'watch_later': response['watch_later'] ?? [],
-            'liked_comments': response['liked_comments'] ?? [],
-            'watch_history': response['watch_history'] ?? [],
-            'stripe_customer_id': response['stripe_customer_id'],
-          };
-          
-          apiService.spectator = Spectator.fromJson(spectatorData);
-          apiService.username = response['user']?['username'] ?? '';
-          apiService.notifyListeners();
-          return {'data': spectatorData};
-        } catch (e) {
-          print('Error parsing direct response: $e');
-          return {'error': true, 'message': 'Invalid response format'};
-        }
+      if (request.statusCode >= 400) {
+        return {
+          'error': true, 
+          'message': 'Server returned error code: ${request.statusCode}',
+          'status_code': request.statusCode
+        };
       }
       
-      apiService.username = response['data']['user'];
-      apiService.spectator = Spectator.fromJson(response['data']);
-      apiService.notifyListeners();
-      return {'data': apiService.spectator};
+      // Try to parse the response as JSON
+      try {
+        final response = jsonDecode(request.body);
+        
+        // Check if the response has the expected structure
+        if (response is Map<String, dynamic>) {
+          if (response.containsKey('data')) {
+            // Standard API response with 'data' field
+            if (response['data'] is Map<String, dynamic>) {
+              final data = response['data'] as Map<String, dynamic>;
+              
+              // Handle username parsing
+              if (data.containsKey('user')) {
+                var username = '';
+                
+                if (data['user'] is Map) {
+                  username = (data['user'] as Map<String, dynamic>)['username'] ?? '';
+                } else if (data['user'] is String) {
+                  username = data['user'];
+                }
+                
+                apiService.username = username;
+              }
+              
+              // Create Spectator object
+              final spectator = Spectator.fromJson(data);
+              apiService.spectator = spectator;
+              apiService.notifyListeners();
+              
+              return {'data': data};
+            }
+          } else {
+            // Direct response without 'data' wrapper - try to parse it directly
+            // Create a properly structured spectator data object
+            final spectatorData = {
+              'pk': response['pk'] ?? 0,
+              'user': response['user'],
+              'is_premium': response['is_premium'] ?? false,
+              'subscriptions': response['subscriptions'] ?? [],
+              'interests': response['interests'] ?? [],
+              'liked_visions': response['liked_visions'] ?? [],
+              'watch_later': response['watch_later'] ?? [],
+              'liked_comments': response['liked_comments'] ?? [],
+              'watch_history': response['watch_history'] ?? [],
+              'stripe_customer_id': response['stripe_customer_id'],
+            };
+            
+            // Handle username parsing
+            var username = '';
+            if (response['user'] is Map) {
+              username = (response['user'] as Map<String, dynamic>)['username'] ?? '';
+            } else if (response['user'] is String) {
+              username = response['user'];
+            }
+            apiService.username = username;
+            
+            // Create Spectator object
+            final spectator = Spectator.fromJson(spectatorData);
+            apiService.spectator = spectator;
+            apiService.notifyListeners();
+            
+            return {'data': spectatorData};
+          }
+        }
+        
+        // If we reach here, the response doesn't match any known format
+        return {'error': true, 'message': 'Invalid response format'};
+      } catch (e) {
+        print('Error parsing JSON response: $e');
+        return {'error': true, 'message': 'Invalid JSON response: $e'};
+      }
     } catch (e) {
       print('Error loading spectator: $e');
-      return {'error': true, 'message': 'There was an error!'};
+      return {'error': true, 'message': 'There was an error: $e'};
     }
   }
 
   Future<List<HashTag>> getInterests() async {
+    // First check DNS resolution
+    if (!await _canResolveHost()) {
+      _logger.warning('DNS resolution failed for getInterests API call');
+      return [];
+    }
+    
     try {
-      print("MyToken: ${apiService.token}");
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token') ?? '';
+
+      if (token.isEmpty) {
+        print('Error fetching interests: Token is missing');
+        return [];
+      }
 
       final response = await http.get(
         Uri.parse('$baseUrl/users/interest/'),
-        headers: {'Authorization': 'Token ${apiService.token}'},
+        headers: {'Authorization': 'Token $token'},
       );
 
       print('Response Status Code: ${response.statusCode}');
       print('Response Body: ${response.body}');
 
-      final data = jsonDecode(response.body);
-      if (data['data'] != null) {
-        return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['data'] != null) {
+          return (data['data'] as List).map((i) => HashTag.fromJson(i)).toList();
+        } else {
+          print('No data found in response');
+          return [];
+        }
       } else {
-        print('No data found in response');
         return [];
       }
     } catch (e) {
@@ -254,6 +386,12 @@ class ProfileService {
   }
 
   Future<List<HashTag>> getUserInterests() async {
+    // First check DNS resolution
+    if (!await _canResolveHost()) {
+      _logger.warning('DNS resolution failed for getUserInterests API call');
+      return [];
+    }
+    
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
@@ -348,56 +486,66 @@ class ProfileService {
   List<Creator>? _cachedPopularCreators;
 
   Future<Map<String, dynamic>> getPopularCreators({int page = 1, String? interest}) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token') ?? '';
+    // First check DNS resolution
+    if (!await _canResolveHost()) {
+      _logger.warning('DNS resolution failed for getPopularCreators API call');
+      return _createDnsErrorResponse('Failed to load popular creators');
+    }
 
-      if (token.isEmpty) {
-        print('Error fetching popular creators: Token is missing');
-        return {'results': [], 'hasNext': false};
+    try {
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
+      var url = '$baseUrl/users/popular-creators/?page=$page';
+      if (interest != null) {
+        url += '&interest=$interest';
       }
 
-      final queryParams = {
-        'page': page.toString(),
-        if (interest != null) 'interest': interest,
-      };
-
-      final uri = Uri.parse('$baseUrl/users/popular-creators/').replace(
-        queryParameters: queryParams,
-      );
-
       final response = await http.get(
-        uri,
+        Uri.parse(url),
         headers: {'Authorization': 'Token $token'},
       );
 
-      print('Response Status Code: ${response.statusCode}');
-      print('Response Body: ${response.body}');
-
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data['results'] != null) {
-          final creators = (data['results'] as List)
-              .map((c) => Creator.fromJson(c))
-              .toList();
-          if (page == 1) {
-            _cachedPopularCreators = creators;
-          }
-          return {
-            'results': creators,
-            'hasNext': data['next'] != null,
-          };
-        } else {
-          print('No popular creators data found in response');
-          return {'results': [], 'hasNext': false};
+        final responseData = json.decode(response.body);
+
+        final List<dynamic> creatorList = responseData['results'];
+        final List<Creator> creators = [];
+
+        for (var item in creatorList) {
+          creators.add(Creator.fromJson(item));
         }
+
+        if (page == 1) {
+          _cachedPopularCreators = creators;
+        }
+
+        return {
+          'results': creators,
+          'hasNext': responseData['next'] != null,
+        };
       } else {
-        print('Error fetching popular creators: ${response.statusCode} - ${response.body}');
-        return {'results': [], 'hasNext': false};
+        return {
+          'error': true,
+          'networkError': false,
+          'message': 'Failed to get popular creators: ${response.statusCode}',
+          'results': <Creator>[],
+          'hasNext': false,
+        };
       }
-    } catch (e) {
-      print('Error fetching popular creators: $e');
-      return {'results': [], 'hasNext': false};
+    } catch (error) {
+      // Check if this is a socket exception (network error)
+      final isNetworkError = error is SocketException || 
+                           error.toString().contains('SocketException') ||
+                           error.toString().contains('network');
+                            
+      return {
+        'error': true,
+        'networkError': isNetworkError,
+        'message': 'Error fetching popular creators: $error',
+        'results': <Creator>[],
+        'hasNext': false,
+      };
     }
   }
 

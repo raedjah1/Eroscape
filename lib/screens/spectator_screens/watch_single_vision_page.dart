@@ -1190,8 +1190,7 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                     left: 0,
                     right: 0,
                     child: VisionActionButtons(
-                      vision: vision,
-                      isTesting: widget.isTesting,
+                      vision: widget.vision,
                       onInfoPressed: () {
                         if (widget.isTesting) return;
                         _showVisionDescriptionBottomSheet(vision);
@@ -1208,19 +1207,17 @@ class WatchSingleVisionPageState extends State<WatchSingleVisionPage>
                         if (widget.isTesting) return;
                         _showVRSupportedBottomSheet();
                       },
-                      onRecenterPressed: (vision.aspectRatio == 'VR180' ||
-                              vision.aspectRatio == 'VR360')
-                          ? () => _recenterVRView()
+                      onRecenterPressed: _standardController == null && _vrController != null
+                          ? () => _vrPlayerKey?.currentState?.recenterView()
                           : null,
-                      onGyroscopeToggle: (vision.aspectRatio == 'VR180' ||
-                              vision.aspectRatio == 'VR360')
-                          ? () => _toggleGyroscope()
+                      onGyroscopeToggle: _standardController == null && _vrController != null
+                          ? _toggleGyroscope
                           : null,
                       isGyroscopeEnabled: _vrPlayerKey?.currentState?.isGyroscopeEnabled,
-                      onChatToggle: () {
-                        _toggleChatOverlay();
-                      },
+                      isTesting: widget.isTesting,
+                      onChatToggle: _toggleChatOverlay,
                       isChatOverlayActive: _isChatOverlayVisible,
+                      onPauseVideo: _pauseVideo,
                     ),
                   ),
                   // Video controls (play/pause, close button) - Hide in preview mode

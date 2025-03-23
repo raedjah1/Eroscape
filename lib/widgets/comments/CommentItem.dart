@@ -16,6 +16,7 @@ class CommentItem extends StatefulWidget {
   final bool isReply;
   final GlobalKey? itemKey;
   final VoidCallback? onTipPressed;
+  final VoidCallback? onNavigateToProfile;
 
   const CommentItem({
     super.key,
@@ -24,6 +25,7 @@ class CommentItem extends StatefulWidget {
     this.isReply = false,
     this.itemKey,
     this.onTipPressed,
+    this.onNavigateToProfile,
   });
 
   @override
@@ -210,16 +212,13 @@ class _CommentItemState extends State<CommentItem> {
             children: [
               GestureDetector(
                 onTap: () async {
+                  // Pause video before navigating
+                  if (widget.onNavigateToProfile != null) {
+                    widget.onNavigateToProfile!();
+                  }
+                  
                   // Navigate to creator profile when profile picture is clicked
                   final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-                  
-                  // Show loading indicator
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Loading creator profile...'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
                   
                   try {
                     // Search for the creator by username
@@ -300,16 +299,13 @@ class _CommentItemState extends State<CommentItem> {
                       children: [
                         GestureDetector(
                           onTap: () async {
+                            // Pause video before navigating
+                            if (widget.onNavigateToProfile != null) {
+                              widget.onNavigateToProfile!();
+                            }
+                            
                             // Navigate to creator profile when username is clicked
                             final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
-                            
-                            // Show loading indicator
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Loading creator profile...'),
-                                duration: Duration(seconds: 1),
-                              ),
-                            );
                             
                             try {
                               // Search for the creator by username
@@ -475,6 +471,7 @@ class _CommentItemState extends State<CommentItem> {
                                         child: CommentRepliesModal(
                                           parentComment: widget.comment,
                                           onTipPressed: widget.onTipPressed,
+                                          onNavigateToProfile: widget.onNavigateToProfile,
                                         ),
                                       ),
                                     );

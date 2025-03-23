@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:pov/models/user.dart';
@@ -16,6 +17,12 @@ import 'package:ip_country_lookup/ip_country_lookup.dart';
 
 class ProfileProvider with ChangeNotifier {
   final ProfileService _profileService;
+
+  // Add a stream controller for user mode changes
+  final _modeChangeController = StreamController<bool>.broadcast();
+  
+  // Stream getter to listen for mode changes (true = creator mode, false = spectator mode)
+  Stream<bool> get modeChangeStream => _modeChangeController.stream;
 
   ProfileProvider(this._profileService) {
     _initializeData();
@@ -321,19 +328,43 @@ class ProfileProvider with ChangeNotifier {
   Future<bool> loadSpectator() async {
     try {
       final result = await _profileService.getSpectator();
-      if (result.containsKey('data')) {
+      
+      // Enhanced error handling for the spectator data
+      if (result.containsKey('data') && result['data'] != null) {
         final data = result['data'];
         if (data is Map<String, dynamic>) {
           _spectator = Spectator.fromJson(data);
           notifyListeners();
           return true;
+        } else if (data is Spectator) {
+          // Data is already a Spectator object
+          _spectator = data;
+          notifyListeners();
+          return true;
         }
+      } else if (result.containsKey('error')) {
+        // Ensure the error is logged
+        print('Error loading spectator: ${result['message']}');
+        return false;
       }
+      
+      // If we reach here, we have an invalid response format
       print('Error loading spectator: Invalid response format');
       return false;
     } catch (e) {
       print('Exception while loading spectator: $e');
-      return false;
+      
+      // Even though we failed to load the spectator data,
+      // we still want to ensure the UI is in spectator mode
+      // since that's what the user requested
+      _creator = null;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_mode', 'spectator');
+      notifyListeners();
+      
+      // We return true here to avoid blocking UI navigation
+      // The user can still use spectator mode features
+      return true;
     }
   }
 
@@ -864,6 +895,8 @@ class ProfileProvider with ChangeNotifier {
     await prefs.remove('is_verified');
     await prefs.remove('user_mode');
     await prefs.remove('auth_token');
+    await prefs.remove('profile_setup_completed');
+    await prefs.remove('last_profile_update_time');
 
     notifyListeners();
   }
@@ -1083,7 +1116,7 @@ class ProfileProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> toggleCreatorMode() async {
+  Future<bool> toggleCreatorMode() async {
     try {
       if (isCreatorMode) {
         // Switch to spectator mode
@@ -1092,26 +1125,38 @@ class ProfileProvider with ChangeNotifier {
         await prefs.setString('user_mode', 'spectator');
         await loadSpectator(); // Ensure spectator data is loaded
         notifyListeners();
+        
+        // Notify listeners via the stream that mode has changed to spectator
+        _modeChangeController.add(false);
+        
+        return true; // Spectator mode toggle always succeeds
       } else {
         // Attempt to switch to creator mode
         final success = await loadCreatorAccount();
-        if (!success) {
-          throw Exception('Failed to load creator account');
+        
+        if (success) {
+          // Notify listeners via the stream that mode has changed to creator
+          _modeChangeController.add(true);
         }
+        
+        return success; // Return whether creator mode loading succeeded
       }
     } catch (e) {
       print('Error toggling creator mode: $e');
-      rethrow; // Allow UI layer to handle the error
+      return false; // Return false on any error
     }
   }
 
   Future<bool> loadCreatorAccount() async {
     try {
+      // First check if profile setup is completed
+      final prefs = await SharedPreferences.getInstance();
+      final profileSetupCompleted = prefs.getBool('profile_setup_completed') ?? false;
+      
       final result = await _profileService.getCreatorAccount();
       if (!result.containsKey('error')) {
         _creator = Creator.fromJson(result['data']);
         // Save the creator mode to SharedPreferences
-        final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_mode', 'creator');
         
         // Cache the updated creator data
@@ -1120,6 +1165,34 @@ class ProfileProvider with ChangeNotifier {
         notifyListeners();
         return true;
       } else {
+        // If we have an error but the profile is already set up,
+        // we should still return true to avoid showing the setup screen again
+        if (profileSetupCompleted && _username != null && !_username!.contains('@')) {
+          // Try to create a new creator account with default settings
+          try {
+            print('Attempting to create creator account for existing user');
+            final defaultSubscriptionPrice = 5.99; // Default subscription price
+            final creatorResult = await createCreatorAccount(defaultSubscriptionPrice);
+            
+            if (creatorResult) {
+              // Successfully created a creator account
+              await prefs.setString('user_mode', 'creator');
+              print('Successfully created creator account on mode switch');
+              notifyListeners();
+              return true;
+            }
+          } catch (e) {
+            print('Error creating creator account on mode switch: $e');
+          }
+          
+          // Even if creator account creation failed, still allow mode switch
+          // for users who have completed profile setup
+          await prefs.setString('user_mode', 'creator');
+          notifyListeners();
+          print('Profile is already set up, switching to creator mode despite error: ${result['message']}');
+          return true;
+        }
+        
         print('Error loading creator account: ${result['message']}');
         return false;
       }
@@ -1127,5 +1200,82 @@ class ProfileProvider with ChangeNotifier {
       print('Error loading creator account: $e');
       return false;
     }
+  }
+
+  Future<bool> toggleUserMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      String currentMode = prefs.getString('user_mode') ?? 'spectator';
+      
+      if (currentMode == 'spectator') {
+        // Switch to creator mode
+        _creator = null; // Reset to ensure fresh data load
+        await prefs.setString('user_mode', 'creator');
+        final success = await loadCreator();
+        
+        if (success) {
+          _spectator = null; // Clear spectator data
+          notifyListeners();
+          
+          // Notify listeners via the stream that mode has changed to creator
+          _modeChangeController.add(true);
+          
+          return true;
+        } else {
+          // If creator load fails, revert back
+          await prefs.setString('user_mode', 'spectator');
+          return false;
+        }
+      } else {
+        // Switch to spectator mode
+        _spectator = null; // Reset to ensure fresh data load
+        await prefs.setString('user_mode', 'spectator');
+        
+        try {
+          final success = await loadSpectator();
+          
+          if (success) {
+            _creator = null; // Clear creator data
+            notifyListeners();
+            
+            // Notify listeners via the stream that mode has changed to spectator
+            _modeChangeController.add(false);
+            
+            return true;
+          } else {
+            // Even if loading spectator data fails, we still want to allow
+            // the user to switch to spectator mode as it's less restrictive
+            _creator = null; // Ensure creator mode is cleared
+            notifyListeners();
+            
+            // Notify listeners via the stream that mode has changed to spectator
+            _modeChangeController.add(false);
+            
+            // Show in logs that there was an issue, but allow navigation
+            print('Warning: Failed to load spectator data, but continuing with mode switch');
+            return true;
+          }
+        } catch (e) {
+          print('Error during spectator mode switch: $e');
+          
+          // Even on error, still allow switching to spectator mode
+          _creator = null;
+          notifyListeners();
+          _modeChangeController.add(false);
+          
+          return true;
+        }
+      }
+    } catch (e) {
+      print('Error toggling user mode: $e');
+      return false;
+    }
+  }
+
+  @override
+  void dispose() {
+    // Close the stream controller when the provider is disposed
+    _modeChangeController.close();
+    super.dispose();
   }
 }

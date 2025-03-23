@@ -13,6 +13,7 @@ import 'package:pov/widgets/hashtag/HomeHashtagButton.dart';
 import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
 import 'package:provider/provider.dart';
 import 'package:pov/utils/app_localizations.dart';
+import 'package:pov/widgets/network/NetworkErrorWidget.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -39,6 +40,11 @@ class _EventsScreenState extends State<EventsScreen> {
   bool _hasMorePopular = true;
   bool _hasMoreRecommended = true;
   bool _isFilteringInProgress = false;
+  bool _hasNetworkErrorRecommended = false;
+  String _errorMessageRecommended = '';
+  bool _hasNetworkErrorPopular = false;
+  String _errorMessagePopular = '';
+  bool _autoRetryScheduled = false;
 
   @override
   void initState() {
@@ -79,9 +85,7 @@ class _EventsScreenState extends State<EventsScreen> {
       ]);
     } catch (error) {
       print('Error during refresh: $error');
-      if (mounted) {
-        _showErrorSnackBar('Failed to refresh content');
-      }
+      // Remove snackbar notification since we don't want it
     } finally {
       if (mounted) {
         setState(() {
@@ -122,6 +126,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
     setState(() {
       _isLoadingMorePopular = true;
+      _hasNetworkErrorPopular = false; // Reset error state
     });
 
     try {
@@ -133,38 +138,18 @@ class _EventsScreenState extends State<EventsScreen> {
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
         final bool hasNextPage = response['next'] != null;
+        
+        // Debug the response
+        print('Popular events response: ${results.length} events, hasNextPage: $hasNextPage');
 
-        if (results.isEmpty) {
-          if (_popularPage == 1 && mounted && !_isFilteringInProgress) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                margin: const EdgeInsets.all(8),
-                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
-                content: Row(
-                  children: [
-                    Icon(Icons.event, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context)?.translate(AppStrings.noPopularEvents) ?? 'No popular events found',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          }
+        if (results.isEmpty && _popularPage == 1) {
+          // Don't show a snackbar for empty results, UI will handle this
           setState(() {
             _hasMorePopular = false;
             _isLoadingMorePopular = false;
             _isLoadingPopular = false;
             _isFilteringInProgress = false;
+            // Don't set network error flag for empty results
           });
           return;
         }
@@ -183,17 +168,87 @@ class _EventsScreenState extends State<EventsScreen> {
           _hasMorePopular = hasNextPage;
           _isFilteringInProgress = false;
         });
+      } else if (response.containsKey('error')) {
+        if (mounted) {
+          // Check if this is a true network error or just a server notification
+          final isNetworkError = response.containsKey('networkError') ? 
+              response['networkError'] : 
+              (response['message'] != null && (
+                response['message'].toString().contains('network') || 
+                response['message'].toString().contains('connection') ||
+                response['message'].toString().contains('internet') ||
+                response['message'].toString().contains('timeout') ||
+                response['message'].toString().contains('host lookup') ||
+                response['message'].toString().contains('dns')
+              ));
+          
+          setState(() {
+            _hasNetworkErrorPopular = isNetworkError;
+            _errorMessagePopular = isNetworkError 
+                ? (response['message'] ?? 'Network error: Failed to load popular events')
+                : (response['message'] ?? 'No events found');
+            _isLoadingPopular = false;
+            _isLoadingMorePopular = false;
+            _isFilteringInProgress = false;
+          });
+          
+          // Set up auto-retry for network errors
+          if (isNetworkError) {
+            _setupNetworkErrorAutoRetry();
+          }
+        }
+      } else {
+        // Response doesn't contain either results or error - unexpected format
+        print('Unexpected response format for popular events: $response');
+        setState(() {
+          // Do not set network error flag for unexpected format
+          _hasMorePopular = false;
+          _isLoadingMorePopular = false;
+          _isLoadingPopular = false;
+          _isFilteringInProgress = false;
+        });
       }
     } catch (error) {
       print('Error fetching popular events: $error');
+      
+      // Check if this is a RangeError, which happens with empty results sometimes
+      // This is not a network error - it's an empty result that's being processed incorrectly
+      if (error.toString().contains('RangeError') || error.toString().contains('range')) {
+        print('Caught RangeError in popular events - treating as empty results');
+        setState(() {
+          _hasMorePopular = false;
+          _isLoadingMorePopular = false;
+          _isLoadingPopular = false;
+          _isFilteringInProgress = false;
+          // Important: Do NOT set network error flag for RangeErrors
+        });
+        return;
+      }
+      
+      // Check if this is a network error
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                           errorString.contains('socket') || 
+                           errorString.contains('connection') ||
+                           errorString.contains('host lookup') ||
+                           errorString.contains('dns');
+      
+      // This is a genuine network error, show error UI
       if (mounted) {
         setState(() {
+          _hasNetworkErrorPopular = true;
+          _errorMessagePopular = isNetworkError 
+              ? 'Network error. Please check your connection and try again.'
+              : 'Failed to load events. Please try again later.';
           _isLoadingPopular = false;
           _isLoadingMorePopular = false;
-          _hasMorePopular = false;
           _isFilteringInProgress = false;
         });
-        _showErrorSnackBar('Failed to load popular events');
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
@@ -203,6 +258,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
     setState(() {
       _isLoadingMoreRecommended = true;
+      _hasNetworkErrorRecommended = false; // Reset error state
     });
 
     try {
@@ -214,38 +270,18 @@ class _EventsScreenState extends State<EventsScreen> {
       if (response.containsKey('results')) {
         final List<dynamic> results = response['results'];
         final bool hasNextPage = response['next'] != null;
+        
+        // Debug the response
+        print('Recommended events response: ${results.length} events, hasNextPage: $hasNextPage');
 
-        if (results.isEmpty) {
-          if (_recommendedPage == 1 && mounted && !_isFilteringInProgress) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                margin: const EdgeInsets.all(8),
-                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
-                content: Row(
-                  children: [
-                    Icon(Icons.event_note, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context)?.translate(AppStrings.noRecommendedEvents) ?? 'No recommended events found',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          }
+        if (results.isEmpty && _recommendedPage == 1) {
+          // Don't show a snackbar for empty results, UI will handle this
           setState(() {
             _hasMoreRecommended = false;
             _isLoadingMoreRecommended = false;
             _isLoadingRecommended = false;
             _isFilteringInProgress = false;
+            // Don't set network error flag for empty results
           });
           return;
         }
@@ -264,52 +300,94 @@ class _EventsScreenState extends State<EventsScreen> {
           _hasMoreRecommended = hasNextPage;
           _isFilteringInProgress = false;
         });
+      } else if (response.containsKey('error')) {
+        if (mounted) {
+          // Check if this is a true network error or just a server notification
+          final isNetworkError = response.containsKey('networkError') ? 
+              response['networkError'] : 
+              (response['message'] != null && (
+                response['message'].toString().contains('network') || 
+                response['message'].toString().contains('connection') ||
+                response['message'].toString().contains('internet') ||
+                response['message'].toString().contains('timeout') ||
+                response['message'].toString().contains('host lookup') ||
+                response['message'].toString().contains('dns')
+              ));
+          
+          setState(() {
+            _hasNetworkErrorRecommended = isNetworkError;
+            _errorMessageRecommended = isNetworkError 
+                ? (response['message'] ?? 'Network error: Failed to load recommended events')
+                : (response['message'] ?? 'No events found');
+            _isLoadingRecommended = false;
+            _isLoadingMoreRecommended = false;
+            _isFilteringInProgress = false;
+          });
+          
+          // Set up auto-retry for network errors
+          if (isNetworkError) {
+            _setupNetworkErrorAutoRetry();
+          }
+        }
+      } else {
+        // Response doesn't contain either results or error - unexpected format
+        print('Unexpected response format for events: $response');
+        setState(() {
+          // Do not set network error flag for unexpected format
+          _hasMoreRecommended = false;
+          _isLoadingMoreRecommended = false;
+          _isLoadingRecommended = false;
+          _isFilteringInProgress = false;
+        });
       }
     } catch (error) {
       print('Error fetching recommended events: $error');
+      
+      // Check if this is a RangeError, which happens with empty results sometimes
+      // This is not a network error - it's an empty result that's being processed incorrectly
+      if (error.toString().contains('RangeError') || error.toString().contains('range')) {
+        print('Caught RangeError in events - treating as empty results');
+        setState(() {
+          _hasMoreRecommended = false;
+          _isLoadingMoreRecommended = false;
+          _isLoadingRecommended = false;
+          _isFilteringInProgress = false;
+          // Important: Do NOT set network error flag for RangeErrors
+        });
+        return;
+      }
+      
+      // Check if this is a network error
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                           errorString.contains('socket') || 
+                           errorString.contains('connection') ||
+                           errorString.contains('host lookup') ||
+                           errorString.contains('dns');
+      
+      // This is a genuine network error, show error UI
       if (mounted) {
         setState(() {
+          _hasNetworkErrorRecommended = true;
+          _errorMessageRecommended = isNetworkError 
+              ? 'Network error. Please check your connection and try again.'
+              : 'Failed to load events. Please try again later.';
           _isLoadingRecommended = false;
           _isLoadingMoreRecommended = false;
-          _hasMoreRecommended = false;
           _isFilteringInProgress = false;
         });
-        _showErrorSnackBar('Failed to load recommended events');
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
 
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.all(8),
-        backgroundColor: Theme.of(context).colorScheme.error.withOpacity(0.9),
-        content: Row(
-          children: [
-            Icon(Icons.error_outline, color: Theme.of(context).colorScheme.onError),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message == 'Failed to load recommended events' 
-                    ? AppLocalizations.of(context)?.translate(AppStrings.failedToLoadEvents) ?? 'Failed to load events'
-                    : message,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Theme.of(context).colorScheme.onError,
-                ),
-              ),
-            ),
-          ],
-        ),
-        action: SnackBarAction(
-          label: AppLocalizations.of(context)?.translate(AppStrings.tryAgain) ?? 'Retry',
-          onPressed: _onRefresh,
-          textColor: Colors.white,
-        ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
+    // This method is kept but we're not calling it anymore for network errors
+    // Only use it for non-network related errors if needed
   }
 
   void _onInterestSelected(String interest) {
@@ -322,18 +400,19 @@ class _EventsScreenState extends State<EventsScreen> {
         _selectedInterest = interest;
       }
       
-      // Optimistic UI update - immediately empty lists and show loading
+      // Reset both lists to ensure clean state
       _popularPage = 1;
-      _popularEvents = [];
-      _isLoadingPopular = true;
-      _isLoadingMorePopular = false;
-      _hasMorePopular = true;
-      
       _recommendedPage = 1;
+      _popularEvents = [];
       _recommendedEvents = [];
+      _isLoadingPopular = true;
       _isLoadingRecommended = true;
+      _isLoadingMorePopular = false;
       _isLoadingMoreRecommended = false;
+      _hasMorePopular = true;
       _hasMoreRecommended = true;
+      _hasNetworkErrorPopular = false;
+      _hasNetworkErrorRecommended = false;
     });
     
     // Fetch both lists with the new interest
@@ -596,9 +675,81 @@ class _EventsScreenState extends State<EventsScreen> {
     }
   }
 
+  // Setup auto-retry with better tracking
+  void _setupNetworkErrorAutoRetry() {
+    // Don't schedule multiple retries
+    if (_autoRetryScheduled) return;
+    
+    // Only setup retry if there's actually a network error
+    if (!_hasNetworkErrorPopular && !_hasNetworkErrorRecommended) return;
+    
+    print('Setting up auto-retry for network errors in Events screen');
+    _autoRetryScheduled = true;
+    
+    // Auto retry after 30 seconds
+    Future.delayed(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      
+      _autoRetryScheduled = false;
+      
+      // Only retry if we still have network errors and the screen is mounted
+      if ((_hasNetworkErrorPopular || _hasNetworkErrorRecommended) && mounted) {
+        print('Auto-retrying events fetch after network error');
+        _retryAllSections();
+      }
+    });
+  }
+  
+  // Create a central retry function for all sections
+  void _retryAllSections() {
+    setState(() {
+      _isLoadingRecommended = true;
+      _isLoadingPopular = true;
+      _hasNetworkErrorPopular = false;
+      _hasNetworkErrorRecommended = false;
+      _popularPage = 1;
+      _recommendedPage = 1;
+      _popularEvents = [];
+      _recommendedEvents = [];
+    });
+    
+    // Retry both sections
+    _fetchPopularEvents();
+    _fetchRecommendedEvents();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context);
+
+    // Show network error widget when there's a connection issue
+    // Prioritize showing recommended errors since that's the main content
+    if (_hasNetworkErrorRecommended || _hasNetworkErrorPopular) {
+      return Center(
+        child: NetworkErrorWidget(
+          onRetry: () {
+            // Reset error states
+            setState(() {
+              _hasNetworkErrorPopular = false;
+              _hasNetworkErrorRecommended = false;
+              _popularPage = 1;
+              _recommendedPage = 1;
+              _popularEvents = [];
+              _recommendedEvents = [];
+              _isLoadingPopular = true;
+              _isLoadingRecommended = true;
+            });
+            
+            // Retry all fetches
+            _fetchPopularEvents();
+            _fetchRecommendedEvents();
+          },
+          message: "We're having trouble connecting to the network",
+          title: 'Connection Error',
+        ),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: _onRefresh,
@@ -622,20 +773,58 @@ class _EventsScreenState extends State<EventsScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       child: Row(
-                        children: _hashtags.map((hashtag) {
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: HomeHashtagButton(
-                              hashtag: hashtag.name,
-                              isSelected: _selectedInterest == hashtag.name,
-                              onPressed: () => _onInterestSelected(hashtag.name),
-                              onDelete: (_) => _removeInterest(hashtag.name),
-                              forceDisableDelete: _hashtags.length <= 4,
+                        children: [
+                          ..._hashtags.map((hashtag) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: HomeHashtagButton(
+                                hashtag: hashtag.name,
+                                isSelected: _selectedInterest == hashtag.name,
+                                onPressed: () => _onInterestSelected(hashtag.name),
+                                onDelete: (_) => _removeInterest(hashtag.name),
+                                forceDisableDelete: _hashtags.length <= 4,
+                              ),
+                            );
+                          }).toList(),
+                          // Add plus button at the end
+                          GestureDetector(
+                            onTap: _onAddHashtagPressed,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 4, right: 8),
+                              child: Icon(
+                                Icons.add,
+                                size: 24,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
-                          );
-                        }).toList(),
+                          ),
+                        ],
                       ),
                     ),
+            ),
+          ),
+          
+          // Subtitle explaining events are livestreams
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.live_tv,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    "Discover upcoming live streaming events",
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 
@@ -655,7 +844,7 @@ class _EventsScreenState extends State<EventsScreen> {
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
-                      )
+                      ),
                     ],
                   ),
                 ),
@@ -714,6 +903,14 @@ class _EventsScreenState extends State<EventsScreen> {
                                           ],
                                         ),
                                       ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Check back later for upcoming live streams',
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ],
                                   ),
                                 )
@@ -729,11 +926,16 @@ class _EventsScreenState extends State<EventsScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-              child: LocalizedText(
-                AppStrings.recommendedEvents,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  LocalizedText(
+                    AppStrings.recommendedEvents,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -787,6 +989,14 @@ class _EventsScreenState extends State<EventsScreen> {
                                     ],
                                   ),
                                 ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Check back later for recommended live streams',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
                               ],
                             ),
                           ),
@@ -830,13 +1040,27 @@ class _EventsScreenState extends State<EventsScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
-        children: List.generate(
-          5,
-          (index) => const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: PlaceholderHashtagButton(),
+        children: [
+          ...List.generate(
+            5,
+            (index) => const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: PlaceholderHashtagButton(),
+            ),
           ),
-        ),
+          // Add plus button at the end
+          GestureDetector(
+            onTap: _onAddHashtagPressed,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4, right: 8),
+              child: Icon(
+                Icons.add,
+                size: 24,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -855,6 +1079,12 @@ class _EventsScreenState extends State<EventsScreen> {
         );
       },
     );
+  }
+
+  void _onAddHashtagPressed() {
+    // This is a placeholder for future functionality
+    print('Add hashtag button pressed in Events screen');
+    // You can implement the functionality later
   }
 
   @override

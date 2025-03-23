@@ -5,9 +5,11 @@ import 'package:pov/models/hashtag.dart';
 import 'package:pov/providers/VisionProvider.dart';
 import 'package:pov/screens/spectator_screens/watch_vision_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/widgets/common/EmptyStateWidget.dart';
 import 'package:pov/widgets/creator/CreatorCard.dart';
 import 'package:pov/widgets/creator/ShimmerCreatorCard.dart';
 import 'package:pov/widgets/hashtag/PlaceholderHashtagButton.dart';
+import 'package:pov/widgets/network/NetworkErrorWidget.dart';
 import 'package:pov/widgets/visions/VisionCard.dart';
 import 'package:pov/widgets/visions/ShimmerVisionCard.dart';
 import 'package:provider/provider.dart';
@@ -50,6 +52,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   bool _showHashtags = true;
   late APIIntegrationService apiService;
   bool _hasRefreshedCache = false;
+  bool _hasNetworkErrorCreators = false;
+  String _errorMessageCreators = '';
+  bool _hasNetworkErrorVisions = false;
+  String _errorMessageVisions = '';
+  bool _hasNetworkErrorInterests = false;
+  bool _autoRetryScheduled = false;
 
   @override
   void initState() {
@@ -97,6 +105,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _hasMoreVisions = true;
       _hasMoreCreators = true;
       _isLoadingMoreCreators = false;
+      _hasNetworkErrorCreators = false;
+      _hasNetworkErrorVisions = false;
+      _hasNetworkErrorInterests = false;
     });
     await Future.wait([
       _fetchUserInterests(),
@@ -157,14 +168,15 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         setState(() {
           _isLoadingHashtags = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: LocalizedText(AppStrings.failedToLoadInterests)),
-        );
       }
     }
   }
 
   Future<void> _fetchPopularInterests() async {
+    setState(() {
+      _hasNetworkErrorInterests = false;
+    });
+    
     try {
       final interests = await apiService.profileService.getInterests();
       if (mounted) {
@@ -180,19 +192,44 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       if (mounted) {
         setState(() {
           _isLoadingInterests = false;
+          _hasNetworkErrorInterests = true;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: LocalizedText(AppStrings.failedToLoadPopularInterests)),
-        );
       }
     }
   }
 
+  // Add auto retry for network errors
+  void _setupNetworkErrorAutoRetry() {
+    // Don't schedule multiple retries
+    if (_autoRetryScheduled) return;
+    
+    // Check if we already have an auto-retry setup
+    if (!_hasNetworkErrorCreators && !_hasNetworkErrorVisions && !_hasNetworkErrorInterests) return;
+    
+    print('Setting up auto-retry for network errors in Discover screen');
+    _autoRetryScheduled = true;
+    
+    // Auto retry after 30 seconds
+    Future.delayed(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      
+      _autoRetryScheduled = false;
+      
+      // Only retry if we still have network errors
+      if ((_hasNetworkErrorCreators || _hasNetworkErrorVisions || _hasNetworkErrorInterests) && mounted) {
+        print('Auto-retrying discover data after network error');
+        _retryAllSections();
+      }
+    });
+  }
+
+  // Update method to catch DNS errors better
   Future<void> _fetchPopularCreators() async {
     if (_isLoadingMoreCreators || !_hasMoreCreators) return;
 
     setState(() {
       _isLoadingMoreCreators = true;
+      _hasNetworkErrorCreators = false; // Reset error state
     });
 
     try {
@@ -201,24 +238,36 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         interest: _selectedInterest,
       );
 
-      final List<Creator> creators = List<Creator>.from(response['results']);
-      final hasNext = response['hasNext'] as bool;
-
-      if (creators.isEmpty) {
-        if (_creatorsPage == 1 && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: LocalizedText(AppStrings.noPopularCreators),
-              backgroundColor: Theme.of(context).colorScheme.secondary,
-            ),
-          );
-        }
+      // First check if there's a network error reported from service
+      if (response.containsKey('error') && response['error'] == true) {
+        // Check if this is a network error
+        final isNetworkError = response.containsKey('networkError') ? 
+            response['networkError'] : 
+            (response['message'] != null && (
+              response['message'].toString().contains('network') || 
+              response['message'].toString().contains('connection') ||
+              response['message'].toString().contains('internet') ||
+              response['message'].toString().contains('timeout') ||
+              response['message'].toString().contains('host lookup') ||
+              response['message'].toString().contains('dns')
+            ));
+        
         setState(() {
-          _hasMoreCreators = false;
+          _isLoadingCreators = false;
           _isLoadingMoreCreators = false;
+          
+          if (isNetworkError) {
+            _hasNetworkErrorCreators = true;
+            _errorMessageCreators = response['message'] ?? 'Network error: Failed to load creators';
+            // Setup auto-retry
+            _setupNetworkErrorAutoRetry();
+          }
         });
         return;
       }
+
+      final List<Creator> creators = List<Creator>.from(response['results']);
+      final hasNext = response['hasNext'] as bool;
 
       if (mounted) {
         setState(() {
@@ -235,48 +284,49 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       }
     } catch (error) {
       print('Error fetching popular creators: $error');
+      
+      // Check if this is a network error
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                           errorString.contains('socket') || 
+                           errorString.contains('connection') ||
+                           errorString.contains('host lookup') ||
+                           errorString.contains('dns');
+      
       if (mounted) {
         setState(() {
           _isLoadingCreators = false;
           _isLoadingMoreCreators = false;
+          _hasNetworkErrorCreators = true;
+          _errorMessageCreators = isNetworkError 
+              ? 'Network error. Please check your connection and try again.'
+              : 'Failed to load creators. Please try again later.';
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: LocalizedText(AppStrings.failedToLoadCreators),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
 
+  // Update method to catch DNS errors better
   Future<void> _fetchTrendingVisions() async {
     if (_isLoadingMoreVisions || !_hasMoreVisions) return;
 
     setState(() {
       _isLoadingMoreVisions = true;
+      _hasNetworkErrorVisions = false; // Reset error state
     });
 
     try {
       // Use VisionProvider to get and store visions
       final visionProvider = Provider.of<VisionProvider>(context, listen: false);
-      final visions = await visionProvider.getTrendingVisions(page: _currentPage);
-
-      if (visions.isEmpty) {
-        if (_currentPage == 1 && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: LocalizedText(AppStrings.noTrendingVisions),
-              backgroundColor: Theme.of(context).colorScheme.secondary,
-            ),
-          );
-        }
-        setState(() {
-          _hasMoreVisions = false;
-          _isLoadingMoreVisions = false;
-        });
-        return;
-      }
+      final visions = await visionProvider.getTrendingVisions(
+        page: _currentPage,
+        interest: _selectedInterest
+      );
 
       if (mounted) {
         setState(() {
@@ -298,17 +348,29 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       }
     } catch (error) {
       print('Error fetching trending visions: $error');
+      
+      // Check if this is a network error
+      final errorString = error.toString().toLowerCase();
+      final isNetworkError = errorString.contains('network error') || 
+                           errorString.contains('socket') || 
+                           errorString.contains('connection') ||
+                           errorString.contains('host lookup') ||
+                           errorString.contains('dns');
+      
       if (mounted) {
         setState(() {
           _isLoadingVisions = false;
           _isLoadingMoreVisions = false;
+          _hasNetworkErrorVisions = true;
+          _errorMessageVisions = isNetworkError 
+              ? 'Network error. Please check your connection and try again.'
+              : 'Failed to load trending visions. Please try again later.';
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: LocalizedText(AppStrings.failedToLoadVisions),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        
+        // Set up auto-retry for network errors
+        if (isNetworkError) {
+          _setupNetworkErrorAutoRetry();
+        }
       }
     }
   }
@@ -320,20 +382,48 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       } else {
         _selectedInterest = interest;
       }
-      // Reset creators
+      
+      // Reset all data when changing interests
       _creatorsPage = 1;
-      _popularCreators = [];
-      _hasMoreCreators = true;
-      _isLoadingCreators = true;
-
-      // Reset visions
       _currentPage = 1;
+      _popularCreators = [];
       _trendingVisions = [];
-      _hasMoreVisions = true;
+      _isLoadingCreators = true;
       _isLoadingVisions = true;
+      _isLoadingMoreCreators = false;
+      _isLoadingMoreVisions = false;
+      _hasMoreCreators = true;
+      _hasMoreVisions = true;
+      _hasNetworkErrorCreators = false;
+      _hasNetworkErrorVisions = false;
     });
 
     // Fetch both creators and visions with the new interest
+    _fetchPopularCreators();
+    _fetchTrendingVisions();
+  }
+
+  // Add a combined retry function for all sections
+  void _retryAllSections() {
+    setState(() {
+      _currentPage = 1;
+      _creatorsPage = 1;
+      _trendingVisions = [];
+      _popularCreators = [];
+      _popularInterests = [];
+      _isLoadingCreators = true;
+      _isLoadingVisions = true;
+      _isLoadingInterests = true;
+      _hasMoreVisions = true;
+      _hasMoreCreators = true;
+      _isLoadingMoreCreators = false;
+      _hasNetworkErrorCreators = false;
+      _hasNetworkErrorVisions = false;
+      _hasNetworkErrorInterests = false;
+    });
+    
+    _fetchUserInterests();
+    _fetchPopularInterests();
     _fetchPopularCreators();
     _fetchTrendingVisions();
   }
@@ -352,6 +442,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           _hasRefreshedCache = true;
         });
       });
+    }
+
+    // Check if there's a network error in any section
+    bool hasNetworkError = _hasNetworkErrorCreators || _hasNetworkErrorVisions || _hasNetworkErrorInterests;
+
+    // Show network error widget when there's a connection issue
+    if (hasNetworkError) {
+      return Center(
+        child: NetworkErrorWidget(
+          onRetry: _retryAllSections,
+          message: "We're having trouble connecting to the network",
+          title: 'Connection Error',
+        ),
+      );
     }
 
     return RefreshIndicator(
@@ -378,6 +482,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      GestureDetector(
+                        onTap: _onSearchHashtagPressed,
+                        child: Icon(
+                          Icons.search,
+                          size: 24,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -385,30 +497,40 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       ? Wrap(
                           spacing: 8,
                           runSpacing: 8,
-                          children: List.generate(
-                            6,
-                            (index) => const PlaceholderHashtagButton(),
-                          ),
+                          children: [
+                            ...List.generate(
+                              6,
+                              (index) => const PlaceholderHashtagButton(),
+                            ),
+                          ],
                         )
-                      : Center(
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: _popularInterests.map((hashtag) {
-                              final isSelected =
-                                  _selectedInterest == hashtag.name;
-                              return HashtagButton(
-                                hashtag: hashtag.name,
-                                onPressed: () =>
-                                    _onInterestSelected(hashtag.name),
-                                color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.surface,
-                              );
-                            }).toList(),
-                          ),
-                        ),
+                      : _popularInterests.isEmpty
+                          ? EmptyStateWidget(
+                              icon: Icons.tag,
+                              message: 'No popular hashtags found',
+                              secondaryMessage: 'Check back later for popular hashtags',
+                            )
+                          : Center(
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  ..._popularInterests.map((hashtag) {
+                                    final isSelected =
+                                        _selectedInterest == hashtag.name;
+                                    return HashtagButton(
+                                      hashtag: hashtag.name,
+                                      onPressed: () =>
+                                          _onInterestSelected(hashtag.name),
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.surface,
+                                    );
+                                  }).toList(),
+                                ],
+                              ),
+                            ),
                 ],
               ),
             ),
@@ -437,7 +559,18 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     height: 240,
                     child: _isLoadingCreators
                         ? _buildCreatorLoadingIndicator()
-                        : _buildPopularCreators(),
+                        : _popularCreators.isEmpty 
+                          ? Center(
+                              child: EmptyStateWidget(
+                                icon: Icons.person_off,
+                                message: 'No popular creators found',
+                                hashtag: _selectedInterest,
+                                secondaryMessage: _selectedInterest != null
+                                    ? 'Try a different hashtag or check back later'
+                                    : 'Check back later for popular creators',
+                              ),
+                            )
+                          : _buildPopularCreators(),
                   ),
                 ],
               ),
@@ -517,6 +650,23 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 child: ShimmerVisionCard(),
               ),
             ),
+          ] else ...[
+            // Empty state for trending visions
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 300,
+                child: Center(
+                  child: EmptyStateWidget(
+                    icon: Icons.videocam_off,
+                    message: 'No trending visions found',
+                    hashtag: _selectedInterest,
+                    secondaryMessage: _selectedInterest != null
+                        ? 'Try a different hashtag or check back later'
+                        : 'Check back later for trending content',
+                  ),
+                ),
+              ),
+            ),
           ],
         ],
       ),
@@ -573,9 +723,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     );
   }
 
+  void _onSearchHashtagPressed() {
+    // This is a placeholder for future functionality
+    print('Search hashtag button pressed in Discover screen');
+    // You can implement the functionality later
+  }
+
   @override
   void dispose() {
     _scrollController.dispose();
+    _creatorsScrollController.dispose();
     super.dispose();
   }
 }

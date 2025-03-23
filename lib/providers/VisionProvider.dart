@@ -15,6 +15,11 @@ class VisionProvider with ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
   late final VisionUploadQueueService _uploadQueueService;
 
+  // Add these class-level fields for error tracking
+  int _consecutiveFailures = 0;
+  DateTime? _lastErrorTime;
+  Map<String, dynamic>? _banDetails;
+
   VisionProvider(this._visionService) {
     _uploadQueueService = VisionUploadQueueService(_visionService);
   }
@@ -35,7 +40,6 @@ class VisionProvider with ChangeNotifier {
   String? _errorMessage;
   bool _hasError = false;
   bool _isBanned = false;
-  Map<String, dynamic>? _banDetails;
 
   Vision? _latestLiveVision;
   Vision? get latestLiveVision => _latestLiveVision;
@@ -159,21 +163,105 @@ class VisionProvider with ChangeNotifier {
     return result;
   }
 
-  Future<List<Vision>> getRecommendedVisions({int page = 1}) async {
+  Future<List<Vision>> getRecommendedVisions({int page = 1, String? interest}) async {
     _setLoading(true);
-    try {
-      final result = await _visionService.getRecommendedVisions(page: page);
-      if (!result.containsKey('error')) {
+    try {      
+      // Check if we should throttle errors (log only every 3rd failure or after 30 seconds)
+      bool shouldLogError = true;
+      if (_consecutiveFailures > 0 && _lastErrorTime != null) {
+        final timeSinceLastError = DateTime.now().difference(_lastErrorTime!);
+        shouldLogError = _consecutiveFailures % 3 == 0 || timeSinceLastError.inSeconds > 30;
+      }
+      
+      final result = await _visionService.getRecommendedVisions(
+        page: page,
+        interest: interest
+      );
+      
+      // Reset consecutive failures on success
+      if (!result.containsKey('error') || result['error'] == false) {
+        _consecutiveFailures = 0;
+      }
+      
+      // This is an actual error from the server, like API errors or auth issues
+      if (result.containsKey('error') && result['error'] != null && result['error'] == true) {
+        final isNetworkError = result['is_network_error'] == true;
+        
+        if (shouldLogError) {
+          if (isNetworkError) {
+            print('Network error fetching recommended visions: ${result['message']}');
+          } else {
+            print('Server error fetching recommended visions: ${result['message']}');
+          }
+        }
+        
+        if (isNetworkError) {
+          // For network errors, we throw a specific type of exception
+          throw Exception('Network error: ${result['message']}');
+        } else {
+          // For server errors, we throw a regular exception
+          throw Exception(result['message'] ?? 'Failed to fetch recommended visions');
+        }
+      }
+      
+      // Normal response with results (which might be empty)
+      if (result.containsKey('results') && result['results'] is List) {
         _recommendedVisions[page] =
             (result['results'] as List).map((v) => Vision.fromJson(v)).toList();
         
+        // Debug info - only log on first page to reduce spam
+        if (page == 1) {
+          print('Fetched ${_recommendedVisions[page]?.length ?? 0} recommended visions for page $page');
+        }
+        
         // Notify listeners that visions have been updated
         notifyListeners();
+        
+        return _recommendedVisions[page] ?? [];
+      } else {
+        // Empty or malformed response
+        print('Empty or malformed response for visions: $result');
+        return [];
       }
-      return _recommendedVisions[page] ?? [];
     } catch (e) {
-      print('Error fetching recommended visions: $e');
-      return _recommendedVisions[page] ?? [];
+      // Track consecutive errors
+      _consecutiveFailures++;
+      _lastErrorTime = DateTime.now();
+      
+      // Only log every 3rd error or if it's been 30+ seconds since last error
+      bool shouldLogError = _consecutiveFailures % 3 == 0;
+      if (_lastErrorTime != null) {
+        final timeSinceLastError = DateTime.now().difference(_lastErrorTime!);
+        shouldLogError = shouldLogError || timeSinceLastError.inSeconds > 30;
+      }
+      
+      // Check if this is a DNS or connection error
+      final errorMsg = e.toString().toLowerCase();
+      final isConnectionError = errorMsg.contains('socket') || 
+                               errorMsg.contains('failed host lookup') ||
+                               errorMsg.contains('connection refused') ||
+                               errorMsg.contains('network is unreachable') ||
+                               errorMsg.contains('network error');
+      
+      if (shouldLogError) {
+        if (isConnectionError) {
+          print('Network error fetching recommended visions: $e');
+        } else {
+          print('Error fetching recommended visions: $e');
+        }
+      }
+      
+      // Check if this is a RangeError, which happens with empty results sometimes
+      // This is not a network error - it's an empty result that's being processed incorrectly
+      if (e.toString().contains('RangeError') || e.toString().contains('range')) {
+        if (shouldLogError) {
+          print('Caught RangeError in visions - treating as empty results');
+        }
+        return [];
+      }
+      
+      // Rethrow the error so the UI can show the appropriate network error widget
+      rethrow;
     } finally {
       _setLoading(false);
     }
@@ -550,10 +638,16 @@ class VisionProvider with ChangeNotifier {
     return _subscriptionVisions[page] ?? [];
   }
 
-  Future<List<Vision>> getTrendingVisions({int page = 1}) async {
+  Future<List<Vision>> getTrendingVisions({
+    int page = 1,
+    String? interest
+  }) async {
     _setLoading(true);
     try {
-      final result = await _visionService.getTrendingVisions(page: page);
+      final result = await _visionService.getTrendingVisions(
+        page: page,
+        interest: interest
+      );
       if (!result.containsKey('error')) {
         _trendingVisions[page] =
             (result['results'] as List).map((v) => Vision.fromJson(v)).toList();

@@ -181,6 +181,7 @@ class _CreatorHomeScreenState extends State<CreatorMainScreen> {
         return Scaffold(
           appBar: TopNavigationBar(
             title: _appBarTitle,
+            isCreatorMode: true,
             onSearchTap: () {
               Navigator.push(
                 context,

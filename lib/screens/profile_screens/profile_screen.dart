@@ -16,13 +16,14 @@ import 'package:pov/screens/profile_screens/watch_history_screen.dart';
 import 'package:pov/screens/spectator_screens/home_screen.dart';
 import 'package:pov/screens/spectator_screens/pov_credits_store_screen.dart';
 import 'package:pov/services/api/api_integration_service.dart';
+import 'package:pov/services/navigation_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'upload_profile_picture_screen.dart';
 import 'connect_vr_screen.dart';
 import 'package:pov/screens/profile_screens/choose_interests.dart';
 import 'package:pov/screens/profile_screens/explore_interests_screen.dart';
-import 'package:pov/screens/profile_screens/my_interests_screen.dart';
+import 'package:pov/screens/echo_chambers/echo_chambers_screen.dart';
 import 'package:pov/screens/creator_screens/promotions_screen.dart';
 import 'package:pov/screens/creator_screens/manage_subscriptions_screen.dart';
 import 'package:pov/screens/creator_screens/withdraw_earnings_screen.dart';
@@ -38,6 +39,7 @@ import 'package:pov/providers/SubscriptionProvider.dart';
 import 'package:pov/utils/app_strings.dart';
 import 'package:pov/widgets/common/localized_text.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:pov/screens/profile_screens/first_time_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool showBackButton;
@@ -54,6 +56,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _isBannerLoading = false;
   StreamSubscription? _subscriptionChangeListener;
+  StreamSubscription? _modeChangeListener;
 
   @override
   void initState() {
@@ -73,13 +76,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
           setState(() {}); // Ensure UI updates
         }
       });
+
+      // Setup mode change listener to refresh UI when mode changes
+      final profileProvider = Provider.of<ProfileProvider>(context, listen: false);
+      _modeChangeListener = profileProvider.modeChangeStream.listen((isCreatorMode) {
+        // When the user mode changes anywhere in the app
+        if (mounted) {
+          // Force refresh all profile data to update UI
+          profileProvider.refreshAllData();
+          setState(() {}); // Ensure UI updates with new mode
+        }
+      });
     });
   }
   
   @override
   void dispose() {
-    // Cancel stream subscription to prevent memory leaks
+    // Cancel stream subscriptions to prevent memory leaks
     _subscriptionChangeListener?.cancel();
+    _modeChangeListener?.cancel();
     super.dispose();
   }
   
@@ -407,22 +422,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 return GestureDetector(
                                   onTap: () async {
                                     try {
-                                      profileProvider.toggleCreatorMode();
-                                      final prefs =
-                                          await SharedPreferences.getInstance();
-                                      prefs.setString('user_mode',
-                                          !isCreatorMode ? 'creator' : 'spectator');
-
+                                      // Toggle creator mode in provider
+                                      final success = await profileProvider.toggleCreatorMode();
+                                      
                                       if (!mounted) return;
-
-                                      Navigator.of(context).pushAndRemoveUntil(
-                                        MaterialPageRoute(
-                                          builder: (context) => !isCreatorMode
-                                              ? const CreatorMainScreen()
-                                              : HomeScreen(),
-                                        ),
-                                        (Route<dynamic> route) => false,
-                                      );
+                                      
+                                      if (success) {
+                                        // Get the mode that we're switching to
+                                        final isNowCreatorMode = !isCreatorMode;
+                                        
+                                        Navigator.of(context).pushAndRemoveUntil(
+                                          MaterialPageRoute(
+                                            builder: (context) => isNowCreatorMode
+                                                ? const CreatorMainScreen()
+                                                : HomeScreen(),
+                                          ),
+                                          (Route<dynamic> route) => false,
+                                        );
+                                      } else {
+                                        // Profile setup needed - navigate to setup screen
+                                        Navigator.of(context).pushAndRemoveUntil(
+                                          MaterialPageRoute(
+                                            builder: (context) => FirstTimeProfileScreen(
+                                              isCreatorMode: !isCreatorMode,
+                                            ),
+                                          ),
+                                          (Route<dynamic> route) => false,
+                                        );
+                                      }
                                     } catch (e) {
                                       if (!mounted) return;
                                       ScaffoldMessenger.of(context).showSnackBar(
@@ -630,14 +657,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     _buildProfileOption(
                       theme,
-                      Icons.tag_rounded,
-                      'My Interests',
+                      Icons.forum_outlined,
+                      AppStrings.echoChambers,
                       () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const MyInterestsScreen()),
+                        MaterialPageRoute(builder: (context) => const EchoChambersScreen()),
                       ),
                     ),
                     const SizedBox(height: 16),
+                    
                     ElevatedButton(
                       onPressed: () {
                         final profileProvider = Provider.of<ProfileProvider>(
@@ -663,15 +691,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.colorScheme.errorContainer,
+                        backgroundColor: Theme.of(context).colorScheme.errorContainer,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       child: LocalizedText(
                         AppStrings.logOut,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onErrorContainer,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

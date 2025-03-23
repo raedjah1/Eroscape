@@ -14,6 +14,7 @@ class AppStrings {
   static const String spectatorMode = "Spectator Mode";
   static const String switchToCreatorMode = "Switch to Creator Mode";
   static const String switchToSpectatorMode = "Switch to Spectator Mode";
+  static const String backToSpectator = "Back to Spectator Mode";
   static const String dashboard = "Dashboard";
   static const String analytics = "Analytics";
   static const String library = "Library";
@@ -199,6 +200,11 @@ class AppStrings {
   static const String watchHistory = "Watch history";
   static const String chooseInterests = "Choose Interests";
   static const String exploreInterests = "Explore Interests";
+  static const String myInterests = "My Interests";
+  static const String echoChambers = "Echo Chambers";
+  static const String exploreEchoChambers = "Explore Echo Chambers";
+  static const String discussionTopics = "Discussion Topics";
+  static const String joinTheConversation = "Join the Conversation";
 
   // Profile Image Management
   static const String updateBannerImage = "Update Banner Image";
@@ -239,6 +245,9 @@ class AppStrings {
   static const String enterYourBio = "Enter your bio (optional)";
   static const String profileUpdated = "Profile updated successfully!";
   static const String youCanUpdateProfileLater = "You can always update your profile later from the profile settings.";
+  static const String profileSetupRequired = "Profile setup is required to use the app. Please complete all fields to continue.";
+  static const String pleaseSelectDateOfBirth = "Please select your date of birth";
+  static const String pleaseSelectGender = "Please select your gender";
   static const String dateOfBirth = "Date of Birth";
   static const String gender = "Gender";
 } 
