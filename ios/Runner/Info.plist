@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>POV</string>
+	<string>Eroscape</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>POV</string>
+	<string>Eroscape</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -41,7 +41,7 @@
 	<key>FacebookClientToken</key>
 	<string>c6f17d9f489b13073a530fae97b0fa4d</string>
 	<key>FacebookDisplayName</key>
-	<string>POV Reality</string>
+	<string>Eroscape</string>
 	<key>GIDClientID</key>
 	<string>915941428696-k5nhok8jl8mvfbmo275jpp3eea8j5ula.apps.googleusercontent.com</string>
 	<key>LSApplicationQueriesSchemes</key>

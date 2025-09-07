@@ -1,11 +1,11 @@
 {
-    "name": "new_pages_project",
-    "short_name": "new_pages_project",
+    "name": "eroscape",
+    "short_name": "eroscape",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Eroscape - Interactive VR content platform.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,6 +1,6 @@
-# new_pages_project
+# Eroscape
 
-A new Flutter project.
+Eroscape - Interactive VR content platform built with Flutter.
 
 ## Getting Started
 
